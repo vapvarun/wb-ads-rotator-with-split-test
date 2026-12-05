@@ -741,6 +741,14 @@ class Placement_Engine {
 			return '';
 		}
 
+		// A setup-wizard sample is a preview for people who can edit ads.
+		// Every door renders through here (placements, the Ad block,
+		// [wbam_ad], [wbam_ads], widgets, A/B variants), so visitors and
+		// members never receive one, whichever way it was placed.
+		if ( get_post_meta( $ad_id, '_wbam_sample_ad', true ) && ! current_user_can( 'edit_posts' ) ) {
+			return '';
+		}
+
 		// Per-creative page cap: an ad renders at most once per request
 		// regardless of how many placements it targets. Prevents the
 		// "same ad 6 times on one page" experience when an advertiser
@@ -1191,6 +1199,11 @@ class Placement_Engine {
 
 		$enabled = get_post_meta( $ad_id, '_wbam_enabled', true );
 		if ( ! $enabled ) {
+			return false;
+		}
+
+		// A sample the viewer may not see gives up the slot (see render_ad()).
+		if ( get_post_meta( $ad_id, '_wbam_sample_ad', true ) && ! current_user_can( 'edit_posts' ) ) {
 			return false;
 		}
 

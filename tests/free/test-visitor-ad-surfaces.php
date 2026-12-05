@@ -37,6 +37,8 @@ class Test_Visitor_Ad_Surfaces extends \WP_UnitTestCase {
 		);
 		$this->assertCount( 3, $ads );
 
+		// Samples are a preview for people who can edit ads (visitors get nothing).
+		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		foreach ( $ads as $ad_id ) {
 			$html = Placement_Engine::get_instance()->render_ad( $ad_id, array( 'skip_targeting' => true, 'allow_duplicate' => true ) );
 
