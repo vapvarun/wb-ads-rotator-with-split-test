@@ -37,7 +37,7 @@ class Display_Options {
 	public function add_metaboxes() {
 		add_meta_box(
 			'wbam-display-rules',
-			__( 'Display Rules', 'wb-ads-rotator-with-split-test' ),
+			__( 'Display rules', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_display_rules' ),
 			'wbam-ad',
 			'normal',
@@ -55,7 +55,7 @@ class Display_Options {
 
 		add_meta_box(
 			'wbam-visitor-conditions',
-			__( 'Visitor Conditions', 'wb-ads-rotator-with-split-test' ),
+			__( 'Visitor conditions', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_visitor_conditions' ),
 			'wbam-ad',
 			'normal',
@@ -64,7 +64,7 @@ class Display_Options {
 
 		add_meta_box(
 			'wbam-geo-targeting',
-			__( 'Geo Targeting', 'wb-ads-rotator-with-split-test' ),
+			__( 'Geo targeting', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_geo_targeting' ),
 			'wbam-ad',
 			'normal',
@@ -118,7 +118,7 @@ class Display_Options {
 
 				<?php // Specific Pages - Most specific targeting first. ?>
 				<div class="wbam-rule-row">
-					<label for="wbam_rules_posts"><?php esc_html_e( 'Selected Pages', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<label for="wbam_rules_posts"><?php esc_html_e( 'Selected pages', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<select id="wbam_rules_posts" name="wbam_display_rules[posts][]" multiple class="wbam-select2" data-rest="wp/v2/pages" data-placeholder="<?php esc_attr_e( 'Search pages...', 'wb-ads-rotator-with-split-test' ); ?>">
 						<?php
 						// The first 50 pages plus whatever is already selected; the
@@ -159,14 +159,14 @@ class Display_Options {
 
 				<?php // Special Page Types - Front page, blog, archives, etc. ?>
 				<div class="wbam-rule-row">
-					<label><?php esc_html_e( 'Special Templates', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<label><?php esc_html_e( 'Special templates', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<div class="wbam-checkbox-list">
 						<?php
 						$available_page_types = array(
-							'front_page' => __( 'Front Page', 'wb-ads-rotator-with-split-test' ),
-							'blog'       => __( 'Blog Page', 'wb-ads-rotator-with-split-test' ),
+							'front_page' => __( 'Front page', 'wb-ads-rotator-with-split-test' ),
+							'blog'       => __( 'Blog page', 'wb-ads-rotator-with-split-test' ),
 							'archive'    => __( 'Archives', 'wb-ads-rotator-with-split-test' ),
-							'search'     => __( 'Search Results', 'wb-ads-rotator-with-split-test' ),
+							'search'     => __( 'Search results', 'wb-ads-rotator-with-split-test' ),
 							'404'        => __( '404 Page', 'wb-ads-rotator-with-split-test' ),
 						);
 						foreach ( $available_page_types as $key => $label ) :
@@ -181,7 +181,7 @@ class Display_Options {
 
 				<?php // Content Types. ?>
 				<div class="wbam-rule-row">
-					<label><?php esc_html_e( 'Content Types', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<label><?php esc_html_e( 'Content types', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<div class="wbam-checkbox-list">
 						<?php
 						$available_types = get_post_types( array( 'public' => true ), 'objects' );
@@ -234,7 +234,7 @@ class Display_Options {
 				<label class="wbam-section-label"><?php esc_html_e( 'Exclude from:', 'wb-ads-rotator-with-split-test' ); ?></label>
 
 				<div class="wbam-rule-row">
-					<label><?php esc_html_e( 'Special Templates', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<label><?php esc_html_e( 'Special templates', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<div class="wbam-checkbox-list">
 						<?php foreach ( $available_page_types as $key => $label ) : ?>
 							<label>
@@ -364,17 +364,17 @@ class Display_Options {
 		?>
 		<div class="wbam-schedule">
 			<div class="wbam-schedule-field">
-				<label for="wbam_start_date"><?php esc_html_e( 'Start Date', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label for="wbam_start_date"><?php esc_html_e( 'Start date', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<input type="date" id="wbam_start_date" name="wbam_schedule[start_date]" value="<?php echo esc_attr( $start_date ); ?>" />
 				<p class="description"><?php esc_html_e( 'Leave empty to start immediately.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 			<div class="wbam-schedule-field">
-				<label for="wbam_end_date"><?php esc_html_e( 'End Date', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label for="wbam_end_date"><?php esc_html_e( 'End date', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<input type="date" id="wbam_end_date" name="wbam_schedule[end_date]" value="<?php echo esc_attr( $end_date ); ?>" />
 				<p class="description"><?php esc_html_e( 'Leave empty to run indefinitely.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 			<div class="wbam-schedule-field">
-				<label><?php esc_html_e( 'Days of Week', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label><?php esc_html_e( 'Days of week', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<div class="wbam-days-selector">
 					<?php foreach ( $weekdays as $day_key => $day_label ) : ?>
 						<label class="wbam-day-checkbox">
@@ -386,7 +386,7 @@ class Display_Options {
 				<p class="description"><?php esc_html_e( 'Leave all unchecked to show every day.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 			<div class="wbam-schedule-field">
-				<label><?php esc_html_e( 'Time of Day', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label><?php esc_html_e( 'Time of day', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<div class="wbam-time-range">
 					<input type="time" name="wbam_schedule[time_start]" value="<?php echo esc_attr( $time_start ); ?>" aria-label="<?php esc_attr_e( 'Start time', 'wb-ads-rotator-with-split-test' ); ?>" />
 					<span><?php esc_html_e( 'to', 'wb-ads-rotator-with-split-test' ); ?></span>
@@ -395,7 +395,7 @@ class Display_Options {
 				<p class="description"><?php esc_html_e( 'Leave empty to show all day. Uses site timezone.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 			<div class="wbam-schedule-field">
-				<label for="wbam_impression_cap"><?php esc_html_e( 'Total Impressions', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label for="wbam_impression_cap"><?php esc_html_e( 'Total impressions', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<input type="number" id="wbam_impression_cap" name="wbam_impression_cap" min="0" step="1" value="<?php echo esc_attr( $impression_cap > 0 ? (string) $impression_cap : '' ); ?>" placeholder="<?php esc_attr_e( 'Unlimited', 'wb-ads-rotator-with-split-test' ); ?>" />
 				<p class="description">
 					<?php esc_html_e( 'Stop showing this ad once it has been displayed this many times in total, across every visitor and placement. Leave empty for unlimited.', 'wb-ads-rotator-with-split-test' ); ?>
@@ -461,7 +461,7 @@ class Display_Options {
 			</div>
 
 			<div class="wbam-condition-row">
-				<label class="wbam-section-label"><?php esc_html_e( 'User Status', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label class="wbam-section-label"><?php esc_html_e( 'User status', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<div class="wbam-radio-group wbam-inline">
 					<label>
 						<input type="radio" name="wbam_visitor_conditions[user_status]" value="" <?php checked( $user_status, '' ); ?> />
@@ -479,7 +479,7 @@ class Display_Options {
 			</div>
 
 			<div class="wbam-condition-row">
-				<label class="wbam-section-label"><?php esc_html_e( 'User Roles', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label class="wbam-section-label"><?php esc_html_e( 'User roles', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<p class="description"><?php esc_html_e( 'Limit to specific roles. Leave all unchecked to show to all roles.', 'wb-ads-rotator-with-split-test' ); ?></p>
 				<div class="wbam-checkbox-list wbam-inline">
 					<?php
@@ -613,7 +613,7 @@ class Display_Options {
 				</div>
 			<?php endif; ?>
 				<div class="wbam-geo-row">
-					<label class="wbam-section-label"><?php esc_html_e( 'Targeting Mode', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<label class="wbam-section-label"><?php esc_html_e( 'Targeting mode', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<div class="wbam-geo-mode-selector" style="margin-bottom: 12px;">
 						<label style="display: inline-block; margin-right: 20px; cursor: pointer;">
 							<input type="radio" name="wbam_geo_targeting[mode]" value="include" <?php checked( $mode, 'include' ); ?> class="wbam-geo-mode-radio" />

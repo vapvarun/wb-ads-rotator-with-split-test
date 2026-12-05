@@ -360,7 +360,7 @@ class Partnership_Admin {
 			<div class="wbam-partnership-details">
 				<div class="wbam-settings-card">
 					<div class="wbam-settings-card__head">
-						<h2 class="wbam-settings-card__title"><?php esc_html_e( 'Contact Information', 'wb-ads-rotator-with-split-test' ); ?></h2>
+						<h2 class="wbam-settings-card__title"><?php esc_html_e( 'Contact information', 'wb-ads-rotator-with-split-test' ); ?></h2>
 						<?php echo wp_kses_post( \WBAM\Admin\UX::status_badge( $partnership->status, $partnership->get_status_label() ) ); ?>
 					</div>
 					<div class="wbam-settings-card__body">
@@ -395,7 +395,7 @@ class Partnership_Admin {
 
 				<div class="wbam-settings-card">
 					<div class="wbam-settings-card__head">
-						<h2 class="wbam-settings-card__title"><?php esc_html_e( 'Partnership Details', 'wb-ads-rotator-with-split-test' ); ?></h2>
+						<h2 class="wbam-settings-card__title"><?php esc_html_e( 'Partnership details', 'wb-ads-rotator-with-split-test' ); ?></h2>
 					</div>
 					<div class="wbam-settings-card__body">
 						<table class="wbam-details-table">
@@ -408,7 +408,7 @@ class Partnership_Admin {
 								</td>
 							</tr>
 							<tr>
-								<th><?php esc_html_e( 'Target Page', 'wb-ads-rotator-with-split-test' ); ?></th>
+								<th><?php esc_html_e( 'Target page', 'wb-ads-rotator-with-split-test' ); ?></th>
 								<td>
 									<?php if ( $partnership->target_post_id && get_permalink( $partnership->target_post_id ) ) : ?>
 										<a href="<?php echo esc_url( get_permalink( $partnership->target_post_id ) ); ?>" target="_blank">
@@ -420,11 +420,11 @@ class Partnership_Admin {
 								</td>
 							</tr>
 							<tr>
-								<th><?php esc_html_e( 'Anchor Text', 'wb-ads-rotator-with-split-test' ); ?></th>
+								<th><?php esc_html_e( 'Anchor text', 'wb-ads-rotator-with-split-test' ); ?></th>
 								<td><?php echo esc_html( ! empty( $partnership->anchor_text ) ? $partnership->anchor_text : '-' ); ?></td>
 							</tr>
 							<tr>
-								<th><?php esc_html_e( 'Budget Range', 'wb-ads-rotator-with-split-test' ); ?></th>
+								<th><?php esc_html_e( 'Budget range', 'wb-ads-rotator-with-split-test' ); ?></th>
 								<td><?php echo esc_html( $partnership->get_budget_range() ); ?></td>
 							</tr>
 							<tr>
@@ -477,9 +477,9 @@ class Partnership_Admin {
 							</div>
 
 							<div class="wbam-form-field">
-								<label for="status"><?php esc_html_e( 'Update Status', 'wb-ads-rotator-with-split-test' ); ?></label>
+								<label for="status"><?php esc_html_e( 'Update status', 'wb-ads-rotator-with-split-test' ); ?></label>
 								<select id="status" name="status">
-									<option value=""><?php esc_html_e( 'No Change', 'wb-ads-rotator-with-split-test' ); ?></option>
+									<option value=""><?php esc_html_e( 'No change', 'wb-ads-rotator-with-split-test' ); ?></option>
 									<?php foreach ( Partnership::get_statuses() as $value => $label ) : ?>
 										<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $partnership->status, $value ); ?>>
 											<?php echo esc_html( $label ); ?>
@@ -507,7 +507,7 @@ class Partnership_Admin {
 
 								<a href="mailto:<?php echo esc_attr( $partnership->email ); ?>?subject=<?php echo esc_attr( rawurlencode( __( 'Re: Your partnership request', 'wb-ads-rotator-with-split-test' ) ) ); ?>" class="button">
 									<?php echo wbam_icon( 'mail', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?>
-									<?php esc_html_e( 'Email Requester', 'wb-ads-rotator-with-split-test' ); ?>
+									<?php esc_html_e( 'Email requester', 'wb-ads-rotator-with-split-test' ); ?>
 								</a>
 							</div>
 							<p class="description"><?php esc_html_e( 'Accepting or rejecting emails the requester, with your reply.', 'wb-ads-rotator-with-split-test' ); ?></p>

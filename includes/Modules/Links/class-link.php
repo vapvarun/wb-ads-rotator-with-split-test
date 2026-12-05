@@ -412,12 +412,12 @@ class Link {
 	public static function get_link_types() {
 		return array(
 			'affiliate'      => __( 'Affiliate', 'wb-ads-rotator-with-split-test' ),
-			'guest_post'     => __( 'Guest Post', 'wb-ads-rotator-with-split-test' ),
+			'guest_post'     => __( 'Guest post', 'wb-ads-rotator-with-split-test' ),
 			'external'       => __( 'External', 'wb-ads-rotator-with-split-test' ),
 			'internal'       => __( 'Internal', 'wb-ads-rotator-with-split-test' ),
-			'paid_link'      => __( 'Paid Link', 'wb-ads-rotator-with-split-test' ),
-			'exchange'       => __( 'Link Exchange', 'wb-ads-rotator-with-split-test' ),
-			'sponsored_post' => __( 'Sponsored Post', 'wb-ads-rotator-with-split-test' ),
+			'paid_link'      => __( 'Paid link', 'wb-ads-rotator-with-split-test' ),
+			'exchange'       => __( 'Link exchange', 'wb-ads-rotator-with-split-test' ),
+			'sponsored_post' => __( 'Sponsored post', 'wb-ads-rotator-with-split-test' ),
 		);
 	}
 
@@ -454,9 +454,9 @@ class Link {
 	 */
 	public static function get_payment_types() {
 		return array(
-			'one_time'   => __( 'One Time', 'wb-ads-rotator-with-split-test' ),
+			'one_time'   => __( 'One time', 'wb-ads-rotator-with-split-test' ),
 			'recurring'  => __( 'Recurring', 'wb-ads-rotator-with-split-test' ),
-			'per_click'  => __( 'Per Click', 'wb-ads-rotator-with-split-test' ),
+			'per_click'  => __( 'Per click', 'wb-ads-rotator-with-split-test' ),
 			'commission' => __( 'Commission', 'wb-ads-rotator-with-split-test' ),
 		);
 	}

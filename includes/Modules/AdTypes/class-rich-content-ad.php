@@ -113,7 +113,7 @@ class Rich_Content_Ad implements Ad_Type_Interface {
 		$target   = isset( $data['target'] ) ? $data['target'] : '_blank';
 		?>
 		<div class="wbam-field wbam-field-full">
-			<label for="wbam_rich_content"><?php esc_html_e( 'Ad Content', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_rich_content"><?php esc_html_e( 'Ad content', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<p class="description"><?php esc_html_e( 'Enter HTML content for your ad. Basic HTML tags are supported.', 'wb-ads-rotator-with-split-test' ); ?></p>
 				<textarea id="wbam_rich_content" name="wbam_data[content]" rows="10" class="large-text"><?php echo wbam_esc_kses_textarea( $content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by esc_textarea() inside. ?></textarea>
@@ -133,11 +133,11 @@ class Rich_Content_Ad implements Ad_Type_Interface {
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_rich_target"><?php esc_html_e( 'Link Target', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_rich_target"><?php esc_html_e( 'Link target', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<select id="wbam_rich_target" name="wbam_data[rich_target]">
-					<option value="_blank" <?php selected( $target, '_blank' ); ?>><?php esc_html_e( 'New Tab', 'wb-ads-rotator-with-split-test' ); ?></option>
-					<option value="_self" <?php selected( $target, '_self' ); ?>><?php esc_html_e( 'Same Tab', 'wb-ads-rotator-with-split-test' ); ?></option>
+					<option value="_blank" <?php selected( $target, '_blank' ); ?>><?php esc_html_e( 'New tab', 'wb-ads-rotator-with-split-test' ); ?></option>
+					<option value="_self" <?php selected( $target, '_self' ); ?>><?php esc_html_e( 'Same tab', 'wb-ads-rotator-with-split-test' ); ?></option>
 				</select>
 			</div>
 		</div>

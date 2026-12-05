@@ -65,6 +65,7 @@ class Admin {
 		add_action( 'wp_after_insert_post', array( $this, 'enable_on_publish' ), 10, 4 );
 		add_filter( 'manage_wbam-ad_posts_columns', array( $this, 'add_columns' ) );
 		add_filter( 'display_post_states', array( $this, 'drop_ad_post_states' ), 10, 2 );
+		add_filter( 'views_edit-wbam-ad', array( $this, 'name_pending_view' ) );
 		add_filter( 'manage_edit-wbam-ad_sortable_columns', array( $this, 'sortable_columns' ) );
 		add_action( 'manage_wbam-ad_posts_custom_column', array( $this, 'render_column' ), 10, 2 );
 		add_action( 'admin_init', array( $this, 'handle_row_toggle' ) );
@@ -206,6 +207,21 @@ class Admin {
 	 */
 	public function drop_ad_post_states( $states, $post ) {
 		return ( $post instanceof \WP_Post && 'wbam-ad' === $post->post_type ) ? array() : $states;
+	}
+
+	/**
+	 * The All Ads "Pending" view says "Waiting for review", the word the
+	 * Status column and every other screen use for an ad an admin must check.
+	 *
+	 * @since 3.2.0
+	 * @param array<string,string> $views View links keyed by status.
+	 * @return array<string,string>
+	 */
+	public function name_pending_view( $views ) {
+		if ( isset( $views['pending'] ) ) {
+			$views['pending'] = (string) preg_replace( '/>[^<>]*(<span class="count">)/', '>' . esc_html__( 'Waiting for review', 'wb-ads-rotator-with-split-test' ) . ' $1', $views['pending'], 1 );
+		}
+		return $views;
 	}
 
 	/**
@@ -1293,8 +1309,8 @@ class Admin {
 				'restUrl'   => esc_url_raw( rest_url() ),
 				'restNonce' => wp_create_nonce( 'wp_rest' ),
 				'i18n'      => array(
-					'selectImage' => __( 'Select Image', 'wb-ads-rotator-with-split-test' ),
-					'useImage'    => __( 'Use This Image', 'wb-ads-rotator-with-split-test' ),
+					'selectImage' => __( 'Select image', 'wb-ads-rotator-with-split-test' ),
+					'useImage'    => __( 'Use this image', 'wb-ads-rotator-with-split-test' ),
 					'noMatches'   => __( 'No matches.', 'wb-ads-rotator-with-split-test' ),
 					'selected'    => __( 'selected', 'wb-ads-rotator-with-split-test' ),
 				),
@@ -1417,7 +1433,7 @@ class Admin {
 
 		add_meta_box(
 			'wbam-ad-settings',
-			__( 'Ad Settings', 'wb-ads-rotator-with-split-test' ),
+			__( 'Ad settings', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_settings_metabox' ),
 			'wbam-ad',
 			'normal',
@@ -1471,7 +1487,7 @@ class Admin {
 		// only the box that wraps them changed.
 		add_meta_box(
 			'wbam-ad-status',
-			__( 'Ad Status', 'wb-ads-rotator-with-split-test' ),
+			__( 'Ad status', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_status_metabox' ),
 			'wbam-ad',
 			'side',
@@ -1808,7 +1824,7 @@ class Admin {
 			?>
 
 			<div class="wbam-extra-settings wbam-paragraph-settings" <?php echo ! in_array( 'after_paragraph', $placements, true ) ? 'style="display:none;"' : ''; ?>>
-				<h4><?php esc_html_e( 'Paragraph Settings', 'wb-ads-rotator-with-split-test' ); ?></h4>
+				<h4><?php esc_html_e( 'Paragraph settings', 'wb-ads-rotator-with-split-test' ); ?></h4>
 				<div class="wbam-field">
 					<label for="wbam_after_paragraph"><?php esc_html_e( 'Insert after paragraph:', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<input type="number" id="wbam_after_paragraph" name="wbam_data[after_paragraph]" value="<?php echo esc_attr( $after_paragraph ); ?>" min="1" max="50" />
@@ -1822,7 +1838,7 @@ class Admin {
 			</div>
 
 			<div class="wbam-extra-settings wbam-activity-settings" <?php echo ! in_array( 'bp_activity', $placements, true ) ? 'style="display:none;"' : ''; ?>>
-				<h4><?php esc_html_e( 'Activity Stream Settings', 'wb-ads-rotator-with-split-test' ); ?></h4>
+				<h4><?php esc_html_e( 'Activity stream settings', 'wb-ads-rotator-with-split-test' ); ?></h4>
 				<div class="wbam-field">
 					<label for="wbam_after_activity"><?php esc_html_e( 'Insert after activity:', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<input type="number" id="wbam_after_activity" name="wbam_data[after_activity]" value="<?php echo esc_attr( $after_activity ); ?>" min="1" max="50" />
@@ -3484,7 +3500,8 @@ class Admin {
 	public function add_columns( $columns ) {
 		$new = array();
 		foreach ( $columns as $key => $value ) {
-			$new[ $key ] = $value;
+			// The tag column takes the taxonomy's Title Case name; columns read in sentence case.
+			$new[ $key ] = 0 === strpos( $key, 'taxonomy-' ) ? __( 'Ad tags', 'wb-ads-rotator-with-split-test' ) : $value;
 			if ( 'title' === $key ) {
 				$new['ad_type']     = __( 'Type', 'wb-ads-rotator-with-split-test' );
 				$new['placements']  = __( 'Placements', 'wb-ads-rotator-with-split-test' );

@@ -81,7 +81,7 @@ class Test_Links_Cloaking_Display extends \WP_UnitTestCase {
 		$html = $this->render_edit_screen( (int) $link->id );
 
 		$this->assertSame( 1, substr_count( $html, 'Copy URL' ) );
-		$this->assertSame( 1, substr_count( $html, 'Copy Shortcode' ) );
+		$this->assertSame( 1, substr_count( $html, 'Copy shortcode' ) );
 		$this->assertStringNotContainsString( 'Link Information', $html );
 		$this->assertStringNotContainsString( 'wbam-copy-url', $html );
 		$this->assertMatchesRegularExpression( '#<textarea id="wbam-link-shortcode"[^>]*>\[wbam_link id=&quot;' . (int) $link->id . '&quot;\]#', $html, 'The shortcode sits in a wrapping field, never cut off.' );

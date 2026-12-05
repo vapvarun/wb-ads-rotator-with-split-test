@@ -168,18 +168,18 @@ class Image_Ad implements Ad_Type_Interface {
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_alt_text"><?php esc_html_e( 'Alt Text', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_alt_text"><?php esc_html_e( 'Alt text', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<input type="text" id="wbam_alt_text" name="wbam_data[alt_text]" value="<?php echo esc_attr( $alt_text ); ?>" class="regular-text" />
 			</div>
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_target"><?php esc_html_e( 'Link Target', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_target"><?php esc_html_e( 'Link target', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<select id="wbam_target" name="wbam_data[target]">
-					<option value="_blank" <?php selected( $target, '_blank' ); ?>><?php esc_html_e( 'New Tab', 'wb-ads-rotator-with-split-test' ); ?></option>
-					<option value="_self" <?php selected( $target, '_self' ); ?>><?php esc_html_e( 'Same Tab', 'wb-ads-rotator-with-split-test' ); ?></option>
+					<option value="_blank" <?php selected( $target, '_blank' ); ?>><?php esc_html_e( 'New tab', 'wb-ads-rotator-with-split-test' ); ?></option>
+					<option value="_self" <?php selected( $target, '_self' ); ?>><?php esc_html_e( 'Same tab', 'wb-ads-rotator-with-split-test' ); ?></option>
 				</select>
 			</div>
 		</div>

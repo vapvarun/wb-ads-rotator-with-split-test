@@ -334,8 +334,8 @@ class AdSense_Ad implements Ad_Type_Interface {
 			<div class="wbam-field-input">
 				<select id="wbam_adsense_format" name="wbam_data[ad_format]">
 					<option value="auto" <?php selected( $ad_format, 'auto' ); ?>><?php esc_html_e( 'Auto (Responsive)', 'wb-ads-rotator-with-split-test' ); ?></option>
-					<option value="horizontal" <?php selected( $ad_format, 'horizontal' ); ?>><?php esc_html_e( 'Horizontal Banner', 'wb-ads-rotator-with-split-test' ); ?></option>
-					<option value="vertical" <?php selected( $ad_format, 'vertical' ); ?>><?php esc_html_e( 'Vertical Banner', 'wb-ads-rotator-with-split-test' ); ?></option>
+					<option value="horizontal" <?php selected( $ad_format, 'horizontal' ); ?>><?php esc_html_e( 'Horizontal banner', 'wb-ads-rotator-with-split-test' ); ?></option>
+					<option value="vertical" <?php selected( $ad_format, 'vertical' ); ?>><?php esc_html_e( 'Vertical banner', 'wb-ads-rotator-with-split-test' ); ?></option>
 					<option value="rectangle" <?php selected( $ad_format, 'rectangle' ); ?>><?php esc_html_e( 'Rectangle', 'wb-ads-rotator-with-split-test' ); ?></option>
 					<option value="in-article" <?php selected( $ad_format, 'in-article' ); ?>><?php esc_html_e( 'In-Article', 'wb-ads-rotator-with-split-test' ); ?></option>
 					<option value="in-feed" <?php selected( $ad_format, 'in-feed' ); ?>><?php esc_html_e( 'In-Feed', 'wb-ads-rotator-with-split-test' ); ?></option>
@@ -346,7 +346,7 @@ class AdSense_Ad implements Ad_Type_Interface {
 		</div>
 
 		<div class="wbam-field wbam-adsense-layout" <?php echo 'in-feed' !== $ad_format ? 'style="display:none;"' : ''; ?>>
-			<label for="wbam_adsense_layout"><?php esc_html_e( 'Layout Key', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_adsense_layout"><?php esc_html_e( 'Layout key', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<input type="text" id="wbam_adsense_layout" name="wbam_data[ad_layout]" value="<?php echo esc_attr( $ad_layout ); ?>" class="regular-text" placeholder="-fb+5w+4e-db+86" />
 				<p class="description"><?php esc_html_e( 'For in-feed ads, enter the layout key from AdSense.', 'wb-ads-rotator-with-split-test' ); ?></p>
@@ -383,7 +383,7 @@ class AdSense_Ad implements Ad_Type_Interface {
 				printf(
 					/* translators: %s: Settings link */
 					esc_html__( 'No global Publisher ID configured. %s to set it up for all AdSense ads.', 'wb-ads-rotator-with-split-test' ),
-					'<a href="' . esc_url( admin_url( 'edit.php?post_type=wbam-ad&page=wbam-settings' ) ) . '">' . esc_html__( 'Go to Settings', 'wb-ads-rotator-with-split-test' ) . '</a>'
+					'<a href="' . esc_url( admin_url( 'edit.php?post_type=wbam-ad&page=wbam-settings' ) ) . '">' . esc_html__( 'Go to settings', 'wb-ads-rotator-with-split-test' ) . '</a>'
 				);
 				?>
 			</p>

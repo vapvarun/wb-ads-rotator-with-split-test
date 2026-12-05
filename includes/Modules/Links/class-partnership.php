@@ -289,8 +289,8 @@ class Partnership {
 		return array(
 			'pending'  => __( 'Waiting for a reply', 'wb-ads-rotator-with-split-test' ),
 			'accepted' => __( 'Accepted', 'wb-ads-rotator-with-split-test' ),
-			// The same words the requester sees on their dashboard (card 10578491753).
-			'rejected' => __( 'Not accepted', 'wb-ads-rotator-with-split-test' ),
+			// Admin word. The requester's dashboard says "Not accepted" (Pro Status_Labels).
+			'rejected' => __( 'Rejected', 'wb-ads-rotator-with-split-test' ),
 			'spam'     => __( 'Spam', 'wb-ads-rotator-with-split-test' ),
 		);
 	}

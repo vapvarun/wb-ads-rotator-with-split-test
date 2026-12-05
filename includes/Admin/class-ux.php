@@ -228,8 +228,6 @@ class UX {
 			'rejected'          => 'danger',
 			'suspended'         => 'danger',
 			'expired'           => 'danger',
-			'cancelled'         => 'danger',
-			'canceled'          => 'danger',
 			'spam'              => 'danger',
 			'banned'            => 'danger',
 			'failed'            => 'danger',
@@ -245,8 +243,10 @@ class UX {
 			'draft'             => 'info',
 			'refunded'          => 'info',
 
-			// Muted — off, ordinary, no ad spend.
+			// Muted — off, ordinary, no ad spend. Cancelled is a choice, not an error.
 			'inactive'          => 'muted',
+			'cancelled'         => 'muted',
+			'canceled'          => 'muted',
 			'dismissed'         => 'muted',
 			'member'            => 'muted',
 			'archived'          => 'muted',

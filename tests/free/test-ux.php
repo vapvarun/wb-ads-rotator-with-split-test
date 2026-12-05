@@ -48,7 +48,7 @@ class Test_UX extends WP_UnitTestCase {
 			'rejected is danger'    => array( 'rejected', 'danger' ),
 			'suspended is danger'   => array( 'suspended', 'danger' ),
 			'expired is danger'     => array( 'expired', 'danger' ),
-			'cancelled is danger'   => array( 'cancelled', 'danger' ),
+			'cancelled is muted'    => array( 'cancelled', 'muted' ),
 			'spam is danger'        => array( 'spam', 'danger' ),
 			// Info.
 			'completed is info'     => array( 'completed', 'info' ),

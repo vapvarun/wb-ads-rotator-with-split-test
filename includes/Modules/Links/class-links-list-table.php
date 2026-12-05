@@ -180,7 +180,7 @@ class Links_List_Table extends \WP_List_Table {
 		?>
 		<div class="alignleft actions">
 			<select name="link_type" aria-label="<?php esc_attr_e( 'Filter by link type', 'wb-ads-rotator-with-split-test' ); ?>">
-				<option value=""><?php esc_html_e( 'All Types', 'wb-ads-rotator-with-split-test' ); ?></option>
+				<option value=""><?php esc_html_e( 'All types', 'wb-ads-rotator-with-split-test' ); ?></option>
 				<?php foreach ( Link::get_link_types() as $value => $label ) : ?>
 					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $link_type, $value ); ?>>
 						<?php echo esc_html( $label ); ?>
@@ -189,7 +189,7 @@ class Links_List_Table extends \WP_List_Table {
 			</select>
 
 			<select name="category_id" aria-label="<?php esc_attr_e( 'Filter by category', 'wb-ads-rotator-with-split-test' ); ?>">
-				<option value=""><?php esc_html_e( 'All Categories', 'wb-ads-rotator-with-split-test' ); ?></option>
+				<option value=""><?php esc_html_e( 'All categories', 'wb-ads-rotator-with-split-test' ); ?></option>
 				<?php
 				$categories = $this->link_manager->get_categories();
 				foreach ( $categories as $cat ) :
@@ -357,7 +357,7 @@ class Links_List_Table extends \WP_List_Table {
 				'<a href="#" class="wbam-copy-row" data-copy="%s" data-done="%s">%s</a>',
 				esc_attr( $shortcode ),
 				esc_attr__( 'Copied!', 'wb-ads-rotator-with-split-test' ),
-				esc_html__( 'Copy Shortcode', 'wb-ads-rotator-with-split-test' )
+				esc_html__( 'Copy shortcode', 'wb-ads-rotator-with-split-test' )
 			),
 			'delete'         => sprintf(
 				'<a href="%s" data-wbam-confirm="%s" data-wbam-confirm-tone="danger" class="delete">%s</a>',
@@ -480,18 +480,9 @@ class Links_List_Table extends \WP_List_Table {
 	 * @return string
 	 */
 	public function column_created_at( $item ) {
-		$created_ts = strtotime( (string) $item->created_at );
-		if ( false === $created_ts ) {
-			// Unparseable DB value — show the raw string instead of rendering
-			// "55 years ago" from a strtotime(false) → 0 fallback.
-			return esc_html( (string) $item->created_at );
-		}
+		$date = wbam_list_date( $item->created_at );
 
-		return sprintf(
-			'<span title="%s">%s</span>',
-			esc_attr( $item->created_at ),
-			esc_html( human_time_diff( $created_ts, time() ) . ' ' . __( 'ago', 'wb-ads-rotator-with-split-test' ) )
-		);
+		return '' === $date ? '&mdash;' : $date;
 	}
 
 	/**

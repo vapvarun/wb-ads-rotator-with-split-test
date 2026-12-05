@@ -202,8 +202,8 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 
 		// Placeholders.
 		$placeholders = array(
-			'name'  => __( 'Your Name', 'wb-ads-rotator-with-split-test' ),
-			'email' => __( 'Your Email', 'wb-ads-rotator-with-split-test' ),
+			'name'  => __( 'Your name', 'wb-ads-rotator-with-split-test' ),
+			'email' => __( 'Your email', 'wb-ads-rotator-with-split-test' ),
 		);
 
 		/**
@@ -381,14 +381,14 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_email_button_text"><?php esc_html_e( 'Button Text', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_email_button_text"><?php esc_html_e( 'Button text', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<input type="text" id="wbam_email_button_text" name="wbam_data[button_text]" value="<?php echo esc_attr( $button_text ); ?>" class="regular-text">
 			</div>
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_email_success_message"><?php esc_html_e( 'Success Message', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_email_success_message"><?php esc_html_e( 'Success message', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<input type="text" id="wbam_email_success_message" name="wbam_data[success_message]" value="<?php echo esc_attr( $success_message ); ?>" class="large-text">
 				<p class="description"><?php esc_html_e( 'Message shown after successful subscription.', 'wb-ads-rotator-with-split-test' ); ?></p>
@@ -396,11 +396,11 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 		</div>
 
 		<div class="wbam-field">
-			<label><?php esc_html_e( 'Form Fields', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label><?php esc_html_e( 'Form fields', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<label>
 					<input type="checkbox" name="wbam_data[show_name_field]" value="1" <?php checked( $show_name ); ?>>
-					<?php esc_html_e( 'Show Name Field', 'wb-ads-rotator-with-split-test' ); ?>
+					<?php esc_html_e( 'Show name field', 'wb-ads-rotator-with-split-test' ); ?>
 				</label>
 				<p class="description"><?php esc_html_e( 'Email field is always shown.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
@@ -415,7 +415,7 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_email_privacy_text"><?php esc_html_e( 'Privacy Text', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_email_privacy_text"><?php esc_html_e( 'Privacy text', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<input type="text" id="wbam_email_privacy_text" name="wbam_data[privacy_text]" value="<?php echo esc_attr( $privacy_text ); ?>" class="large-text" placeholder="<?php esc_attr_e( 'We respect your privacy. Unsubscribe anytime.', 'wb-ads-rotator-with-split-test' ); ?>">
 			</div>

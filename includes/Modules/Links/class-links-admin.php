@@ -191,7 +191,7 @@ class Links_Admin {
 			array(
 				'title'   => __( 'All Links', 'wb-ads-rotator-with-split-test' ),
 				'desc'    => __( 'Short, trackable links for outbound and affiliate URLs.', 'wb-ads-rotator-with-split-test' ),
-				'actions' => '<a href="' . esc_url( admin_url( 'admin.php?page=wbam-links&action=add' ) ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add New Link', 'wb-ads-rotator-with-split-test' ) . '</a>',
+				'actions' => '<a href="' . esc_url( admin_url( 'admin.php?page=wbam-links&action=add' ) ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add new link', 'wb-ads-rotator-with-split-test' ) . '</a>',
 			)
 		);
 		$this->show_notices();
@@ -200,7 +200,7 @@ class Links_Admin {
 		<form method="get">
 			<input type="hidden" name="page" value="wbam-links">
 			<?php
-			$list_table->search_box( __( 'Search Links', 'wb-ads-rotator-with-split-test' ), 'wbam-link' );
+			$list_table->search_box( __( 'Search links', 'wb-ads-rotator-with-split-test' ), 'wbam-link' );
 			$list_table->display();
 			?>
 		</form>
@@ -309,7 +309,7 @@ class Links_Admin {
 					<div class="wbam-link-ready__row">
 						<textarea id="wbam-short-url" readonly rows="1" class="large-text code"><?php echo esc_textarea( $cloaked_url ); ?></textarea>
 						<button type="button" class="button wbam-copy-btn" data-copy="<?php echo esc_attr( $cloaked_url ); ?>"><?php esc_html_e( 'Copy URL', 'wb-ads-rotator-with-split-test' ); ?></button>
-						<a href="<?php echo esc_url( $cloaked_url ); ?>" class="button" target="_blank" rel="noopener"><?php esc_html_e( 'Test Link', 'wb-ads-rotator-with-split-test' ); ?></a>
+						<a href="<?php echo esc_url( $cloaked_url ); ?>" class="button" target="_blank" rel="noopener"><?php esc_html_e( 'Test link', 'wb-ads-rotator-with-split-test' ); ?></a>
 					</div>
 				<?php endif; ?>
 				<p class="wbam-link-ready__label"><label for="wbam-link-shortcode"><strong><?php esc_html_e( 'Shortcode', 'wb-ads-rotator-with-split-test' ); ?></strong></label>
@@ -322,7 +322,7 @@ class Links_Admin {
 				<div class="wbam-link-ready__row">
 					<?php // Textareas wrap, so the URL and shortcode stay readable in full at any width. ?>
 					<textarea id="wbam-link-shortcode" readonly rows="2" class="large-text code"><?php echo esc_textarea( $shortcode ); ?></textarea>
-					<button type="button" class="button wbam-copy-btn" data-copy="<?php echo esc_attr( $shortcode ); ?>"><?php esc_html_e( 'Copy Shortcode', 'wb-ads-rotator-with-split-test' ); ?></button>
+					<button type="button" class="button wbam-copy-btn" data-copy="<?php echo esc_attr( $shortcode ); ?>"><?php esc_html_e( 'Copy shortcode', 'wb-ads-rotator-with-split-test' ); ?></button>
 				</div>
 			</div>
 		<?php endif; ?>
@@ -387,7 +387,7 @@ class Links_Admin {
 
 				<tr>
 					<th scope="row">
-						<label for="link_type"><?php esc_html_e( 'Link Type', 'wb-ads-rotator-with-split-test' ); ?></label>
+						<label for="link_type"><?php esc_html_e( 'Link type', 'wb-ads-rotator-with-split-test' ); ?></label>
 					</th>
 					<td>
 						<?php
@@ -415,7 +415,7 @@ class Links_Admin {
 					</th>
 					<td>
 						<select name="category_id" id="category_id">
-							<option value="0"><?php esc_html_e( 'No Category', 'wb-ads-rotator-with-split-test' ); ?></option>
+							<option value="0"><?php esc_html_e( 'No category', 'wb-ads-rotator-with-split-test' ); ?></option>
 							<?php
 							$link_manager = Link_Manager::get_instance();
 							$categories   = $link_manager->get_categories();
@@ -441,7 +441,7 @@ class Links_Admin {
 				</tr>
 
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Link Options', 'wb-ads-rotator-with-split-test' ); ?></th>
+					<th scope="row"><?php esc_html_e( 'Link options', 'wb-ads-rotator-with-split-test' ); ?></th>
 					<td>
 						<fieldset>
 							<label>
@@ -485,7 +485,7 @@ class Links_Admin {
 
 				<tr>
 					<th scope="row">
-						<label for="redirect_type"><?php esc_html_e( 'Redirect Type', 'wb-ads-rotator-with-split-test' ); ?></label>
+						<label for="redirect_type"><?php esc_html_e( 'Redirect type', 'wb-ads-rotator-with-split-test' ); ?></label>
 					</th>
 					<td>
 						<select name="redirect_type" id="redirect_type">
@@ -536,7 +536,7 @@ class Links_Admin {
 				?>
 				<tr>
 					<th scope="row">
-						<label for="expires_at"><?php esc_html_e( 'Expiration Date', 'wb-ads-rotator-with-split-test' ); ?></label>
+						<label for="expires_at"><?php esc_html_e( 'Expiration date', 'wb-ads-rotator-with-split-test' ); ?></label>
 					</th>
 					<td>
 						<input type="datetime-local" name="expires_at" id="expires_at"
@@ -582,7 +582,7 @@ class Links_Admin {
 
 			<p class="submit">
 				<input type="submit" name="wbam_save_link" class="button button-primary"
-					value="<?php echo esc_attr( $is_edit ? __( 'Update Link', 'wb-ads-rotator-with-split-test' ) : __( 'Create Link', 'wb-ads-rotator-with-split-test' ) ); ?>">
+					value="<?php echo esc_attr( $is_edit ? __( 'Update Link', 'wb-ads-rotator-with-split-test' ) : __( 'Create link', 'wb-ads-rotator-with-split-test' ) ); ?>">
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=wbam-links' ) ); ?>" class="button">
 					<?php esc_html_e( 'Cancel', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
@@ -764,14 +764,28 @@ class Links_Admin {
 			array(
 				'title'   => __( 'Link Categories', 'wb-ads-rotator-with-split-test' ),
 				'desc'    => __( 'Group your links into categories.', 'wb-ads-rotator-with-split-test' ),
-				'actions' => '<a href="' . esc_url( admin_url( 'admin.php?page=wbam-link-categories&action=add_category' ) ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add New Category', 'wb-ads-rotator-with-split-test' ) . '</a>',
+				'actions' => '<a href="' . esc_url( admin_url( 'admin.php?page=wbam-link-categories&action=add_category' ) ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add new category', 'wb-ads-rotator-with-split-test' ) . '</a>',
 			)
 		);
 		?>
 
 		<?php $this->show_notices(); ?>
 
-		<table class="wp-list-table widefat fixed striped">
+		<?php if ( empty( $categories ) ) : ?>
+			<?php
+			echo wp_kses_post(
+				\WBAM\Admin\UX::empty_state(
+					array(
+						'icon'    => 'folder',
+						'title'   => __( 'No link categories yet', 'wb-ads-rotator-with-split-test' ),
+						'message' => __( 'Categories group your links so you can filter and report on them.', 'wb-ads-rotator-with-split-test' ),
+						'actions' => '<a href="' . esc_url( admin_url( 'admin.php?page=wbam-link-categories&action=add_category' ) ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add new category', 'wb-ads-rotator-with-split-test' ) . '</a>',
+					)
+				)
+			);
+			?>
+		<?php else : ?>
+		<table class="wp-list-table wbam-admin-table widefat fixed striped">
 			<thead>
 				<tr>
 					<th><?php esc_html_e( 'Name', 'wb-ads-rotator-with-split-test' ); ?></th>
@@ -782,11 +796,6 @@ class Links_Admin {
 				</tr>
 			</thead>
 			<tbody>
-				<?php if ( empty( $categories ) ) : ?>
-					<tr>
-						<td colspan="5"><?php esc_html_e( 'No categories found.', 'wb-ads-rotator-with-split-test' ); ?></td>
-					</tr>
-				<?php else : ?>
 					<?php foreach ( $categories as $category ) : ?>
 						<tr>
 							<td><strong><?php echo esc_html( $category->name ); ?></strong></td>
@@ -804,9 +813,9 @@ class Links_Admin {
 							</td>
 						</tr>
 					<?php endforeach; ?>
-				<?php endif; ?>
 			</tbody>
 		</table>
+		<?php endif; ?>
 		<?php
 	}
 
@@ -914,7 +923,7 @@ class Links_Admin {
 
 			<p class="submit">
 				<input type="submit" name="wbam_save_category" class="button button-primary"
-					value="<?php echo esc_attr( $is_edit ? __( 'Update Category', 'wb-ads-rotator-with-split-test' ) : __( 'Create Category', 'wb-ads-rotator-with-split-test' ) ); ?>">
+					value="<?php echo esc_attr( $is_edit ? __( 'Update Category', 'wb-ads-rotator-with-split-test' ) : __( 'Create category', 'wb-ads-rotator-with-split-test' ) ); ?>">
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=wbam-link-categories' ) ); ?>" class="button">
 					<?php esc_html_e( 'Cancel', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>

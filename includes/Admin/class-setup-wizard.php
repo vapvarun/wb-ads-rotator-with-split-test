@@ -143,7 +143,7 @@ class Setup_Wizard {
 					<?php esc_html_e( 'Run Setup Wizard', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 				<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbam_skip_setup' ), 'wbam_skip_setup' ) ); ?>" class="button">
-					<?php esc_html_e( 'Skip Setup', 'wb-ads-rotator-with-split-test' ); ?>
+					<?php esc_html_e( 'Skip setup', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 			</p>
 		</div>
@@ -257,7 +257,7 @@ class Setup_Wizard {
 				'handler' => '',
 			),
 			'sample'  => array(
-				'name'    => __( 'Sample Ads', 'wb-ads-rotator-with-split-test' ),
+				'name'    => __( 'Sample ads', 'wb-ads-rotator-with-split-test' ),
 				'view'    => array( $this, 'step_sample' ),
 				'handler' => array( $this, 'step_sample_save' ),
 			),
@@ -448,7 +448,7 @@ class Setup_Wizard {
 					<?php esc_html_e( "Let's Go!", 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 				<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=wbam-ad' ) ); ?>" class="button button-large">
-					<?php esc_html_e( 'Skip Setup', 'wb-ads-rotator-with-split-test' ); ?>
+					<?php esc_html_e( 'Skip setup', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 			</p>
 		</div>
@@ -469,12 +469,12 @@ class Setup_Wizard {
 			'wbam_setup_wizard_sample_options',
 			array(
 				'header_banner'  => array(
-					'label'       => __( 'Header Banner', 'wb-ads-rotator-with-split-test' ),
+					'label'       => __( 'Header banner', 'wb-ads-rotator-with-split-test' ),
 					'description' => __( 'Image ad displayed in the header area', 'wb-ads-rotator-with-split-test' ),
 					'checked'     => true,
 				),
 				'sidebar_widget' => array(
-					'label'       => __( 'Sidebar Widget Ad', 'wb-ads-rotator-with-split-test' ),
+					'label'       => __( 'Sidebar widget ad', 'wb-ads-rotator-with-split-test' ),
 					'description' => wp_is_block_theme()
 						? __( 'Text ad for a sidebar. Your theme has no widget areas: show it with the [wbam_ad] shortcode.', 'wb-ads-rotator-with-split-test' )
 						: __( 'Text ad, added to your first sidebar as a widget', 'wb-ads-rotator-with-split-test' ),
@@ -496,7 +496,7 @@ class Setup_Wizard {
 		do_action( 'wbam_setup_wizard_sample_before' );
 		?>
 		<div class="wbam-setup-step-content">
-			<h2><?php esc_html_e( 'Create Sample Ads', 'wb-ads-rotator-with-split-test' ); ?></h2>
+			<h2><?php esc_html_e( 'Create sample ads', 'wb-ads-rotator-with-split-test' ); ?></h2>
 			<p><?php esc_html_e( 'Pick the sample ads to add. Only you and other people who can edit ads see them while logged in; visitors and members never do.', 'wb-ads-rotator-with-split-test' ); ?></p>
 
 			<form method="post">
@@ -534,10 +534,10 @@ class Setup_Wizard {
 
 				<p class="wbam-setup-actions">
 					<button type="submit" name="save_step" value="1" class="button button-primary button-large">
-						<?php esc_html_e( 'Create Sample Ads', 'wb-ads-rotator-with-split-test' ); ?>
+						<?php esc_html_e( 'Create sample ads', 'wb-ads-rotator-with-split-test' ); ?>
 					</button>
 					<a href="<?php echo esc_url( $this->get_next_step_link() ); ?>" class="button button-large">
-						<?php esc_html_e( 'Skip This Step', 'wb-ads-rotator-with-split-test' ); ?>
+						<?php esc_html_e( 'Skip this step', 'wb-ads-rotator-with-split-test' ); ?>
 					</a>
 				</p>
 			</form>
@@ -944,7 +944,7 @@ class Setup_Wizard {
 
 			<p class="wbam-setup-actions">
 				<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbam_finish_setup' ), 'wbam_finish_setup' ) ); ?>" class="button button-primary button-large">
-					<?php esc_html_e( 'Go to Ads Dashboard', 'wb-ads-rotator-with-split-test' ); ?>
+					<?php esc_html_e( 'Go to ads dashboard', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 			</p>
 		</div>

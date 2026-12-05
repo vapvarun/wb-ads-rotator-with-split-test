@@ -214,7 +214,7 @@ class Settings {
 			'wbam_features',
 			array(
 				'id'          => 'links',
-				'label'       => __( 'Enable the Link Manager', 'wb-ads-rotator-with-split-test' ),
+				'label'       => __( 'Enable the link manager', 'wb-ads-rotator-with-split-test' ),
 				'description' => __( 'Adds the Links menu for managing outbound and affiliate links, link categories and partnership inquiries. Turn this off if you only run ads: links you already published keep redirecting, and your link data is kept for when you switch it back on.', 'wb-ads-rotator-with-split-test' ),
 			)
 		);
@@ -262,7 +262,7 @@ class Settings {
 		// Display Section.
 		add_settings_section(
 			'wbam_display',
-			__( 'Display Settings', 'wb-ads-rotator-with-split-test' ),
+			__( 'Display settings', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_display_section' ),
 			'wbam-settings'
 		);
@@ -281,7 +281,7 @@ class Settings {
 
 		add_settings_field(
 			'max_ads_per_page',
-			__( 'Maximum Ads Per Page', 'wb-ads-rotator-with-split-test' ),
+			__( 'Maximum ads per page', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_number_field' ),
 			'wbam-settings',
 			'wbam_display',
@@ -294,7 +294,7 @@ class Settings {
 
 		add_settings_field(
 			'ad_label',
-			__( 'Ad Label Text', 'wb-ads-rotator-with-split-test' ),
+			__( 'Ad label text', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_text_field' ),
 			'wbam-settings',
 			'wbam_display',
@@ -308,7 +308,7 @@ class Settings {
 
 		add_settings_field(
 			'ad_label_position',
-			__( 'Label Position', 'wb-ads-rotator-with-split-test' ),
+			__( 'Label position', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_select_field' ),
 			'wbam-settings',
 			'wbam_display',
@@ -316,8 +316,8 @@ class Settings {
 				'label_for' => 'wbam_setting_ad_label_position',
 				'id'        => 'ad_label_position',
 				'options'   => array(
-					'above' => __( 'Above Ad', 'wb-ads-rotator-with-split-test' ),
-					'below' => __( 'Below Ad', 'wb-ads-rotator-with-split-test' ),
+					'above' => __( 'Above ad', 'wb-ads-rotator-with-split-test' ),
+					'below' => __( 'Below ad', 'wb-ads-rotator-with-split-test' ),
 				),
 			)
 		);
@@ -347,7 +347,7 @@ class Settings {
 
 		add_settings_field(
 			'format_matching',
-			__( 'Format Matching', 'wb-ads-rotator-with-split-test' ),
+			__( 'Format matching', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_checkbox_field' ),
 			'wbam-settings',
 			'wbam_placements',
@@ -361,7 +361,7 @@ class Settings {
 		// Geo Targeting Section.
 		add_settings_section(
 			'wbam_geo',
-			__( 'Geo Targeting', 'wb-ads-rotator-with-split-test' ),
+			__( 'Geo targeting', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_geo_section' ),
 			'wbam-settings'
 		);
@@ -445,7 +445,7 @@ class Settings {
 
 		add_settings_field(
 			'adsense_auto_ads',
-			__( 'Auto Ads', 'wb-ads-rotator-with-split-test' ),
+			__( 'Auto ads', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_checkbox_field' ),
 			'wbam-settings',
 			'wbam_adsense',
@@ -486,7 +486,7 @@ class Settings {
 		// render_privacy_page()'s render order.
 		add_settings_section(
 			'wbam_advanced',
-			__( 'Danger Zone', 'wb-ads-rotator-with-split-test' ),
+			__( 'Danger zone', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_advanced_section' ),
 			'wbam-settings'
 		);
@@ -515,7 +515,7 @@ class Settings {
 
 		add_settings_field(
 			'link_cloak_prefix',
-			__( 'Link URL Prefix', 'wb-ads-rotator-with-split-test' ),
+			__( 'Link URL prefix', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_text_field' ),
 			'wbam-settings',
 			'wbam_links',
@@ -530,7 +530,7 @@ class Settings {
 
 		add_settings_field(
 			'link_inactive_action',
-			__( 'Inactive Link Action', 'wb-ads-rotator-with-split-test' ),
+			__( 'Inactive link action', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_select_field' ),
 			'wbam-settings',
 			'wbam_links',
@@ -548,7 +548,7 @@ class Settings {
 
 		add_settings_field(
 			'link_inactive_url',
-			__( 'Inactive Link URL', 'wb-ads-rotator-with-split-test' ),
+			__( 'Inactive link URL', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_text_field' ),
 			'wbam-settings',
 			'wbam_links',
@@ -1112,7 +1112,7 @@ class Settings {
 		}
 
 		$sections['ads-display'] = array(
-			'label'  => __( 'Ads & Display', 'wb-ads-rotator-with-split-test' ),
+			'label'  => __( 'Ads & display', 'wb-ads-rotator-with-split-test' ),
 			'render' => array( $this, 'render_ads_display_page' ),
 		);
 
@@ -1130,12 +1130,12 @@ class Settings {
 		);
 
 		$sections['privacy'] = array(
-			'label'  => __( 'Privacy & Data', 'wb-ads-rotator-with-split-test' ),
+			'label'  => __( 'Privacy & data', 'wb-ads-rotator-with-split-test' ),
 			'render' => array( $this, 'render_privacy_page' ),
 		);
 
 		$sections['tools'] = array(
-			'label'  => __( 'Tools & License', 'wb-ads-rotator-with-split-test' ),
+			'label'  => __( 'Tools & license', 'wb-ads-rotator-with-split-test' ),
 			'render' => array( $this, 'render_tools_section' ),
 		);
 
