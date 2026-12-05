@@ -45,7 +45,7 @@ class Test_AB_Results_Deleted_Ads extends Pro_Test_Case {
 		$render->invoke( AB_Test_Admin::get_instance(), (int) $wpdb->insert_id );
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'Winner: <strong>Original (A)</strong>, Deleted ad', $html );
+		$this->assertStringContainsString( 'Winner: <strong>Original</strong>, Deleted ad', $html );
 		$this->assertStringContainsString( 'Variant B', $html );
 		$this->assertStringContainsString( 'Variant C', $html );
 	}
