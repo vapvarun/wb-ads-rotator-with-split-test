@@ -194,6 +194,95 @@ html.dark,
 	--wbam-overlay-bg:    rgba(0, 0, 0, 0.85);
 }
 
+/* ==========================================================================
+   Derived semantic tokens (moved from Pro tokens.css in 3.2.0)
+   ========================================================================== */
+
+/* Scale, accent family, status colours and fixed brand colours, used by
+   components.css. Mixed from the palette above, and declared on the root AND
+   on every dark trigger, because a var() alias resolves on the element that
+   declares it. This file is the only place raw colour values live. */
+:root,
+html[data-bx-mode="dark"],
+body.buddyx-dark-theme,
+html.dark-mode,
+body.dark-mode,
+body.dark-scheme,
+html.dark,
+[data-theme="dark"],
+.buddyx-dark-mode,
+.bb-dark-mode {
+	/* ── Scale ── */
+	--wbam-r-xl: 16px;
+	--wbam-r-pill: 999px;
+	--wbam-font-size-2xl: 1.5rem;
+	--wbam-space-1: 4px;
+	--wbam-space-2: 8px;
+	--wbam-space-3: 12px;
+	--wbam-space-4: 16px;
+
+	/* ── Accent family ── */
+	--wbam-accent-light: color-mix(in srgb, var(--wbam-accent) 10%, var(--wbam-card-bg));
+	--wbam-accent-lighter: color-mix(in srgb, var(--wbam-accent) 6%, var(--wbam-card-bg));
+	--wbam-accent-border: color-mix(in srgb, var(--wbam-accent) 30%, var(--wbam-card-bg));
+	--wbam-focus-ring: color-mix(in srgb, var(--wbam-accent) 35%, transparent);
+	--wbam-price: var(--wbam-text);
+
+	/* ── Chart series: the analytics legend markers. portal.js draws the
+	   lines with the same values, so change both together. ── */
+	--wbam-chart-impressions: #2563eb;
+	--wbam-chart-clicks: #10b981;
+
+	/* ── Surfaces ── */
+	--wbam-surface-sunken: var(--wbam-surface-alt);
+	--wbam-surface-card: var(--wbam-card-bg);
+	--wbam-surface-sidebar: var(--wbam-card-bg);
+	--wbam-shadow-xl: 0 12px 32px rgba(0, 0, 0, 0.18);
+
+	/* ── Status: text is mixed toward the text colour for AA on its tint ── */
+	--wbam-success-hover: color-mix(in srgb, var(--wbam-success) 85%, #000);
+	--wbam-success-bg: color-mix(in srgb, var(--wbam-success) 14%, var(--wbam-card-bg));
+	--wbam-success-text: color-mix(in srgb, var(--wbam-success) 45%, var(--wbam-text));
+	--wbam-warning-hover: color-mix(in srgb, var(--wbam-warning) 85%, #000);
+	--wbam-warning-bg: color-mix(in srgb, var(--wbam-warning) 14%, var(--wbam-card-bg));
+	--wbam-warning-text: color-mix(in srgb, var(--wbam-warning) 30%, var(--wbam-text));
+	--wbam-danger-hover: color-mix(in srgb, var(--wbam-danger) 85%, #000);
+	--wbam-danger-text: color-mix(in srgb, var(--wbam-danger) 60%, var(--wbam-text));
+	--wbam-error: var(--wbam-danger);
+	--wbam-info: #3582c4;
+	--wbam-info-hover: color-mix(in srgb, var(--wbam-info) 85%, #000);
+	--wbam-info-bg: color-mix(in srgb, var(--wbam-info) 14%, var(--wbam-card-bg));
+	--wbam-info-text: color-mix(in srgb, var(--wbam-info) 60%, var(--wbam-text));
+
+	--wbam-status-active-bg: var(--wbam-success-bg);
+	--wbam-status-active-text: var(--wbam-success-text);
+	--wbam-status-pending-bg: var(--wbam-warning-bg);
+	--wbam-status-pending-text: var(--wbam-warning-text);
+	--wbam-status-paused-bg: var(--wbam-warning-bg);
+	--wbam-status-paused-text: var(--wbam-warning-text);
+	--wbam-status-sold-bg: var(--wbam-info-bg);
+	--wbam-status-sold-text: var(--wbam-info-text);
+	--wbam-status-expired-bg: color-mix(in srgb, var(--wbam-danger) 14%, var(--wbam-card-bg));
+	--wbam-status-expired-text: var(--wbam-danger-text);
+	--wbam-status-draft-bg: var(--wbam-surface-alt);
+	--wbam-status-draft-text: var(--wbam-text-muted);
+
+	/* Fixed colours: third-party brands and neutral overlays. */
+	--wbam-purple-600: #6f42c1;
+	--wbam-facebook: #1877f2;
+	--wbam-twitter: #1da1f2;
+	--wbam-shadow-focus-yellow: rgba(255, 193, 7, 0.3);
+	--wbam-shadow-focus-purple: rgba(111, 66, 193, 0.3);
+	--wbam-shadow-base: rgba(0, 0, 0, 0.1);
+	--wbam-shadow-heavy: rgba(0, 0, 0, 0.2);
+	--wbam-overlay-dark: rgba(0, 0, 0, 0.6);
+	--wbam-overlay-darker: rgba(0, 0, 0, 0.7);
+	--wbam-overlay-light: color-mix(in srgb, var(--wbam-card-bg) 70%, transparent);
+	--wbam-overlay-lighter: color-mix(in srgb, var(--wbam-card-bg) 80%, transparent);
+	--wbam-overlay-lightest: color-mix(in srgb, var(--wbam-card-bg) 90%, transparent);
+	--wbam-overlay-white-90: color-mix(in srgb, var(--wbam-card-bg) 95%, transparent);
+}
+
 /* Contrast-aware text on the accent. Relative colour syntax is Safari 18+;
    without this gate older Safari drops the value at use time and the text
    inherits (dark on a dark accent). Declared on every dark trigger too so it

@@ -337,6 +337,18 @@ class Plugin {
 			);
 		}
 
+		// Shared components (buttons, badge, notice, empty state, card,
+		// headings, table, pagination, forms): defined once here; Pro's
+		// screen stylesheets only lay them out. Icons come from lucide.css.
+		if ( ! wp_style_is( 'wbam-components', 'registered' ) ) {
+			wp_register_style(
+				'wbam-components',
+				wbam_asset_url( 'css/components.css' ),
+				array( 'wbam-frontend-tokens', 'wbam-lucide' ),
+				WBAM_VERSION
+			);
+		}
+
 		if ( ! wp_style_is( 'wbam-toast', 'registered' ) ) {
 			wp_register_style(
 				'wbam-toast',

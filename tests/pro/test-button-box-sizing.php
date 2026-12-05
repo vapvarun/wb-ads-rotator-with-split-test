@@ -15,9 +15,13 @@ namespace WBAM\Tests\Pro;
 class Test_Button_Box_Sizing extends Pro_Test_Case {
 
 	public function test_base_button_rules_use_border_box(): void {
+		// One definition, in the free plugin's components.css (card 10578582735);
+		// Pro's stylesheets must not redefine it.
+		$css = file_get_contents( WBAM_PATH . 'assets/css/components.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$this->assertMatchesRegularExpression( '/\n\.wbam-btn \{[^}]*box-sizing:\s*border-box/', $css, 'components.css: .wbam-btn must be border-box.' );
 		foreach ( array( 'classified.css', 'portal.css' ) as $file ) {
-			$css = file_get_contents( WBAM_PRO_PATH . 'assets/css/' . $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-			$this->assertMatchesRegularExpression( '/\n\.wbam-btn \{[^}]*box-sizing:\s*border-box/', $css, "{$file}: .wbam-btn must be border-box." );
+			$pro = file_get_contents( WBAM_PRO_PATH . 'assets/css/' . $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+			$this->assertDoesNotMatchRegularExpression( '/\n\.wbam-btn \{/', $pro, "{$file} must not redefine .wbam-btn." );
 		}
 	}
 }

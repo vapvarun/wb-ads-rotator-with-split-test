@@ -1,0 +1,157 @@
+<?php
+/**
+ * CSS structure guard (card 10578582735), for Free and Pro together.
+ *
+ * Fails when, compared with audit/css-structure-baseline.json:
+ *   1. a .wbam-* selector is defined in two source stylesheets (same media
+ *      context) and that pair is not in the baseline;
+ *   2. a stylesheet has more raw hex colours than its baseline (new files: 0).
+ *      Only the free token files may hold raw colours;
+ *   3. a stylesheet has more !important than its baseline (new files: 0).
+ *
+ * The baseline only shrinks: run with --update after removing debt, never to
+ * accept new debt.
+ *
+ * Usage: php bin/check-css-structure.php [--update] [--pro=<path to wb-ad-manager-pro>]
+ *
+ * @package WB_Ad_Manager
+ */
+
+$free_root = dirname( __DIR__ );
+$pro_root  = dirname( $free_root ) . '/wb-ad-manager-pro';
+$update    = false;
+foreach ( array_slice( $argv, 1 ) as $arg ) {
+	if ( '--update' === $arg ) {
+		$update = true;
+	} elseif ( 0 === strpos( $arg, '--pro=' ) ) {
+		$pro_root = substr( $arg, 6 );
+	}
+}
+
+$token_files = array( 'free:assets/css/frontend-tokens.css', 'free:assets/css/admin-tokens.css' );
+
+/**
+ * Source stylesheets: no .min.css, no generated -rtl.css.
+ *
+ * @param string $root  Plugin root.
+ * @param string $label free|pro.
+ * @return array<string,string> label path => absolute path.
+ */
+function wbam_css_sources( $root, $label ) {
+	$out = array();
+	if ( ! is_dir( $root . '/assets/css' ) ) {
+		return $out;
+	}
+	$it = new RecursiveIteratorIterator( new RecursiveDirectoryIterator( $root . '/assets/css', FilesystemIterator::SKIP_DOTS ) );
+	foreach ( $it as $file ) {
+		$path = $file->getPathname();
+		if ( '.css' !== substr( $path, -4 ) || '.min.css' === substr( $path, -8 ) || '-rtl.css' === substr( $path, -8 ) ) {
+			continue;
+		}
+		$out[ $label . ':' . substr( $path, strlen( $root ) + 1 ) ] = $path;
+	}
+	ksort( $out );
+	return $out;
+}
+
+/**
+ * Every .wbam-* selector with its at-rule context.
+ *
+ * @param string $css Stylesheet text.
+ * @return string[] "context|selector" keys.
+ */
+function wbam_css_selectors( $css ) {
+	$css   = preg_replace( '#/\*.*?\*/#s', '', $css );
+	$keys  = array();
+	$stack = array();
+	$buf   = '';
+	$len   = strlen( $css );
+	for ( $i = 0; $i < $len; $i++ ) {
+		$ch = $css[ $i ];
+		if ( '{' === $ch ) {
+			$head = trim( preg_replace( '/\s+/', ' ', $buf ) );
+			$buf  = '';
+			if ( '' !== $head && '@' === $head[0] ) {
+				$stack[] = array( 'at', $head );
+				continue;
+			}
+			$stack[] = array( 'rule', $head );
+			$ctx     = implode( ' ', array_column( array_filter( $stack, static fn( $s ) => 'at' === $s[0] ), 1 ) );
+			foreach ( explode( ',', $head ) as $sel ) {
+				$sel = trim( $sel );
+				if ( false !== strpos( $sel, '.wbam-' ) ) {
+					$keys[ $ctx . '|' . $sel ] = true;
+				}
+			}
+		} elseif ( '}' === $ch ) {
+			array_pop( $stack );
+			$buf = '';
+		} elseif ( ';' === $ch && ( ! $stack || 'at' === end( $stack )[0] ) ) {
+			$buf = '';
+		} else {
+			$buf .= $ch;
+		}
+	}
+	return array_keys( $keys );
+}
+
+$files = wbam_css_sources( $free_root, 'free' ) + wbam_css_sources( $pro_root, 'pro' );
+
+$owners = array();
+$hex    = array();
+$imp    = array();
+foreach ( $files as $label => $path ) {
+	$css = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- CLI tool.
+	foreach ( wbam_css_selectors( $css ) as $key ) {
+		$owners[ $key ][] = $label;
+	}
+	$plain = preg_replace( '#/\*.*?\*/#s', '', $css );
+	if ( ! in_array( $label, $token_files, true ) ) {
+		$hex[ $label ] = preg_match_all( '/#[0-9a-fA-F]{3,8}\b/', $plain );
+	}
+	$imp[ $label ] = substr_count( $plain, '!important' );
+}
+
+$dupes = array();
+foreach ( $owners as $key => $labels ) {
+	if ( count( $labels ) > 1 ) {
+		$dupes[] = $key . '  [' . implode( ', ', $labels ) . ']';
+	}
+}
+sort( $dupes );
+
+$baseline_file = $free_root . '/audit/css-structure-baseline.json';
+$current       = array(
+	'duplicates' => $dupes,
+	'hex'        => array_filter( $hex ),
+	'important'  => array_filter( $imp ),
+);
+
+if ( $update ) {
+	file_put_contents( $baseline_file, json_encode( $current, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- CLI tool.
+	printf( "CSS baseline written: %d duplicate selectors, %d raw hex, %d !important.\n", count( $dupes ), array_sum( $hex ), array_sum( $imp ) );
+	exit( 0 );
+}
+
+$baseline = is_file( $baseline_file ) ? json_decode( (string) file_get_contents( $baseline_file ), true ) : array(); // phpcs:ignore WordPress.WP.AlternativeFunctions -- CLI tool.
+$baseline = is_array( $baseline ) ? $baseline : array();
+$errors   = array();
+
+foreach ( array_diff( $dupes, (array) ( $baseline['duplicates'] ?? array() ) ) as $new ) {
+	$errors[] = 'Duplicate selector (define it in one file): ' . $new;
+}
+foreach ( array( 'hex' => 'raw hex colours (use a token)', 'important' => '!important' ) as $kind => $what ) {
+	foreach ( $current[ $kind ] as $label => $count ) {
+		$allowed = (int) ( $baseline[ $kind ][ $label ] ?? 0 );
+		if ( $count > $allowed ) {
+			$errors[] = sprintf( '%s: %d %s, baseline %d.', $label, $count, $what, $allowed );
+		}
+	}
+}
+
+if ( $errors ) {
+	fwrite( STDERR, "CSS structure check failed:\n  " . implode( "\n  ", $errors ) . "\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- CLI tool.
+	exit( 1 );
+}
+
+printf( "CSS structure OK: %d duplicate selectors, %d raw hex, %d !important (baseline only shrinks).\n", count( $dupes ), array_sum( $hex ), array_sum( $imp ) );
