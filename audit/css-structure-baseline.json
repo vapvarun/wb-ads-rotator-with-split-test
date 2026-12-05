@@ -4,7 +4,6 @@
         "|.wbam-chart-container  [free:assets/css/admin-family.css, pro:assets/css/portal.css]",
         "|.wbam-classified-image  [pro:assets/css/classified.css, pro:assets/css/report-admin.css]",
         "|.wbam-classified-image img  [pro:assets/css/classified.css, pro:assets/css/report-admin.css]",
-        "|.wbam-classified-location  [pro:assets/css/classified.css, pro:assets/css/geolocation.css]",
         "|.wbam-classified-preview  [pro:assets/css/classified.css, pro:assets/css/report-admin.css]",
         "|.wbam-classified-price  [pro:assets/css/classified.css, pro:assets/css/report-admin.css]",
         "|.wbam-classified-title  [pro:assets/css/backend.css, pro:assets/css/classified.css]",
@@ -26,13 +25,11 @@
         "|.wbam-spin  [pro:assets/css/classified.css, pro:assets/css/links-pro-admin.css]",
         "|.wbam-stat-card  [free:assets/css/admin-family.css, pro:assets/css/portal.css]",
         "|.wbam-stat-label  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
-        "|.wbam-status  [pro:assets/css/buddypress.css, pro:assets/css/classified.css, pro:assets/css/report-admin.css]",
         "|.wbam-step-number  [free:assets/css/help-docs.css, pro:assets/css/dashboard/overview.css]",
         "|.wbam-tab  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
         "|.wbam-tab.active  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
         "|.wbam-tab:hover  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
-        "|.wbam-toggle  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
-        "|.wbam-view-toggle  [pro:assets/css/classified.css, pro:assets/css/geolocation.css]"
+        "|.wbam-toggle  [pro:assets/css/backend.css, pro:assets/css/portal.css]"
     ],
     "undefined": [
         "free:assets/css/frontend.css reads --wbam-ad-ar",
@@ -52,8 +49,8 @@
         "pro:assets/css/buddypress.css": 5,
         "pro:assets/css/classified.css": 392,
         "pro:assets/css/custom-fields-admin.css": 6,
-        "pro:assets/css/geolocation.css": 5,
-        "pro:assets/css/portal.css": 686,
+        "pro:assets/css/geolocation.css": 4,
+        "pro:assets/css/portal.css": 641,
         "pro:assets/css/report.css": 18
     },
     "important": {
