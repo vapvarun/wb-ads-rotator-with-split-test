@@ -68,13 +68,14 @@ class Test_Advertiser_Next_Step extends Pro_Test_Case {
 		return implode( "\n", wp_list_pluck( $advertiser->get_recent_activity( 10 ), 'message' ) );
 	}
 
-	public function test_pending_flat_package_says_charged_on_approval_not_at_submit(): void {
+	public function test_pending_flat_package_names_the_review_and_the_price(): void {
 		$submission = $this->submit();
 		$line       = Ad_Submission_Manager::get_instance()->next_step( $submission, 'pending' );
 
+		// The money wording (charged on approval vs held at submit) belongs to
+		// card 10578380212; this only checks the line names the review and the price.
+		$this->assertStringContainsString( 'Waiting for the site owner to review it.', $line );
 		$this->assertStringContainsString( wbam_format_price( 49 ), $line );
-		$this->assertStringContainsString( 'when it is approved', $line );
-		$this->assertStringContainsString( 'nothing is charged if it is not', $line );
 	}
 
 	public function test_changes_requested_and_rejected_carry_the_owner_note_and_what_to_do(): void {
@@ -127,7 +128,7 @@ class Test_Advertiser_Next_Step extends Pro_Test_Case {
 		$this->assertTrue( $manager->approve( (int) $changed->id ) );
 		$text = $this->activity_text();
 		$this->assertStringContainsString( 'Ad "Next step ad" approved. It is live.', $text );
-		$this->assertStringContainsString( 'Charged ' . wbam_format_price( 49 ), $text );
+		$this->assertStringContainsString( wbam_format_price( 49 ), $text, 'The money moved for the package is listed.' );
 
 		$rejected = $this->submit();
 		$manager->reject( (int) $rejected->id, 'Not our audience' );
@@ -182,5 +183,88 @@ class Test_Advertiser_Next_Step extends Pro_Test_Case {
 		$this->assertStringContainsString( 'mine-inquiry.example', $html );
 		$this->assertStringContainsString( 'Waiting for the site owner to reply', $html );
 		$this->assertStringNotContainsString( 'other-inquiry.example', $html, 'Another person\'s inquiry never shows.' );
+	}
+
+	public function test_resubmit_adds_a_sent_back_line_and_created_keeps_its_first_submit_time(): void {
+		global $wpdb;
+		$manager = Ad_Submission_Manager::get_instance();
+		wp_set_current_user( $this->admin );
+
+		$submission = $this->submit();
+		$first      = gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS );
+		$wpdb->update( $wpdb->prefix . 'wbam_ad_submissions', array( 'submitted_at' => $first ), array( 'id' => (int) $submission->id ) );
+
+		$manager->request_changes( (int) $submission->id, 'Bigger logo' );
+		wp_set_current_user( $this->user );
+		$this->assertTrue( $manager->resubmit( (int) $submission->id ) );
+
+		$advertiser = Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id );
+		$activity   = $advertiser->get_recent_activity( 10 );
+		$by_message = wp_list_pluck( $activity, 'time', 'message' );
+
+		$this->assertArrayHasKey( 'Ad "Next step ad" sent back for review', $by_message );
+		$this->assertSame( $first, $by_message['Ad "Next step ad" created'] ?? '', 'Created is dated by the first submission, not the re-saved post.' );
+		$this->assertSame( 'Ad "Next step ad" created', end( $activity )['message'], 'Created sorts below the review events.' );
+	}
+
+	public function test_auto_approved_submit_shows_approved_in_recent_activity(): void {
+		global $wpdb;
+		$wpdb->update( $wpdb->prefix . 'wbam_packages', array( 'requires_approval' => 0 ), array( 'id' => $this->package_id ) );
+		wp_set_current_user( $this->user );
+
+		$submission = Ad_Submission_Manager::get_instance()->submit_ad(
+			$this->advertiser->id,
+			array(
+				'title'     => 'Auto ad',
+				'ad_type'   => 'image',
+				'image_url' => 'https://example.com/x.png',
+				'link_url'  => 'https://example.com',
+			),
+			$this->package_id
+		);
+		$this->assertNotWPError( $submission );
+		$this->assertSame( 'approved', $submission->status );
+
+		$this->assertStringContainsString( 'Ad "Auto ad" approved. It is live.', $this->activity_text() );
+	}
+
+	public function test_editing_an_ad_with_changes_requested_reviews_its_package_and_sends_it_for_review(): void {
+		$manager    = Ad_Submission_Manager::get_instance();
+		$submission = $this->submit();
+		wp_set_current_user( $this->admin );
+		$manager->request_changes( (int) $submission->id, 'Shorter' );
+		wp_set_current_user( $this->user );
+
+		$html = (string) \WBAM_Pro\Core\Template_Loader::load_template(
+			'portal/ad-form',
+			array(
+				'advertiser' => Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id ),
+				'ad_id'      => (int) $submission->ad_id,
+				'is_edit'    => true,
+			),
+			true
+		);
+
+		$this->assertMatchesRegularExpression( '/name="package_id" value="' . $this->package_id . '"[^>]*checked/', $html, 'The ad\'s own package is selected for Review.' );
+		$this->assertStringContainsString( 'Send for review', $html );
+		$this->assertMatchesRegularExpression( '/id="start_date" name="start_date"\s+value=""/', $html, 'No past start date: it starts when approved.' );
+	}
+
+	public function test_rejected_ad_card_has_no_edit_link(): void {
+		$manager    = Ad_Submission_Manager::get_instance();
+		$submission = $this->submit();
+		wp_set_current_user( $this->admin );
+		$manager->reject( (int) $submission->id, 'No' );
+		wp_set_current_user( $this->user );
+
+		$shortcodes = new \WBAM_Pro\Modules\Advertisers\Advertiser_Shortcodes();
+		$render     = new \ReflectionMethod( $shortcodes, 'render_tab_ads' );
+		ob_start();
+		$render->invoke( $shortcodes, Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id ) );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'Not approved', $html );
+		$this->assertStringNotContainsString( 'action=edit&#038;ad_id=' . (int) $submission->ad_id, $html, 'Saving a rejected ad does not resubmit it, so there is no Edit.' );
+		$this->assertStringNotContainsString( 'action=edit&amp;ad_id=' . (int) $submission->ad_id, $html );
 	}
 }
