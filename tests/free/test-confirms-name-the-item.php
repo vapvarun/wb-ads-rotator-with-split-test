@@ -1,0 +1,74 @@
+<?php
+/**
+ * Every per-item confirm names the item it acts on (QA class: "confirms and
+ * notices that don't name the item" bounced four cards). Scans Free and Pro
+ * for confirm strings with no %s placeholder. A confirm that is genuinely
+ * not about one row (remove all demo data, a fallback default, a dialog that
+ * lists the item in its own rows) is allowed by its exact text below, with
+ * the reason.
+ *
+ * @package WBAM\Tests
+ */
+
+namespace WBAM\Tests\Free;
+
+class Test_Confirms_Name_The_Item extends \WP_UnitTestCase {
+
+	/**
+	 * Reviewed confirms that are not about a single row.
+	 *
+	 * @var array<string, string> text => reason
+	 */
+	private const ALLOWED = array(
+		'Remove all sample content? Your real content will not be touched. This cannot be undone.' => 'site-wide action',
+		'Delete this item?'                         => 'toast.js fallback when a caller passes no text',
+		'Are you sure?'                             => 'generic key used for the uninstall-data setting, not a row',
+		'Are you sure you want to deactivate this license?' => 'one licence per plugin',
+		'Update this link to use the redirect URL?' => 'asked inside the one link being edited',
+		'Subscribe to this plan?'                   => 'dialog headline; the plan name is a row in the dialog',
+		'Switch your plan?'                         => 'dialog headline; both plan names are rows in the dialog',
+		'Reactivate this subscription? Your current paid period picks back up with no extra charge.' => 'a member has one subscription',
+		'Subscribe'                                 => 'confirm button label, not a confirm text',
+		'Switch plan'                               => 'confirm button label, not a confirm text',
+		'Mark this item as sold?'                   => 'seller card 10578838932 owns this string (in progress)',
+		'Are you sure you want to delete this package?' => 'pending: class-pro-admin.php is mid-edit by another writer',
+	);
+
+	public function test_per_item_confirms_name_the_item(): void {
+		$roots = array( dirname( __DIR__, 2 ) );
+		if ( defined( 'WBAM_PRO_PATH' ) ) {
+			$roots[] = rtrim( WBAM_PRO_PATH, '/' );
+		}
+		$patterns = array(
+			"/data-wbam-confirm=\"[^\"]*?(?:esc_attr__|esc_attr\\(\\s*__)\\(\\s*'([^']*)'/",
+			"/'confirm[A-Za-z_]*'\\s*=>\\s*(?:esc_html__|__)\\(\\s*'([^']*)'/",
+		);
+		$bad = array();
+		foreach ( $roots as $root ) {
+			$it = new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $root . '/includes' ) );
+			$files = iterator_to_array( $it );
+			if ( is_dir( $root . '/templates' ) ) {
+				$files = array_merge( $files, iterator_to_array( new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $root . '/templates' ) ) ) );
+			}
+			foreach ( $files as $file ) {
+				if ( 'php' !== $file->getExtension() ) {
+					continue;
+				}
+				foreach ( file( $file->getPathname() ) as $n => $line ) {
+					foreach ( $patterns as $pattern ) {
+						if ( ! preg_match_all( $pattern, $line, $m ) ) {
+							continue;
+						}
+						foreach ( $m[1] as $text ) {
+							if ( false !== strpos( $text, '%' ) || false !== strpos( $line, 'sprintf' ) || isset( self::ALLOWED[ $text ] ) ) {
+								continue;
+							}
+							$bad[] = basename( $file->getPathname() ) . ':' . ( $n + 1 ) . ' ' . $text;
+						}
+					}
+				}
+			}
+		}
+		$this->assertSame( array(), $bad, "Confirms that don't name their item:\n" . implode( "\n", $bad ) );
+	}
+}

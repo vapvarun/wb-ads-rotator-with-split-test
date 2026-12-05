@@ -151,7 +151,8 @@ class Partnerships_List_Table extends \WP_List_Table {
 			$actions[ 'wbam_' . $action ] = sprintf(
 				'<a href="%s"%s>%s</a>',
 				esc_url( $url ),
-				'delete' === $action ? ' class="submitdelete" data-wbam-confirm="' . esc_attr__( 'Are you sure you want to delete this request?', 'wb-ads-rotator-with-split-test' ) . '" data-wbam-confirm-tone="danger"' : '',
+				/* translators: %s: name of the person who sent the request */
+				'delete' === $action ? ' class="submitdelete" data-wbam-confirm="' . esc_attr( sprintf( __( 'Delete the request from %s? This cannot be undone.', 'wb-ads-rotator-with-split-test' ), $item->name ) ) . '" data-wbam-confirm-tone="danger"' : '',
 				esc_html( $label )
 			);
 		}
