@@ -355,6 +355,7 @@ class Test_Dashboard_Extension_Points extends Pro_Test_Case {
 		$this->assertStringNotContainsString( '<script>x', $html );
 		$this->assertStringContainsString( 'href="https://example.org/new">Create a new ad</a>', $html );
 		$this->assertStringContainsString( '<span class="wbam-ad-row__money">Released $49.00</span>', $html );
-		$this->assertStringNotContainsString( 'wbam-ad-row__delivery', $html );
+		// The delivery column stays (rows line up) but says nothing.
+		$this->assertStringNotContainsString( 'wbam-ad-row__delivered', $html );
 	}
 }

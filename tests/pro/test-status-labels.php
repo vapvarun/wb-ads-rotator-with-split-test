@@ -32,7 +32,7 @@ class Test_Status_Labels extends Pro_Test_Case {
 		$this->assertSame( 'Paused', Status_Labels::get_label( 'ad', 'paused' ) );
 		$this->assertSame( 'Waiting for review', Status_Labels::get_label( 'ad', 'pending' ) );
 		$this->assertSame( 'Draft', Status_Labels::get_label( 'ad', 'draft' ) );
-		$this->assertSame( 'Rejected', Status_Labels::get_label( 'ad', 'rejected' ) );
+		$this->assertSame( 'Not approved', Status_Labels::get_label( 'ad', 'rejected' ) );
 		$this->assertSame( 'Changes requested', Status_Labels::get_label( 'ad', 'changes_requested' ) );
 	}
 

@@ -92,7 +92,7 @@ class Test_Advertiser_Next_Step extends Pro_Test_Case {
 		$manager->reject( (int) $second->id, 'Off-topic' );
 		$line = $manager->next_step( $manager->get( (int) $second->id ), 'rejected' );
 		$this->assertStringContainsString( '"Off-topic"', $line );
-		$this->assertStringContainsString( 'went back to your balance', $line );
+		$this->assertStringContainsString( 'went back to your Balance', $line );
 	}
 
 	public function test_approved_ad_reads_live_since_and_ended_campaign_reads_ended(): void {
@@ -113,7 +113,7 @@ class Test_Advertiser_Next_Step extends Pro_Test_Case {
 		);
 		$line     = Status_Labels::campaign_next_step( $campaign, true );
 		$this->assertStringStartsWith( 'Ended ' . wbam_format_datetime( '2026-02-01 10:00:00', get_option( 'date_format' ) ), $line );
-		$this->assertStringContainsString( 'went back to your balance', $line );
+		$this->assertStringContainsString( 'went back to your Balance', $line );
 	}
 
 	public function test_recent_activity_lists_each_review_decision_and_the_charge(): void {
