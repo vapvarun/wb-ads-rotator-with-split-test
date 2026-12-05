@@ -413,4 +413,39 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$totals = $bridge::wallet_totals( array( (int) $this->advertiser->user_id ) );
 		$this->assertEqualsWithDelta( 49.0, $totals[ (int) $this->advertiser->user_id ]['spent'], 0.001 );
 	}
+
+	/**
+	 * QA round 9: every surface that words a ledger row says Held, never
+	 * Paid, for a flat package whose ad has not started: the row word, the
+	 * Balance history line and its filter counts, Transactions, the receipt
+	 * and the recent activity line; and a held-at-submit row the same.
+	 */
+	public function test_no_surface_calls_an_unstarted_paid_ad_paid(): void {
+		$id      = (int) $this->advertiser->id;
+		$user    = (int) $this->advertiser->user_id;
+		$bridge  = \WBAM_Pro\Core\Credits_Bridge::class;
+		$bridge::topup( $id, 200, 'Funds' );
+		foreach ( array( 'Package purchase: Starter', \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::held_note( 'Future held ad' ) ) as $note ) {
+			$ad = $this->ad( 'publish' );
+			update_post_meta( $ad, '_wbam_campaign_id', $this->campaign( $ad, 'active', array( 'budget' => 29.99, 'start_date' => gmdate( 'Y-m-d H:i:s', time() + 2 * DAY_IN_SECONDS ) ) ) );
+			$bridge::charge( $id, 29.99, $ad, $note, false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+		}
+
+		$history = $bridge::member_history( $id );
+		$this->assertSame( 0, $history['counts']['paid'], 'The Paid filter holds none of them.' );
+		$this->assertSame( 2, $history['counts']['held'] );
+		foreach ( $bridge::member_history( $id, array( 'kind' => 'held' ) )['rows'] as $row ) {
+			$this->assertSame( 'Held', $row->get_type_label() );
+			$this->assertStringStartsWith( 'Held until it starts: ', $row->member_line( $row->get_display_note() ) );
+			$this->assertSame( 'Held', \WBAM_Pro\Modules\Advertisers\Advertiser_Documents::receipt_data( $row )['type_label'] );
+		}
+
+		$admin = $bridge::count_ledger_by_kind( array( 'user_id' => $user ) );
+		$this->assertSame( 0, $admin['deduction'] );
+		$this->assertSame( 2, $admin['hold'] );
+
+		foreach ( $this->advertiser->get_recent_activity( 10, false ) as $activity ) {
+			$this->assertStringNotContainsString( 'Paid', (string) $activity['message'] );
+		}
+	}
 }
