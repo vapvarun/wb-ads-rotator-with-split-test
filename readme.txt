@@ -22,7 +22,7 @@ WB Ad Manager is a powerful and easy-to-use ad management plugin for WordPress. 
 * **16+ Placements** - Header, Footer, Content, Paragraph, Sticky, Popup, Comments, Archive, Shortcode, Widget, BuddyPress, bbPress, Jetonomy
 * **Google AdSense** - Native AdSense support with automatic script management and Auto Ads
 * **Email Capture** - Inline newsletter/subscribe form with customizable colours and optional name field; captured leads are viewable and exportable to CSV from the admin (with per-row delete for GDPR erasure), plus a `wbam_email_captured` hook for forwarding to Mailchimp / ConvertKit / webhooks
-* **Link Management & Cloaked URLs** - Turn long, messy URLs like `amazon.com/gp/product/B07XYZ?ref=affiliate_123` into clean, branded links on your own domain (e.g. `yoursite.com/go/book`). Every click is tracked, and you can group links into categories, set expiration dates for time-limited offers, and add SEO-correct `rel=nofollow` / `rel=sponsored` attributes. Use the cloaked URL directly in your content or drop `[wbam_link id="123"]Anchor text[/wbam_link]` in any post.
+* **Link Management & Short Links** - Turn long, messy URLs like `amazon.com/gp/product/B07XYZ?ref=affiliate_123` into clean, branded links on your own domain (e.g. `yoursite.com/go/book`). Every click is tracked, and you can group links into categories, set expiration dates for time-limited offers, and add SEO-correct `rel=nofollow` / `rel=sponsored` attributes. Use the short URL directly in your content or drop `[wbam_link id="123"]Anchor text[/wbam_link]` in any post.
 * **Link Partnerships** - Shortcode-driven inquiry form (paid link / exchange / sponsored post) with accept / reject admin workflow and auto emails
 * **BuddyPress Integration** - Activity stream + 4 directory positions (members + groups)
 * **bbPress Integration** - 7 positions (forums, topics, between replies with configurable frequency)
@@ -206,6 +206,7 @@ Ads are counted once they are seen, and every screen reads the same numbers.
 * Improve  - All Ads, Ad Analytics and the advertiser screens read impressions and clicks from one place, so the same ad shows the same numbers everywhere.
 * Improve  - Daily totals keep the placement, so placement reports cover older days too. Days counted before this update show as "Before 3.2.0 (placement not recorded)".
 * Improve  - A visitor's country is looked up in the background, so counting an ad never waits on the location provider.
+* Improve  - Link Cloaking is now called Short links on every screen, in the help and in the docs. Existing links, prefixes and settings are unchanged.
 * Fix      - Views and clicks over the per-visitor hourly limit are left out of every report, the same as billing.
 * Fix      - Report date ranges follow the site's time zone.
 * Dev      - REST POST /wbam/v1/ads/track and /analytics/track now require the ad's view key (k, its data-wbam-k attribute); add_filter( 'wbam_allow_keyless_track', '__return_true' ) re-allows keyless calls for headless clients in 3.2.x.

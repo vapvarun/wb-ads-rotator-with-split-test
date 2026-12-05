@@ -26,7 +26,7 @@ See [`docs/website/feature-matrix.md`](docs/website/feature-matrix.md) for the f
 | 5 ad types (Image, Rich Content, HTML/JS, AdSense, Email Capture) | ✓ | ✓ |
 | 14+ auto-placements (content, popup, sticky, sidebar, archive) | ✓ | ✓ |
 | Device, user role, schedule, and post-type targeting | ✓ | ✓ |
-| Affiliate link cloaking and click tracking | ✓ | ✓ |
+| Affiliate short links and click tracking | ✓ | ✓ |
 | BuddyPress activity stream and profile ads | ✓ | ✓ |
 | bbPress forum topic and reply ads | ✓ | ✓ |
 | Basic impressions and clicks dashboard | ✓ | ✓ |

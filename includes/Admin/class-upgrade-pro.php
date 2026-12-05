@@ -171,7 +171,7 @@ class Upgrade_Pro {
 							<td colspan="3"><?php esc_html_e( 'Link Management', 'wb-ads-rotator-with-split-test' ); ?></td>
 						</tr>
 						<tr>
-							<td><?php esc_html_e( 'Link Cloaking', 'wb-ads-rotator-with-split-test' ); ?></td>
+							<td><?php esc_html_e( 'Short links', 'wb-ads-rotator-with-split-test' ); ?></td>
 							<td class="wbam-check"><?php echo wbam_icon( 'check-circle', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?></td>
 							<td class="wbam-check"><?php echo wbam_icon( 'check-circle', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?></td>
 						</tr>

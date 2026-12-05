@@ -503,12 +503,12 @@ class Settings {
 			)
 		);
 
-		// Link Cloaking Section. These three keys are read at runtime by
+		// Short links section. These three keys are read at runtime by
 		// Link_Cloaker; they used to be defined in a wbam_settings_fields filter
 		// that nothing ever rendered, so they were unconfigurable.
 		add_settings_section(
 			'wbam_links',
-			__( 'Link Cloaking', 'wb-ads-rotator-with-split-test' ),
+			__( 'Short links', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_links_section' ),
 			'wbam-settings'
 		);
@@ -523,8 +523,8 @@ class Settings {
 				'label_for'   => 'wbam_setting_link_cloak_prefix',
 				'id'          => 'link_cloak_prefix',
 				'placeholder' => 'go',
-				/* translators: %s: example cloaked URL built from the current prefix */
-				'description' => sprintf( __( 'The path segment for your cloaked links, e.g. %s. Links already published under an earlier prefix keep working after you change it.', 'wb-ads-rotator-with-split-test' ), home_url( '/' . \WBAM\Modules\Links\Link_Cloaker::get_instance()->get_cloak_prefix() . '/your-link' ) ),
+				/* translators: %s: example short URL built from the current prefix */
+				'description' => sprintf( __( 'The path segment for your short links, e.g. %s. Links already published under an earlier prefix keep working after you change it.', 'wb-ads-rotator-with-split-test' ), home_url( '/' . \WBAM\Modules\Links\Link_Cloaker::get_instance()->get_cloak_prefix() . '/your-link' ) ),
 			)
 		);
 
@@ -542,7 +542,7 @@ class Settings {
 					'home'   => __( 'Redirect to homepage', 'wb-ads-rotator-with-split-test' ),
 					'custom' => __( 'Redirect to custom URL', 'wb-ads-rotator-with-split-test' ),
 				),
-				'description' => __( 'What happens when an inactive or expired cloaked link is accessed.', 'wb-ads-rotator-with-split-test' ),
+				'description' => __( 'What happens when an inactive or expired short link is opened.', 'wb-ads-rotator-with-split-test' ),
 			)
 		);
 
@@ -595,10 +595,10 @@ class Settings {
 	}
 
 	/**
-	 * Render the Link Cloaking section intro.
+	 * Render the Short links section intro.
 	 */
 	public function render_links_section() {
-		echo '<p>' . esc_html__( 'Cloaked links send visitors through your own site (e.g. yoursite.com/go/deal) before redirecting to the real destination, so the long affiliate or tracking URL never shows in your content. Control how that URL looks and how inactive links behave.', 'wb-ads-rotator-with-split-test' ) . '</p>';
+		echo '<p>' . esc_html__( 'Short links send visitors through your own site (e.g. yoursite.com/go/deal) before redirecting to the real destination, so the long affiliate or tracking URL never shows in your content. Control how that URL looks and how inactive links behave.', 'wb-ads-rotator-with-split-test' ) . '</p>';
 	}
 
 	/**

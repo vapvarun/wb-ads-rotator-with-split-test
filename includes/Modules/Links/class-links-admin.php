@@ -190,7 +190,7 @@ class Links_Admin {
 		\WBAM\Admin\UX::page_header(
 			array(
 				'title'   => __( 'All Links', 'wb-ads-rotator-with-split-test' ),
-				'desc'    => __( 'Cloaked, trackable outbound and affiliate links.', 'wb-ads-rotator-with-split-test' ),
+				'desc'    => __( 'Short, trackable links for outbound and affiliate URLs.', 'wb-ads-rotator-with-split-test' ),
 				'actions' => '<a href="' . esc_url( admin_url( 'admin.php?page=wbam-links&action=add' ) ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add New Link', 'wb-ads-rotator-with-split-test' ) . '</a>',
 			)
 		);
@@ -272,14 +272,14 @@ class Links_Admin {
 
 		<?php if ( ! $is_edit ) : ?>
 		<div class="notice notice-info wbam-link-intro">
-			<h3><?php esc_html_e( 'What a cloaked link does', 'wb-ads-rotator-with-split-test' ); ?></h3>
+			<h3><?php esc_html_e( 'What a short link does', 'wb-ads-rotator-with-split-test' ); ?></h3>
 			<p>
 				<?php esc_html_e( 'Turn a long or ugly destination URL into a clean, branded one on your domain. Visitors click the short URL on your site and are redirected to the destination. You see every click in the stats column.', 'wb-ads-rotator-with-split-test' ); ?>
 			</p>
 			<p class="wbam-link-intro__example">
 				<?php
 				printf(
-					/* translators: 1: raw affiliate URL example, 2: cloaked URL example */
+					/* translators: 1: raw affiliate URL example, 2: short URL example */
 					esc_html__( 'Typical use: turn %1$s into %2$s.', 'wb-ads-rotator-with-split-test' ),
 					'<code>amazon.com/gp/product/B07XYZ?ref=affiliate_123</code>',
 					'<code>' . esc_html( home_url( '/' . Link_Cloaker::get_instance()->get_cloak_prefix() . '/book' ) ) . '</code>'

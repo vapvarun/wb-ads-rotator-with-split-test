@@ -41,7 +41,7 @@ You will see a **WB Ad Manager** menu in the admin sidebar with:
 - **Ads** - create and manage advertisements
 - **Ad Tags** - group ads by sponsor, season, or campaign
 - **Settings** - global ad behaviour
-- **Links** - tracked and cloaked outbound links (when the Links module is on)
+- **Links** - tracked short links for outbound URLs (when the Links module is on)
 - **Help & Docs** and **Upgrade to PRO**
 
 ## Verify the install

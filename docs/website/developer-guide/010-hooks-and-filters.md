@@ -15,8 +15,8 @@ WB Ad Manager fires actions and filters throughout its lifecycle so you can exte
 | `wbam_ad_clicked` | `$ad_id, $placement` | A click was recorded |
 | `wbam_ad_cap_reached` | `$ad_id, $delivered` | An ad hit its frequency cap |
 | `wbam_email_captured` | `$email, $name, $ad_id` | An Email Capture form was submitted |
-| `wbam_link_clicked` | `$id, $link` | A cloaked link was clicked |
-| `wbam_before_link_redirect` | `$link, $destination` | Just before a cloaked-link redirect |
+| `wbam_link_clicked` | `$id, $link` | A short link was clicked |
+| `wbam_before_link_redirect` | `$link, $destination` | Just before a short-link redirect |
 | `wbam_partnership_created` / `_accepted` / `_rejected` | `$partnership` | Partnership lifecycle events |
 | `wbam_setup_wizard_complete` | - | The setup wizard finished |
 | `wbam_demo_data_cleared` | `$counts` | Demo data was purged |
@@ -46,7 +46,7 @@ WB Ad Manager fires actions and filters throughout its lifecycle so you can exte
 | `wbam_ad_formats` / `wbam_placement_format_map` | Registered ad sizes and placement-to-format mapping |
 | `wbam_ad_tag_taxonomy_args` | Arguments for the `wbam_ad_tag` taxonomy (relabel, widen caps, enable hierarchy) |
 | `wbam_has_consent` | Consent state used for the AdSense consent gate |
-| `wbam_link_redirect_url` / `wbam_link_redirect_type` | Cloaked-link destination and HTTP redirect code |
+| `wbam_link_redirect_url` / `wbam_link_redirect_type` | Short-link destination and HTTP redirect code |
 | `wbam_link_shortcode_defaults` / `wbam_links_shortcode_defaults` | Defaults for the link shortcodes |
 | `wbam_code_ad_use_sandbox` / `wbam_code_ad_sandbox_attrs` | Code-ad iframe sandboxing |
 | `wbam_partnership_form_duplicate_hours` | The duplicate-submission window (default 24) |
@@ -221,7 +221,7 @@ inventory in `audit/manifest.json`.
 | `wbam_rest_event_tracked` | $ad_id, $event_type, $placement | Fires after a REST-tracked impression/click is handled. |
 | `wbam_save_ad_meta` | $post_id | Action fired after ad meta is saved. |
 | `wbam_settings_ads_display_content` | - | Fires inside the Ads & Display section's one `<form>`, after FREE's own cards and before the single Save button (card 10343706274: one form, one Save per section) - PRO hooks its Ad Rotation card here (when the rotation module is active). PRO's fields post through this same `options.php` submission because `wbam_pro_settings` is also registered under this page's `wbam_settings_group` (see Pro_Admin::register_settings()) - its own sanitizer runs unchanged, only the physical form is shared. |
-| `wbam_settings_links_content` | - | Fires inside the Links section's one `<form>`, after cloaking settings and before the single Save button (card 10343706274: one form, one Save per section). |
+| `wbam_settings_links_content` | - | Fires inside the Links section's one `<form>`, after the short-link settings and before the single Save button (card 10343706274: one form, one Save per section). |
 | `wbam_settings_location_content` | $saving | Fires inside the Location section's one `<form>`, after visitor geolocation and before the single Save button (card 10343706274: one form, one Save per section). PRO's classified-maps card writes its own option (`wbam_pro_geolocation_settings`) directly - it cannot share this page's native `wbam_settings_group` Settings API processing the way `wbam_pro_settings` does elsewhere, so it is instead gated on the `$saving` flag this same submission already verified. save of this page's form. |
 | `wbam_settings_privacy_content` | - | Fires inside the Privacy & Data section's one `<form>`, after FREE's own cards and before the single Save button (card 10343706274: one form, one Save per section). PRO's analytics/GDPR card posts through this same `options.php` submission because `wbam_pro_settings` is also registered under this page's `wbam_settings_group`. |
 | `wbam_settings_tools_content` | - | Fires inside the Tools section. Print a heading (`<h2 class="wbam-settings-heading">`) and one `.wbam-card`. |

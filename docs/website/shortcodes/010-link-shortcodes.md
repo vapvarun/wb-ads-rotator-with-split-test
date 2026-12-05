@@ -1,6 +1,6 @@
 # Link Shortcodes
 
-Display managed (cloaked, tracked) links from the Links module. See [Link Management](../features/040-link-management.md) to create links first.
+Display managed (short, tracked) links from the Links module. See [Link Management](../features/040-link-management.md) to create links first.
 
 ## `[wbam_link]` - a single tracked link
 
@@ -46,7 +46,7 @@ Only active links are shown.
 
 ## `[wbam_link_url]` - just the URL
 
-Outputs the cloaked URL as plain text, for use inside your own markup.
+Outputs the short URL as plain text, for use inside your own markup.
 
 ```
 <a href="[wbam_link_url id="123"]">Buy the book</a>

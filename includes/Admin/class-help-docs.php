@@ -226,7 +226,7 @@ class Help_Docs {
 					<ul>
 						<li><strong><a href="<?php echo esc_url( $ads_url ); ?>"><?php esc_html_e( 'All Ads', 'wb-ads-rotator-with-split-test' ); ?></a></strong>: <?php esc_html_e( 'the ad list with impression and click counts, plus status filters.', 'wb-ads-rotator-with-split-test' ); ?></li>
 						<li><strong><a href="<?php echo esc_url( $settings_url ); ?>"><?php esc_html_e( 'Settings', 'wb-ads-rotator-with-split-test' ); ?></a></strong>: <?php esc_html_e( 'global display options, AdSense publisher ID, geo-provider, privacy toggles.', 'wb-ads-rotator-with-split-test' ); ?></li>
-						<li><strong><a href="<?php echo esc_url( $links_url ); ?>"><?php esc_html_e( 'Links', 'wb-ads-rotator-with-split-test' ); ?></a></strong>: <?php esc_html_e( 'cloaked affiliate URLs and the [wbam_partnership_inquiry] admin queue.', 'wb-ads-rotator-with-split-test' ); ?></li>
+						<li><strong><a href="<?php echo esc_url( $links_url ); ?>"><?php esc_html_e( 'Links', 'wb-ads-rotator-with-split-test' ); ?></a></strong>: <?php esc_html_e( 'short links for affiliate URLs and the [wbam_partnership_inquiry] admin queue.', 'wb-ads-rotator-with-split-test' ); ?></li>
 					</ul>
 				</div>
 
@@ -377,7 +377,7 @@ class Help_Docs {
 
 			<div class="wbam-doc-section">
 				<h3><?php esc_html_e( 'Link Management', 'wb-ads-rotator-with-split-test' ); ?></h3>
-				<p><?php esc_html_e( 'Turn long affiliate URLs into short, trackable links on your own domain. Redirects are 307 by default, cloaked through /go/slug, and every click is counted.', 'wb-ads-rotator-with-split-test' ); ?></p>
+				<p><?php esc_html_e( 'Turn long affiliate URLs into short, trackable links on your own domain. Each short link lives at /go/slug, redirects with a 307 by default, and every click is counted.', 'wb-ads-rotator-with-split-test' ); ?></p>
 				<ul>
 					<li><strong><?php esc_html_e( 'Short URLs + click tracking:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'yoursite.com/go/book → destination, with per-link click counts in the list.', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><strong><?php esc_html_e( 'Categories & filtering:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Group links (e.g. "Amazon", "Software deals"), filter the list table, or render a category list with [wbam_links category="slug"].', 'wb-ads-rotator-with-split-test' ); ?></li>
@@ -673,12 +673,12 @@ class Help_Docs {
 			<h3><?php esc_html_e( 'Links', 'wb-ads-rotator-with-split-test' ); ?></h3>
 
 			<div class="wbam-faq-item">
-				<h4><?php esc_html_e( 'How do cloaked links work?', 'wb-ads-rotator-with-split-test' ); ?></h4>
-				<p><?php esc_html_e( 'Cloaked links redirect visitors through your domain (e.g., yoursite.com/go/amazon) to the destination URL. This makes links cleaner and enables click tracking.', 'wb-ads-rotator-with-split-test' ); ?></p>
+				<h4><?php esc_html_e( 'How do short links work?', 'wb-ads-rotator-with-split-test' ); ?></h4>
+				<p><?php esc_html_e( 'Short links redirect visitors through your domain (e.g., yoursite.com/go/amazon) to the destination URL. This makes links cleaner and enables click tracking.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 
 			<div class="wbam-faq-item">
-				<h4><?php esc_html_e( 'My cloaked links show a 404 page. How do I fix this?', 'wb-ads-rotator-with-split-test' ); ?></h4>
+				<h4><?php esc_html_e( 'My short links show a 404 page. How do I fix this?', 'wb-ads-rotator-with-split-test' ); ?></h4>
 				<p><?php esc_html_e( 'Go to Settings > Permalinks and click "Save Changes" to flush the rewrite rules. This resolves the issue.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 

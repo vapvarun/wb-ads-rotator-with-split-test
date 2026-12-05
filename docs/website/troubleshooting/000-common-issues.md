@@ -5,7 +5,7 @@ Work through the quick fixes first, then the specific sections.
 ## Quick fixes
 
 1. Clear caches - browser, WordPress page cache, and CDN.
-2. Flush permalinks - **Settings -> Permalinks -> Save Changes** (needed after changing the cloak prefix).
+2. Flush permalinks - **Settings -> Permalinks -> Save Changes** (needed after changing the link prefix).
 3. Test in an incognito window to rule out per-visitor daily limits (they reset at midnight, site time).
 4. Temporarily deactivate other plugins to check for conflicts.
 
@@ -56,7 +56,7 @@ Debug: try `[wbam_ad id="123"]` directly on a page, and view the page source to 
 - Check the browser console for JavaScript errors.
 - Confirm the tracking request is not blocked by a CDN or security plugin (the tracking routes are rate-limited per IP).
 
-## Cloaked links 404 or redirect unexpectedly
+## Short links 404 or redirect unexpectedly
 
 - Links published under an earlier **Link URL Prefix** keep working; if a new prefix 404s, flush permalinks once.
 - Check **Settings -> Links -> Inactive Link Action** - an expired or inactive link follows that setting (404, home, or custom URL).

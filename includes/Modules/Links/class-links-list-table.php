@@ -403,7 +403,7 @@ class Links_List_Table extends \WP_List_Table {
 	 */
 	public function column_cloaked_url( $item ) {
 		if ( ! $item->cloaking_enabled || empty( $item->slug ) ) {
-			return '<span class="wbam-icon-wrap" title="' . esc_attr__( 'Cloaking disabled', 'wb-ads-rotator-with-split-test' ) . '">' . wbam_icon( 'x', array( 'size' => 'sm' ) ) . '</span>';
+			return '<span class="wbam-icon-wrap" title="' . esc_attr__( 'Short URL off', 'wb-ads-rotator-with-split-test' ) . '">' . wbam_icon( 'x', array( 'size' => 'sm' ) ) . '</span>';
 		}
 
 		$cloaked_url = $item->get_url();

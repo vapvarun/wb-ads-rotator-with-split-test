@@ -635,7 +635,7 @@ class Abilities {
 			'wbam/create-link',
 			array(
 				'label'               => __( 'Create Link', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'Create a new tracked/cloaked affiliate link with optional category assignment.', 'wb-ads-rotator-with-split-test' ),
+				'description'         => __( 'Create a new tracked short link with optional category assignment.', 'wb-ads-rotator-with-split-test' ),
 				'category'            => 'wbam-links',
 				'input_schema'        => array(
 					'type'       => 'object',

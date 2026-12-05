@@ -52,8 +52,8 @@ Shown while the Link Manager is on.
 
 | Setting | What it does | Default |
 |---------|--------------|---------|
-| Link URL Prefix | The path for cloaked links, e.g. `yoursite.com/go/book`. Links published under an earlier prefix keep working after you change it. | `go` |
-| Inactive Link Action | What an inactive or expired cloaked link does: show a 404, go to the home page, or go to a custom URL | Show 404 |
+| Link URL Prefix | The path for short links, e.g. `yoursite.com/go/book`. Links published under an earlier prefix keep working after you change it. | `go` |
+| Inactive Link Action | What an inactive or expired short link does: show a 404, go to the home page, or go to a custom URL | Show 404 |
 | Inactive Link URL | Where visitors go for the custom URL option (shown only for that option) | (empty) |
 
 ## Location
