@@ -218,4 +218,14 @@ class Test_Classifieds_Buyer_Seller_Journeys extends Pro_Test_Case {
 		wp_set_current_user( 0 );
 		$this->assertStringNotContainsString( 'No favorites yet', do_shortcode( '[wbam_advertiser_dashboard]' ), 'A guest gets the log-in screen.' );
 	}
+
+	public function test_favorites_all_gone_shows_the_empty_state(): void {
+		$member = $this->seller();
+		wp_set_current_user( (int) $member->user_id );
+		update_user_meta( (int) $member->user_id, '_wbam_favorite_classifieds', array( 99999991, 99999992 ) );
+		$_GET['tab'] = 'favorites';
+		$html        = do_shortcode( '[wbam_advertiser_dashboard]' );
+		$this->assertStringContainsString( 'No favorites to show', $html, 'Every saved favourite gone: the empty state.' );
+		$this->assertStringNotContainsString( 'may no longer be available', $html );
+	}
 }
