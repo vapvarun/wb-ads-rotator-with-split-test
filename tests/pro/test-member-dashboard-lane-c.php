@@ -30,6 +30,7 @@ class Test_Member_Dashboard_Lane_C extends Pro_Test_Case {
 
 	public function tear_down(): void {
 		unset( $_GET['listing_status'], $_GET['listing_q'], $_GET['listing_sort'], $_GET['listing_page'] );
+		$_POST = array();
 		parent::tear_down();
 	}
 
@@ -190,5 +191,45 @@ class Test_Member_Dashboard_Lane_C extends Pro_Test_Case {
 		$html = $this->render_tab( 'render_tab_membership' );
 		$this->assertStringContainsString( 'Payments for this plan', $html );
 		$this->assertStringContainsString( 'Back to your Balance', $html );
+	}
+
+	public function test_profile_email_labels_follow_opted_out(): void {
+		global $wpdb;
+		// Saved before 3.2.0: only legacy keys, so each email is still on; the weekly report is opt-in.
+		$wpdb->update( $wpdb->prefix . 'wbam_advertisers', array( 'notification_settings' => maybe_serialize( array( 'low_balance' => false ) ) ), array( 'id' => (int) $this->advertiser->id ) );
+		$this->advertiser = Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id );
+
+		$html = $this->render_tab( 'render_tab_profile' );
+		foreach ( array( 'Ad approved or not approved', 'Low Balance', 'Budget used up', 'Weekly performance report' ) as $label ) {
+			$this->assertStringContainsString( $label, $html );
+		}
+		$this->assertStringNotContainsString( 'Campaign approved', $html );
+		$this->assertMatchesRegularExpression( '#name="notifications\[campaign_approved\]" value="1"\s+checked#', $html, 'Unset means the email is sent, so the box is ticked.' );
+		$this->assertDoesNotMatchRegularExpression( '#name="notifications\[low_balance\]" value="1"\s+checked#', $html, 'Opted out reads unticked.' );
+		$this->assertDoesNotMatchRegularExpression( '#name="notifications\[weekly_report\]" value="1"\s+checked#', $html, 'The weekly report is opt-in.' );
+	}
+
+	public function test_profile_save_says_saved_and_a_bad_email_shows_under_its_field(): void {
+		$_POST = array(
+			'wbam_update_profile' => '1',
+			'wbam_profile_nonce'  => wp_create_nonce( 'wbam_update_profile' ),
+			'company_name'        => 'New Co',
+			'contact_email'       => 'not-an-email',
+			'notifications'       => array( 'campaign_approved' => '1' ),
+		);
+		$html = $this->render_tab( 'render_tab_profile' );
+		$this->assertStringContainsString( 'id="contact_email-error"', $html );
+		$this->assertStringContainsString( 'aria-invalid="true"', $html );
+		$this->assertStringContainsString( 'value="New Co"', $html, 'What was typed stays in the form.' );
+		$this->assertNotSame( 'New Co', Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id )->company_name, 'Nothing saved.' );
+
+		$_POST['contact_email'] = 'new@example.com';
+		$html                   = $this->render_tab( 'render_tab_profile' );
+		$this->assertMatchesRegularExpression( '#data-wbam-profile-status[^>]*>Saved</p>#', $html );
+		$this->assertStringNotContainsString( 'wbam-error-msg', $html );
+		$saved = Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id );
+		$this->assertSame( 'New Co', $saved->company_name );
+		$this->assertTrue( $saved->opted_out( 'low_balance' ), 'An unticked box opts out.' );
+		$this->assertFalse( $saved->opted_out( 'campaign_approved' ) );
 	}
 }
