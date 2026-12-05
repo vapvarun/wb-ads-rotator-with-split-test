@@ -278,12 +278,11 @@ class Plugin {
 		// MUST NOT re-register.
 		add_action( 'init', array( $this, 'register_shared_assets' ), 1 );
 
-		// Development builds: version our own CSS/JS by file time, so a tester
-		// never keeps a stale copy between builds of the same release number.
-		if ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) {
-			add_filter( 'style_loader_src', array( __CLASS__, 'dev_asset_version' ) );
-			add_filter( 'script_loader_src', array( __CLASS__, 'dev_asset_version' ) );
-		}
+		// Every build: our own CSS/JS carry the file time next to the release
+		// number, so a browser, page cache or CDN never pairs an old script
+		// with new PHP (betas, staging copies and the final all say 3.2.0).
+		add_filter( 'style_loader_src', array( __CLASS__, 'asset_version' ) );
+		add_filter( 'script_loader_src', array( __CLASS__, 'asset_version' ) );
 
 		Analytics_Rollup::register();
 		add_action( \WBAM\Modules\GeoTargeting\Geo_Engine::LOOKUP_HOOK, array( \WBAM\Modules\GeoTargeting\Geo_Engine::class, 'run_lookup' ) );
@@ -309,14 +308,16 @@ class Plugin {
 	}
 
 	/**
-	 * SCRIPT_DEBUG only: replace ?ver= on this plugin's and Pro's own assets
-	 * with the file's modification time.
+	 * Add the file's modification time to ?ver= on this plugin's and Pro's
+	 * own assets ("3.2.0-1765050000"). filemtime() is served from PHP's
+	 * stat cache, so this costs no disk read per request in practice.
+	 * shortcut: one stat per enqueued file; bake a hash manifest at build time if profiling ever shows it.
 	 *
 	 * @since 3.2.0
 	 * @param string $src Asset URL.
 	 * @return string
 	 */
-	public static function dev_asset_version( $src ) {
+	public static function asset_version( $src ) {
 		$roots = array( WBAM_URL => WBAM_PATH );
 		if ( defined( 'WBAM_PRO_URL' ) && defined( 'WBAM_PRO_PATH' ) ) {
 			$roots[ WBAM_PRO_URL ] = WBAM_PRO_PATH;
@@ -326,7 +327,9 @@ class Plugin {
 			if ( 0 === strpos( $plain, $url ) ) {
 				$file = $path . substr( $plain, strlen( $url ) );
 				if ( is_file( $file ) ) {
-					return add_query_arg( 'ver', (string) filemtime( $file ), $src );
+					parse_str( (string) wp_parse_url( (string) $src, PHP_URL_QUERY ), $query );
+					$release = isset( $query['ver'] ) ? (string) $query['ver'] : '';
+					return add_query_arg( 'ver', ( '' !== $release ? $release . '-' : '' ) . filemtime( $file ), $src );
 				}
 			}
 		}
