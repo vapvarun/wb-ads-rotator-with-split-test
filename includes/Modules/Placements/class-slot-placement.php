@@ -177,7 +177,9 @@ class Slot_Placement implements Placement_Interface {
 	 * @return array<string, array{name:string, shape:string}>
 	 */
 	public static function clean( $slots ) {
-		$shapes = array_keys( \WBAM\Core\Placement_Format_Map::shape_labels() );
+		// Keys only: this runs while plugins load (register_placements), where
+		// shape_labels() would translate too early (QA bounce on 10371281720).
+		$shapes = \WBAM\Core\Placement_Format_Map::SHAPE_KEYS;
 		$out    = array();
 
 		foreach ( (array) $slots as $slug => $slot ) {

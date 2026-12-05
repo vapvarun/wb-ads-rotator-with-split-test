@@ -108,6 +108,12 @@ class Placement_Format_Map {
 	}
 
 	/**
+	 * The shapes an owner can give their own placement. Plain keys, safe to
+	 * read before translations load.
+	 */
+	const SHAPE_KEYS = array( 'banner', 'billboard', 'box', 'tower' );
+
+	/**
 	 * Shape taxonomy (owner decision 13, card 10343726460, 3.2.0).
 	 *
 	 * Groups the pixel-format taxonomy into the shapes an advertiser

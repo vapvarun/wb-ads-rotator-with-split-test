@@ -214,4 +214,12 @@ class Test_Own_Placements extends WP_UnitTestCase {
 		$this->expectException( \WPDieException::class );
 		Placement_Settings::handle_add();
 	}
+
+	public function test_shape_keys_need_no_translation_and_match_the_labels(): void {
+		// clean() runs while plugins load; it must read keys, not translated labels (QA bounce, card 10371281720).
+		$src = (string) file_get_contents( WBAM_PATH . 'includes/Modules/Placements/class-slot-placement.php' );
+		$clean = substr( $src, (int) strpos( $src, 'function clean(' ), 900 );
+		$this->assertStringNotContainsString( '::shape_labels(', $clean );
+		$this->assertSame( \WBAM\Core\Placement_Format_Map::SHAPE_KEYS, array_keys( \WBAM\Core\Placement_Format_Map::shape_labels() ) );
+	}
 }
