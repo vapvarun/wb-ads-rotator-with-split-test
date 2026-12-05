@@ -157,7 +157,7 @@ class Test_Member_Email_Wording extends Pro_Test_Case {
 
 		$this->assertTrue( Ad_Submission_Manager::get_instance()->approve( $submission->id ) );
 
-		$mail = $this->mail_about( 'Your ad has been approved' );
+		$mail = $this->mail_about( 'Your ad is live' );
 		$this->assertStringContainsString( 'Your ad is live', $mail['message'] );
 		$this->assertStringContainsString( '>Live<', $mail['message'] );
 		$this->assertStringContainsString( 'Paid: the ' . wbam_format_price( 49 ) . ' held since the ad was sent', $mail['message'] );

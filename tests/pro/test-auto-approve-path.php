@@ -115,7 +115,7 @@ class Test_Auto_Approve_Path extends Pro_Test_Case {
 			'One approval must write exactly one email, not the old three (campaign-started + ad-published + admin review).'
 		);
 		$this->assertSame( get_user_by( 'id', $this->user )->user_email, $this->mails[0]['to'] );
-		$this->assertStringContainsString( 'approved', $this->mails[0]['subject'] );
+		$this->assertStringContainsString( 'Your ad is live: ', $this->mails[0]['subject'] );
 	}
 
 	public function test_auto_approved_image_ad_charges_the_package_once(): void {
@@ -167,7 +167,7 @@ class Test_Auto_Approve_Path extends Pro_Test_Case {
 		// The admin "requires review" email (the ad genuinely needs it) and the
 		// advertiser's "we received your ad" receipt - nothing that says approved.
 		$this->assertCount( 2, $this->mails );
-		$this->assertStringContainsString( 'requires review', $this->mails[0]['subject'] );
+		$this->assertStringContainsString( 'to review: ', $this->mails[0]['subject'] );
 		$this->assertStringContainsString( 'We received your ad', $this->mails[1]['subject'] );
 	}
 
@@ -200,6 +200,6 @@ class Test_Auto_Approve_Path extends Pro_Test_Case {
 		);
 
 		$this->assertCount( 1, $this->mails, 'A manual approve() must also send exactly one email.' );
-		$this->assertStringContainsString( 'approved', $this->mails[0]['subject'] );
+		$this->assertStringContainsString( 'Your ad is live: ', $this->mails[0]['subject'] );
 	}
 }

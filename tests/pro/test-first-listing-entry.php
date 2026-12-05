@@ -41,16 +41,32 @@ class Test_First_Listing_Entry extends Pro_Test_Case {
 
 	public function test_member_allowed_to_post_reaches_the_first_listing_form(): void {
 		$html = $this->render_new_listing_as( (int) self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
-		$this->assertStringNotContainsString( 'Tab not available', $html );
+		$this->assertStringNotContainsString( 'is not available to your account', $html );
 	}
 
 	public function test_admin_reaches_the_first_listing_form(): void {
 		$html = $this->render_new_listing_as( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
-		$this->assertStringNotContainsString( 'Tab not available', $html );
+		$this->assertStringNotContainsString( 'is not available to your account', $html );
 	}
 
 	public function test_member_not_allowed_to_post_does_not_get_the_tab(): void {
 		$html = $this->render_new_listing_as( (int) self::factory()->user->create( array( 'role' => 'author' ) ) );
-		$this->assertStringContainsString( 'Tab not available', $html );
+		$this->assertStringContainsString( 'is not available to your account', $html );
+	}
+
+	/**
+	 * A tab hidden for the site owner (the Balance tab of a house
+	 * advertiser) opens the first tab with a one-line reason, never an
+	 * error panel under another tab's title.
+	 */
+	public function test_house_advertiser_wallet_link_opens_overview_with_a_reason(): void {
+		$user_id = (int) self::factory()->user->create( array( 'role' => 'administrator' ) );
+		wp_set_current_user( $user_id );
+		Advertiser_Manager::get_instance()->get_or_create_member( $user_id );
+		$_GET['tab'] = 'wallet';
+		unset( $_GET['action'] );
+		$html = do_shortcode( '[wbam_advertiser_dashboard]' );
+		$this->assertStringNotContainsString( 'Tab not available', $html );
+		$this->assertStringContainsString( 'there is no balance to show', $html );
 	}
 }

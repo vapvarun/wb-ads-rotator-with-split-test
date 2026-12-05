@@ -128,7 +128,7 @@ class Test_Dashboard_Tabs_By_Role extends Pro_Test_Case {
 		foreach ( array( 'messages', 'inquiries' ) as $old ) {
 			$_GET['tab'] = $old;
 			$html        = do_shortcode( '[wbam_advertiser_dashboard]' );
-			$this->assertStringNotContainsString( 'Tab not available', $html, "?tab={$old} must open the Inbox." );
+			$this->assertStringNotContainsString( 'is not available to your account', $html, "?tab={$old} must open the Inbox." );
 		}
 	}
 }

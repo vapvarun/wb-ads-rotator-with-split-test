@@ -580,7 +580,7 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 
 		$this->assertSame( 'pending', $updated->status );
 		$this->assertSame( 'pending', get_post_status( (int) $classified->post_id ) );
-		$this->assertNotEmpty( preg_grep( '/requires review/', (array) $subjects ), 'The admin is told it needs review.' );
+		$this->assertNotEmpty( preg_grep( '/ to review: /', (array) $subjects ), 'The admin is told it needs review.' );
 		$this->assertEquals( 1, $updated->get_meta( 'followers_notified' ), 'Followers were told at first approval; re-approval must not tell them again.' );
 
 		$this->set_require_approval( false );
@@ -612,7 +612,7 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 		);
 
 		$this->assertSame( 'active', $classified->status );
-		$this->assertEmpty( preg_grep( '/requires review/', (array) $subjects ), 'Emails: ' . implode( ' | ', (array) $subjects ) );
+		$this->assertEmpty( preg_grep( '/ to review: /', (array) $subjects ), 'Emails: ' . implode( ' | ', (array) $subjects ) );
 	}
 
 	/**
@@ -629,7 +629,7 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 
 		$this->assertNotWPError( $days );
 		$this->assertSame( 'pending', $manager->get( (int) $classified->id )->status );
-		$this->assertNotEmpty( preg_grep( '/requires review/', (array) $subjects ), 'Emails: ' . implode( ' | ', (array) $subjects ) );
+		$this->assertNotEmpty( preg_grep( '/ to review: /', (array) $subjects ), 'Emails: ' . implode( ' | ', (array) $subjects ) );
 	}
 
 	/**
@@ -1030,8 +1030,13 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 		$this->assertStringContainsString( 'the last day your package covers', $source, 'A capped end date is announced.' );
 		$this->assertStringContainsString( 'charged once on approval. It is not a spending limit.', $source, 'A flat campaign shows its price, not an unlimited budget field.' );
 		$form = (string) file_get_contents( WBAM_PRO_PATH . 'templates/portal/ad-form.php' );
-		$this->assertSame( 1, substr_count( $form, 'name="new_tab"' ), 'One new-tab box, shared by image and rich-content ads.' );
-		$this->assertStringContainsString( 'wbam-content-fields wbam-content-image wbam-content-rich-content', $form );
+		// Each type shows the box under its own Click URL; both carry the marker
+		// portal.js uses to keep them one setting, so a hidden panel never
+		// disagrees with the visible one.
+		$this->assertSame( 2, substr_count( $form, 'name="new_tab"' ) );
+		$this->assertSame( 2, substr_count( $form, 'data-wbam-new-tab' ) );
+		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
+		$this->assertStringContainsString( "self.\$wizard.find('input[data-wbam-new-tab]').prop('checked', this.checked)", $js );
 	}
 
 	/**
