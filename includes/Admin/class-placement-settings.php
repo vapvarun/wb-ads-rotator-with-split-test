@@ -138,7 +138,7 @@ class Placement_Settings {
 		$show_adv = defined( 'WBAM_PRO_VERSION' );
 
 		// Extra column(s) an active add-on wants in this same matrix - e.g.
-		// Pro's rotation module adds "Ads shown" here instead of repeating
+		// Pro's rotation module adds "Max ads at once" here instead of repeating
 		// every placement in its own separate card (owner decision, admin
 		// polish audit item 3b). Gated on has_action() so a bare Free
 		// install draws no empty column.

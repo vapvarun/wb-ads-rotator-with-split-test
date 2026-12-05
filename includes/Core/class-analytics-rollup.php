@@ -211,6 +211,33 @@ class Analytics_Rollup {
 	}
 
 	/**
+	 * Impressions and clicks per placement and ad, in one query, most
+	 * impressions first within each placement. NO_PLACEMENT as in
+	 * by_placement(). Uses the same indexes as by_placement() (daily
+	 * `date`, raw `created_at`), so hundreds of placements cost one query.
+	 *
+	 * @since 3.2.0
+	 *
+	 * @param string $start First site day (Y-m-d), or ''.
+	 * @param string $end   Last site day (Y-m-d), or ''.
+	 * @param array<string, mixed> $args  Scope, see totals().
+	 * @return array<int, array{placement:string, ad_id:int, impressions:int, clicks:int}>
+	 */
+	public static function by_placement_and_ad( $start = '', $end = '', array $args = array() ) {
+		$list = array();
+		foreach ( self::merged( 'placement_ad', $start, $end, $args, 'k ASC, impressions DESC, k2 ASC' ) as $row ) {
+			$list[] = array(
+				'placement'   => '' !== (string) $row->k ? (string) $row->k : self::NO_PLACEMENT,
+				'ad_id'       => (int) $row->k2,
+				'impressions' => (int) $row->impressions,
+				'clicks'      => (int) $row->clicks,
+			);
+		}
+
+		return $list;
+	}
+
+	/**
 	 * Ads with the most impressions in a range, sorted and paged in SQL.
 	 *
 	 * @since 3.2.0
@@ -391,11 +418,7 @@ class Analytics_Rollup {
 	public static function raw_events( $start = '', $end = '', array $args = array(), $limit = 100, $offset = 0 ) {
 		global $wpdb;
 
-		$where = self::raw_where( $start, $end, $args, false );
-		$types = array_values( array_intersect( array( 'impression', 'click' ), (array) ( $args['event_types'] ?? array() ) ) );
-		if ( $types ) {
-			$where .= " AND event_type IN ('" . implode( "','", $types ) . "')";
-		}
+		$where = self::raw_events_where( $start, $end, $args );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- plugin table; WHERE prepared by raw_where(), event types allow-listed above.
 		$rows = $wpdb->get_results(
@@ -423,6 +446,64 @@ class Analytics_Rollup {
 		}
 
 		return $list;
+	}
+
+	/**
+	 * Every raw event raw_events() would list for the same arguments, counted
+	 * per campaign, event type and invalid flag: the whole window, not one
+	 * page, so a paged list can show "N of M" and totals that match its CSV.
+	 * One query on the `created_at` index (plus `campaign_id` when the
+	 * caller scopes by campaign).
+	 *
+	 * @since 3.2.0
+	 *
+	 * @param string $start First site day (Y-m-d), or ''.
+	 * @param string $end   Last site day (Y-m-d), or ''.
+	 * @param array<string, mixed> $args  As raw_events().
+	 * @return array<int, array{campaign_id:int, event_type:string, invalid:bool, events:int}>
+	 */
+	public static function raw_event_counts( $start = '', $end = '', array $args = array() ) {
+		global $wpdb;
+
+		$where = self::raw_events_where( $start, $end, $args );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- plugin table; WHERE prepared by raw_events_where().
+		$rows = $wpdb->get_results(
+			"SELECT campaign_id, event_type, invalid, COUNT(*) AS events
+			FROM {$wpdb->prefix}wbam_analytics WHERE {$where} GROUP BY campaign_id, event_type, invalid"
+		);
+		// phpcs:enable
+
+		$list = array();
+		foreach ( (array) $rows as $row ) {
+			$list[] = array(
+				'campaign_id' => (int) $row->campaign_id,
+				'event_type'  => (string) $row->event_type,
+				'invalid'     => (bool) $row->invalid,
+				'events'      => (int) $row->events,
+			);
+		}
+
+		return $list;
+	}
+
+	/**
+	 * WHERE clause shared by raw_events() and raw_event_counts(), so a
+	 * page and its count always describe the same rows.
+	 *
+	 * @param string $start First site day (Y-m-d), or ''.
+	 * @param string $end   Last site day (Y-m-d), or ''.
+	 * @param array<string, mixed> $args  As raw_events().
+	 * @return string
+	 */
+	private static function raw_events_where( $start, $end, array $args ) {
+		$where = self::raw_where( $start, $end, $args, false );
+		$types = array_values( array_intersect( array( 'impression', 'click' ), (array) ( $args['event_types'] ?? array() ) ) );
+		if ( $types ) {
+			$where .= " AND event_type IN ('" . implode( "','", $types ) . "')";
+		}
+
+		return $where;
 	}
 
 	/**
@@ -467,7 +548,7 @@ class Analytics_Rollup {
 	 * The one merge of wbam_analytics_daily and the raw events after the
 	 * watermark, grouped by one key, in a single query.
 	 *
-	 * @param string $group '' (one row), 'ad', 'day', 'placement' or 'day_ad' (k = day, k2 = ad).
+	 * @param string $group '' (one row), 'ad', 'day', 'placement', 'day_ad' (k = day, k2 = ad) or 'placement_ad' (k = placement, k2 = ad).
 	 * @param string $start First site day (Y-m-d), or ''.
 	 * @param string $end   Last site day (Y-m-d), or ''.
 	 * @param array<string, mixed> $args  Scope, see totals().
@@ -479,11 +560,12 @@ class Analytics_Rollup {
 		global $wpdb;
 
 		$keys = array(
-			''          => array( '0', '0', '0', '0' ),
-			'ad'        => array( 'ad_id', 'ad_id', '0', '0' ),
-			'day'       => array( 'date', wbam_sql_site_date( 'created_at' ), '0', '0' ),
-			'placement' => array( 'placement', "COALESCE( placement, '' )", '0', '0' ),
-			'day_ad'    => array( 'date', wbam_sql_site_date( 'created_at' ), 'ad_id', 'ad_id' ),
+			''             => array( '0', '0', '0', '0' ),
+			'ad'           => array( 'ad_id', 'ad_id', '0', '0' ),
+			'day'          => array( 'date', wbam_sql_site_date( 'created_at' ), '0', '0' ),
+			'placement'    => array( 'placement', "COALESCE( placement, '' )", '0', '0' ),
+			'day_ad'       => array( 'date', wbam_sql_site_date( 'created_at' ), 'ad_id', 'ad_id' ),
+			'placement_ad' => array( 'placement', "COALESCE( placement, '' )", 'ad_id', 'ad_id' ),
 		);
 		list( $daily_key, $raw_key, $daily_k2, $raw_k2 ) = $keys[ $group ];
 

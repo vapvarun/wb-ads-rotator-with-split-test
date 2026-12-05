@@ -513,7 +513,7 @@ class Placement_Engine {
 
 		/**
 		 * Filter how many ads a rotating placement shows per page load.
-		 * Pro's "Ads shown" column on the Placements matrix sets it.
+		 * Pro's "Max ads at once" column on the Placements matrix sets it.
 		 *
 		 * @since 3.2.0
 		 * @param int    $count        Ads to show; 0 shows every eligible ad.

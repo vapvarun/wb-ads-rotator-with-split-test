@@ -36,7 +36,7 @@ WB Ad Manager fires actions and filters throughout its lifecycle so you can exte
 | `wbam_ad_output` | The rendered ad HTML |
 | `wbam_ad_not_delivering_reason` | Editor-only notice a WB Ad block shows when its ad renders nothing (`$reason`, `$ad_id`). Pro names a missing or ended campaign |
 | `wbam_placement_render_mode` | Rotate (draw `wbam_placement_ad_count` ads) vs stack (render every ad of the top delivery tier) for a placement |
-| `wbam_placement_ad_count` | Ads a rotating placement shows per page load (`$count`, `$placement_id`; default 1, 0 = every eligible ad). Paid ads take the places first, house and sample ads fill the rest. Pro's "Ads shown" column sets it |
+| `wbam_placement_ad_count` | Ads a rotating placement shows per page load (`$count`, `$placement_id`; default 1, 0 = every eligible ad). Paid ads take the places first, house and sample ads fill the rest. Pro's "Max ads at once" column sets it |
 | `wbam_enforce_page_cap` | Whether the once-per-page cap applies to an ad |
 | `wbam_should_display_ad` | Master gate on whether an ad shows |
 | `wbam_ad_display_rules` | The targeting rule set for an ad |
@@ -214,7 +214,7 @@ inventory in `audit/manifest.json`.
 | `wbam_placement_candidates` | $ad_ids, $placement_id | Fires with a placement's candidate ads before each one is checked, so an extension can batch-load what its `wbam_should_display_ad` callback needs in one query instead of one per ad. |
 | `wbam_placement_matrix_cell` | $id, $placement | Fires once per placement row in the matrix, after the built-in "Live ads" cell, when an active add-on has registered a callback here (see wbam_placement_matrix_head for the matching header cell). Echo one <td> matching the extra header column. |
 | `wbam_placement_matrix_head` | - | Fires inside the placement matrix's <thead> row, after the built-in columns, when an active add-on has registered a wbam_placement_matrix_cell callback. Echo one <th> per extra column added in the row below. |
-| `wbam_placement_matrix_intro` | - | Fires after the Placements intro copy, before the matrix table. PRO's rotation module hooks this to explain the "Ads shown" column it adds to the matrix (see Placement_Settings::render_table()'s `wbam_placement_matrix_head`/`wbam_placement_matrix_cell` hooks). |
+| `wbam_placement_matrix_intro` | - | Fires after the Placements intro copy, before the matrix table. PRO's rotation module hooks this to explain the "Max ads at once" column it adds to the matrix (see Placement_Settings::render_table()'s `wbam_placement_matrix_head`/`wbam_placement_matrix_cell` hooks). |
 | `wbam_placements_init` | $engine | Fires once the placement engine has registered its built-in ad types and placements and is ready to serve ads. |
 | `wbam_register_ad_types` | $engine | Fires after the built-in ad types are registered. Call `$engine->register_ad_type( new My_Ad_Type() )` here to add a custom ad type; `My_Ad_Type` must implement `Ad_Type_Interface`. |
 | `wbam_register_placements` | $engine | Fires after the built-in placements are registered. Call `$engine->register_placement( new My_Placement() )` here to add a custom placement; `My_Placement` must implement `Placement_Interface`. Placements registered after `init` (id est after `wbam_placements_init` has fired) still register immediately — see `register_placement()`. |
@@ -332,7 +332,7 @@ inventory in `audit/manifest.json`.
 | `wbam_partnership_pre_send_email` | $sent, $to, $subject, $message | Short-circuit sending a partnership email, e.g. to route it through another mailer or email layout. |
 | `wbam_partnership_rejected_notification_message` | $message, $partnership | Filter the plain-text body of the requester's "rejected" notification email. |
 | `wbam_pending_ad_row_actions` | $actions, $post | Row actions for an ad waiting for review on All Ads. Pro adds "Review in Submissions" for advertiser-submitted ads. |
-| `wbam_placement_ad_count` | $count, $placement_id | Filter how many ads a rotating placement shows per page load. Pro's "Ads shown" column on the Placements matrix sets it. |
+| `wbam_placement_ad_count` | $count, $placement_id | Filter how many ads a rotating placement shows per page load. Pro's "Max ads at once" column on the Placements matrix sets it. |
 | `wbam_placement_format_map` | $map | Filter the placement -> accepted-formats map. Third-party placement authors should hook this filter to register their slug. Unregistered placements are treated as permissive (empty accepted_formats = accept anything). |
 | `wbam_placement_is_placed` | $placed, $placement_id | Filter whether a placement is placed on the site. Lets a theme or builder that renders the slot its own way (e.g. a page builder module calling render_widget_ad()) say so. |
 | `wbam_placement_render_mode` | $render_mode, $placement_id | Filter the render mode for a placement. Slot policy: a rotating placement shows `wbam_placement_ad_count` ads per load (one by default), never every creative that targets it. Placements that legitimately render every eligible ad can opt out per-placement by returning 'stack' for their slug. |
