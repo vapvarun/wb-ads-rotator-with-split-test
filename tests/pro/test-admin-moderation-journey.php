@@ -67,6 +67,20 @@ class Test_Admin_Moderation_Journey extends Pro_Test_Case {
 		$this->assertStringContainsString( "Ad review: %s", $src );
 	}
 
+	public function test_audit_values_read_as_words_and_unchanged_saves_are_not_logged(): void {
+		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$logger = Audit_Logger::get_instance();
+
+		$this->assertFalse( $logger->log( 'campaign_updated', 'campaign', 5, array( 'budget' => 10, 'status' => 'pending' ), array( 'budget' => 10, 'status' => 'pending' ) ), 'A save that changed nothing writes no row.' );
+
+		$logger->log( 'campaign_updated', 'campaign', 5, array( 'budget' => 10, 'status' => 'pending' ), array( 'budget' => 25, 'status' => 'pending', 'submitted_at' => '2026-12-05 21:45:49', 'impressions_limit' => 5000, 'listing_type' => 'standard' ) );
+		$text = \WBAM_Pro\Admin\Audit_Log_List_Table::details_text( $this->last_log( 'campaign_updated' ) );
+		$this->assertStringNotContainsString( 'Status', $text, 'An unchanged field is not listed as a change.' );
+		$this->assertStringNotContainsString( '2026-12-05 21:45:49', $text, 'Dates read in words.' );
+		$this->assertStringContainsString( '5,000', $text );
+		$this->assertStringContainsString( 'Listing type: Standard', $text );
+	}
+
 	public function test_resolving_a_report_keeps_the_typed_notes(): void {
 		$src = (string) file_get_contents( WBAM_PRO_PATH . 'includes/Modules/Classifieds/class-report-admin.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		$js  = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/report-admin.js' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
