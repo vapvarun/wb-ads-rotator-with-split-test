@@ -91,16 +91,16 @@
 
 .wbam-btn-primary,
 .wbam-btn-primary:visited {
-	background: var(--wbam-accent);
-	border-color: var(--wbam-accent);
-	color: var(--wbam-accent-fg);
+	background: var(--wbam-button-bg);
+	border-color: var(--wbam-button-bg);
+	color: var(--wbam-button-fg);
 }
 
 .wbam-btn-primary:hover,
 .wbam-btn-primary:focus {
-	background: var(--wbam-accent-hover);
-	border-color: var(--wbam-accent-hover);
-	color: var(--wbam-accent-fg);
+	background: var(--wbam-button-bg-hover);
+	border-color: var(--wbam-button-bg-hover);
+	color: var(--wbam-button-fg);
 }
 
 .wbam-btn-secondary,

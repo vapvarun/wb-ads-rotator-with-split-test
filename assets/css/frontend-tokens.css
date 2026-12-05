@@ -55,6 +55,12 @@
 	   higher-contrast of the two flips. White here; the @supports block
 	   after the dark palette upgrades it where relative colour works. */
 	--wbam-accent-fg:     #ffffff;
+	/* Primary button fill: the theme's own button colour first. BuddyX dark
+	   lightens its accent (#ff6b6b) but keeps buttons #c92a2b, so an
+	   accent-filled button stood out next to the theme's (E17). */
+	--wbam-button-bg:       var(--bx-color-button-bg, var(--wbam-accent));
+	--wbam-button-bg-hover: var(--bx-color-button-bg-hover, var(--wbam-accent-hover));
+	--wbam-button-fg:       var(--bx-color-button-fg, var(--wbam-accent-fg));
 	--wbam-link:          var(--bx-color-link, var(--reign-site-link-color, var(--brand, var(--wbam-accent))));
 	--wbam-success:       #00a32a;
 	--wbam-danger:        #d63638;
@@ -311,4 +317,18 @@ html.dark,
 	.wbam-ad-email-capture {
 		--wbam-accent-fg: oklch(from var(--wbam-accent) clamp(0, (0.585 - l) * 1000, 1) 0 0);
 	}
+}
+
+/* BuddyX styles every field through its own tokens with a (0,5,1) selector
+   (input:not(...)x5), above every plugin field rule, so plugin inputs took
+   the theme's 6px corner and #e8e8e8 edge (1.2:1, below the 3:1 field-edge
+   floor) beside plugin selects (E17). Pointing those tokens at the plugin's
+   field tokens on plugin fields makes the theme's own rule draw the plugin
+   look; other themes ignore these properties. */
+:where([class*="wbam-"]) :is(input, select, textarea),
+:is(input, select, textarea)[class*="wbam-"] {
+	--bx-color-border: var(--wbam-input-border);
+	--bx-radius-form: var(--wbam-r-md, 8px);
+	--bx-color-bg-elevated: var(--wbam-bg-white);
+	--bx-color-fg: var(--wbam-text);
 }
