@@ -33,7 +33,6 @@ class Test_Payment_Gate_Upgrade_And_Blockers extends Pro_Test_Case {
 
 	private function run_upgrade_step(): void {
 		$step = new \ReflectionMethod( Installer::class, 'upgrade_to_4_3_26' );
-		$step->setAccessible( true );
 		$step->invoke( null );
 	}
 

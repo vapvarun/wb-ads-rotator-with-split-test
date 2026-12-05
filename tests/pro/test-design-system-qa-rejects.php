@@ -40,7 +40,6 @@ class Test_Design_System_Qa_Rejects extends Pro_Test_Case {
 
 	private function render_private( string $method, array $args = array() ): string {
 		$reflection = new \ReflectionMethod( Pro_Admin::class, $method );
-		$reflection->setAccessible( true );
 		ob_start();
 		$reflection->invokeArgs( new Pro_Admin(), $args );
 		return ob_get_clean();

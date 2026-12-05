@@ -55,7 +55,6 @@ class Test_Submission_Action_Form_Advertiser_Line extends Pro_Test_Case {
 		$this->assertNotWPError( $submission );
 
 		$reflection = new \ReflectionMethod( Pro_Admin::class, 'render_submission_action_form' );
-		$reflection->setAccessible( true );
 		ob_start();
 		$reflection->invoke( new Pro_Admin(), $submission->id, 'reject' );
 		$html = ob_get_clean();

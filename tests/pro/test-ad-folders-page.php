@@ -32,7 +32,6 @@ class Test_Ad_Folders_Page extends Pro_Test_Case {
 	private function call_private( $method, $args = array() ) {
 		$page       = Ad_Folders_Page::get_instance();
 		$reflection = new \ReflectionMethod( Ad_Folders_Page::class, $method );
-		$reflection->setAccessible( true );
 
 		return $reflection->invokeArgs( $page, $args );
 	}

@@ -29,7 +29,6 @@ class Test_Jetonomy_Spacing_Style_Scope extends WP_UnitTestCase {
 	public function tear_down(): void {
 		Factory::reset_page_ads();
 		$printed = new \ReflectionProperty( Jetonomy_Module::class, 'spacing_styles_printed' );
-		$printed->setAccessible( true );
 		$printed->setValue( null, false );
 		parent::tear_down();
 	}

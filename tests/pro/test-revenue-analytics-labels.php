@@ -25,7 +25,6 @@ class Test_Revenue_Analytics_Labels extends Pro_Test_Case {
 		$advertiser = Advertiser_Manager::get_instance()->get_or_create( $user );
 
 		$method = new \ReflectionMethod( Pro_Admin::class, 'render_advertiser_details' );
-		$method->setAccessible( true );
 		ob_start();
 		$method->invoke( new Pro_Admin(), $advertiser->id );
 		$html = (string) ob_get_clean();
@@ -42,7 +41,6 @@ class Test_Revenue_Analytics_Labels extends Pro_Test_Case {
 	public function test_unique_impressions_tile_carries_a_visible_hint_not_just_a_tooltip(): void {
 		$dashboard = new Analytics_Dashboard();
 		$method    = new \ReflectionMethod( Analytics_Dashboard::class, 'render_kpis' );
-		$method->setAccessible( true );
 
 		$current = array(
 			'impressions'         => 2744,

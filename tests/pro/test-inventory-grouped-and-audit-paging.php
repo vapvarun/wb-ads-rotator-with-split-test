@@ -104,7 +104,6 @@ class Test_Inventory_Grouped_And_Audit_Paging extends Pro_Test_Case {
 
 		// The overview costs the same number of queries for 2 or 40 placements.
 		$collect = new \ReflectionMethod( Inventory_Dashboard::class, 'collect_rollup' );
-		$collect->setAccessible( true );
 		$queries = static function () use ( $collect ) {
 			global $wpdb;
 			$before = $wpdb->num_queries;
@@ -129,7 +128,6 @@ class Test_Inventory_Grouped_And_Audit_Paging extends Pro_Test_Case {
 		$this->raw( $a, 'impression', 'header' );
 
 		$render = new \ReflectionMethod( Inventory_Dashboard::class, 'render_overview_tab' );
-		$render->setAccessible( true );
 		ob_start();
 		$render->invoke( new Inventory_Dashboard() );
 		$html = (string) ob_get_clean();

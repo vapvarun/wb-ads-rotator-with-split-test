@@ -40,7 +40,6 @@ class Test_Classified_Upgrade_Price_One_Source extends Pro_Test_Case {
 
 	private function get_private_upgrade_prices( Pricing_Calculator $calculator ): array {
 		$prop = new \ReflectionProperty( Pricing_Calculator::class, 'upgrade_prices' );
-		$prop->setAccessible( true );
 		return $prop->getValue( $calculator );
 	}
 }

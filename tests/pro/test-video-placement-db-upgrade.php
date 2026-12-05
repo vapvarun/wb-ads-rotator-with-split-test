@@ -29,7 +29,6 @@ class Test_Video_Placement_Db_Upgrade extends Pro_Test_Case {
 
 	private function run_upgrade(): void {
 		$method = new \ReflectionMethod( Installer::class, 'upgrade_to_4_3_3' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 	}
 

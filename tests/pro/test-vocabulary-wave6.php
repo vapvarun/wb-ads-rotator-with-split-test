@@ -43,7 +43,6 @@ class Test_Vocabulary_Wave6 extends Pro_Test_Case {
 	public function test_ended_is_one_campaign_tab_covering_both_statuses(): void {
 		$_GET['status'] = 'ended';
 		$method         = new \ReflectionMethod( Campaigns_List_Table::class, 'filter_args' );
-		$method->setAccessible( true );
 		$args = $method->invoke( null );
 		unset( $_GET['status'] );
 

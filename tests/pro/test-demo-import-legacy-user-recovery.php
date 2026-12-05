@@ -38,7 +38,6 @@ class Test_Demo_Import_Legacy_User_Recovery extends Pro_Test_Case {
 
 		$generator = new \WBAM_Demo_Data_Generator();
 		$method    = new \ReflectionMethod( \WBAM_Demo_Data_Generator::class, 'create_advertisers' );
-		$method->setAccessible( true );
 		ob_start();
 		$method->invoke( $generator );
 		ob_end_clean();
@@ -48,7 +47,6 @@ class Test_Demo_Import_Legacy_User_Recovery extends Pro_Test_Case {
 
 	private function generator_prop( object $generator, string $prop ): array {
 		$ref = new \ReflectionProperty( \WBAM_Demo_Data_Generator::class, $prop );
-		$ref->setAccessible( true );
 
 		return (array) $ref->getValue( $generator );
 	}

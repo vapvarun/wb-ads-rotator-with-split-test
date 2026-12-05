@@ -193,7 +193,6 @@ class Test_Settings_One_Page_3_2 extends Pro_Test_Case {
 	 */
 	public function test_classifieds_section_renders_a_jump_row(): void {
 		$reflection = new \ReflectionMethod( Pro_Admin::class, 'render_classifieds_settings' );
-		$reflection->setAccessible( true );
 		ob_start();
 		$reflection->invoke( $this->admin );
 		$html = ob_get_clean();
@@ -277,7 +276,6 @@ class Test_Settings_One_Page_3_2 extends Pro_Test_Case {
 		$_REQUEST = $_POST;
 
 		$method = new \ReflectionMethod( Pro_Admin::class, 'render_classifieds_settings' );
-		$method->setAccessible( true );
 		ob_start();
 		$method->invoke( $this->admin );
 		ob_end_clean();
@@ -322,7 +320,6 @@ class Test_Settings_One_Page_3_2 extends Pro_Test_Case {
 		$_REQUEST = $_POST;
 
 		$method = new \ReflectionMethod( Pro_Admin::class, 'render_emails_settings' );
-		$method->setAccessible( true );
 		ob_start();
 		$method->invoke( $this->admin );
 		$html = (string) ob_get_clean();
@@ -365,7 +362,6 @@ class Test_Settings_One_Page_3_2 extends Pro_Test_Case {
 		$_REQUEST = $_POST;
 
 		$method = new \ReflectionMethod( Pro_Admin::class, 'render_emails_settings' );
-		$method->setAccessible( true );
 		ob_start();
 		$method->invoke( $this->admin );
 		ob_end_clean();
@@ -399,7 +395,6 @@ class Test_Settings_One_Page_3_2 extends Pro_Test_Case {
 		$_REQUEST = $_POST;
 
 		$method = new \ReflectionMethod( Pro_Admin::class, 'render_classifieds_settings' );
-		$method->setAccessible( true );
 		ob_start();
 		$method->invoke( $this->admin );
 		$html = (string) ob_get_clean();

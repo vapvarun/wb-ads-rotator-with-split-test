@@ -168,7 +168,6 @@ class Test_AB_Testing_List_Scale extends Pro_Test_Case {
 
 		$reflection = new \ReflectionClass( '\\WBAM_Pro\\Core\\Installer' );
 		$method     = $reflection->getMethod( 'upgrade_to_4_3_13' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 
 		$test = AB_Test_Manager::get_instance()->get_test( $id );

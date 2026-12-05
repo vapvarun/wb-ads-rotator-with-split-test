@@ -58,7 +58,6 @@ class Test_Admin_Page_Shell extends Pro_Test_Case {
 		if ( ! \WBAM_Pro\Core\Pro_Plugin::get_instance()->get_module( 'analytics_dashboard' ) ) {
 			$plugin  = \WBAM_Pro\Core\Pro_Plugin::get_instance();
 			$prop    = new \ReflectionProperty( \WBAM_Pro\Core\Pro_Plugin::class, 'modules' );
-			$prop->setAccessible( true );
 			$modules = $prop->getValue( $plugin );
 			$modules['analytics_dashboard'] = new \WBAM_Pro\Modules\Analytics\Analytics_Dashboard();
 			$prop->setValue( $plugin, $modules );

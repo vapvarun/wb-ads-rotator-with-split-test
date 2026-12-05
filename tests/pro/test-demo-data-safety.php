@@ -395,7 +395,6 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 		update_option( 'wbam_pro_demo_data_ids', array( 'pages' => array( $page, $demo ) ) );
 
 		$method = new \ReflectionMethod( \WBAM_Pro\Core\Installer::class, 'upgrade_to_4_3_4' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 
 		$this->assertSame( '', get_post_meta( $page, '_wbam_is_demo', true ), 'The plugin page is no longer flagged as demo.' );

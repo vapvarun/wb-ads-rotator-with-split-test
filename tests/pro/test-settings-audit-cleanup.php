@@ -48,7 +48,6 @@ class Test_Settings_Audit_Cleanup extends Pro_Test_Case {
 		);
 
 		$method = new \ReflectionMethod( Installer::class, 'upgrade_to_4_3_12' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 
 		$settings = get_option( 'wbam_pro_classifieds_settings' );
@@ -69,7 +68,6 @@ class Test_Settings_Audit_Cleanup extends Pro_Test_Case {
 		);
 
 		$method = new \ReflectionMethod( Installer::class, 'upgrade_to_4_3_12' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 
 		$settings = get_option( 'wbam_pro_classifieds_settings' );
@@ -166,7 +164,6 @@ class Test_Settings_Audit_Cleanup extends Pro_Test_Case {
 		);
 
 		$method = new \ReflectionMethod( Installer::class, 'upgrade_to_4_3_14' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 
 		$row = $manager->get( (int) $classified->id );
@@ -180,7 +177,6 @@ class Test_Settings_Audit_Cleanup extends Pro_Test_Case {
 		update_option( 'wbam_pro_classifieds_settings', array( 'featured_billing_model' => 'recurring' ) );
 
 		$method = new \ReflectionMethod( Installer::class, 'upgrade_to_4_3_14' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 
 		$this->assertArrayNotHasKey( 'featured_billing_model', get_option( 'wbam_pro_classifieds_settings' ) );
@@ -191,7 +187,6 @@ class Test_Settings_Audit_Cleanup extends Pro_Test_Case {
 		wp_schedule_event( time() + 3600, 'hourly', 'wbam_process_classified_billing' );
 
 		$method = new \ReflectionMethod( Installer::class, 'upgrade_to_4_3_14' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 
 		$this->assertFalse( wp_next_scheduled( 'wbam_process_classified_billing' ) );
@@ -214,7 +209,6 @@ class Test_Settings_Audit_Cleanup extends Pro_Test_Case {
 		);
 
 		$method = new \ReflectionMethod( Installer::class, 'upgrade_to_4_3_12' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 
 		$notice = get_option( 'wbam_pro_featured_price_notice' );
@@ -234,7 +228,6 @@ class Test_Settings_Audit_Cleanup extends Pro_Test_Case {
 		);
 
 		$method = new \ReflectionMethod( Installer::class, 'upgrade_to_4_3_12' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 
 		$this->assertFalse( get_option( 'wbam_pro_featured_price_notice' ) );

@@ -72,7 +72,6 @@ class Test_Admin_Screens_R2 extends Pro_Test_Case {
 
 		$dashboard = Revenue_Dashboard::get_instance();
 		$method    = new \ReflectionMethod( $dashboard, 'render_recent' );
-		$method->setAccessible( true );
 
 		ob_start();
 		$method->invoke( $dashboard, $recent );
@@ -111,7 +110,6 @@ class Test_Admin_Screens_R2 extends Pro_Test_Case {
 
 		$admin  = new Pro_Admin();
 		$method = new \ReflectionMethod( $admin, 'render_campaign_form' );
-		$method->setAccessible( true );
 
 		ob_start();
 		$method->invoke( $admin, $campaign->id );
@@ -164,7 +162,6 @@ class Test_Admin_Screens_R2 extends Pro_Test_Case {
 
 		$admin  = new Pro_Admin();
 		$method = new \ReflectionMethod( $admin, 'handle_campaign_form_save' );
-		$method->setAccessible( true );
 
 		ob_start();
 		$method->invoke( $admin );
@@ -232,7 +229,6 @@ class Test_Admin_Screens_R2 extends Pro_Test_Case {
 		add_filter( 'wp_redirect', $redirect );
 
 		$method = new \ReflectionMethod( Pro_Admin::class, 'handle_campaign_form_save' );
-		$method->setAccessible( true );
 		ob_start();
 		try {
 			$method->invoke( new Pro_Admin() );

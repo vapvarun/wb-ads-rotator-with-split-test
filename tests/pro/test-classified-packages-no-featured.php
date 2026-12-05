@@ -111,7 +111,6 @@ class Test_Classified_Packages_No_Featured extends Pro_Test_Case {
 		);
 
 		$method = new \ReflectionMethod( Installer::class, 'upgrade_to_4_3_15' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 
 		$settings = get_option( 'wbam_pro_settings' );
@@ -130,7 +129,6 @@ class Test_Classified_Packages_No_Featured extends Pro_Test_Case {
 		delete_option( 'wbam_pro_featured_packages_removed' );
 
 		$method = new \ReflectionMethod( Installer::class, 'upgrade_to_4_3_15' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 
 		$this->assertFalse( get_option( 'wbam_pro_featured_packages_removed' ) );

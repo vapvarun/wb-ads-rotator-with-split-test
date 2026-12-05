@@ -175,7 +175,6 @@ abstract class Pro_Test_Case extends WP_UnitTestCase {
 
 		try {
 			$prop = new \ReflectionProperty( '\\Wbcom\\Credits\\Credits', 'balance_cache' );
-			$prop->setAccessible( true );
 			$prop->setValue( null, array() );
 		} catch ( \ReflectionException $e ) {
 			// Property renamed or removed upstream - nothing to flush.

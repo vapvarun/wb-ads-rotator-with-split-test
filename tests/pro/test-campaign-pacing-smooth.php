@@ -76,7 +76,6 @@ class Test_Campaign_Pacing_Smooth extends Pro_Test_Case {
 
 	private function invoke_private( string $method, array $args ) {
 		$ref = new \ReflectionMethod( Campaign_Pacing::class, $method );
-		$ref->setAccessible( true );
 		return $ref->invokeArgs( null, $args );
 	}
 

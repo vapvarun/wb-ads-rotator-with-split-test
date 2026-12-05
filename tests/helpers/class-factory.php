@@ -17,7 +17,6 @@ class Factory {
 	 */
 	public static function reset_page_ads(): void {
 		$page_ads = new \ReflectionProperty( \WBAM\Modules\Targeting\Frequency_Manager::class, 'page_ads' );
-		$page_ads->setAccessible( true );
 		$page_ads->setValue( \WBAM\Modules\Targeting\Frequency_Manager::get_instance(), array() );
 	}
 

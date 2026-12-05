@@ -17,7 +17,6 @@ class Test_Credits_Sdk_Outdated extends Pro_Test_Case {
 
 	private function force_ready( ?bool $ready ): void {
 		$prop = new \ReflectionProperty( Credits_Bridge::class, 'sdk_ready' );
-		$prop->setAccessible( true );
 		$prop->setValue( null, $ready );
 	}
 

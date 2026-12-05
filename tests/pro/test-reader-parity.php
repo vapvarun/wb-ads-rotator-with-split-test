@@ -161,7 +161,6 @@ class Test_Reader_Parity extends Pro_Test_Case {
 
 	private function private_call( $object, string $method, array $args = array() ) {
 		$reflection = new \ReflectionMethod( $object, $method );
-		$reflection->setAccessible( true );
 		return $reflection->invokeArgs( is_object( $object ) ? $object : null, $args );
 	}
 

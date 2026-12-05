@@ -26,7 +26,6 @@ class Test_Explicit_Ads_Always_Render extends \WP_UnitTestCase {
 	private function reset_page_cap(): void {
 		$engine = Placement_Engine::get_instance();
 		$prop   = new \ReflectionProperty( $engine, 'rendered_ad_ids' );
-		$prop->setAccessible( true );
 		$prop->setValue( $engine, array() );
 	}
 

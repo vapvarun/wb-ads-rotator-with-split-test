@@ -29,11 +29,9 @@ class Test_Demo_Import_Ledger_Seed extends Pro_Test_Case {
 		$generator = new \WBAM_Demo_Data_Generator();
 
 		$advertisers = new \ReflectionProperty( \WBAM_Demo_Data_Generator::class, 'advertisers' );
-		$advertisers->setAccessible( true );
 		$advertisers->setValue( $generator, array( 0 => array( 'balance' => $promised_balance ) ) );
 
 		$ids = new \ReflectionProperty( \WBAM_Demo_Data_Generator::class, 'advertiser_ids' );
-		$ids->setAccessible( true );
 		$ids->setValue( $generator, array( 0 => $advertiser_id ) );
 
 		// Credits are seeded only onto accounts the importer created.
@@ -42,7 +40,6 @@ class Test_Demo_Import_Ledger_Seed extends Pro_Test_Case {
 		$register->invoke( $generator, 'users', Credits_Bridge::get_user_id( $advertiser_id ) );
 
 		$method = new \ReflectionMethod( \WBAM_Demo_Data_Generator::class, 'create_transactions' );
-		$method->setAccessible( true );
 		ob_start();
 		$method->invoke( $generator );
 		ob_end_clean();

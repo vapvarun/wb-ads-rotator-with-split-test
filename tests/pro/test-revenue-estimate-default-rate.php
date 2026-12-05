@@ -20,7 +20,6 @@ class Test_Revenue_Estimate_Default_Rate extends Pro_Test_Case {
 
 	private function estimate_rates(): array {
 		$method = new \ReflectionMethod( Revenue_Dashboard::class, 'estimate_rates' );
-		$method->setAccessible( true );
 		return $method->invoke( Revenue_Dashboard::get_instance() );
 	}
 

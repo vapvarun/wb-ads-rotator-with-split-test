@@ -25,7 +25,6 @@ class Test_Links_Cloaking_Display extends \WP_UnitTestCase {
 
 		$admin  = new Links_Admin();
 		$method = new \ReflectionMethod( Links_Admin::class, 'render_edit_form' );
-		$method->setAccessible( true );
 
 		ob_start();
 		$method->invoke( $admin );

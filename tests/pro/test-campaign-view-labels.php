@@ -44,7 +44,6 @@ class Test_Campaign_View_Labels extends Pro_Test_Case {
 
 	private function render( int $campaign_id ): string {
 		$method = new \ReflectionMethod( Pro_Admin::class, 'render_campaign_details' );
-		$method->setAccessible( true );
 		ob_start();
 		$method->invoke( new Pro_Admin(), $campaign_id );
 		return (string) ob_get_clean();

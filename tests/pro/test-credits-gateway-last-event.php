@@ -17,7 +17,6 @@ class Test_Credits_Gateway_Last_Event extends Pro_Test_Case {
 
 	private function label( string $gateway_id ): string {
 		$method = new \ReflectionMethod( Credits_Settings::class, 'last_event_label' );
-		$method->setAccessible( true );
 
 		return $method->invoke( new Credits_Settings(), $gateway_id );
 	}

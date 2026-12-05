@@ -105,7 +105,6 @@ class Test_Setup_Wizard_Payment_Step extends Pro_Test_Case {
 		$_POST['wbam_credits_manual_topup'] = '1';
 
 		$method = new \ReflectionMethod( Setup_Wizard::class, 'save_step_2' );
-		$method->setAccessible( true );
 		$method->invoke( Setup_Wizard::get_instance() );
 
 		unset( $_POST['wbam_credits_manual_topup'] );
@@ -117,7 +116,6 @@ class Test_Setup_Wizard_Payment_Step extends Pro_Test_Case {
 		update_option( 'wbam_credits_payment_method', 'manual' );
 
 		$method = new \ReflectionMethod( Setup_Wizard::class, 'save_step_2' );
-		$method->setAccessible( true );
 		$method->invoke( Setup_Wizard::get_instance() );
 
 		$this->assertSame( '', get_option( 'wbam_credits_payment_method' ) );

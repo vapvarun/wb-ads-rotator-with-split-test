@@ -18,7 +18,6 @@ class Test_AdSense_Loader_And_Consent extends WP_UnitTestCase {
 	private function reset_flags(): void {
 		foreach ( array( 'ad_rendered', 'script_enqueued' ) as $flag ) {
 			$prop = new \ReflectionProperty( AdSense_Ad::class, $flag );
-			$prop->setAccessible( true );
 			$prop->setValue( null, 'ad_rendered' === $flag ? '' : false );
 		}
 	}

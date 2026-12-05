@@ -20,7 +20,6 @@ class Test_Refused_Forms_Keep_Posted_Values extends Pro_Test_Case {
 
 	private function render_private( Pro_Admin $admin, string $method, array $args = array() ): string {
 		$reflection = new \ReflectionMethod( Pro_Admin::class, $method );
-		$reflection->setAccessible( true );
 		ob_start();
 		$reflection->invokeArgs( $admin, $args );
 		return ob_get_clean();
@@ -89,7 +88,6 @@ class Test_Refused_Forms_Keep_Posted_Values extends Pro_Test_Case {
 		};
 		add_filter( 'wp_redirect', $catch_redirect );
 		$handle = new \ReflectionMethod( Pro_Admin::class, 'handle_package_actions' );
-		$handle->setAccessible( true );
 		try {
 			$handle->invoke( $admin ); // No output on this path; ob_start() isn't needed and would leak past the throw below.
 		} catch ( \RuntimeException $e ) {

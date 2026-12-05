@@ -57,7 +57,6 @@ class Test_Settings_One_Page_3_2 extends WP_UnitTestCase {
 	public function test_default_sections_omit_general_when_pro_is_active(): void {
 		$settings = new Settings();
 		$method   = new \ReflectionMethod( Settings::class, 'get_sections' );
-		$method->setAccessible( true );
 		$sections = $method->invoke( $settings );
 
 		$this->assertSame(

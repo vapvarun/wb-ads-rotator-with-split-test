@@ -20,7 +20,6 @@ class Test_Slot_Inventory_Labels extends Pro_Test_Case {
 
 	private function format_label( string $slug ): string {
 		$method = new \ReflectionMethod( Inventory_Dashboard::class, 'format_label' );
-		$method->setAccessible( true );
 		return (string) $method->invoke( null, $slug );
 	}
 
@@ -54,7 +53,6 @@ class Test_Slot_Inventory_Labels extends Pro_Test_Case {
 		);
 
 		$method = new \ReflectionMethod( Inventory_Dashboard::class, 'render_overview_tab' );
-		$method->setAccessible( true );
 		ob_start();
 		$method->invoke( new Inventory_Dashboard() );
 		$html = (string) ob_get_clean();

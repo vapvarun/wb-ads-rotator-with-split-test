@@ -18,7 +18,6 @@ class Test_Installer_Default_Cpm_Rate extends Pro_Test_Case {
 
 	private function create_options(): void {
 		$method = new \ReflectionMethod( Installer::class, 'create_options' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 	}
 

@@ -41,7 +41,6 @@ class Test_Advertise_Page_Creation_Opt_In extends Pro_Test_Case {
 		$this->assertSame( 0, Settings_Helper::get_page( 'advertise' ) );
 
 		$method = new \ReflectionMethod( Setup_Wizard::class, 'create_advertise_page' );
-		$method->setAccessible( true );
 		$method->invoke( Setup_Wizard::get_instance() );
 
 		$page_id = Settings_Helper::get_page( 'advertise' );
@@ -57,7 +56,6 @@ class Test_Advertise_Page_Creation_Opt_In extends Pro_Test_Case {
 		update_option( 'wbam_page_advertise', $existing_id );
 
 		$method = new \ReflectionMethod( Setup_Wizard::class, 'create_advertise_page' );
-		$method->setAccessible( true );
 		$method->invoke( Setup_Wizard::get_instance() );
 
 		$this->assertSame( $existing_id, Settings_Helper::get_page( 'advertise' ), 'A second click must not create a duplicate page.' );

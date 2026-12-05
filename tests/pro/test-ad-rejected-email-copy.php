@@ -39,7 +39,6 @@ class Test_Ad_Rejected_Email_Copy extends Pro_Test_Case {
 		add_filter( 'pre_wp_mail', '__return_true' ); // Short-circuit the real send.
 
 		$reflection = new \ReflectionMethod( Advertiser_Email_Notifications::class, 'send_ad_rejected' );
-		$reflection->setAccessible( true );
 		$reflection->invoke( Advertiser_Email_Notifications::get_instance(), $advertiser, get_post( $post_id ), 'Broken destination link.' );
 
 		$this->assertNotNull( $captured, 'wbam_email_before_send never fired.' );

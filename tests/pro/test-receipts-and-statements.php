@@ -204,7 +204,6 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 
 		// Expired: correctly signed, but in the past.
 		$sign = new \ReflectionMethod( Advertiser_Documents::class, 'signature' );
-		$sign->setAccessible( true );
 		$past = time() - 10;
 		$this->assertSame( 'expired', Advertiser_Documents::access( 'receipt', $id, $past, $sign->invoke( null, 'receipt', $id, $past ) )[0] );
 

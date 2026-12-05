@@ -43,7 +43,6 @@ class Test_Renewal_Price_Reload_Format extends Pro_Test_Case {
 		$_SERVER['REQUEST_URI'] = '/wp-admin/edit.php?post_type=wbam-ad&page=wbam-settings&tab=classifieds';
 
 		$method = new \ReflectionMethod( Pro_Admin::class, 'render_classifieds_settings' );
-		$method->setAccessible( true );
 		ob_start();
 		$method->invoke( new Pro_Admin() );
 		$html = (string) ob_get_clean();

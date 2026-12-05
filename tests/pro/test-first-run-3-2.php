@@ -43,7 +43,6 @@ class Test_First_Run_3_2 extends Pro_Test_Case {
 		$this->assertTrue( wp_check_password( 'demo123!', $demo_before->user_pass, $demo_id ) );
 
 		$method = new \ReflectionMethod( Installer::class, 'upgrade_to_4_3_1' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 
 		$demo_after = get_userdata( $demo_id );
@@ -125,7 +124,6 @@ class Test_First_Run_3_2 extends Pro_Test_Case {
 		try {
 			$wizard = new \WBAM\Admin\Setup_Wizard();
 			$method = new \ReflectionMethod( $wizard, 'create_sample_ads' );
-			$method->setAccessible( true );
 			$method->invoke( $wizard, array( 'sidebar_widget' ) );
 
 			$sidebars_widgets = wp_get_sidebars_widgets();

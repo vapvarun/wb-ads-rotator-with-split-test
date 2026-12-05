@@ -21,7 +21,6 @@ class Test_Honest_Sample_Ads extends \WP_UnitTestCase {
 
 	private function create_samples(): array {
 		$wizard = new \ReflectionMethod( Setup_Wizard::class, 'create_sample_ads' );
-		$wizard->setAccessible( true );
 		$wizard->invoke( new Setup_Wizard(), array( 'header_banner', 'sidebar_widget', 'content_promo' ) );
 
 		$data = array();

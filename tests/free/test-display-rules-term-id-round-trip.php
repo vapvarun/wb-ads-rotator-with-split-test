@@ -27,7 +27,6 @@ class Test_Display_Rules_Term_Id_Round_Trip extends WP_UnitTestCase {
 
 		$display_options = Display_Options::get_instance();
 		$sanitize         = new \ReflectionMethod( $display_options, 'sanitize_display_rules' );
-		$sanitize->setAccessible( true );
 
 		// PHP always delivers checkbox/multi-select values from $_POST as
 		// strings, whatever numeric type the stored option is.
@@ -46,7 +45,6 @@ class Test_Display_Rules_Term_Id_Round_Trip extends WP_UnitTestCase {
 		update_post_meta( $post_id, '_wbam_display_rules', $sanitized );
 
 		$render = new \ReflectionMethod( $display_options, 'render_display_rules' );
-		$render->setAccessible( true );
 
 		ob_start();
 		$render->invoke( $display_options, get_post( $post_id ) );
@@ -84,7 +82,6 @@ class Test_Display_Rules_Term_Id_Round_Trip extends WP_UnitTestCase {
 
 		$display_options = Display_Options::get_instance();
 		$render           = new \ReflectionMethod( $display_options, 'render_display_rules' );
-		$render->setAccessible( true );
 
 		ob_start();
 		$render->invoke( $display_options, get_post( $post_id ) );

@@ -19,7 +19,6 @@ class Test_Low_Balance_Cron_Retired extends Pro_Test_Case {
 		wp_schedule_event( time(), 'twicedaily', 'wbam_check_low_balances' );
 
 		$method = new \ReflectionMethod( Installer::class, 'upgrade_to_4_3_6' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 		Cron_Manager::get_instance()->schedule_all();
 

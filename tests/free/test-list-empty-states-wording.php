@@ -22,7 +22,6 @@ class Test_List_Empty_States_Wording extends WP_UnitTestCase {
 
 	private function call_private( object $object, string $method, array $args ) {
 		$reflection = new \ReflectionMethod( $object, $method );
-		$reflection->setAccessible( true );
 		return $reflection->invokeArgs( $object, $args );
 	}
 
@@ -54,7 +53,6 @@ class Test_List_Empty_States_Wording extends WP_UnitTestCase {
 
 		$instance   = new List_Empty_States();
 		$reflection = new \ReflectionMethod( $instance, 'is_filtered_empty_ads_list_screen' );
-		$reflection->setAccessible( true );
 		$this->assertTrue( $reflection->invoke( $instance ) );
 
 		$_GET['s'] = 'Findable';

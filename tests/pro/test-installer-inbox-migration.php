@@ -22,7 +22,6 @@ class Test_Installer_Inbox_Migration extends Pro_Test_Case {
 	 */
 	private function run_migration(): void {
 		$method = new \ReflectionMethod( Installer::class, 'migrate_inquiries_to_threads' );
-		$method->setAccessible( true );
 		$method->invoke( null );
 	}
 

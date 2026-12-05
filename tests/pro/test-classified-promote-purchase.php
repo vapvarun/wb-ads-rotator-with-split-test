@@ -132,7 +132,6 @@ class Test_Classified_Promote_Purchase extends Pro_Test_Case {
 	public function test_portal_my_classifieds_reaches_promote(): void {
 		$shortcodes = new \WBAM_Pro\Modules\Advertisers\Advertiser_Shortcodes();
 		$render     = new \ReflectionMethod( $shortcodes, 'render_tab_classifieds' );
-		$render->setAccessible( true );
 
 		ob_start();
 		$render->invoke( $shortcodes, $this->advertiser );

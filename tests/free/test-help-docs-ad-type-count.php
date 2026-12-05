@@ -19,7 +19,6 @@ class Test_Help_Docs_Ad_Type_Count extends WP_UnitTestCase {
 		$expected = count( Placement_Engine::get_instance()->get_ad_types() );
 
 		$method = new \ReflectionMethod( Help_Docs::class, 'render_features_tab' );
-		$method->setAccessible( true );
 		ob_start();
 		$method->invoke( Help_Docs::get_instance() );
 		$html = ob_get_clean();

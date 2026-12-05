@@ -49,7 +49,6 @@ class Test_Geo_Provider_Problem extends WP_UnitTestCase {
 		update_option( 'wbam_settings', array_merge( (array) get_option( 'wbam_settings', array() ), array( 'geo_enabled' => true, 'geo_primary_provider' => 'ipinfo', 'geo_ipinfo_key' => 'bad-key' ) ) );
 
 		$lookup = new \ReflectionMethod( Geo_Engine::class, 'get_location_by_ip' );
-		$lookup->setAccessible( true );
 		$lookup->invoke( Geo_Engine::get_instance(), '8.8.8.8' );
 		$lookup->invoke( Geo_Engine::get_instance(), '8.8.8.8' );
 		remove_filter( 'pre_http_request', $count );

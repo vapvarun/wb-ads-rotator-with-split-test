@@ -25,7 +25,6 @@ class Test_Visitor_Ad_Surfaces extends \WP_UnitTestCase {
 
 	public function test_sample_ads_are_visitor_ready(): void {
 		$wizard = new \ReflectionMethod( Setup_Wizard::class, 'create_sample_ads' );
-		$wizard->setAccessible( true );
 		$wizard->invoke( new Setup_Wizard(), array( 'header_banner', 'sidebar_widget', 'content_promo' ) );
 
 		$ads = get_posts(

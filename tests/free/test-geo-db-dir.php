@@ -15,7 +15,6 @@ class Test_Geo_Db_Dir extends \WP_UnitTestCase {
 
 	private function dir(): string {
 		$method = new \ReflectionMethod( Settings::class, 'geo_db_dir' );
-		$method->setAccessible( true );
 		return (string) $method->invoke( null );
 	}
 
