@@ -379,7 +379,7 @@ class Help_Docs {
 				<h3><?php esc_html_e( 'Link Management', 'wb-ads-rotator-with-split-test' ); ?></h3>
 				<p><?php esc_html_e( 'Turn long affiliate URLs into short, trackable links on your own domain. Redirects are 307 by default, cloaked through /go/slug, and every click is counted.', 'wb-ads-rotator-with-split-test' ); ?></p>
 				<ul>
-					<li><strong><?php esc_html_e( 'Cloaked URLs + click tracking:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'yoursite.com/go/book → destination, with per-link click counts in the list.', 'wb-ads-rotator-with-split-test' ); ?></li>
+					<li><strong><?php esc_html_e( 'Short URLs + click tracking:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'yoursite.com/go/book → destination, with per-link click counts in the list.', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><strong><?php esc_html_e( 'Categories & filtering:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Group links (e.g. "Amazon", "Software deals"), filter the list table, or render a category list with [wbam_links category="slug"].', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><strong><?php esc_html_e( 'SEO controls:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'rel="nofollow" and rel="sponsored" toggles per link; 301 / 302 / 307 redirect type per link.', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><strong><?php esc_html_e( 'Expiration dates:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Optional expiry so time-limited offers stop redirecting automatically.', 'wb-ads-rotator-with-split-test' ); ?></li>

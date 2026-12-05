@@ -60,8 +60,10 @@ class Test_Link_Health_Cards_Match_Filters extends Pro_Test_Case {
 		Links_Pro_Module::get_instance()->render_health_page();
 		$html = (string) ob_get_clean();
 
-		$this->assertMatchesRegularExpression( '#Redirects</h3>\s*<p class="wbam-stat-number">1</p>#', $html, 'Redirects card = Redirect filter (1).' );
-		$this->assertMatchesRegularExpression( '#Broken Links</h3>\s*<p class="wbam-stat-number">2</p>#', $html, 'Broken card = Broken filter (2, Blocked not included).' );
+		// The shared admin stat card (card 10578521932).
+		$this->assertMatchesRegularExpression( '#Redirects</span>\s*<span class="wbam-stat-card__value">1</span>#', $html, 'Redirects card = Redirect filter (1).' );
+		$this->assertMatchesRegularExpression( '#Broken links</span>\s*<span class="wbam-stat-card__value">2</span>#', $html, 'Broken card = Broken filter (2, Blocked not included).' );
+		$this->assertStringNotContainsString( 'wbam-stat-box', $html, 'No second stat-card system.' );
 		$this->assertStringContainsString( 'Redirect <span class="count">(1)</span>', $html );
 		$this->assertStringContainsString( 'Broken <span class="count">(2)</span>', $html );
 	}

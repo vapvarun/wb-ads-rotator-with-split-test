@@ -64,6 +64,7 @@ class Admin {
 		// publish, via wp_after_insert_post so it runs AFTER save_meta().
 		add_action( 'wp_after_insert_post', array( $this, 'enable_on_publish' ), 10, 4 );
 		add_filter( 'manage_wbam-ad_posts_columns', array( $this, 'add_columns' ) );
+		add_filter( 'display_post_states', array( $this, 'drop_ad_post_states' ), 10, 2 );
 		add_filter( 'manage_edit-wbam-ad_sortable_columns', array( $this, 'sortable_columns' ) );
 		add_action( 'manage_wbam-ad_posts_custom_column', array( $this, 'render_column' ), 10, 2 );
 		add_action( 'admin_init', array( $this, 'handle_row_toggle' ) );
@@ -117,7 +118,10 @@ class Admin {
 		// description, one primary action) never runs there. Inject it
 		// alongside the stock one instead of forking these screens onto a
 		// custom render callback; CSS hides the native h1/button underneath.
-		add_action( 'in_admin_header', array( $this, 'render_core_screen_header' ) );
+		// all_admin_notices (first) prints it inside #wpbody-content, after
+		// WordPress's Screen Options links, as on every other screen; the
+		// earlier in_admin_header printed it above them (card 10578521932).
+		add_action( 'all_admin_notices', array( $this, 'render_core_screen_header' ), 0 );
 	}
 
 	/**
@@ -189,6 +193,19 @@ class Admin {
 				)
 			);
 		}
+	}
+
+	/**
+	 * No "— Pending" / "— Draft" after an ad's title: the Status column
+	 * already says where the ad stands, so it is said once (card 10578521932).
+	 *
+	 * @since 3.2.0
+	 * @param string[] $states Post states.
+	 * @param \WP_Post $post  Post.
+	 * @return string[]
+	 */
+	public function drop_ad_post_states( $states, $post ) {
+		return ( $post instanceof \WP_Post && 'wbam-ad' === $post->post_type ) ? array() : $states;
 	}
 
 	/**

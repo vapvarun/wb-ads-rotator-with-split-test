@@ -372,7 +372,10 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
    the checkbox out of alignment with the row. */
 /* Money and counts read right-aligned, header included, as one rule for
    every admin list (owner, card 10578521932). WordPress gives each cell a
-   column-{key} class; add a list's numeric key here. */
+   column-{key} class; add a list's numeric key here. All Ads is WordPress's
+   own post list (no .wbam-admin-table), so it is named by its body class. */
+.edit-php.post-type-wbam-ad .wp-list-table .column-impressions,
+.edit-php.post-type-wbam-ad .wp-list-table .column-clicks,
 .wbam-admin-table .column-amount,
 .wbam-admin-table .column-ads_count,
 .wbam-admin-table .column-balance,
@@ -413,6 +416,8 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 }
 
 /* Sortable headers lay out as flex in WordPress; push their label to the end. */
+.edit-php.post-type-wbam-ad .wp-list-table th.column-impressions a,
+.edit-php.post-type-wbam-ad .wp-list-table th.column-clicks a,
 .wbam-admin-table th.column-amount a,
 .wbam-admin-table th.column-ads_count a,
 .wbam-admin-table th.column-balance a,
@@ -1126,4 +1131,62 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
+}
+
+/* A row of stat cards (Placement inventory, Link Health, Link Analytics).
+   Label sentence case, as the member metric card (card 10578521932). */
+.wbam-stat-row {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: var(--wbam-space-3);
+	margin-bottom: var(--wbam-space-5);
+}
+
+.wbam-stat-card__label {
+	font-size: var(--wbam-font-size-sm);
+	font-weight: 500;
+	color: var(--wbam-text-muted);
+}
+
+.wbam-stat-card__value {
+	font-size: 28px;
+	font-weight: 600;
+	color: var(--wbam-text);
+	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
+}
+
+.wbam-stat-card__hint {
+	font-size: var(--wbam-font-size-xs);
+	color: var(--wbam-text-muted);
+}
+
+/* Counts as bars: readable with one item or seven (a one-slice donut
+   drew a cut-off ring). */
+.wbam-bar-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wbam-space-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wbam-bar-list li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: var(--wbam-space-1) var(--wbam-space-3);
+	margin: 0;
+}
+
+.wbam-bar-list__value {
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.wbam-bar-list progress {
+	grid-column: 1 / -1;
+	width: 100%;
+	height: 8px;
+	accent-color: var(--wbam-accent);
 }

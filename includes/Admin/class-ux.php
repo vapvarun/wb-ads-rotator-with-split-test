@@ -64,7 +64,7 @@ class UX {
 				'back_url'    => '',
 				'back_label'  => __( 'Back to list', 'wb-ads-rotator-with-split-test' ),
 				'echo'        => true,
-				// Printed on in_admin_header, above a core screen's own .wrap.
+				// Printed first on all_admin_notices, above a core screen's own .wrap.
 				'core_screen' => false,
 			)
 		);

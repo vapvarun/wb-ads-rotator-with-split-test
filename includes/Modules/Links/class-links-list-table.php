@@ -73,7 +73,7 @@ class Links_List_Table extends \WP_List_Table {
 			'cb'              => '<input type="checkbox" aria-label="' . esc_attr__( 'Select all links', 'wb-ads-rotator-with-split-test' ) . '">',
 			'name'            => __( 'Name', 'wb-ads-rotator-with-split-test' ),
 			'destination_url' => __( 'Destination', 'wb-ads-rotator-with-split-test' ),
-			'cloaked_url'     => __( 'Cloaked URL', 'wb-ads-rotator-with-split-test' ),
+			'cloaked_url'     => __( 'Short URL', 'wb-ads-rotator-with-split-test' ),
 			'link_type'       => __( 'Type', 'wb-ads-rotator-with-split-test' ),
 			'click_count'     => __( 'Clicks', 'wb-ads-rotator-with-split-test' ),
 			'status'          => __( 'Status', 'wb-ads-rotator-with-split-test' ),
@@ -396,7 +396,7 @@ class Links_List_Table extends \WP_List_Table {
 	}
 
 	/**
-	 * Cloaked URL column.
+	 * Short URL column.
 	 *
 	 * @param Link $item Current link item.
 	 * @return string
