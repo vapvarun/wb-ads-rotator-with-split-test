@@ -1769,6 +1769,75 @@ class Admin {
 			<div class="notice notice-warning inline wbam-placements-dropped-notice" data-template="<?php echo esc_attr( wbam_dropped_placements_message( array( array( 'label' => '%s' ) ) ) ); ?>" data-dropped="<?php echo esc_attr( (string) wp_json_encode( wp_list_pluck( $dropped, 'label' ) ) ); ?>"<?php echo $dropped ? '' : ' hidden'; ?>>
 				<p><?php echo esc_html( wbam_dropped_placements_message( $dropped ) ); ?></p>
 			</div>
+			<?php
+			// Per-placement options (popup trigger, sticky position, comment
+			// position, paragraph and activity spacing), shown while that
+			// placement is ticked, directly under the group that holds it
+			// (matrix A16: they sat at the bottom of the box).
+			$placement_settings = array();
+			foreach ( $all_places as $group_placements ) {
+				foreach ( $group_placements as $placement ) {
+					if ( ! method_exists( $placement, 'render_options' ) ) {
+						continue;
+					}
+					ob_start();
+					$placement->render_options( $post->ID, is_array( $data ) ? $data : array() );
+					$options_html = trim( (string) ob_get_clean() );
+					if ( '' === $options_html ) {
+						continue;
+					}
+					ob_start();
+					?>
+					<div class="wbam-extra-settings wbam-placement-settings" data-placement="<?php echo esc_attr( $placement->get_id() ); ?>"<?php echo in_array( $placement->get_id(), $placements, true ) ? '' : ' hidden'; ?>>
+						<h4>
+							<?php
+							/* translators: %s: placement name, e.g. "Popup/Modal". */
+							echo esc_html( sprintf( __( '%s settings', 'wb-ads-rotator-with-split-test' ), $placement->get_name() ) );
+							?>
+						</h4>
+						<?php echo $options_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the placement's render_options(). ?>
+					</div>
+					<?php
+					$placement_settings[ $placement->get_id() ] = (string) ob_get_clean();
+				}
+			}
+
+			ob_start();
+			?>
+			<div class="wbam-extra-settings wbam-paragraph-settings" <?php echo ! in_array( 'after_paragraph', $placements, true ) ? 'style="display:none;"' : ''; ?>>
+				<h4><?php esc_html_e( 'Paragraph settings', 'wb-ads-rotator-with-split-test' ); ?></h4>
+				<div class="wbam-field">
+					<label for="wbam_after_paragraph"><?php esc_html_e( 'Insert after paragraph', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<input type="number" id="wbam_after_paragraph" name="wbam_data[after_paragraph]" value="<?php echo esc_attr( $after_paragraph ); ?>" min="1" max="50" />
+				</div>
+				<div class="wbam-field">
+					<label>
+						<input type="checkbox" name="wbam_data[paragraph_repeat]" value="1" <?php checked( $paragraph_repeat ); ?> />
+						<?php esc_html_e( 'Keep repeating at that interval', 'wb-ads-rotator-with-split-test' ); ?>
+					</label>
+				</div>
+			</div>
+			<?php
+			$placement_settings['after_paragraph'] = ( $placement_settings['after_paragraph'] ?? '' ) . (string) ob_get_clean();
+
+			ob_start();
+			?>
+			<div class="wbam-extra-settings wbam-activity-settings" <?php echo ! in_array( 'bp_activity', $placements, true ) ? 'style="display:none;"' : ''; ?>>
+				<h4><?php esc_html_e( 'Activity stream settings', 'wb-ads-rotator-with-split-test' ); ?></h4>
+				<div class="wbam-field">
+					<label for="wbam_after_activity"><?php esc_html_e( 'Insert after activity', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<input type="number" id="wbam_after_activity" name="wbam_data[after_activity]" value="<?php echo esc_attr( $after_activity ); ?>" min="1" max="50" />
+				</div>
+				<div class="wbam-field">
+					<label>
+						<input type="checkbox" name="wbam_data[activity_repeat]" value="1" <?php checked( $activity_repeat ); ?> />
+						<?php esc_html_e( 'Keep repeating at that interval', 'wb-ads-rotator-with-split-test' ); ?>
+					</label>
+				</div>
+			</div>
+			<?php
+			$placement_settings['bp_activity'] = ( $placement_settings['bp_activity'] ?? '' ) . (string) ob_get_clean();
+			?>
 			<?php foreach ( $all_places as $group => $group_placements ) : ?>
 				<div class="wbam-placement-group">
 					<h4><?php echo esc_html( \WBAM\Modules\Placements\Placement_Engine::group_label( $group ) ); ?> <?php esc_html_e( 'Placements', 'wb-ads-rotator-with-split-test' ); ?></h4>
@@ -1795,65 +1864,14 @@ class Admin {
 							</label>
 						<?php endforeach; ?>
 					</div>
+					<?php
+					foreach ( $group_placements as $placement ) {
+						echo $placement_settings[ $placement->get_id() ] ?? ''; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- built above from escaped parts.
+					}
+					?>
 				</div>
 			<?php endforeach; ?>
 
-			<?php
-			// Per-placement options (popup trigger, sticky position, comment
-			// position...), shown while that placement is ticked.
-			foreach ( $all_places as $group_placements ) :
-				foreach ( $group_placements as $placement ) :
-					if ( ! method_exists( $placement, 'render_options' ) ) {
-						continue;
-					}
-					ob_start();
-					$placement->render_options( $post->ID, is_array( $data ) ? $data : array() );
-					$options_html = trim( (string) ob_get_clean() );
-					if ( '' === $options_html ) {
-						continue;
-					}
-					?>
-					<div class="wbam-extra-settings wbam-placement-settings" data-placement="<?php echo esc_attr( $placement->get_id() ); ?>"<?php echo in_array( $placement->get_id(), $placements, true ) ? '' : ' hidden'; ?>>
-						<h4>
-							<?php
-							/* translators: %s: placement name, e.g. "Popup/Modal". */
-							echo esc_html( sprintf( __( '%s settings', 'wb-ads-rotator-with-split-test' ), $placement->get_name() ) );
-							?>
-						</h4>
-						<?php echo $options_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by the placement's render_options(). ?>
-					</div>
-					<?php
-				endforeach;
-			endforeach;
-			?>
-
-			<div class="wbam-extra-settings wbam-paragraph-settings" <?php echo ! in_array( 'after_paragraph', $placements, true ) ? 'style="display:none;"' : ''; ?>>
-				<h4><?php esc_html_e( 'Paragraph settings', 'wb-ads-rotator-with-split-test' ); ?></h4>
-				<div class="wbam-field">
-					<label for="wbam_after_paragraph"><?php esc_html_e( 'Insert after paragraph:', 'wb-ads-rotator-with-split-test' ); ?></label>
-					<input type="number" id="wbam_after_paragraph" name="wbam_data[after_paragraph]" value="<?php echo esc_attr( $after_paragraph ); ?>" min="1" max="50" />
-				</div>
-				<div class="wbam-field">
-					<label>
-						<input type="checkbox" name="wbam_data[paragraph_repeat]" value="1" <?php checked( $paragraph_repeat ); ?> />
-						<?php esc_html_e( 'Repeat after every X paragraphs', 'wb-ads-rotator-with-split-test' ); ?>
-					</label>
-				</div>
-			</div>
-
-			<div class="wbam-extra-settings wbam-activity-settings" <?php echo ! in_array( 'bp_activity', $placements, true ) ? 'style="display:none;"' : ''; ?>>
-				<h4><?php esc_html_e( 'Activity stream settings', 'wb-ads-rotator-with-split-test' ); ?></h4>
-				<div class="wbam-field">
-					<label for="wbam_after_activity"><?php esc_html_e( 'Insert after activity:', 'wb-ads-rotator-with-split-test' ); ?></label>
-					<input type="number" id="wbam_after_activity" name="wbam_data[after_activity]" value="<?php echo esc_attr( $after_activity ); ?>" min="1" max="50" />
-				</div>
-				<div class="wbam-field">
-					<label>
-						<input type="checkbox" name="wbam_data[activity_repeat]" value="1" <?php checked( $activity_repeat ); ?> />
-						<?php esc_html_e( 'Repeat after every X activities', 'wb-ads-rotator-with-split-test' ); ?>
-					</label>
-				</div>
-			</div>
 			</div>
 		</div>
 		<script>
