@@ -58,7 +58,7 @@ class Test_Demo_Import_Legacy_User_Recovery extends Pro_Test_Case {
 		$legacy = (int) self::factory()->user->create(
 			array(
 				'user_login' => 'techstartup_demo',
-				'user_email' => 'ads@techstartup.demo',
+				'user_email' => 'techstartup@example.com',
 				'role'       => 'subscriber',
 			)
 		);
@@ -85,8 +85,8 @@ class Test_Demo_Import_Legacy_User_Recovery extends Pro_Test_Case {
 	public function test_encoded_display_name_is_healed(): void {
 		self::factory()->user->create(
 			array(
-				'user_login'   => 'localshop_demo',
-				'user_email'   => 'marketing@localshop.demo',
+				'user_login'   => 'localshop',
+				'user_email'   => 'localshop@example.com',
 				'display_name' => 'Local Shop &amp;amp; More',
 				'role'         => 'subscriber',
 			)
@@ -94,7 +94,7 @@ class Test_Demo_Import_Legacy_User_Recovery extends Pro_Test_Case {
 
 		$this->run_create_advertisers();
 
-		$user = get_user_by( 'email', 'marketing@localshop.demo' );
+		$user = get_user_by( 'email', 'localshop@example.com' );
 		$this->assertSame(
 			'Local Shop &amp; More',
 			$user->display_name,

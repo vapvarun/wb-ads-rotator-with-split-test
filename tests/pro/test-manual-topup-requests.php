@@ -35,6 +35,10 @@ class Test_Manual_Topup_Requests extends Pro_Test_Case {
 		$this->user       = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
 		$this->advertiser = $this->make_advertiser( $this->user );
 
+		// The money paths below COMMIT, so this package outlives the rollback.
+		// Left alone it piled up across runs (164 rows) and pushed other
+		// tests' packages past get_active_packages()'s 50-row page.
+		$wpdb->delete( $wpdb->prefix . 'wbam_packages', array( 'name' => 'Topup Flat' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		$wpdb->insert(
 			$wpdb->prefix . 'wbam_packages',
 			array(
