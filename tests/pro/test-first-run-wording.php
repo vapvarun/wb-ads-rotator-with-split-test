@@ -222,4 +222,27 @@ class Test_First_Run_Wording extends WP_UnitTestCase {
 		$this->assertSame( $before['ads'] - 1, $after['ads'], 'An ad the last import created is reused, not added.' );
 		$this->assertSame( $before['campaigns'] - 1, $after['campaigns'], 'Its campaign is reused too.' );
 	}
+
+	public function test_sample_import_plan_and_removal_read_by_kind(): void {
+		if ( ! defined( 'WBAM_DEMO_DATA_INCLUDED' ) ) {
+			define( 'WBAM_DEMO_DATA_INCLUDED', true );
+		}
+		require_once WBAM_PRO_PATH . 'demo-data-setup.php';
+		$planned = \WBAM_Demo_Data_Generator::planned_counts();
+		$items   = implode( ' | ', \WBAM_Pro\Core\Pro_Admin::demo_planned_items() );
+		$this->assertGreaterThan( 0, $planned['users'] );
+		$this->assertStringContainsString( $planned['users'] . ' logins for the sample advertisers', $items, 'The plan names the logins it makes.' );
+
+		$summary = \WBAM_Pro\Core\Pro_Admin::demo_removal_summary(
+			array(
+				'ads'         => 15,
+				'advertisers' => 5,
+				'users'       => 5,
+				'attachments' => 12,
+				'ledger'      => 40,
+			),
+			77
+		);
+		$this->assertSame( 'Sample content removed: 5 advertisers, 5 logins for the sample advertisers, 15 ads, 52 related items (images, balance entries, categories). Nothing else was touched.', $summary );
+	}
 }
