@@ -29,6 +29,10 @@ class Test_Package_Limit_Shown_Early extends Pro_Test_Case {
 		$fresh = new Package( $package->id );
 		$this->assertStringStartsWith( "You've used 1 of 1 ads", $fresh->limit_reached_message( $advertiser->id ) );
 		$this->assertIsString( $fresh->can_purchase( $advertiser->id ), 'The same count refuses the purchase.' );
+
+		// A deleted or rejected ad cancels its campaign: it no longer uses the package.
+		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'status' => 'cancelled' ), array( 'id' => $campaign->id ) ); // phpcs:ignore
+		$this->assertSame( '', $fresh->limit_reached_message( $advertiser->id ) );
 	}
 
 	public function test_refused_submit_removes_its_upload(): void {
