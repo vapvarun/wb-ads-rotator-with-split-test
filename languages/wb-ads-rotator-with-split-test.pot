@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-05T10:27:11+00:00\n"
+"POT-Creation-Date: 2026-12-05T10:59:03+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wb-ads-rotator-with-split-test\n"
@@ -315,7 +315,7 @@ msgstr ""
 
 #: includes/Admin/class-admin.php:1460
 #: includes/Admin/class-admin.php:1787
-#: includes/Admin/class-admin.php:3699
+#: includes/Admin/class-admin.php:3701
 #: includes/Admin/class-settings.php:343
 msgid "Placements"
 msgstr ""
@@ -592,12 +592,12 @@ msgid "Ad"
 msgstr ""
 
 #: includes/Admin/class-admin.php:2977
-#: includes/Admin/class-admin.php:3700
+#: includes/Admin/class-admin.php:3702
 msgid "Impressions"
 msgstr ""
 
 #: includes/Admin/class-admin.php:2978
-#: includes/Admin/class-admin.php:3701
+#: includes/Admin/class-admin.php:3703
 #: includes/Modules/Links/class-links-list-table.php:78
 msgid "Clicks"
 msgstr ""
@@ -614,149 +614,149 @@ msgstr ""
 msgid "This Ad"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2997
+#: includes/Admin/class-admin.php:2999
 msgid "Winner"
 msgstr ""
 
-#: includes/Admin/class-admin.php:3013
+#: includes/Admin/class-admin.php:3015
 msgid "Disable this underperforming ad? Visitors will stop seeing it in this placement."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3015
+#: includes/Admin/class-admin.php:3017
 msgid "Disable this ad"
 msgstr ""
 
-#: includes/Admin/class-admin.php:3029
+#: includes/Admin/class-admin.php:3031
 msgid "The top two ads are still within noise of each other. Keep the test running until one pulls clearly ahead."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3031
+#: includes/Admin/class-admin.php:3033
 msgid "No winner yet. Each ad needs at least 100 impressions before a fair comparison."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3034
+#: includes/Admin/class-admin.php:3036
 msgid "Only one ad has enough data so far. Keep the rotation running to compare against the others."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3036
+#: includes/Admin/class-admin.php:3038
 msgid "Winner has a clear lead in CTR over the runner-up with enough data to trust the result."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3234
+#: includes/Admin/class-admin.php:3236
 msgid "This ad has nothing to show yet, so it won't appear anywhere until you add it."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3237
+#: includes/Admin/class-admin.php:3239
 msgid "No placement is ticked, so this ad only appears where you add it yourself (shortcode, block or widget)."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3262
-#: includes/Admin/class-admin.php:3263
+#: includes/Admin/class-admin.php:3264
+#: includes/Admin/class-admin.php:3265
 msgid "Ad updated."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3264
+#: includes/Admin/class-admin.php:3266
 msgid "Ad published."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3265
+#: includes/Admin/class-admin.php:3267
 msgid "Ad saved."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3266
+#: includes/Admin/class-admin.php:3268
 msgid "Ad submitted."
 msgstr ""
 
 #. translators: %s: date and time the ad is scheduled to publish
-#: includes/Admin/class-admin.php:3269
+#: includes/Admin/class-admin.php:3271
 #, php-format
 msgid "Ad scheduled for %s."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3270
+#: includes/Admin/class-admin.php:3272
 msgid "Ad scheduled."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3271
+#: includes/Admin/class-admin.php:3273
 msgid "Ad draft updated."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3448
+#: includes/Admin/class-admin.php:3450
 msgid "Auto-detected from your image on save."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3449
+#: includes/Admin/class-admin.php:3451
 msgid "Enter width x height to see matches."
 msgstr ""
 
 #. translators: 1: width in pixels, 2: height in pixels
-#: includes/Admin/class-admin.php:3453
+#: includes/Admin/class-admin.php:3455
 #, php-format
 msgid "Detected from the image: %1$d x %2$d px."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3454
+#: includes/Admin/class-admin.php:3456
 msgid "Couldn't read the image size - pick a size."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3455
+#: includes/Admin/class-admin.php:3457
 msgid "No placements match this size yet."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3456
+#: includes/Admin/class-admin.php:3458
 msgid "Every placement."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3459
+#: includes/Admin/class-admin.php:3461
 msgid "Will render in:"
 msgstr ""
 
-#: includes/Admin/class-admin.php:3462
+#: includes/Admin/class-admin.php:3464
 msgid "Could render in:"
 msgstr ""
 
-#: includes/Admin/class-admin.php:3465
+#: includes/Admin/class-admin.php:3467
 msgid "Placement fit:"
 msgstr ""
 
-#: includes/Admin/class-admin.php:3466
+#: includes/Admin/class-admin.php:3468
 msgid "Tick a placement below to enable rendering."
 msgstr ""
 
-#: includes/Admin/class-admin.php:3467
+#: includes/Admin/class-admin.php:3469
 msgid "Wrong size for:"
 msgstr ""
 
-#: includes/Admin/class-admin.php:3468
+#: includes/Admin/class-admin.php:3470
 msgid "None of the selected placements accept this size:"
 msgstr ""
 
 #. translators: 1: shape names, e.g. "Banner", 2: this ad's shape and size, e.g. "a Box (300x250)"
-#: includes/Admin/class-admin.php:3470
+#: includes/Admin/class-admin.php:3472
 #, php-format
 msgid "Accepts %1$s shapes. This ad is %2$s."
 msgstr ""
 
 #. translators: 1: shape name, 2: width x height
-#: includes/Admin/class-admin.php:3472
+#: includes/Admin/class-admin.php:3474
 #, php-format
 msgid "a %1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: width x height
-#: includes/Admin/class-admin.php:3474
+#: includes/Admin/class-admin.php:3476
 #, php-format
 msgid "%s in size"
 msgstr ""
 
-#: includes/Admin/class-admin.php:3698
+#: includes/Admin/class-admin.php:3700
 #: includes/Modules/Links/class-links-list-table.php:77
 #: includes/Modules/Links/class-partnership-admin.php:401
 #: includes/Modules/Links/class-partnerships-list-table.php:84
 msgid "Type"
 msgstr ""
 
-#: includes/Admin/class-admin.php:3702
+#: includes/Admin/class-admin.php:3704
 #: includes/Core/class-privacy.php:155
 #: includes/Modules/Links/class-links-admin.php:514
 #: includes/Modules/Links/class-links-list-table.php:79
@@ -765,7 +765,7 @@ msgid "Status"
 msgstr ""
 
 #. translators: %s: number of further placements
-#: includes/Admin/class-admin.php:3880
+#: includes/Admin/class-admin.php:3882
 #, php-format
 msgid "+%s more"
 msgid_plural "+%s more"
@@ -6230,13 +6230,13 @@ msgstr ""
 #. translators: %s: site name
 #: includes/Modules/Links/class-partnership-emails.php:102
 #, php-format
-msgid "[%s] Your Link Partnership Inquiry Has Been Accepted"
+msgid "[%s] Your link partnership request was accepted"
 msgstr ""
 
 #. translators: %s: site name
 #: includes/Modules/Links/class-partnership-emails.php:132
 #, php-format
-msgid "[%s] Regarding Your Link Partnership Inquiry"
+msgid "[%s] Your link partnership request was not accepted"
 msgstr ""
 
 #. translators: %1$s: site name, %2$s: contact name, %3$s: email, %4$s: website URL, %5$s: partnership type, %6$s: budget range, %7$s: message, %8$s: admin URL, %9$s: site name again
@@ -6271,13 +6271,13 @@ msgstr ""
 msgid "(No message provided)"
 msgstr ""
 
-#. translators: %1$s: requester name, %2$s: site name
+#. translators: %1$s: requester name, %2$s: site name, %3$s: partnership type, %4$s: requester website URL, %5$s: site URL
 #: includes/Modules/Links/class-partnership-emails.php:211
 #, php-format
 msgid ""
 "Hello %1$s,\n"
 "\n"
-"Great news! Your link partnership inquiry for %2$s has been accepted.\n"
+"Your link partnership request for %2$s was accepted.\n"
 "\n"
 "Partnership Details:\n"
 "---------\n"
@@ -6286,26 +6286,22 @@ msgid ""
 "\n"
 "---------\n"
 "\n"
-"We will be in touch with you shortly to discuss the next steps.\n"
-"\n"
-"If you have any questions, please feel free to reply to this email.\n"
+"Next step: the site owner will contact you to agree the details. You can reply to this email at any time.\n"
 "\n"
 "Best regards,\n"
 "%2$s\n"
 "%5$s"
 msgstr ""
 
-#. translators: %1$s: requester name, %2$s: site name
-#: includes/Modules/Links/class-partnership-emails.php:261
+#. translators: %1$s: requester name, %2$s: site name, %3$s: site URL
+#: includes/Modules/Links/class-partnership-emails.php:259
 #, php-format
 msgid ""
 "Hello %1$s,\n"
 "\n"
 "Thank you for your interest in partnering with %2$s.\n"
 "\n"
-"After careful review, we have decided not to proceed with your partnership inquiry at this time.\n"
-"\n"
-"This decision may be due to various factors, and we encourage you to reach out again in the future if circumstances change.\n"
+"Your link partnership request was not accepted this time. You are welcome to send a new request if things change, or reply to this email with any questions.\n"
 "\n"
 "Thank you for your understanding.\n"
 "\n"
