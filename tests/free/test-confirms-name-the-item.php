@@ -42,6 +42,8 @@ class Test_Confirms_Name_The_Item extends \WP_UnitTestCase {
 		$patterns = array(
 			"/data-wbam-confirm=\"[^\"]*?(?:esc_attr__|esc_attr\\(\\s*__)\\(\\s*'([^']*)'/",
 			"/'confirm[A-Za-z_]*'\\s*=>\\s*(?:esc_html__|__)\\(\\s*'([^']*)'/",
+			// A confirm built with sprintf over several lines: "Delete this X?" with no name.
+			"/(?:esc_attr__|esc_html__|__)\\(\\s*'((?:Delete|Remove|Dismiss|Trash) this [^']*\\?[^']*)'/",
 		);
 		$bad = array();
 		foreach ( $roots as $root ) {

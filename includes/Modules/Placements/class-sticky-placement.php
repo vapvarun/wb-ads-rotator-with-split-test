@@ -32,7 +32,7 @@ class Sticky_Placement implements Placement_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'Sticky/Floating', 'wb-ads-rotator-with-split-test' );
+		return __( 'Sticky', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**

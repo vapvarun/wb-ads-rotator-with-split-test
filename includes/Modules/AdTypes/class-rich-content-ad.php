@@ -32,7 +32,7 @@ class Rich_Content_Ad implements Ad_Type_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'Rich Content', 'wb-ads-rotator-with-split-test' );
+		return __( 'Rich content', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**

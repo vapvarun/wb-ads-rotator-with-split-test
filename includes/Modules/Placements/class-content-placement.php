@@ -22,7 +22,7 @@ class Content_Placement implements Placement_Interface {
 	}
 
 	public function get_name() {
-		return __( 'Before/After Content', 'wb-ads-rotator-with-split-test' );
+		return __( 'Before/after content', 'wb-ads-rotator-with-split-test' );
 	}
 
 	public function get_description() {

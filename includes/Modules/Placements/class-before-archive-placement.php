@@ -44,7 +44,7 @@ class Before_Archive_Placement implements Placement_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'Before Posts Archive', 'wb-ads-rotator-with-split-test' );
+		return __( 'Before the post list', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**

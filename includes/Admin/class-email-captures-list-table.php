@@ -114,7 +114,8 @@ class Email_Captures_List_Table extends \WP_List_Table {
 				'delete' => sprintf(
 					'<a href="%s" class="submitdelete" data-wbam-confirm="%s" data-wbam-confirm-tone="danger">%s</a>',
 					esc_url( $delete_url ),
-					esc_attr__( 'Delete this capture? This cannot be undone.', 'wb-ads-rotator-with-split-test' ),
+					/* translators: %s: the captured email address */
+					esc_attr( sprintf( __( 'Delete %s from the captured emails? This cannot be undone.', 'wb-ads-rotator-with-split-test' ), (string) $item->email ) ),
 					esc_html__( 'Delete', 'wb-ads-rotator-with-split-test' )
 				),
 			)

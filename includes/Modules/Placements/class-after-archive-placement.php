@@ -44,7 +44,7 @@ class After_Archive_Placement implements Placement_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'After Posts Archive', 'wb-ads-rotator-with-split-test' );
+		return __( 'After the post list', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**

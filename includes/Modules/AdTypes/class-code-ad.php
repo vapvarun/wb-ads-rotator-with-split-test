@@ -32,7 +32,7 @@ class Code_Ad implements Ad_Type_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'HTML/JS Code', 'wb-ads-rotator-with-split-test' );
+		return __( 'HTML/JS code', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**

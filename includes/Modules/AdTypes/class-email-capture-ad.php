@@ -54,7 +54,7 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'Email Capture', 'wb-ads-rotator-with-split-test' );
+		return __( 'Email capture', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**

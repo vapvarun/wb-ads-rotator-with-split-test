@@ -32,7 +32,7 @@ class Popup_Placement implements Placement_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'Popup/Modal', 'wb-ads-rotator-with-split-test' );
+		return __( 'Popup', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**

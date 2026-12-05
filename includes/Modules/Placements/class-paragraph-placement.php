@@ -22,7 +22,7 @@ class Paragraph_Placement implements Placement_Interface {
 	}
 
 	public function get_name() {
-		return __( 'After Paragraph', 'wb-ads-rotator-with-split-test' );
+		return __( 'After a paragraph', 'wb-ads-rotator-with-split-test' );
 	}
 
 	public function get_description() {

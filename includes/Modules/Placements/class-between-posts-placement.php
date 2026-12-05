@@ -56,7 +56,7 @@ class Between_Posts_Placement implements Placement_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'Between Posts', 'wb-ads-rotator-with-split-test' );
+		return __( 'Between posts', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**

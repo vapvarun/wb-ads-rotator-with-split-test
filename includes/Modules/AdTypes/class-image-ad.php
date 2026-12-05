@@ -32,7 +32,7 @@ class Image_Ad implements Ad_Type_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'Image Ad', 'wb-ads-rotator-with-split-test' );
+		return __( 'Image ad', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**
