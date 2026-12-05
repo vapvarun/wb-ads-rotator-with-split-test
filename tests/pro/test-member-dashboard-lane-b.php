@@ -134,7 +134,8 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 		$html = $this->render_tab( 'render_tab_membership' );
 		$this->assertStringNotContainsString( 'id="wbam-plans"', $html );
 		$this->assertStringContainsString( 'wbam-link-button wbam-cancel-subscription', $html );
-		$this->assertStringContainsString( 'Your plan stays active until', $html );
+		$this->assertStringNotContainsString( 'Your plan stays active until', $html, 'No end date before a cancel (matrix B33).' );
+		$this->assertMatchesRegularExpression( '#wbam-plan-current__actions.*wbam-cancel-subscription#s', $html, 'Cancel sits inside the plan card.' );
 
 		$memberships->save_plan(
 			array(

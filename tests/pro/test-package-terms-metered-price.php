@@ -42,7 +42,7 @@ class Test_Package_Terms_Metered_Price extends Pro_Test_Case {
 		);
 
 		$this->assertSame(
-			wbam_format_price( 2.0 ) . ' per 1,000 impressions, 50,000 impressions = ' . wbam_format_price( 100 ),
+			wbam_format_price( 2.0 ) . ' per 1,000 views, 50,000 views = ' . wbam_format_price( 100 ),
 			wbam_format_package_terms( $package )
 		);
 	}

@@ -50,7 +50,7 @@ class Test_Membership_Member_Flow_3_2 extends Pro_Test_Case {
 		}
 		$this->assertContains( 'Plan A, first period', $labels );
 		$this->assertContains( 'Switched to Plan B', $labels );
-		$this->assertContains( 'Back to your Balance: unused part of Plan A', $labels );
+		$this->assertContains( 'Back to your Balance: Unused part of Plan A', $labels );
 		$this->assertNotContains( 'Switched to Plan A', $labels, 'The plan switched out is not the one switched to.' );
 	}
 

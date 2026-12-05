@@ -336,5 +336,22 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 		$this->assertStringContainsString( 'Acme Ltd', $html );
 		$this->assertStringContainsString( '8 of 1,000 impressions counted', $html );
 		$this->assertStringContainsString( 'The package count is what billing counted.', $html, 'The two figures are labelled when they differ.' );
+		$this->assertStringNotContainsString( 'Amount charged', $html, 'The list words: Paid and Held (matrix D6).' );
+		$this->assertSame( 49.0, $data['spent'] );
+
+		// Still waiting for review: a flat package is Held, not charged (matrix D6).
+		global $wpdb;
+		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'status' => 'pending', 'pricing_model' => 'flat' ), array( 'id' => $id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		wp_cache_flush();
+		$pending = Advertiser_Documents::statement_data( Campaign_Manager::get_instance()->get( $id ) );
+		$this->assertSame( array( 0.0, 49.0 ), array( $pending['spent'], $pending['held'] ) );
+		$html = Advertiser_Documents::render_in_dashboard( false, 'wbam_advertiser_dashboard' );
+		$this->assertMatchesRegularExpression( '#Held</dt>\s*<dd[^>]*>\$49\.00#', $html );
+
+		// A managed account's statement carries no money at all (matrix B4).
+		$wpdb->update( $wpdb->prefix . 'wbam_advertisers', array( 'billing_mode' => 'managed' ), array( 'id' => $this->advertiser ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		wp_cache_flush();
+		$html = Advertiser_Documents::render_in_dashboard( false, 'wbam_advertiser_dashboard' );
+		$this->assertStringNotContainsString( '$49.00', $html );
 	}
 }
