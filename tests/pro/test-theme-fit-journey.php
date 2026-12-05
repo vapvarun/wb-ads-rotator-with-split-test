@@ -48,7 +48,7 @@ class Test_Theme_Fit_Journey extends WP_UnitTestCase {
 	public function test_stacked_table_drops_theme_cell_borders_and_search_fits_its_placeholder(): void {
 		$css = $this->css( WBAM_PATH . 'assets/css/components.css' );
 		$this->assertMatchesRegularExpression( '/\.wbam-table--stack td \{\s*padding: 2px 0;\s*border: 0;/', $css );
-		$this->assertMatchesRegularExpression( '/\.wbam-list-bar__tools input\[type="search"\] \{[^}]*flex: 1 1 16em;/', $css );
+		$this->assertMatchesRegularExpression( '/\.wbam-list-bar__tools input\[type="search"\] \{[^}]*flex: 1 1 13em;/', $css );
 		$this->assertMatchesRegularExpression( '/\.wbam-metric__main \{[^}]*flex-wrap: wrap;/', $css, 'The trend line wraps under the number in a narrow card.' );
 	}
 
@@ -56,12 +56,31 @@ class Test_Theme_Fit_Journey extends WP_UnitTestCase {
 		$css = $this->css( WBAM_PRO_PATH . 'assets/css/classified.css' );
 		$this->assertMatchesRegularExpression( '/\.wbam-reviews-section \{[^}]*font-size: var\(--wbam-font-size-md\);/', $css );
 		$this->assertMatchesRegularExpression( '/\.wbam-buyer-conversation \.wbam-message-bubble \{[^}]*padding: var\(--wbam-space-2\) var\(--wbam-space-3\);/', $css );
-		$this->assertMatchesRegularExpression( '/#wbam-report-form textarea \{[^}]*box-sizing: border-box;[^}]*font-family: inherit;/', $css, 'Report details box: no overflow, no monospace.' );
+		$this->assertMatchesRegularExpression( '/#wbam-report-form textarea \{[^}]*box-sizing: border-box;/', $css, 'Report details box: no overflow.' );
 		$this->assertMatchesRegularExpression( '/\.wbam-report-link \{[^}]*white-space: nowrap;/', $css );
 	}
 
 	public function test_mounted_video_card_draws_its_icon(): void {
 		$js = $this->css( WBAM_PRO_PATH . 'assets/js/portal.js' );
 		$this->assertMatchesRegularExpression( '/videoCard\.content\.cloneNode\(true\)\);\s*\/\/[^\n]*\n\s*if \(window\.lucide && window\.lucide\.createIcons\)/', $js );
+	}
+
+	public function test_every_plugin_control_takes_the_page_font_from_one_rule(): void {
+		$css = $this->css( WBAM_PATH . 'assets/css/components.css' );
+		$this->assertMatchesRegularExpression( '/:where\(:is\(input, select, textarea, button\)\[class\*="wbam-"\], \[class\*="wbam-"\] :is\(input, select, textarea, button\)\) \{\s*font-family: inherit;/', $css );
+		$this->assertDoesNotMatchRegularExpression( '/#wbam-report-form textarea \{[^}]*font-family/', $this->css( WBAM_PRO_PATH . 'assets/css/classified.css' ), 'No second per-component font rule.' );
+	}
+
+	public function test_table_cells_keep_only_row_dividers(): void {
+		$css = $this->css( WBAM_PATH . 'assets/css/components.css' );
+		$this->assertMatchesRegularExpression( '/\.wbam-table td \{[^}]*border-top: 0;\s*border-inline: 0;/', $css );
+		$this->assertMatchesRegularExpression( '/\.wbam-list-bar__tools \{[^}]*flex: 1 1 auto;/', $css );
+	}
+
+	public function test_sort_is_the_same_select_as_the_filters(): void {
+		foreach ( array( 'templates/classifieds/archive.php', 'templates/classifieds/taxonomy-category.php', 'templates/classifieds/taxonomy-location.php', 'includes/Modules/Classifieds/Shortcodes/class-browse-shortcode.php' ) as $file ) {
+			$this->assertStringContainsString( 'id="wbam-sort" class="wbam-filter-select"', $this->css( WBAM_PRO_PATH . $file ), $file );
+		}
+		$this->assertStringContainsString( "'Browse more %s'", $this->css( WBAM_PRO_PATH . 'templates/portal/tabs/favorites.php' ) );
 	}
 }
