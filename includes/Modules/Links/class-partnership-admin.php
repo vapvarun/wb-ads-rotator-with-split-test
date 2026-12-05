@@ -408,7 +408,7 @@ class Partnership_Admin {
 							<tr>
 								<th><?php esc_html_e( 'Target Page', 'wb-ads-rotator-with-split-test' ); ?></th>
 								<td>
-									<?php if ( $partnership->target_post_id ) : ?>
+									<?php if ( $partnership->target_post_id && get_permalink( $partnership->target_post_id ) ) : ?>
 										<a href="<?php echo esc_url( get_permalink( $partnership->target_post_id ) ); ?>" target="_blank">
 											<?php echo esc_html( $partnership->get_target_post_title() ); ?>
 										</a>

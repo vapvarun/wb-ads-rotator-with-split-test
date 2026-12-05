@@ -240,4 +240,88 @@ class Test_Owner_List_Tables extends Pro_Test_Case {
 		$names = wp_list_pluck( $manager->get_campaigns( array( 'orderby' => 'end_date', 'order' => 'ASC' ) ), 'name' );
 		$this->assertSame( array( 'C0', 'C1', 'C2' ), $names );
 	}
+
+	/**
+	 * Render a list table's rows and collect any PHP deprecation raised.
+	 *
+	 * @param \WP_List_Table $table Prepared table.
+	 * @return array{0: string, 1: string[]}
+	 */
+	private function render_rows_catching_deprecations( $table ): array {
+		$deprecations = array();
+		set_error_handler(
+			static function ( $errno, $errstr, $file, $line ) use ( &$deprecations ) {
+				$deprecations[] = $errstr . ' @ ' . basename( $file ) . ':' . $line;
+				return true;
+			},
+			E_DEPRECATED | E_USER_DEPRECATED
+		);
+		ob_start();
+		$table->display_rows();
+		$html = (string) ob_get_clean();
+		restore_error_handler();
+
+		return array( $html, $deprecations );
+	}
+
+	public function test_campaign_with_a_deleted_ad_renders_without_deprecation(): void {
+		global $wpdb;
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		set_current_screen( 'wbam-ad_page_wbam-campaigns' );
+		$wpdb->insert( $wpdb->prefix . 'wbam_advertisers', array( 'user_id' => (int) self::factory()->user->create(), 'status' => 'active' ) );
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}wbam_campaigns" );
+		$wpdb->insert(
+			$wpdb->prefix . 'wbam_campaigns',
+			array(
+				'name'          => 'Orphan campaign',
+				'advertiser_id' => (int) $wpdb->insert_id,
+				'ad_id'         => 987654,
+				'status'        => 'paused',
+			)
+		);
+
+		$table = new \WBAM_Pro\Admin\Campaigns_List_Table();
+		$table->prepare_items();
+		list( $html, $deprecations ) = $this->render_rows_catching_deprecations( $table );
+		set_current_screen( 'front' );
+
+		$this->assertSame( array(), $deprecations, 'A deleted ad must not feed null into esc_url().' );
+		$this->assertStringContainsString( 'Ad #987654 (ad deleted)', $html );
+	}
+
+	public function test_review_and_classified_rows_with_deleted_posts_render_without_deprecation(): void {
+		global $wpdb;
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		set_current_screen( 'wbam-ad_page_wbam-classifieds' );
+		$wpdb->insert( $wpdb->prefix . 'wbam_advertisers', array( 'user_id' => (int) self::factory()->user->create(), 'status' => 'active' ) );
+		$adv = (int) $wpdb->insert_id;
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}wbam_classifieds" );
+		$wpdb->insert( $wpdb->prefix . 'wbam_classifieds', array( 'post_id' => 987655, 'advertiser_id' => $adv, 'status' => 'active' ) );
+
+		$table = new \WBAM_Pro\Admin\Classifieds_List_Table();
+		$table->prepare_items();
+		list( , $deprecations ) = $this->render_rows_catching_deprecations( $table );
+		set_current_screen( 'front' );
+
+		$this->assertSame( array(), $deprecations, 'A deleted listing post must not feed null/false into esc_url().' );
+	}
+
+	public function test_featured_count_and_submission_package_filter(): void {
+		global $wpdb;
+		$wpdb->insert( $wpdb->prefix . 'wbam_advertisers', array( 'user_id' => (int) self::factory()->user->create(), 'status' => 'active' ) );
+		$adv = (int) $wpdb->insert_id;
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}wbam_classifieds" );
+		foreach ( array( 'featured', 'featured', 'standard' ) as $i => $type ) {
+			$wpdb->insert( $wpdb->prefix . 'wbam_classifieds', array( 'post_id' => 900100 + $i, 'advertiser_id' => $adv, 'status' => 'active', 'listing_type' => $type ) );
+		}
+		$this->assertSame( 2, \WBAM_Pro\Modules\Classifieds\Classified_Manager::get_instance()->get_stats()['featured'] );
+
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}wbam_ad_submissions" );
+		foreach ( array( 11, 11, 12 ) as $package ) {
+			$wpdb->insert( $wpdb->prefix . 'wbam_ad_submissions', array( 'advertiser_id' => $adv, 'ad_id' => 0, 'package_id' => $package, 'status' => 'pending' ) );
+		}
+		$manager = \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::get_instance();
+		$this->assertSame( 2, (int) $manager->get_count( array( 'package_id' => 11, 'status' => 'pending', 'exclude_deleted' => false ) ) );
+		$this->assertSame( 1, (int) $manager->get_count( array( 'package_id' => 12, 'advertiser_id' => $adv, 'exclude_deleted' => false ) ) );
+	}
 }

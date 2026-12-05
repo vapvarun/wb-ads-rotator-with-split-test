@@ -2988,10 +2988,12 @@ class Admin {
 							<?php if ( $stat['is_current'] ) : ?>
 								<strong><?php echo esc_html( $stat['title'] ); ?></strong>
 								<span class="wbam-current-badge"><?php esc_html_e( 'This Ad', 'wb-ads-rotator-with-split-test' ); ?></span>
-							<?php else : ?>
+							<?php elseif ( get_edit_post_link( $stat['id'] ) ) : ?>
 								<a href="<?php echo esc_url( get_edit_post_link( $stat['id'] ) ); ?>">
 									<?php echo esc_html( $stat['title'] ); ?>
 								</a>
+							<?php else : ?>
+								<?php echo esc_html( $stat['title'] ); ?>
 							<?php endif; ?>
 							<?php if ( $winner_id === $stat['id'] ) : ?>
 								<span class="wbam-winner-badge"><?php esc_html_e( 'Winner', 'wb-ads-rotator-with-split-test' ); ?></span>
