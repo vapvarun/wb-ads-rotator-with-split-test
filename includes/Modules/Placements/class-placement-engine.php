@@ -793,6 +793,18 @@ class Placement_Engine {
 			$sized_style   = '';
 			if ( $is_responsive ) {
 				$classes .= ' wbam-ad-slot--responsive';
+				// Responsive means "scale to the column". Only third-party
+				// markup (code, AdSense) has an unknown size and keeps the
+				// placement's reserve; an image, rich or video ad of known
+				// size reserves its own ratio, not the tallest shape the
+				// placement accepts (~110px bands around a banner, card
+				// 10578442434).
+				$type = (string) get_post_meta( $ad_id, '_wbam_ad_type', true );
+				$dims = in_array( $type, array( 'code', 'adsense' ), true ) ? array( 'width' => 0, 'height' => 0 ) : \WBAM\Core\Ad_Formats::get_resolved_dimensions( $ad_id );
+				if ( $dims['width'] > 0 && $dims['height'] > 0 ) {
+					$classes    .= ' wbam-ad-slot--sized';
+					$sized_style = sprintf( ' style="--wbam-ad-ar:%1$d / %2$d;--wbam-ad-w:%1$dpx;--wbam-ad-h:%2$dpx"', $dims['width'], $dims['height'] );
+				}
 			} else {
 				// The creative reserves height by its own shape, not the
 				// slot's tallest accepted one (see frontend.css).
