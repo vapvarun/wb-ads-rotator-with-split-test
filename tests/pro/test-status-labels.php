@@ -66,7 +66,11 @@ class Test_Status_Labels extends Pro_Test_Case {
 		$this->assertSame( 'Live', Status_Labels::get_label( 'classified', 'active' ) );
 		$this->assertSame( 'Sold', Status_Labels::get_label( 'classified', 'sold' ) );
 		$this->assertSame( 'Ended', Status_Labels::get_label( 'classified', 'expired' ) );
-		$this->assertSame( 'Not approved', Status_Labels::get_label( 'classified', 'rejected' ) );
+		// Admin and owner screens keep "Rejected"; members read "Not approved" (card 10578491753).
+		$this->assertSame( 'Rejected', Status_Labels::get_label( 'classified', 'rejected' ) );
+		$this->assertSame( 'Not approved', Status_Labels::member_label( 'classified', 'rejected' ) );
+		$this->assertSame( 'Not approved', Status_Labels::member_all( 'classified' )['rejected'] );
+		$this->assertSame( Status_Labels::get_label( 'classified', 'sold' ), Status_Labels::member_label( 'classified', 'sold' ) );
 		$this->assertSame( 'Draft', Status_Labels::get_label( 'classified', 'draft' ) );
 	}
 
