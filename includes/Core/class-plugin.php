@@ -278,6 +278,13 @@ class Plugin {
 		// MUST NOT re-register.
 		add_action( 'init', array( $this, 'register_shared_assets' ), 1 );
 
+		// Development builds: version our own CSS/JS by file time, so a tester
+		// never keeps a stale copy between builds of the same release number.
+		if ( defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ) {
+			add_filter( 'style_loader_src', array( __CLASS__, 'dev_asset_version' ) );
+			add_filter( 'script_loader_src', array( __CLASS__, 'dev_asset_version' ) );
+		}
+
 		Analytics_Rollup::register();
 		add_action( \WBAM\Modules\GeoTargeting\Geo_Engine::LOOKUP_HOOK, array( \WBAM\Modules\GeoTargeting\Geo_Engine::class, 'run_lookup' ) );
 		add_action( Installer::UTC_MIGRATION_HOOK, array( Installer::class, 'continue_utc_migration' ) );
@@ -299,6 +306,31 @@ class Plugin {
 		add_action( 'admin_post_wbam_add_placement', array( '\WBAM\Admin\Placement_Settings', 'handle_add' ) );
 		add_action( 'admin_post_wbam_rename_placement', array( '\WBAM\Admin\Placement_Settings', 'handle_rename' ) );
 		add_action( 'admin_post_wbam_remove_placement', array( '\WBAM\Admin\Placement_Settings', 'handle_remove' ) );
+	}
+
+	/**
+	 * SCRIPT_DEBUG only: replace ?ver= on this plugin's and Pro's own assets
+	 * with the file's modification time.
+	 *
+	 * @since 3.2.0
+	 * @param string $src Asset URL.
+	 * @return string
+	 */
+	public static function dev_asset_version( $src ) {
+		$roots = array( WBAM_URL => WBAM_PATH );
+		if ( defined( 'WBAM_PRO_URL' ) && defined( 'WBAM_PRO_PATH' ) ) {
+			$roots[ WBAM_PRO_URL ] = WBAM_PRO_PATH;
+		}
+		$plain = (string) strtok( (string) $src, '?' );
+		foreach ( $roots as $url => $path ) {
+			if ( 0 === strpos( $plain, $url ) ) {
+				$file = $path . substr( $plain, strlen( $url ) );
+				if ( is_file( $file ) ) {
+					return add_query_arg( 'ver', (string) filemtime( $file ), $src );
+				}
+			}
+		}
+		return $src;
 	}
 
 	/**

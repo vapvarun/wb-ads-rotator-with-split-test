@@ -303,7 +303,8 @@
 
 .wbam-metric-row {
 	display: grid;
-	grid-template-columns: repeat(4, minmax(0, 1fr));
+	/* Up to 4 across; 3 cards fill the row instead of leaving a gap. */
+	grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
 	gap: var(--wbam-space-3);
 	margin: 0 0 var(--wbam-space-3);
 }
