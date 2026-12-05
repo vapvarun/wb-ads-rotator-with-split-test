@@ -804,7 +804,7 @@ class Links_API {
 	/**
 	 * Prepare partnership object for REST response.
 	 *
-	 * @param object $partnership Partnership object.
+	 * @param \WBAM\Modules\Links\Partnership $partnership Partnership object.
 	 * @return array
 	 */
 	private function prepare_partnership_for_response( $partnership ) {

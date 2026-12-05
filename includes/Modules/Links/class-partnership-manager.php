@@ -228,8 +228,8 @@ class Partnership_Manager {
 	 * except the LIKE search.
 	 *
 	 * @since 3.2.0
-	 * @param array $args status (a key, or several keys for an IN), partnership_type, email, search.
-	 * @return array{0: string[], 1: array} WHERE parts and their prepare() values.
+	 * @param array<string,mixed> $args status (a key, or several keys for an IN), partnership_type, email, search.
+	 * @return array{0: string[], 1: array<int,mixed>} WHERE parts and their prepare() values.
 	 */
 	private function build_where( array $args ) {
 		global $wpdb;
