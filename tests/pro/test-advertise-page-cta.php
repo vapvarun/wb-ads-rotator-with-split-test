@@ -94,7 +94,7 @@ class Test_Advertise_Page_Cta extends Pro_Test_Case {
 
 		$html = $this->render();
 
-		$this->assertStringContainsString( 'Create an ad', $html );
+		$this->assertMatchesRegularExpression( '/Choose [^<]+</', $html, 'The button names the package it picks.' );
 		$this->assertStringContainsString( 'tab=ads', $html );
 		$this->assertStringContainsString( 'action=new', $html );
 		$this->assertStringContainsString( 'package=' . $this->package_id, $html );

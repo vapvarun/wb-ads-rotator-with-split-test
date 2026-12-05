@@ -35,9 +35,15 @@ class Test_Package_Price_One_Format_Everywhere extends Pro_Test_Case {
 		$this->assertStringContainsString( 'wbam_format_package_terms( $package )', $php );
 	}
 
-	public function test_advertise_page_already_reads_the_shared_formatter(): void {
+	public function test_advertise_page_prices_come_from_one_place(): void {
+		// The rebuilt page (owner-approved proposal) words its own cards:
+		// "$X for N days" and "$0.50 a click, up to N clicks ($T)", built in
+		// Advertise_Page_Shortcode::package_card(), and never lists sizes in a card.
 		$html = (string) file_get_contents( WBAM_PRO_PATH . 'templates/portal/advertise-page.php' );
-
-		$this->assertStringContainsString( 'wbam_format_package_terms( $package )', $html );
+		$php  = (string) file_get_contents( WBAM_PRO_PATH . 'includes/Modules/Advertisers/class-advertise-page-shortcode.php' );
+		$this->assertStringContainsString( "\$card['price']", $html );
+		$this->assertStringNotContainsString( 'get_placement_size_summaries', $html, 'Sizes are listed once, by shape, not per card.' );
+		$this->assertStringContainsString( "'%1\$s a click, up to %2\$s clicks (%3\$s)'", $php );
 	}
+
 }
