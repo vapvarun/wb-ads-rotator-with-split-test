@@ -46,7 +46,7 @@ class Test_Audit_Log_Export extends Pro_Test_Case {
 		$this->assertSame( array( 'Date', 'Done by', 'Action', 'Item', 'Item #', 'Details', 'IP address' ), $lines[0] );
 		$this->assertCount( 2, $lines, 'Only the campaign entry matches the filter.' );
 		$this->assertSame( 'Owner Olga', $lines[1][1] );
-		$this->assertSame( 'Campaign', $lines[1][3] );
+		$this->assertSame( 'Campaign #12 (deleted)', $lines[1][3], 'The Item cell reads as on the list: type and name, or the number marked deleted.' );
 		$this->assertSame( '12', $lines[1][4] );
 	}
 }

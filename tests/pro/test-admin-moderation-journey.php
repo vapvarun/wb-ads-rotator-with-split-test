@@ -39,6 +39,34 @@ class Test_Admin_Moderation_Journey extends Pro_Test_Case {
 		$this->assertNotNull( $this->last_log( 'review_updated' ) );
 	}
 
+	public function test_a_deleted_ad_keeps_its_name_in_the_log(): void {
+		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		Audit_Logger::get_instance();
+		$listen = new \ReflectionMethod( Audit_Logger::class, 'listen' );
+		$listen->invoke( Audit_Logger::get_instance() );
+
+		$ad = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_title' => 'Spring banner' ) );
+		wp_delete_post( $ad, true );
+
+		$row = $this->last_log( 'ad_deleted' );
+		$this->assertNotNull( $row, 'Deleting an ad (My Ads, wp-admin, cleanup) writes an audit row.' );
+		$this->assertSame( 'Ad Spring banner (deleted)', \WBAM_Pro\Admin\Audit_Log_List_Table::item_text( $row ), 'The row keeps the name it had, marked deleted.' );
+		$this->assertSame( array(), \WBAM_Pro\Admin\Audit_Log_List_Table::change_rows( $row->old_value, $row->new_value, 'ad' ), 'The saved name is not shown as a changed field.' );
+	}
+
+	public function test_a_row_with_no_lookup_uses_the_name_saved_with_it(): void {
+		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		Audit_Logger::get_instance()->log( 'keyword_saved', 'keyword', 987654, null, null, 'running shoes' );
+		$row = $this->last_log( 'keyword_saved' );
+		$this->assertStringContainsString( 'running shoes', \WBAM_Pro\Admin\Audit_Log_List_Table::item_text( $row ), 'Not a bare "Keyword #987654".' );
+	}
+
+	public function test_campaign_badge_keeps_the_campaign_word_the_tabs_use(): void {
+		$src = (string) file_get_contents( WBAM_PRO_PATH . 'includes/Admin/class-campaigns-list-table.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$this->assertStringNotContainsString( "'label' => Status_Labels::get_label( 'ad_submission'", $src, 'The badge is the campaign status; the ad review is a note.' );
+		$this->assertStringContainsString( "Ad review: %s", $src );
+	}
+
 	public function test_resolving_a_report_keeps_the_typed_notes(): void {
 		$src = (string) file_get_contents( WBAM_PRO_PATH . 'includes/Modules/Classifieds/class-report-admin.php' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		$js  = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/report-admin.js' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
