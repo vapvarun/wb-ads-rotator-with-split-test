@@ -2087,7 +2087,7 @@
       "type": "action",
       "args": 0,
       "where": "includes/Admin/class-setup-wizard.php",
-      "purpose": "Setup wizard completed"
+      "purpose": "Setup wizard completed: fired by the Ready step's Go to Ads Dashboard click (admin-post wbam_finish_setup), not by opening the step"
     },
     {
       "name": "wbam_setup_wizard_next_steps",

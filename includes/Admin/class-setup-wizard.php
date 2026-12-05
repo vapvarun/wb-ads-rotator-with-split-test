@@ -53,6 +53,7 @@ class Setup_Wizard {
 			add_action( 'admin_notices', array( $this, 'show_setup_notice' ) );
 			add_action( 'wp_ajax_wbam_dismiss_setup', array( $this, 'dismiss_setup' ) );
 			add_action( 'admin_post_wbam_skip_setup', array( $this, 'skip_setup' ) );
+			add_action( 'admin_post_wbam_finish_setup', array( $this, 'finish_setup' ) );
 		}
 	}
 
@@ -186,6 +187,33 @@ class Setup_Wizard {
 		check_admin_referer( 'wbam_skip_setup' );
 
 		update_option( 'wbam_setup_dismissed', true );
+		wp_safe_redirect( admin_url( 'edit.php?post_type=wbam-ad' ) );
+		exit;
+	}
+
+	/**
+	 * 'Go to Ads Dashboard' on the Ready step: setup is finished by this
+	 * click, not by opening the Ready screen (opening the URL used to end
+	 * onboarding without doing anything). Same shape as skip_setup().
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public function finish_setup() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'wb-ads-rotator-with-split-test' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'wbam_finish_setup' );
+
+		update_option( 'wbam_setup_complete', true );
+
+		/**
+		 * Fires when setup wizard is completed.
+		 *
+		 * @since 2.3.0
+		 */
+		do_action( 'wbam_setup_wizard_complete' );
+
 		wp_safe_redirect( admin_url( 'edit.php?post_type=wbam-ad' ) );
 		exit;
 	}
@@ -838,15 +866,6 @@ class Setup_Wizard {
 	 * Step: Ready.
 	 */
 	public function step_ready() {
-		update_option( 'wbam_setup_complete', true );
-
-		/**
-		 * Fires when setup wizard is completed.
-		 *
-		 * @since 2.3.0
-		 */
-		do_action( 'wbam_setup_wizard_complete' );
-
 		/**
 		 * Filter the next steps shown on the ready screen.
 		 *
@@ -924,7 +943,7 @@ class Setup_Wizard {
 			?>
 
 			<p class="wbam-setup-actions">
-				<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=wbam-ad' ) ); ?>" class="button button-primary button-large">
+				<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbam_finish_setup' ), 'wbam_finish_setup' ) ); ?>" class="button button-primary button-large">
 					<?php esc_html_e( 'Go to Ads Dashboard', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 			</p>
