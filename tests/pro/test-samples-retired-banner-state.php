@@ -1,6 +1,6 @@
 <?php
 /**
- * "Your first paid ad is live" follows the real state (matrix E3): a stale
+ * The "Sample ads switched off" banner follows the real state (matrix E3): a stale
  * stored count with no paid ad live shows nothing.
  *
  * @package WBAM\Tests
