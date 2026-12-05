@@ -91,4 +91,22 @@ class Test_Member_Money_Journey extends Pro_Test_Case {
 		$bodies = implode( "\n", wp_list_pluck( $sent, 'message' ) );
 		$this->assertMatchesRegularExpression( '#receipt=\d+(&|&amp;|&\#038;)expires=\d+(&|&amp;|&\#038;)sig=#', $bodies, 'The receipt link opens signed out.' );
 	}
+	/**
+	 * D14: "Last 30 days" was 31 days on the member screen and CSV, 30 in admin.
+	 */
+	public function test_last_30_days_is_30_days(): void {
+		$p = \WBAM_Pro\Modules\Analytics\Analytics_Scope::member_period( 30 );
+		$this->assertSame( 29 * DAY_IN_SECONDS, strtotime( $p['end'] ) - strtotime( $p['start'] ), '30 days counting today.' );
+		$this->assertSame( DAY_IN_SECONDS, strtotime( $p['start'] ) - strtotime( $p['prev_end'] ) );
+	}
+
+	/**
+	 * B22: the owner's sample reference "WBAM-..." showed literally.
+	 */
+	public function test_payment_instructions_name_the_real_reference(): void {
+		$this->snapshot_options( array( 'wbam_pro_settings' ) );
+		\WBAM_Pro\Core\Settings_Helper::update( 'payment_instructions', 'Pay Example Bank. Use your reference (WBAM-...).' );
+		$this->assertSame( 'Pay Example Bank. Use your reference (WBAM-7-ABCD).', \WBAM_Pro\Modules\Advertisers\Topup_Requests::instructions( 'WBAM-7-ABCD' ) );
+		$this->assertSame( 'Pay Example Bank. Use your reference (WBAM-...).', \WBAM_Pro\Modules\Advertisers\Topup_Requests::instructions() );
+	}
 }

@@ -72,8 +72,10 @@ class Test_Credits_Bridge_Manual_Adjustment_Revenue extends Pro_Test_Case {
 
 		$row = $this->revenue_row_for_ledger( (int) $ledger_id );
 		$this->assertNotNull( $row );
-		$this->assertSame( Revenue_Ledger::SOURCE_UNCLASSIFIED, $row->source );
-		$this->assertSame( '-250', $row->amount, 'A debit reduces, never adds: revenue is only recognised at top-up (owner decision 11).' );
+		// Matrix C5 (owner default 2026-12-06): a deduction takes money back out of revenue, as a Correction row.
+		$this->assertSame( Revenue_Ledger::SOURCE_CORRECTION, $row->source );
+		$this->assertSame( '-250', $row->amount, 'A debit reduces, never adds.' );
+		$this->assertSame( 'revenue', Revenue_Ledger::counts_as( Revenue_Ledger::SOURCE_CORRECTION ), 'So $5 received offline then deducted nets to $0 revenue.' );
 	}
 
 	public function test_manual_adjustments_are_idempotent_per_ledger_row(): void {

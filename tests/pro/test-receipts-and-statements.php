@@ -126,8 +126,8 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 			$topup    => array( 'Card payment (Stripe)', 'Stripe', '$50.00', 'Total paid' ),
 			$offline  => array( 'Bank transfer WBAM-1-ABCD', 'Bank transfer', '$100.00', 'Total paid' ),
 			$gift     => array( 'Welcome gift', 'Complimentary', '$10.00', 'Total paid' ),
-			$held     => array( 'Held for review: Spring ad', 'Account balance', '$49.00', 'Total charged to balance' ),
-			$released => array( 'Released: Spring ad not approved', 'Account balance', '$49.00', 'Total returned to balance' ),
+			$held     => array( 'Held for review: Spring ad', 'Your Balance', '$49.00', 'Held from your Balance' ),
+			$released => array( 'Released: Spring ad not approved', 'Your Balance', '$49.00', 'Back to your Balance' ),
 		);
 
 		foreach ( $cases as $id => list( $line, $method, $amount, $total ) ) {

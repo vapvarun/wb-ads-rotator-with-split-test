@@ -45,9 +45,10 @@ class Test_Revenue_At_Topup extends Pro_Test_Case {
 		$this->assertTrue( $manager->adjust_balance( $this->advertiser->id, -10, 'Admin debit adjustment' ) );
 
 		$totals = $this->totals();
-		$this->assertSame( 200.0, $totals['net'], 'Revenue is the $200 received, not $200 + the $49 spent from it.' );
+		// The $10 admin debit is a Correction that takes cash back out (matrix C5, owner default 2026-12-06).
+		$this->assertSame( 190.0, $totals['net'], 'Revenue is the $200 received less the $10 correction, not plus the $49 spent from it.' );
 		$this->assertSame( 200.0, $totals['gross'] );
-		$this->assertSame( 0.0, $totals['refunds'], 'Complimentary credit is never a refund.' );
+		$this->assertSame( 10.0, $totals['refunds'], 'Only the correction comes off; complimentary credit is never a refund.' );
 		$this->assertSame( 49.0, $totals['credits_used'] );
 	}
 
