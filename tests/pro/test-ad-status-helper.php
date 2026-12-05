@@ -12,10 +12,13 @@
 
 namespace WBAM\Tests\Pro;
 
+use WBAM_Pro\Core\Credits_Bridge;
 use WBAM_Pro\Core\Site_Mode;
 use WBAM_Pro\Core\Template_Loader;
 use WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager;
 use WBAM_Pro\Modules\Advertisers\Advertiser_Manager;
+use WBAM_Pro\Modules\Campaigns\Campaign_Manager;
+use WBAM_Pro\Modules\Packages\Package_Manager;
 
 class Test_Ad_Status_Helper extends Pro_Test_Case {
 
@@ -180,6 +183,81 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$this->assertSame( 'Campaign: Spring push · 2 ads', $states[ $first ]['package'] );
 		$this->assertSame( $states[ $first ]['package'], $states[ $second ]['package'] );
 		$this->assertSame( $states[ $first ]['delivered'], $states[ $second ]['delivered'] );
+	}
+
+	/**
+	 * The money word follows the campaign's state (QA, card 10578491753): a
+	 * running flat package with no revenue row (charged before the rows
+	 * existed) reads Paid, not Not charged.
+	 */
+	public function test_flat_money_label(): void {
+		$ad      = $this->ad( 'publish' );
+		$running = Campaign_Manager::get_instance()->get( $this->campaign( $ad, 'active' ) );
+		$pending = Campaign_Manager::get_instance()->get( $this->campaign( $ad, 'pending' ) );
+		$gone    = Campaign_Manager::get_instance()->get( $this->campaign( $ad, 'cancelled' ) );
+
+		$this->assertSame( 'Paid', Campaign_Manager::flat_money_label( $running, 0.0 ) );
+		$this->assertSame( 'Held', Campaign_Manager::flat_money_label( $pending, 49.0 ) );
+		$this->assertSame( 'Released', Campaign_Manager::flat_money_label( $gone, 0.0 ) );
+
+		$states = $this->states( array( $ad ) );
+		$this->assertStringNotContainsString( 'Not charged', $states[ $ad ]['money'] );
+	}
+
+	/**
+	 * Finish and send: an unsent draft is sent as itself, held like any new
+	 * submission, never copied into a second ad, and cannot be sent twice.
+	 */
+	public function test_finish_and_send_sends_the_draft_itself(): void {
+		Credits_Bridge::topup( $this->advertiser->id, 500, 'Grant' );
+		$package = Package_Manager::get_instance()->create(
+			array(
+				'name'              => 'Probe package',
+				'pricing_model'     => 'flat',
+				'price'             => 20,
+				'duration_days'     => 7,
+				'requires_approval' => 1,
+				'status'            => 'active',
+			)
+		);
+		$this->assertNotWPError( $package );
+
+		$draft = $this->ad( 'draft', array(), 'Unsent draft' );
+		$this->assertTrue( Ad_Submission_Manager::is_unsent_draft( $draft, (int) $this->advertiser->id ) );
+		$states = $this->states( array( $draft ) );
+		$this->assertTrue( $states[ $draft ]['sendable'] );
+
+		$ads_before = (int) wp_count_posts( 'wbam-ad' )->draft + (int) wp_count_posts( 'wbam-ad' )->pending;
+		$submission = Ad_Submission_Manager::get_instance()->submit_ad(
+			$this->advertiser->id,
+			array(
+				'title'     => 'Unsent draft',
+				'ad_type'   => 'rich-content',
+				'content'   => '<p>Kept</p>',
+				'click_url' => 'https://example.com',
+				'draft_id'  => $draft,
+			),
+			(int) $package->id
+		);
+		$this->assertNotWPError( $submission );
+		$this->assertSame( $draft, (int) $submission->ad_id, 'The draft itself is sent.' );
+		$this->assertSame( 'pending', get_post_status( $draft ) );
+		wp_cache_flush();
+		$this->assertSame( $ads_before, (int) wp_count_posts( 'wbam-ad' )->draft + (int) wp_count_posts( 'wbam-ad' )->pending, 'No second ad.' );
+		$this->assertSame( 20.0, \WBAM_Pro\Core\Revenue_Ledger::net_charged( $this->advertiser->id, 'ad', $draft ), 'Held like a new submission.' );
+
+		$again = Ad_Submission_Manager::get_instance()->submit_ad(
+			$this->advertiser->id,
+			array(
+				'title'     => 'Unsent draft',
+				'ad_type'   => 'rich-content',
+				'content'   => '<p>Kept</p>',
+				'click_url' => 'https://example.com',
+				'draft_id'  => $draft,
+			),
+			(int) $package->id
+		);
+		$this->assertWPError( $again, 'A sent ad cannot be sent again.' );
 	}
 
 	/** Classifieds-only: Overview never shows an ad number, ad money or ad activity. */
