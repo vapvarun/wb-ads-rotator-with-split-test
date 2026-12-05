@@ -32,12 +32,24 @@ class Test_Portal_Small_Fixes extends Pro_Test_Case {
 		$submission_id = (int) $wpdb->insert_id;
 
 		$manager = Ad_Submission_Manager::get_instance();
-		$actions = $manager->pending_ad_row_actions( array(), get_post( $ad_id ) );
+		$actions = $manager->pending_ad_row_actions( array( 'wbam_publish' => 'Publish' ), get_post( $ad_id ) );
 		$this->assertArrayHasKey( 'wbam_review', $actions );
+		$this->assertArrayNotHasKey( 'wbam_publish', $actions, 'Approval happens in Submissions, one place.' );
 		$this->assertStringContainsString( 'submission_id=' . $submission_id, $actions['wbam_review'] );
 
 		$status = $manager->pending_ad_status( array( 'state' => \WBAM\Core\Ad_Status::PENDING, 'label' => '', 'reason' => 'Waiting for review.' ), $ad_id );
 		$this->assertStringContainsString( 'Submissions', $status['reason'] );
+	}
+
+	public function test_pending_ad_without_a_submission_says_publish(): void {
+		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$ad_id   = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_status' => 'pending' ) );
+		$manager = Ad_Submission_Manager::get_instance();
+
+		$actions = $manager->pending_ad_row_actions( array( 'wbam_publish' => 'Publish' ), get_post( $ad_id ) );
+		$this->assertArrayHasKey( 'wbam_publish', $actions, 'Old 3.1 pending ads with no submission keep Publish.' );
+		$status = $manager->pending_ad_status( array( 'state' => \WBAM\Core\Ad_Status::PENDING, 'label' => '', 'reason' => '' ), $ad_id );
+		$this->assertStringContainsString( 'Publish it to make it live', $status['reason'] );
 	}
 
 	public function test_placement_cards_name_their_sizes_for_the_chosen_shape(): void {

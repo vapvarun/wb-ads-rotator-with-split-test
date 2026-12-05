@@ -237,7 +237,7 @@ final class Ad_Status {
 	private static function base( $ad_id ) {
 		$post_status = get_post_status( $ad_id );
 		if ( 'pending' === $post_status ) {
-			return self::make( self::PENDING, __( 'Waiting for review.', 'wb-ads-rotator-with-split-test' ) );
+			return self::make( self::PENDING, __( 'Waiting for review. Publish it to make it live.', 'wb-ads-rotator-with-split-test' ) );
 		}
 		if ( 'draft' === $post_status || 'auto-draft' === $post_status ) {
 			return self::make( self::DRAFT, __( 'Publish it to start showing.', 'wb-ads-rotator-with-split-test' ) );

@@ -29,6 +29,11 @@ class Test_Pending_Ad_Enable extends \WP_UnitTestCase {
 		$this->assertArrayNotHasKey( 'wbam_toggle', $actions, 'Enable cannot make a pending ad live, so it must not be offered.' );
 	}
 
+	public function test_pending_ad_offers_publish(): void {
+		$actions = $this->admin()->add_row_action_toggle( array(), $this->ad( 'pending' ) );
+		$this->assertArrayHasKey( 'wbam_publish', $actions, 'Publish is how a pending ad goes live (QA bounce, old 3.1 pending ads).' );
+	}
+
 	public function test_published_ad_keeps_the_toggle(): void {
 		$actions = $this->admin()->add_row_action_toggle( array(), $this->ad( 'publish' ) );
 		$this->assertArrayHasKey( 'wbam_toggle', $actions, 'Negative case: live ads keep Enable/Disable.' );

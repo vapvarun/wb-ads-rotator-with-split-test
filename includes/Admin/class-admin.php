@@ -68,6 +68,7 @@ class Admin {
 		add_action( 'manage_wbam-ad_posts_custom_column', array( $this, 'render_column' ), 10, 2 );
 		add_action( 'admin_init', array( $this, 'handle_disable_ad' ) );
 		add_action( 'admin_init', array( $this, 'handle_row_toggle' ) );
+		add_action( 'admin_init', array( $this, 'handle_row_publish' ) );
 
 		// Bulk-action pipeline on the Ads list table — enable/disable
 		// selected ads in one click instead of opening each edit screen.
@@ -317,6 +318,14 @@ class Admin {
 	 */
 	public function render_bulk_action_notice() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only display of bulk-action result; nonce is already verified in handle_bulk_actions() before the redirect.
+		$published = isset( $_GET['wbam_published'] ) ? absint( $_GET['wbam_published'] ) : 0;
+		if ( $published && 'publish' === get_post_status( $published ) ) {
+			printf(
+				'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
+				/* translators: %s: ad title */
+				esc_html( sprintf( __( '"%s" is published.', 'wb-ads-rotator-with-split-test' ), get_the_title( $published ) ) )
+			);
+		}
 		if ( empty( $_GET['wbam_bulk_action'] ) || ( empty( $_GET['wbam_bulk_count'] ) && empty( $_GET['wbam_bulk_pending'] ) ) ) {
 			return;
 		}
@@ -469,6 +478,20 @@ class Admin {
 		// "Enable" on it reported "1 ad enabled." and changed nothing the
 		// owner could see (card 10578257477). Offer the review instead.
 		if ( 'pending' === $post->post_status ) {
+			// Publish is how a pending ad goes live; Pro swaps it for "Review in
+			// Submissions" when the ad came through the advertiser portal.
+			if ( current_user_can( 'publish_post', $post->ID ) ) {
+				$actions['wbam_publish'] = sprintf(
+					'<a href="%s">%s</a>',
+					esc_url(
+						wp_nonce_url(
+							add_query_arg( 'wbam_publish', $post->ID, admin_url( 'edit.php?post_type=wbam-ad' ) ),
+							'wbam_publish_' . $post->ID
+						)
+					),
+					esc_html__( 'Publish', 'wb-ads-rotator-with-split-test' )
+				);
+			}
 			/**
 			 * Row actions for an ad waiting for review on All Ads. Pro adds
 			 * "Review in Submissions" for advertiser-submitted ads.
@@ -829,6 +852,40 @@ class Admin {
 					'post_type'        => 'wbam-ad',
 					'wbam_bulk_action' => '1' === $next ? 'wbam_enable' : 'wbam_disable',
 					'wbam_bulk_count'  => 1,
+				),
+				admin_url( 'edit.php' )
+			)
+		);
+		exit;
+	}
+
+	/**
+	 * Back-end for the "Publish" row action on a pending ad. Goes through
+	 * wp_publish_post(), so every transition_post_status listener (Pro's
+	 * submission approval included) runs exactly as for the editor's button.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public function handle_row_publish() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- nonce checked below.
+		$post_id = isset( $_GET['wbam_publish'] ) ? absint( $_GET['wbam_publish'] ) : 0;
+		if ( ! $post_id ) {
+			return;
+		}
+		check_admin_referer( 'wbam_publish_' . $post_id );
+		$post = get_post( $post_id );
+		if ( ! $post || 'wbam-ad' !== $post->post_type || 'pending' !== $post->post_status || ! current_user_can( 'publish_post', $post_id ) ) {
+			wp_die( esc_html__( 'This ad cannot be published from here.', 'wb-ads-rotator-with-split-test' ), '', array( 'response' => 403 ) );
+		}
+
+		wp_publish_post( $post_id );
+
+		wp_safe_redirect(
+			add_query_arg(
+				array(
+					'post_type'      => 'wbam-ad',
+					'wbam_published' => $post_id,
 				),
 				admin_url( 'edit.php' )
 			)
