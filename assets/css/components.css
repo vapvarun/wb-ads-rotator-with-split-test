@@ -372,15 +372,24 @@
 	margin: 0;
 }
 
-.wbam-list-bar__tools input[type="search"] {
+/* Search, selects and buttons share one 40px height and no outer margin,
+   so a theme's own field or button sizing cannot push one of them off the
+   row's line. */
+.wbam-list-bar__tools input[type="search"],
+.wbam-list-bar__tools select,
+.wbam-list-bar__tools .wbam-btn {
 	box-sizing: border-box;
-	width: 220px;
+	height: 40px;
 	min-height: 40px;
+	margin: 0;
+}
+
+.wbam-list-bar__tools input[type="search"] {
+	width: 220px;
 }
 
 .wbam-list-bar__tools select {
 	width: auto;
-	min-height: 40px;
 }
 
 .wbam-filter-tabs {

@@ -355,11 +355,11 @@ class Partnership_Form {
 					<div class="wbam-form-row-half">
 						<div class="wbam-form-field">
 							<label for="wbam_budget_min"><?php esc_html_e( 'Budget from', 'wb-ads-rotator-with-split-test' ); ?></label>
-							<input type="number" id="wbam_budget_min" name="budget_min" min="0" step="1" placeholder="50">
+							<span class="wbam-money-input"><span class="wbam-money-input__prefix" aria-hidden="true"><?php echo esc_html( trim( \WBAM\Core\Formatter::get_currency_symbol() ) ); ?></span><input type="number" id="wbam_budget_min" name="budget_min" min="0" step="1" placeholder="50"></span>
 						</div>
 						<div class="wbam-form-field">
 							<label for="wbam_budget_max"><?php esc_html_e( 'Budget up to', 'wb-ads-rotator-with-split-test' ); ?></label>
-							<input type="number" id="wbam_budget_max" name="budget_max" min="0" step="1" placeholder="200">
+							<span class="wbam-money-input"><span class="wbam-money-input__prefix" aria-hidden="true"><?php echo esc_html( trim( \WBAM\Core\Formatter::get_currency_symbol() ) ); ?></span><input type="number" id="wbam_budget_max" name="budget_max" min="0" step="1" placeholder="200"></span>
 						</div>
 					</div>
 					<small class="wbam-field-hint"><?php esc_html_e( 'For paid link partnerships, let us know your budget range.', 'wb-ads-rotator-with-split-test' ); ?></small>

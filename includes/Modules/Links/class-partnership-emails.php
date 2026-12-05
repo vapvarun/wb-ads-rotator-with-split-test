@@ -68,9 +68,10 @@ class Partnership_Emails {
 		$site_name   = get_bloginfo( 'name' );
 
 		$subject = sprintf(
-			/* translators: %s: site name */
-			__( '[%s] New Link Partnership Inquiry', 'wb-ads-rotator-with-split-test' ),
-			$site_name
+			/* translators: 1: site name, 2: the requester's name */
+			__( '[%1$s] New link partnership request from %2$s', 'wb-ads-rotator-with-split-test' ),
+			$site_name,
+			$partnership->name
 		);
 
 		$message = $this->get_admin_notification_message( $partnership );
