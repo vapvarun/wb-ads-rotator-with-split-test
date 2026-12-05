@@ -71,7 +71,7 @@ class Test_Admin_Menu_Sections extends Pro_Test_Case {
 		$items = array(
 			array( 'All Ads', 'edit_posts', 'edit.php?post_type=wbam-ad' ),
 			array( 'Add New Ad', 'edit_posts', 'post-new.php?post_type=wbam-ad' ),
-			array( 'Placement inventory', 'manage_options', 'wbam-inventory' ),
+			array( 'Placement Inventory', 'manage_options', 'wbam-inventory' ),
 			array( 'A/B Testing', 'manage_options', 'wbam-ab-testing' ),
 			// No Campaigns or Classifieds pages: those modules are off.
 			array( 'All Links', 'manage_options', 'wbam-links' ),

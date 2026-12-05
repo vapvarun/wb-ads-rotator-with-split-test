@@ -331,7 +331,7 @@ class Test_Moderation_Rejects_3_2 extends Pro_Test_Case {
 	}
 
 	/**
-	 * Reject 6: declining a pending application (Decline for ads, which
+	 * Reject 6: declining a pending application (Reject for ads, which
 	 * demotes to 'member') must fire the same notice hook as suspend/ban -
 	 * the applicant's welcome email promised a notification either way.
 	 */
@@ -429,7 +429,7 @@ class Test_Moderation_Rejects_3_2 extends Pro_Test_Case {
 		$approved = array_filter(
 			$subjects,
 			static function ( $subject ) {
-				return false !== stripos( $subject, 'approved' );
+				return false !== stripos( $subject, 'is live' );
 			}
 		);
 		$this->assertCount( 1, $approved, 'Emails: ' . implode( ' | ', $subjects ) );

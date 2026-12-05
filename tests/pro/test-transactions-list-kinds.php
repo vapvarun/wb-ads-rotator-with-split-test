@@ -61,7 +61,7 @@ class Test_Transactions_List_Kinds extends Pro_Test_Case {
 	public function test_refund_row_is_labelled_refund_not_top_up(): void {
 		$table = $this->list_for( 'refund' );
 
-		$this->assertStringContainsString( 'Refund', $table->column_entry_type( $table->items[0] ) );
+		$this->assertStringContainsString( 'Released', $table->column_entry_type( $table->items[0] ) );
 		$this->assertStringNotContainsString( 'Top', $table->column_entry_type( $table->items[0] ) );
 	}
 }
