@@ -67,7 +67,11 @@ class Test_Audit_Log_Presentation extends Pro_Test_Case {
 		$item    = $table->items[0];
 		$details = $table->column_details( $item );
 
-		$this->assertSame( 'Ad submission', $table->column_object_type( $item ) );
+		// One Object column: the type in words, then the linked id.
+		$this->assertMatchesRegularExpression( '#^Ad submission <a href="[^"]+submission_id=\d+">\#\d+</a>$#', $table->column_object_type( $item ) );
+		$this->assertArrayNotHasKey( 'id', $table->get_columns(), 'The action badge links to the entry; no ID column.' );
+		$this->assertStringContainsString( 'action=view', $table->column_action( $item ) );
+		$this->assertStringNotContainsString( '>Profile<', $table->column_user( $item ), 'Profile is an icon link, not a second line.' );
 		$this->assertStringNotContainsString( 'Notes', $details );
 		$this->assertStringContainsString( 'Acme', $details );
 		$this->assertStringContainsString( 'Approved', $details );
