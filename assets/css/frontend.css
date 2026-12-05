@@ -412,7 +412,7 @@
 .wbam-ad .wbam-video-ad__link {
 	display: inline-block;
 	margin-block-start: var(--wbam-space-2);
-	color: var(--wbam-link);
+	color: var(--wbam-accent-text);
 	font-weight: 600;
 }
 

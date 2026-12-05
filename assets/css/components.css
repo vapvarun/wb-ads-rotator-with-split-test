@@ -466,7 +466,7 @@
 /* Inverted pill: accent on accent-fg keeps the small count at AA. */
 .wbam-filter-tab.active .count {
 	background: var(--wbam-accent-fg);
-	color: var(--wbam-link);
+	color: var(--wbam-accent-text);
 }
 
 /* ==========================================================================

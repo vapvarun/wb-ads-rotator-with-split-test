@@ -62,6 +62,10 @@
 	--wbam-button-bg-hover: var(--bx-color-button-bg-hover, var(--wbam-accent-hover));
 	--wbam-button-fg:       var(--bx-color-button-fg, var(--wbam-accent-fg));
 	--wbam-link:          var(--bx-color-link, var(--reign-site-link-color, var(--brand, var(--wbam-accent))));
+	/* Accent used as a text colour (a price, a highlighted label). The same
+	   as the accent except in BuddyX dark, where the accent becomes a fill
+	   colour too dark for text (below). */
+	--wbam-accent-text:   var(--wbam-accent);
 	--wbam-success:       #00a32a;
 	--wbam-danger:        #d63638;
 	--wbam-danger-bg:     color-mix(in srgb, var(--wbam-danger) 16%, var(--wbam-base));
@@ -231,10 +235,11 @@ body.buddyx-dark-theme {
 	--wbam-text-muted:    var(--bx-color-fg-muted, #b4b4b8);
 	--wbam-label-color:   var(--bx-color-fg-muted, #b4b4b8);
 	/* BuddyX lightens its accent in dark (#ff6b6b) but keeps its buttons and
-	   fills #c92a2b with white text; plugin fills follow the buttons. Text
-	   that used the accent reads --wbam-link, the theme's dark link colour. */
+	   fills #c92a2b with white text; plugin fills follow the buttons, and
+	   accent text keeps the theme's lightened accent, readable on dark. */
 	--wbam-accent:        var(--bx-color-button-bg, var(--bx-color-accent, #2271b1));
 	--wbam-accent-hover:  var(--bx-color-button-bg-hover, var(--wbam-accent));
+	--wbam-accent-text:   var(--bx-color-accent, #ff6b6b);
 }
 
 /* ==========================================================================
