@@ -82,7 +82,8 @@ final class Pointer_Emitter {
 		// .first() so a selector that matches several nodes opens one pointer,
 		// not one per node.
 		$inline .= '$t.first().pointer({';
-		$inline .= 'content: "<h3>" + p.title + "</h3><p>" + p.content + "</p>",';
+		// A title-only pointer (empty content) stays short enough for a page header band.
+		$inline .= 'content: "<h3>" + p.title + "</h3>" + (p.content ? "<p>" + p.content + "</p>" : ""),';
 		$inline .= 'position: { edge: p.edge || "top", align: p.align || "center" },';
 		// E2 fix: the 420px CSS default (set below for wide content-area
 		// targets like the Sizing section) overflows a narrow sidebar

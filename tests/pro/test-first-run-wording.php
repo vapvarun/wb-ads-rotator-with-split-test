@@ -89,7 +89,55 @@ class Test_First_Run_Wording extends WP_UnitTestCase {
 		$method = new ReflectionMethod( \WBAM_Pro\Admin\First_Install_Pointers::class, 'get_pointer_definitions' );
 		$pointer = $method->invoke( ( new ReflectionClass( \WBAM_Pro\Admin\First_Install_Pointers::class ) )->newInstanceWithoutConstructor() )['slot_inventory_menu'];
 
-		$this->assertSame( '.wbam-page-header__title', $pointer['target'] );
+		$this->assertSame( '.wbam-page-header__left', $pointer['target'] );
+		$this->assertSame( '', $pointer['content'], 'Title only, so it fits the header band.' );
 		$this->assertGreaterThan( 0, $pointer['minWidth'], 'Stays closed on narrow screens.' );
+	}
+
+	public function test_tools_list_counts_come_from_the_importer(): void {
+		ob_start();
+		( new \WBAM_Pro\Core\Pro_Admin() )->render_tools_page( true );
+		$html = (string) ob_get_clean();
+
+		$planned = \WBAM_Demo_Data_Generator::planned_counts();
+		$this->assertStringContainsString( $planned['ads'] . ' sample ads with images, ' . $planned['pending_ads'] . ' waiting for review', $html );
+		$this->assertStringContainsString( $planned['campaigns'] . ' campaigns and sample transactions', $html );
+		$this->assertStringContainsString( $planned['advertisers'] . ' demo advertisers with balances', $html );
+		$this->assertSame( 15, $planned['ads'], 'Twelve approved ads plus three waiting for review.' );
+		$this->assertSame( 12, $planned['campaigns'], 'One campaign per approved ad.' );
+		$this->assertStringNotContainsString( 'Sample Ads', $html );
+		$this->assertStringNotContainsString( 'Re-import Demo Data', $html );
+	}
+
+	public function test_done_step_links_classifieds_only_while_the_module_is_on(): void {
+		if ( ! function_exists( 'wbam_setup_wizard_render_step_3_done' ) ) {
+			ob_start();
+			$current_step = 1;
+			$settings     = array();
+			include WBAM_PRO_PATH . 'templates/admin/setup-wizard.php';
+			ob_end_clean();
+		}
+		$page = self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'publish' ) );
+		update_option( 'wbam_page_classifieds', $page );
+		$modules = (array) \WBAM_Pro\Core\Settings_Helper::get( 'enabled_modules', array() );
+		$url     = get_permalink( $page );
+
+		\WBAM_Pro\Core\Settings_Helper::update( 'enabled_modules', array_merge( $modules, array( 'classifieds' => false ) ) );
+		ob_start();
+		wbam_setup_wizard_render_step_3_done();
+		$off = (string) ob_get_clean();
+
+		\WBAM_Pro\Core\Settings_Helper::update( 'enabled_modules', array_merge( $modules, array( 'classifieds' => true ) ) );
+		ob_start();
+		wbam_setup_wizard_render_step_3_done();
+		$on = (string) ob_get_clean();
+		\WBAM_Pro\Core\Settings_Helper::update( 'enabled_modules', $modules );
+
+		$this->assertStringNotContainsString( esc_url( $url ), $off, 'Portal mode: no link to a module that is off.' );
+		$this->assertStringContainsString( esc_url( $url ), $on );
+	}
+
+	public function test_classifieds_mode_says_featured_and_bump(): void {
+		$this->assertStringContainsString( 'Featured and bump upgrades', \WBAM_Pro\Core\Site_Mode::descriptions()[ \WBAM_Pro\Core\Site_Mode::CLASSIFIEDS ] );
 	}
 }
