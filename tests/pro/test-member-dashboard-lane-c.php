@@ -147,12 +147,33 @@ class Test_Member_Dashboard_Lane_C extends Pro_Test_Case {
 	public function test_inquiry_count_links_to_the_filtered_inbox_and_zero_stays_text(): void {
 		global $wpdb;
 		$with = $this->listing( 'Camera' );
+		// The count is conversations, the unit the Inbox lists (QA matrix B25):
+		// messages counted on the row (inquiries_count) no longer decide it.
 		$wpdb->update( $wpdb->prefix . 'wbam_classifieds', array( 'inquiries_count' => 14 ), array( 'id' => $with ) );
+		$threads = array();
+		foreach ( array( 'a', 'b' ) as $who ) {
+			$wpdb->insert(
+				$wpdb->prefix . 'wbam_message_threads',
+				array(
+					'participant_a' => 0,
+					'participant_b' => $this->user,
+					'classified_id' => $with,
+					'guest_name'    => "Guest {$who}",
+					'guest_email'   => "lane-c-{$who}-" . wp_generate_password( 6, false ) . '@example.test',
+					'status'        => 'active',
+				)
+			);
+			$threads[] = (int) $wpdb->insert_id;
+		}
 		update_option( 'wbam_page_advertiser_dashboard', self::factory()->post->create( array( 'post_type' => 'page', 'post_title' => 'Dashboard', 'post_status' => 'publish', 'post_content' => '[wbam_advertiser_dashboard]' ) ) );
 		$this->listing( 'Quiet lamp' );
 		$html = $this->render_tab( 'render_tab_classifieds' );
 
-		$this->assertMatchesRegularExpression( '#<a href="[^"]*inbox_listing=' . $with . '[^"]*">14 inquiries</a>#', $this->row( $html, 'Camera' ) );
+		foreach ( $threads as $thread ) {
+			$wpdb->delete( $wpdb->prefix . 'wbam_message_threads', array( 'id' => $thread ) );
+		}
+
+		$this->assertMatchesRegularExpression( '#<a href="[^"]*inbox_listing=' . $with . '[^"]*">2 inquiries</a>#', $this->row( $html, 'Camera' ) );
 		$quiet = $this->row( $html, 'Quiet lamp' );
 		$this->assertStringContainsString( '0 inquiries', $quiet );
 		$this->assertStringNotContainsString( '>0 inquiries</a>', $quiet, 'No link to an empty inbox.' );
