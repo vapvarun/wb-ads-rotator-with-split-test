@@ -210,6 +210,8 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 		$message( $new_read, $third, 1 );
 
 		$ids = array_map( 'intval', wp_list_pluck( $messages->get_threads( $this->user, 20, 0 ), 'id' ) );
+		// Only this test's two conversations: custom-table rows from earlier tests survive the rollback.
+		$ids = array_values( array_intersect( $ids, array( $old_unread, $new_read ) ) );
 		$this->assertSame( array( $old_unread, $new_read ), $ids, 'The older unread conversation leads the newer read one.' );
 	}
 

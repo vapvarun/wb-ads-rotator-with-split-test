@@ -61,6 +61,7 @@ class Test_List_Bar_Search extends Pro_Test_Case {
 		$this->assertStringContainsString( 'name="ads_search"', $html );
 		$this->assertStringNotContainsString( 'name="s"', $html, 'Never WordPress\'s own search var.' );
 		$this->assertSame( 2, substr_count( $html, 'class="wbam-ad-row ' ) );
+		$this->assertMatchesRegularExpression( '#<a class="wbam-btn wbam-btn-link" href="[^"]*">Clear</a>#', $html, 'Clear beside an active search.' );
 		$this->assertStringNotContainsString( 'Spring sale', $html );
 
 		$_GET['ads_search'] = 'zzzz';
@@ -78,6 +79,9 @@ class Test_List_Bar_Search extends Pro_Test_Case {
 		$this->assertStringContainsString( 'name="history_search"', $html );
 		$this->assertStringNotContainsString( 'name="s"', $html );
 		$this->assertStringContainsString( 'WBAM-ALPHA', $html );
+		unset( $_GET['history_search'] );
+		$this->assertStringNotContainsString( '>Clear</a>', $this->render_tab( 'render_tab_wallet' ), 'No Clear on the plain list.' );
+		$_GET['history_search'] = 'ALPHA';
 		$this->assertStringNotContainsString( 'WBAM-BETA', $html );
 
 		$_GET['history_search'] = 'zzzz';
