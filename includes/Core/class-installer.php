@@ -26,7 +26,7 @@ class Installer {
 	 *
 	 * @var string
 	 */
-	const DB_VERSION = '1.9.6';
+	const DB_VERSION = '1.9.7';
 
 	/**
 	 * Option name for database version.
@@ -331,6 +331,11 @@ class Installer {
 		if ( version_compare( $current_version, '1.9.6', '<' ) ) {
 			update_option( 'wbam_purge_cache_notice', 1, false );
 		}
+
+		// Migration to 1.9.7: wbam_link_partnerships gains owner_reply, the
+		// site owner's answer the requester sees on the dashboard and in the
+		// accepted / not accepted email (admin_notes stays internal). Added
+		// by dbDelta in create_tables() above; existing rows keep NULL.
 	}
 
 	/**
@@ -839,6 +844,7 @@ class Installer {
 			budget_max decimal(10,2) DEFAULT NULL,
 			status varchar(20) DEFAULT 'pending',
 			admin_notes text,
+			owner_reply text,
 			ip_address varchar(64) DEFAULT NULL,
 			created_at datetime DEFAULT CURRENT_TIMESTAMP,
 			responded_at datetime DEFAULT NULL,

@@ -168,6 +168,12 @@ class Links_API {
 					),
 					'admin_notes' => array(
 						'type'              => 'string',
+						'description'       => 'Internal notes, never shown or sent to the requester.',
+						'sanitize_callback' => 'sanitize_textarea_field',
+					),
+					'owner_reply' => array(
+						'type'              => 'string',
+						'description'       => 'Reply to the requester: shown on their dashboard and sent in the accepted / not accepted email.',
 						'sanitize_callback' => 'sanitize_textarea_field',
 					),
 				),
@@ -754,9 +760,10 @@ class Links_API {
 
 		$status = sanitize_text_field( $request['status'] );
 		$notes  = isset( $request['admin_notes'] ) ? sanitize_textarea_field( $request['admin_notes'] ) : null;
+		$reply  = isset( $request['owner_reply'] ) ? sanitize_textarea_field( $request['owner_reply'] ) : null;
 
-		// The same status-change path the admin screen uses: requester email once on a real change, notes kept unless sent.
-		$result = $manager->set_status( $id, $status, $notes );
+		// The same status-change path the admin screen uses: requester email once on a real change, notes and reply kept unless sent.
+		$result = $manager->set_status( $id, $status, $notes, $reply );
 
 		if ( ! $result ) {
 			return new \WP_Error(
@@ -811,6 +818,7 @@ class Links_API {
 			'message'          => $partnership->message,
 			'status'           => $partnership->status,
 			'admin_notes'      => $partnership->admin_notes,
+			'owner_reply'      => (string) $partnership->owner_reply,
 			'created_at'       => $partnership->created_at,
 		);
 	}

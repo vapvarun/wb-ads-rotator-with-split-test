@@ -179,9 +179,9 @@ class Test_Advertiser_Next_Step extends Pro_Test_Case {
 		$render->invoke( $shortcodes, Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id ) );
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'Your inquiries', $html );
+		$this->assertStringContainsString( 'id="wbam-link-requests"', $html );
 		$this->assertStringContainsString( 'mine-inquiry.example', $html );
-		$this->assertStringContainsString( 'Waiting for the site owner to reply', $html );
+		$this->assertStringContainsString( 'Waiting for a reply', $html );
 		$this->assertStringNotContainsString( 'other-inquiry.example', $html, 'Another person\'s inquiry never shows.' );
 	}
 

@@ -167,33 +167,7 @@ class Partnership_Manager {
 
 		$args = wp_parse_args( $args, $defaults );
 
-		$where  = array( '1=1' );
-		$values = array();
-
-		if ( ! empty( $args['status'] ) ) {
-			$where[]  = 'status = %s';
-			$values[] = $args['status'];
-		}
-
-		if ( ! empty( $args['partnership_type'] ) ) {
-			$where[]  = 'partnership_type = %s';
-			$values[] = $args['partnership_type'];
-		}
-
-		// Exact address: one requester's own inquiries (Pro's advertiser
-		// dashboard lists them). Indexed column.
-		if ( ! empty( $args['email'] ) ) {
-			$where[]  = 'email = %s';
-			$values[] = $args['email'];
-		}
-
-		if ( ! empty( $args['search'] ) ) {
-			$where[]  = '(name LIKE %s OR email LIKE %s OR website_url LIKE %s)';
-			$search   = '%' . $wpdb->esc_like( $args['search'] ) . '%';
-			$values[] = $search;
-			$values[] = $search;
-			$values[] = $search;
-		}
+		list( $where, $values ) = $this->build_where( $args );
 
 		$allowed_orderby = array( 'id', 'name', 'email', 'created_at', 'responded_at', 'status', 'partnership_type' );
 		$orderby         = in_array( $args['orderby'], $allowed_orderby, true ) ? $args['orderby'] : 'created_at';
@@ -235,33 +209,7 @@ class Partnership_Manager {
 
 		$args = wp_parse_args( $args, $defaults );
 
-		$where  = array( '1=1' );
-		$values = array();
-
-		if ( ! empty( $args['status'] ) ) {
-			$where[]  = 'status = %s';
-			$values[] = $args['status'];
-		}
-
-		if ( ! empty( $args['partnership_type'] ) ) {
-			$where[]  = 'partnership_type = %s';
-			$values[] = $args['partnership_type'];
-		}
-
-		// Exact address: one requester's own inquiries (Pro's advertiser
-		// dashboard lists them). Indexed column.
-		if ( ! empty( $args['email'] ) ) {
-			$where[]  = 'email = %s';
-			$values[] = $args['email'];
-		}
-
-		if ( ! empty( $args['search'] ) ) {
-			$where[]  = '(name LIKE %s OR email LIKE %s OR website_url LIKE %s)';
-			$search   = '%' . $wpdb->esc_like( $args['search'] ) . '%';
-			$values[] = $search;
-			$values[] = $search;
-			$values[] = $search;
-		}
+		list( $where, $values ) = $this->build_where( $args );
 
 		$sql = "SELECT COUNT(*) FROM {$this->table} WHERE " . implode( ' AND ', $where );
 
@@ -275,18 +223,65 @@ class Partnership_Manager {
 	}
 
 	/**
-	 * Get status counts.
+	 * The WHERE clause shared by get_partnerships() and count_partnerships(),
+	 * so a page and its total always agree. Every filter is an indexed column
+	 * except the LIKE search.
 	 *
-	 * @return array
+	 * @since 3.2.0
+	 * @param array $args status (a key, or several keys for an IN), partnership_type, email, search.
+	 * @return array{0: string[], 1: array} WHERE parts and their prepare() values.
 	 */
-	public function get_status_counts() {
+	private function build_where( array $args ) {
 		global $wpdb;
 
-		// $this->table from $wpdb->prefix (ctor). Literal SQL.
+		$where  = array( '1=1' );
+		$values = array();
+
+		$statuses = array_values( array_filter( array_map( 'strval', (array) ( $args['status'] ?? '' ) ) ) );
+		if ( $statuses ) {
+			$where[] = 'status IN (' . implode( ', ', array_fill( 0, count( $statuses ), '%s' ) ) . ')';
+			$values  = array_merge( $values, $statuses );
+		}
+
+		if ( ! empty( $args['partnership_type'] ) ) {
+			$where[]  = 'partnership_type = %s';
+			$values[] = $args['partnership_type'];
+		}
+
+		// Exact address: one requester's own requests (Pro's advertiser
+		// dashboard lists them). Indexed column.
+		if ( ! empty( $args['email'] ) ) {
+			$where[]  = 'email = %s';
+			$values[] = $args['email'];
+		}
+
+		// By who sent it, their site, or the anchor text they asked for.
+		if ( ! empty( $args['search'] ) ) {
+			$where[]  = '(name LIKE %s OR email LIKE %s OR website_url LIKE %s OR anchor_text LIKE %s)';
+			$search   = '%' . $wpdb->esc_like( $args['search'] ) . '%';
+			$values[] = $search;
+			$values[] = $search;
+			$values[] = $search;
+			$values[] = $search;
+		}
+
+		return array( $where, $values );
+	}
+
+	/**
+	 * Get status counts.
+	 *
+	 * @param string $email Optional: count only the requests sent from this address (indexed).
+	 * @return array
+	 */
+	public function get_status_counts( $email = '' ) {
+		global $wpdb;
+
+		// $this->table from $wpdb->prefix (ctor).
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$results = $wpdb->get_results(
-			"SELECT status, COUNT(*) as count FROM {$this->table} GROUP BY status"
-		);
+		$results = '' === (string) $email
+			? $wpdb->get_results( "SELECT status, COUNT(*) as count FROM {$this->table} GROUP BY status" )
+			: $wpdb->get_results( $wpdb->prepare( "SELECT status, COUNT(*) as count FROM {$this->table} WHERE email = %s GROUP BY status", $email ) );
 		// phpcs:enable
 
 		$counts = array(
@@ -338,6 +333,7 @@ class Partnership_Manager {
 			'budget_max'       => '%f',
 			'status'           => '%s',
 			'admin_notes'      => '%s',
+			'owner_reply'      => '%s',
 			'responded_at'     => '%s',
 		);
 
@@ -381,15 +377,18 @@ class Partnership_Manager {
 	 *
 	 * Writes the status and responded_at only when the status really changes,
 	 * so the requester is emailed (via the accepted/rejected hooks) exactly once
-	 * per change. Notes are written only when passed; null leaves them as saved.
+	 * per change. Notes and the reply are written only when passed; null
+	 * leaves them as saved. The reply is saved before the accepted/rejected
+	 * hooks fire, so the email carries it.
 	 *
 	 * @since 3.2.0
 	 * @param int         $id     Partnership ID.
 	 * @param string      $status New status (a Partnership::get_statuses() key), or '' to keep the current one.
-	 * @param string|null $notes  Admin notes to save, or null to leave them untouched.
+	 * @param string|null $notes  Internal admin notes to save, or null to leave them untouched.
+	 * @param string|null $reply  Reply to the requester (shown to them and emailed), or null to leave it untouched.
 	 * @return bool False when the partnership is missing, the status is unknown or the write failed.
 	 */
-	public function set_status( $id, $status, $notes = null ) {
+	public function set_status( $id, $status, $notes = null, $reply = null ) {
 		$existing = $this->get( $id );
 		if ( ! $existing ) {
 			return false;
@@ -403,6 +402,9 @@ class Partnership_Manager {
 		$data = array();
 		if ( null !== $notes ) {
 			$data['admin_notes'] = $notes;
+		}
+		if ( null !== $reply ) {
+			$data['owner_reply'] = $reply;
 		}
 
 		$changed = $status !== $existing->status;
@@ -574,6 +576,10 @@ class Partnership_Manager {
 
 		if ( isset( $data['admin_notes'] ) ) {
 			$data['admin_notes'] = sanitize_textarea_field( $data['admin_notes'] );
+		}
+
+		if ( isset( $data['owner_reply'] ) ) {
+			$data['owner_reply'] = sanitize_textarea_field( $data['owner_reply'] );
 		}
 
 		return $data;

@@ -153,6 +153,7 @@ final class Privacy {
 						__( 'Anchor text', 'wb-ads-rotator-with-split-test' ) => $row->anchor_text,
 						__( 'Message', 'wb-ads-rotator-with-split-test' )     => $row->message,
 						__( 'Status', 'wb-ads-rotator-with-split-test' )      => $row->status,
+						__( 'Reply from the site owner', 'wb-ads-rotator-with-split-test' ) => $row->owner_reply ?? '',
 						__( 'IP address', 'wb-ads-rotator-with-split-test' )  => $row->ip_address,
 						__( 'Date', 'wb-ads-rotator-with-split-test' )        => wbam_format_datetime( $row->created_at ),
 					)

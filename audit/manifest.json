@@ -186,7 +186,7 @@
         "handler": "WBAM\\API\\Links_API::update_partnership",
         "permission": "manage_options",
         "where": "includes/API/class-links-api.php:155",
-        "purpose": "Update partnership status"
+        "purpose": "Update partnership status; owner_reply (shown to the requester, sent in the decision email) and admin_notes (internal) are optional"
       },
       {
         "route": "/links/(?P<id>\\d+)",
@@ -551,7 +551,7 @@
     },
     {
       "name": "{prefix}wbam_link_partnerships",
-      "purpose": "Partnership inquiry form submissions",
+      "purpose": "Partnership inquiry form submissions; owner_reply (DB 1.9.7) is the reply the requester sees, admin_notes stays internal",
       "where": "includes/Core/class-installer.php:472"
     },
     {

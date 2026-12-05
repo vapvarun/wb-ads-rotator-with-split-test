@@ -47,7 +47,7 @@ All attributes are optional.
 | `show_target_page` | `yes` / `no` | `no` |
 | `show_anchor` | `yes` / `no` | `yes` |
 | `show_message` | `yes` / `no` | `yes` |
-| `button_text` | Any text | `Submit Inquiry` |
+| `button_text` | Any text | `Send request` |
 | `class` | CSS class | (empty) |
 
 ## Anti-abuse

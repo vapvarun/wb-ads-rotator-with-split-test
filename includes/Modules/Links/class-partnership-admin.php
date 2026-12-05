@@ -227,11 +227,17 @@ class Partnership_Admin {
 
 			$id         = isset( $_POST['partnership_id'] ) ? absint( $_POST['partnership_id'] ) : 0;
 			$notes      = isset( $_POST['admin_notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['admin_notes'] ) ) : null;
+			$reply      = isset( $_POST['owner_reply'] ) ? sanitize_textarea_field( wp_unslash( $_POST['owner_reply'] ) ) : null;
 			$new_status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : '';
+			// Accept / Reject submit this form, so the reply typed above is saved and emailed with the decision.
+			$decision = isset( $_POST['wbam_partnership_decision'] ) ? sanitize_key( wp_unslash( $_POST['wbam_partnership_decision'] ) ) : '';
+			if ( in_array( $decision, array( 'accepted', 'rejected' ), true ) ) {
+				$new_status = $decision;
+			}
 
-			// Same path as the Accept/Reject links: email once on a real change, Responded date only then.
+			// Same path as the list's Accept/Reject links: email once on a real change, Responded date only then.
 			if ( $id ) {
-				$this->manager->set_status( $id, $new_status, $notes );
+				$this->manager->set_status( $id, $new_status, $notes, $reply );
 			}
 
 			wp_safe_redirect( admin_url( 'admin.php?page=wbam-partnerships&message=updated' ) );
@@ -450,17 +456,24 @@ class Partnership_Admin {
 
 				<div class="wbam-settings-card">
 					<div class="wbam-settings-card__head">
-						<h2 class="wbam-settings-card__title"><?php esc_html_e( 'Admin Notes & Actions', 'wb-ads-rotator-with-split-test' ); ?></h2>
+						<h2 class="wbam-settings-card__title"><?php esc_html_e( 'Reply and notes', 'wb-ads-rotator-with-split-test' ); ?></h2>
 					</div>
 					<div class="wbam-settings-card__body">
 						<form method="post">
 							<?php wp_nonce_field( 'wbam_update_partnership', 'wbam_partnership_nonce' ); ?>
 							<input type="hidden" name="partnership_id" value="<?php echo esc_attr( $partnership->id ); ?>">
+							<input type="hidden" name="wbam_update_partnership" value="1">
 
 							<div class="wbam-form-field">
-								<label for="admin_notes"><?php esc_html_e( 'Admin Notes', 'wb-ads-rotator-with-split-test' ); ?></label>
-								<textarea id="admin_notes" name="admin_notes" rows="4" class="large-text"><?php echo esc_textarea( $partnership->admin_notes ); ?></textarea>
-								<p class="description"><?php esc_html_e( 'These notes are for internal use only and are not visible to the requester.', 'wb-ads-rotator-with-split-test' ); ?></p>
+								<label for="owner_reply"><?php esc_html_e( 'Reply to requester', 'wb-ads-rotator-with-split-test' ); ?></label>
+								<textarea id="owner_reply" name="owner_reply" rows="4" class="large-text" aria-describedby="owner_reply_help"><?php echo esc_textarea( $partnership->get_reply_text() ); ?></textarea>
+								<p class="description" id="owner_reply_help"><?php esc_html_e( 'The requester sees this on their dashboard, and it is sent in the accepted or not accepted email.', 'wb-ads-rotator-with-split-test' ); ?></p>
+							</div>
+
+							<div class="wbam-form-field">
+								<label for="admin_notes"><?php esc_html_e( 'Internal notes', 'wb-ads-rotator-with-split-test' ); ?></label>
+								<textarea id="admin_notes" name="admin_notes" rows="4" class="large-text" aria-describedby="admin_notes_help"><?php echo esc_textarea( $partnership->admin_notes ); ?></textarea>
+								<p class="description" id="admin_notes_help"><?php esc_html_e( 'Only you see these. They are never shown or sent to the requester.', 'wb-ads-rotator-with-split-test' ); ?></p>
 							</div>
 
 							<div class="wbam-form-field">
@@ -477,19 +490,19 @@ class Partnership_Admin {
 
 							<div class="wbam-form-actions">
 								<?php // One primary action: Accept while the request waits, Save otherwise. ?>
-								<button type="submit" name="wbam_update_partnership" class="button<?php echo $partnership->is_pending() ? '' : ' button-primary'; ?>">
-									<?php esc_html_e( 'Save Notes', 'wb-ads-rotator-with-split-test' ); ?>
+								<button type="submit" class="button<?php echo $partnership->is_pending() ? '' : ' button-primary'; ?>">
+									<?php esc_html_e( 'Save', 'wb-ads-rotator-with-split-test' ); ?>
 								</button>
 
 								<?php if ( $partnership->is_pending() ) : ?>
-									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=wbam-partnerships&action=accept&partnership_id=' . $partnership->id ), 'wbam_partnership_accept_' . $partnership->id ) ); ?>" class="button button-primary">
+									<button type="submit" name="wbam_partnership_decision" value="accepted" class="button button-primary">
 										<?php echo wbam_icon( 'check-circle', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?>
 										<?php esc_html_e( 'Accept', 'wb-ads-rotator-with-split-test' ); ?>
-									</a>
-									<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=wbam-partnerships&action=reject&partnership_id=' . $partnership->id ), 'wbam_partnership_reject_' . $partnership->id ) ); ?>" class="button wbam-button-reject">
+									</button>
+									<button type="submit" name="wbam_partnership_decision" value="rejected" class="button wbam-button-reject">
 										<?php echo wbam_icon( 'x', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?>
 										<?php esc_html_e( 'Reject', 'wb-ads-rotator-with-split-test' ); ?>
-									</a>
+									</button>
 								<?php endif; ?>
 
 								<a href="mailto:<?php echo esc_attr( $partnership->email ); ?>?subject=<?php echo esc_attr( rawurlencode( __( 'Re: Your partnership request', 'wb-ads-rotator-with-split-test' ) ) ); ?>" class="button">
@@ -497,7 +510,7 @@ class Partnership_Admin {
 									<?php esc_html_e( 'Email Requester', 'wb-ads-rotator-with-split-test' ); ?>
 								</a>
 							</div>
-							<p class="description"><?php esc_html_e( 'Accepting or rejecting emails the requester.', 'wb-ads-rotator-with-split-test' ); ?></p>
+							<p class="description"><?php esc_html_e( 'Accepting or rejecting emails the requester, with your reply.', 'wb-ads-rotator-with-split-test' ); ?></p>
 						</form>
 					</div>
 				</div>

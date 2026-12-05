@@ -44,7 +44,7 @@ See [Link Shortcodes](../shortcodes/010-link-shortcodes.md) for every attribute.
 
 ## Link partnerships
 
-The module also accepts inbound partnership requests (paid link, link exchange, sponsored post) through an on-site form, with an accept/reject workflow and automatic emails. See [Partnership Inquiry Form](../shortcodes/020-partnership-inquiry-form.md).
+The module also accepts inbound partnership requests (paid link, link exchange, sponsored post) through an on-site form, with an accept/reject workflow and automatic emails. On each request you can write a **Reply to requester**: the requester sees it on their dashboard and in the accepted or not accepted email. **Internal notes** stay with you and are never shown or sent. See [Partnership Inquiry Form](../shortcodes/020-partnership-inquiry-form.md).
 
 ## Next steps
 

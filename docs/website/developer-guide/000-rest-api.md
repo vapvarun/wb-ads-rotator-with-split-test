@@ -45,7 +45,7 @@ Base URL: `/wp-json/wbam/v1`
 | GET | `/links/{id}/stats` | `manage_options` | Total and unique clicks (optional dates) |
 | POST | `/links/{id}/track` | Public (30/min per IP) | Record a link click (optional `referrer`) |
 | GET | `/partnerships` | `manage_options` | List partnership inquiries (`status`, `per_page`, `page`) |
-| PUT/PATCH | `/partnerships/{id}` | `manage_options` | Update status (`status`: pending/accepted/rejected/spam; optional `admin_notes`) - fires the matching emails |
+| PUT/PATCH | `/partnerships/{id}` | `manage_options` | Update status (`status`: pending/accepted/rejected/spam; optional `owner_reply`, shown to the requester and sent in the email; optional `admin_notes`, internal only) - fires the matching emails |
 
 ## Settings
 

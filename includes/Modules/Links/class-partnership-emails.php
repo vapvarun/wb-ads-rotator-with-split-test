@@ -207,7 +207,7 @@ Best regards,
 		$site_url  = home_url();
 
 		$message = sprintf(
-			/* translators: %1$s: requester name, %2$s: site name, %3$s: partnership type, %4$s: requester website URL, %5$s: site URL */
+			/* translators: %1$s: requester name, %2$s: site name, %3$s: partnership type, %4$s: requester website URL, %5$s: site URL, %6$s: the site owner's reply block, or nothing */
 			__(
 				'Hello %1$s,
 
@@ -219,7 +219,7 @@ Type: %3$s
 Website: %4$s
 
 ---------
-
+%6$s
 Next step: the site owner will contact you to agree the details. You can reply to this email at any time.
 
 Best regards,
@@ -231,7 +231,8 @@ Best regards,
 			$site_name,
 			$partnership->get_type_label(),
 			$partnership->website_url,
-			$site_url
+			$site_url,
+			$this->get_reply_block( $partnership )
 		);
 
 		/**
@@ -255,13 +256,15 @@ Best regards,
 		$site_url  = home_url();
 
 		$message = sprintf(
-			/* translators: %1$s: requester name, %2$s: site name, %3$s: site URL */
+			/* translators: %1$s: requester name, %2$s: site name, %3$s: site URL, %4$s: the site owner's reply block, or nothing */
 			__(
 				'Hello %1$s,
 
 Thank you for your interest in partnering with %2$s.
 
-Your link partnership request was not accepted this time. You are welcome to send a new request if things change, or reply to this email with any questions.
+Your link partnership request was not accepted this time.
+%4$s
+You are welcome to send a new request if things change, or reply to this email with any questions.
 
 Thank you for your understanding.
 
@@ -272,7 +275,8 @@ Best regards,
 			),
 			$partnership->name,
 			$site_name,
-			$site_url
+			$site_url,
+			$this->get_reply_block( $partnership )
 		);
 
 		/**
@@ -283,6 +287,27 @@ Best regards,
 		 * @param Partnership $partnership Partnership object that was rejected.
 		 */
 		return apply_filters( 'wbam_partnership_rejected_notification_message', $message, $partnership );
+	}
+
+	/**
+	 * The site owner's reply to the requester, as a block for the accepted /
+	 * not accepted email, or a bare line break when there is none. Only
+	 * owner_reply is used: the internal admin_notes never reach the requester.
+	 * The body is plain text; Pro's branded layout escapes it and keeps the
+	 * line breaks.
+	 *
+	 * @since 3.2.0
+	 * @param Partnership $partnership Partnership object.
+	 * @return string
+	 */
+	private function get_reply_block( $partnership ) {
+		$reply = $partnership->get_reply_text();
+		if ( '' === $reply ) {
+			return "\n";
+		}
+
+		/* translators: %s: the site owner's reply, one or more lines */
+		return "\n" . sprintf( __( "Reply from the site owner:\n%s", 'wb-ads-rotator-with-split-test' ), $reply ) . "\n\n";
 	}
 
 	/**

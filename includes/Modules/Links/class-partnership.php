@@ -102,6 +102,16 @@ class Partnership {
 	public $admin_notes = '';
 
 	/**
+	 * The site owner's reply to the requester: shown on the requester's
+	 * dashboard and in the accepted / not accepted email. Plain text, line
+	 * breaks kept. admin_notes, unlike this, is never shown to them.
+	 *
+	 * @since 3.2.0
+	 * @var string|null
+	 */
+	public $owner_reply = '';
+
+	/**
 	 * IP address of requester.
 	 *
 	 * @var string
@@ -174,6 +184,19 @@ class Partnership {
 	public function get_status_label() {
 		$statuses = self::get_statuses();
 		return isset( $statuses[ $this->status ] ) ? $statuses[ $this->status ] : $this->status;
+	}
+
+	/**
+	 * The site owner's reply to the requester as plain text, line breaks
+	 * kept. sanitize_textarea_field() stores a lone "<" (and the rest of
+	 * that line) entity-encoded, so it is decoded here once; every reader
+	 * (dashboard, email, owner screen) escapes for its own output.
+	 *
+	 * @since 3.2.0
+	 * @return string
+	 */
+	public function get_reply_text() {
+		return trim( wp_specialchars_decode( (string) $this->owner_reply, ENT_QUOTES ) );
 	}
 
 	/**
@@ -251,9 +274,9 @@ class Partnership {
 	 */
 	public static function get_partnership_types() {
 		return array(
-			'paid_link'      => __( 'Paid Link', 'wb-ads-rotator-with-split-test' ),
-			'exchange'       => __( 'Link Exchange', 'wb-ads-rotator-with-split-test' ),
-			'sponsored_post' => __( 'Sponsored Post / Guest Post', 'wb-ads-rotator-with-split-test' ),
+			'paid_link'      => __( 'Paid link', 'wb-ads-rotator-with-split-test' ),
+			'exchange'       => __( 'Link exchange', 'wb-ads-rotator-with-split-test' ),
+			'sponsored_post' => __( 'Sponsored or guest post', 'wb-ads-rotator-with-split-test' ),
 		);
 	}
 
@@ -266,7 +289,8 @@ class Partnership {
 		return array(
 			'pending'  => __( 'Waiting for a reply', 'wb-ads-rotator-with-split-test' ),
 			'accepted' => __( 'Accepted', 'wb-ads-rotator-with-split-test' ),
-			'rejected' => __( 'Rejected', 'wb-ads-rotator-with-split-test' ),
+			// The same words the requester sees on their dashboard (card 10578491753).
+			'rejected' => __( 'Not accepted', 'wb-ads-rotator-with-split-test' ),
 			'spam'     => __( 'Spam', 'wb-ads-rotator-with-split-test' ),
 		);
 	}
