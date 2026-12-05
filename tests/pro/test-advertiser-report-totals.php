@@ -42,11 +42,14 @@ class Test_Advertiser_Report_Totals extends Pro_Test_Case {
 
 	public function test_top_ads_and_stats_count_the_same_unaggregated_events(): void {
 		$user_id = self::factory()->user->create( array( 'role' => 'subscriber' ) );
-		\WBAM_Pro\Modules\Advertisers\Advertiser_Manager::get_instance()->create( $user_id, array( 'status' => 'active' ) );
+		$adv_id  = (int) \WBAM_Pro\Modules\Advertisers\Advertiser_Manager::get_instance()->create( $user_id, array( 'status' => 'active' ) )->id;
 
 		$ad_in  = self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_author' => $user_id, 'post_title' => 'In campaign' ) );
 		$ad_out = self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_author' => $user_id, 'post_title' => 'Other' ) );
 		update_post_meta( $ad_in, '_wbam_campaign_id', 777 );
+		// Portal numbers count the advertiser's ads by _wbam_advertiser_id, as My Ads does.
+		update_post_meta( $ad_in, '_wbam_advertiser_id', (string) $adv_id );
+		update_post_meta( $ad_out, '_wbam_advertiser_id', (string) $adv_id );
 
 		$this->event( $ad_in, 'impression', 777 );
 		$this->event( $ad_in, 'impression', 777 );

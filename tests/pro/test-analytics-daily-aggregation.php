@@ -43,6 +43,7 @@ class Test_Analytics_Daily_Aggregation extends Pro_Test_Case {
 				'post_author' => $this->author,
 			)
 		);
+		update_post_meta( $this->ad_id, '_wbam_advertiser_id', '9901' );
 		$this->old_day = wp_date( 'Y-m-d', strtotime( '-20 days' ) );
 
 		$this->event( 'impression', $this->old_day . ' 09:00:00' );
@@ -97,7 +98,7 @@ class Test_Analytics_Daily_Aggregation extends Pro_Test_Case {
 		$free = Analytics_Rollup::event_totals( array( $this->ad_id ) );
 		$this->assertSame( array( 'impression' => $impressions, 'click' => $clicks ), $free[ $this->ad_id ], 'Analytics_Rollup::event_totals' );
 
-		$advertiser = new Advertiser( (object) array( 'user_id' => $this->author ) );
+		$advertiser = new Advertiser( (object) array( 'id' => 9901, 'user_id' => $this->author ) );
 		$this->assertSame( $impressions, $advertiser->get_total_impressions(), 'Advertiser::get_total_impressions' );
 		$this->assertSame( $clicks, $advertiser->get_total_clicks(), 'Advertiser::get_total_clicks' );
 	}
