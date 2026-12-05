@@ -165,7 +165,7 @@ class Test_Admin_Screens_R2 extends Pro_Test_Case {
 
 		ob_start();
 		$method->invoke( $admin );
-		$html = ob_get_clean();
+		$html = ob_get_clean() . implode( ' ', ( new \ReflectionProperty( $admin, 'campaign_form_errors' ) )->getValue( $admin ) );
 
 		$_POST    = array();
 		$_REQUEST = array();
@@ -231,8 +231,10 @@ class Test_Admin_Screens_R2 extends Pro_Test_Case {
 		$method = new \ReflectionMethod( Pro_Admin::class, 'handle_campaign_form_save' );
 		ob_start();
 		try {
-			$method->invoke( new Pro_Admin() );
-			$out = ob_get_clean();
+			$wbam_admin = new Pro_Admin();
+			$method->invoke( $wbam_admin );
+			// A refused save is kept for the form (it runs on admin_init, before output).
+			$out = ob_get_clean() . implode( ' ', ( new \ReflectionProperty( $wbam_admin, 'campaign_form_errors' ) )->getValue( $wbam_admin ) );
 		} catch ( \RuntimeException $e ) {
 			ob_end_clean();
 			$out = $e->getMessage();
