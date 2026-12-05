@@ -958,10 +958,12 @@ class Abilities {
 		$enabled = isset( $input['enabled'] ) ? (bool) $input['enabled'] : true;
 
 		$post_id = wp_insert_post(
-			array(
-				'post_title'  => $title,
-				'post_type'   => 'wbam-ad',
-				'post_status' => 'publish',
+			wp_slash(
+				array(
+					'post_title'  => $title,
+					'post_type'   => 'wbam-ad',
+					'post_status' => 'publish',
+				)
 			),
 			true
 		);
@@ -973,7 +975,7 @@ class Abilities {
 		// Build ad_data: merge 'type' into the content array.
 		$ad_data         = $input['content'];
 		$ad_data['type'] = sanitize_text_field( $input['type'] );
-		update_post_meta( $post_id, '_wbam_ad_data', $ad_data );
+		wbam_update_ad_data( $post_id, $ad_data );
 		update_post_meta( $post_id, '_wbam_enabled', $enabled ? '1' : '0' );
 
 		$dropped = array();
@@ -1044,7 +1046,7 @@ class Abilities {
 			$update_data['post_title'] = sanitize_text_field( $input['title'] );
 		}
 
-		wp_update_post( $update_data );
+		wp_update_post( wp_slash( $update_data ) );
 
 		if ( isset( $input['content'] ) && is_array( $input['content'] ) ) {
 			wbam_update_ad_data( $id, $input['content'] );

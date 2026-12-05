@@ -119,15 +119,19 @@ if ( ! function_exists( 'wbam_update_ad_data' ) ) {
 	 * portal, a REST update, an ability) never clears keys it did not send,
 	 * such as the owner's per-placement popup and sticky options.
 	 *
+	 * Callers pass plain (already unslashed) values. update_post_meta()
+	 * unslashes, so the data is slashed once here; without it a code ad's
+	 * `\d+` or `class=\"x\"` lost its backslashes on every save.
+	 *
 	 * @since 3.2.0
 	 * @param int                 $ad_id   Ad post ID.
-	 * @param array<string,mixed> $changes Keys to set.
+	 * @param array<string,mixed> $changes Keys to set, unslashed.
 	 * @return array<string,mixed> The saved data.
 	 */
 	function wbam_update_ad_data( $ad_id, array $changes ) {
 		$data = get_post_meta( (int) $ad_id, '_wbam_ad_data', true );
 		$data = array_merge( is_array( $data ) ? $data : array(), $changes );
-		update_post_meta( (int) $ad_id, '_wbam_ad_data', $data );
+		update_post_meta( (int) $ad_id, '_wbam_ad_data', wp_slash( $data ) );
 
 		return $data;
 	}

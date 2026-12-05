@@ -708,7 +708,7 @@ class Display_Options {
 		// Save display rules.
 		if ( isset( $_POST['wbam_display_rules'] ) ) {
 			$rules = $this->sanitize_display_rules( wp_unslash( $_POST['wbam_display_rules'] ) ); // phpcs:ignore
-			update_post_meta( $post_id, '_wbam_display_rules', $rules );
+			update_post_meta( $post_id, '_wbam_display_rules', wp_slash( $rules ) );
 		}
 
 		// Save schedule.
@@ -761,12 +761,12 @@ class Display_Options {
 		// Save visitor conditions.
 		if ( isset( $_POST['wbam_visitor_conditions'] ) ) {
 			$conditions = $this->sanitize_visitor_conditions( wp_unslash( $_POST['wbam_visitor_conditions'] ) ); // phpcs:ignore
-			update_post_meta( $post_id, '_wbam_visitor_conditions', $conditions );
+			update_post_meta( $post_id, '_wbam_visitor_conditions', wp_slash( $conditions ) );
 		}
 
 		// Save geo targeting.
 		$geo_rules = $this->sanitize_geo_targeting( isset( $_POST['wbam_geo_targeting'] ) ? wp_unslash( $_POST['wbam_geo_targeting'] ) : array() ); // phpcs:ignore
-		update_post_meta( $post_id, '_wbam_geo_targeting', $geo_rules );
+		update_post_meta( $post_id, '_wbam_geo_targeting', wp_slash( $geo_rules ) );
 	}
 
 	/**

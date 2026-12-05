@@ -326,10 +326,12 @@ class Ads_API {
 		}
 
 		$post_id = wp_insert_post(
-			array(
-				'post_title'  => $title,
-				'post_type'   => 'wbam-ad',
-				'post_status' => $this->requested_status( $request, 'publish' ),
+			wp_slash(
+				array(
+					'post_title'  => $title,
+					'post_type'   => 'wbam-ad',
+					'post_status' => $this->requested_status( $request, 'publish' ),
+				)
 			),
 			true
 		);
@@ -376,7 +378,7 @@ class Ads_API {
 			$update_data['post_status'] = $status;
 		}
 
-		$result = wp_update_post( $update_data, true );
+		$result = wp_update_post( wp_slash( $update_data ), true );
 
 		if ( is_wp_error( $result ) ) {
 			return new \WP_Error(
@@ -635,14 +637,16 @@ class Ads_API {
 
 		// phpcs:ignore WordPress.WP.I18n.MissingArgDomain
 		$new_id = wp_insert_post(
-			array(
-				'post_title'  => sprintf(
-					/* translators: %s: original ad title */
-					__( '%s (Copy)', 'wb-ads-rotator-with-split-test' ),
-					$post->post_title
-				),
-				'post_type'   => 'wbam-ad',
-				'post_status' => 'draft',
+			wp_slash(
+				array(
+					'post_title'  => sprintf(
+						/* translators: %s: original ad title */
+						__( '%s (Copy)', 'wb-ads-rotator-with-split-test' ),
+						$post->post_title
+					),
+					'post_type'   => 'wbam-ad',
+					'post_status' => 'draft',
+				)
 			),
 			true
 		);
@@ -660,7 +664,7 @@ class Ads_API {
 		foreach ( $meta_keys as $meta_key ) {
 			$value = get_post_meta( $id, $meta_key, true );
 			if ( '' !== $value ) {
-				update_post_meta( $new_id, $meta_key, $value );
+				update_post_meta( $new_id, $meta_key, wp_slash( $value ) );
 			}
 		}
 
@@ -807,6 +811,9 @@ class Ads_API {
 				$sanitized[ $key ] = $this->sanitize_ad_data( $value );
 			} elseif ( 'content' === $key || 'html' === $key ) {
 				$sanitized[ $key ] = wp_kses_post( $value );
+			} elseif ( 'code' === $key ) {
+				// Same rule as Code_Ad::save(): raw only for unfiltered_html.
+				$sanitized[ $key ] = current_user_can( 'unfiltered_html' ) ? (string) $value : wp_kses_post( $value );
 			} else {
 				$sanitized[ $key ] = sanitize_text_field( $value );
 			}

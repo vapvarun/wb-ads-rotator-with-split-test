@@ -414,7 +414,7 @@ class Installer {
 			if ( isset( $old['after_paragraph'] ) && isset( $data['after_paragraph'] ) ) {
 				$data['after_paragraph'] = $old['after_paragraph'];
 			}
-			update_post_meta( $ad_id, '_wbam_ad_data', $data );
+			update_post_meta( $ad_id, '_wbam_ad_data', wp_slash( $data ) );
 			++$rewritten;
 		}
 
