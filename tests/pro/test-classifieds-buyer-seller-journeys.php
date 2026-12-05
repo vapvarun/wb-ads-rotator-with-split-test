@@ -193,4 +193,29 @@ class Test_Classifieds_Buyer_Seller_Journeys extends Pro_Test_Case {
 		$nav = substr( $nav, 0, (int) strpos( $nav, '</nav>' ) );
 		$this->assertStringNotContainsString( 'wbam-unread-badge', $nav, 'The open conversation is read before the menu counts unread.' );
 	}
+
+	public function test_favorites_and_following_open_by_url_before_first_use(): void {
+		$member = $this->seller();
+		wp_set_current_user( (int) $member->user_id );
+		foreach ( array( 'favorites', 'following' ) as $tab ) {
+			$_GET['tab'] = $tab;
+			$html        = do_shortcode( '[wbam_advertiser_dashboard]' );
+			$this->assertStringNotContainsString( 'not available to your account', $html, $tab . ': its own empty state, not "not available".' );
+			$this->assertStringContainsString( 'wbam-empty-state', $html, $tab );
+		}
+
+		$_GET['tab'] = 'not-a-tab';
+		$this->assertStringContainsString( 'not available to your account', do_shortcode( '[wbam_advertiser_dashboard]' ), 'Unknown tabs are still refused.' );
+
+		$enabled                = Settings_Helper::get( 'enabled_modules', array() );
+		$enabled['classifieds'] = false;
+		Settings_Helper::update( 'enabled_modules', $enabled );
+		$_GET['tab'] = 'favorites';
+		$this->assertStringContainsString( 'not available to your account', do_shortcode( '[wbam_advertiser_dashboard]' ), 'Classifieds off: no favorites.' );
+
+		$enabled['classifieds'] = true;
+		Settings_Helper::update( 'enabled_modules', $enabled );
+		wp_set_current_user( 0 );
+		$this->assertStringNotContainsString( 'No favorites yet', do_shortcode( '[wbam_advertiser_dashboard]' ), 'A guest gets the log-in screen.' );
+	}
 }
