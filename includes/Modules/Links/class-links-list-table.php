@@ -384,14 +384,12 @@ class Links_List_Table extends \WP_List_Table {
 	public function column_destination_url( $item ) {
 		$url = $item->destination_url;
 
-		// Truncate long URLs.
-		$display_url = strlen( $url ) > 50 ? substr( $url, 0, 50 ) . '...' : $url;
-
+		// One line, cut with an ellipsis by CSS; the full URL is in the title.
 		return sprintf(
-			'<a href="%s" target="_blank" title="%s">%s</a>',
+			'<a class="wbam-truncate" href="%s" target="_blank" rel="noopener" title="%s">%s</a>',
 			esc_url( $url ),
 			esc_attr( $url ),
-			esc_html( $display_url )
+			esc_html( $url )
 		);
 	}
 

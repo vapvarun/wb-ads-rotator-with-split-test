@@ -71,8 +71,8 @@ class Partnership_Admin {
 
 		$this->page_hook = add_submenu_page(
 			'edit.php?post_type=wbam-ad',
-			__( 'Partnership requests', 'wb-ads-rotator-with-split-test' ),
-			__( 'Partnership requests', 'wb-ads-rotator-with-split-test' ),
+			__( 'Partnership Requests', 'wb-ads-rotator-with-split-test' ),
+			__( 'Partnership Requests', 'wb-ads-rotator-with-split-test' ),
 			'manage_options',
 			'wbam-partnerships',
 			array( $this, 'render_page' )
@@ -270,7 +270,7 @@ class Partnership_Admin {
 			<?php
 			\WBAM\Admin\UX::page_header(
 				array(
-					'title' => __( 'Partnership requests', 'wb-ads-rotator-with-split-test' ),
+					'title' => __( 'Partnership Requests', 'wb-ads-rotator-with-split-test' ),
 					'desc'  => __( 'Requests submitted through your partnership form.', 'wb-ads-rotator-with-split-test' ),
 				)
 			);

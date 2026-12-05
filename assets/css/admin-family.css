@@ -461,6 +461,31 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 	.wp-list-table.wbam-admin-table td.column-primary {
 		padding-inline-end: 50px;
 	}
+
+	/* The other columns fold behind the toggle, so the primary column takes
+	   the row. A desktop width (Advertisers 25%, Classifieds 27%) left it
+	   135px at 390 and broke names mid-word (card 10578792825 B18). */
+	.wp-list-table.wbam-admin-table {
+		table-layout: auto;
+	}
+
+	.wp-list-table.wbam-admin-table th.column-primary,
+	.wp-list-table.wbam-admin-table td.column-primary {
+		width: auto;
+	}
+}
+
+/* A column method that prints its own row actions gets WordPress's toggle
+   from row_actions() and again from handle_row_actions(); show one. */
+.wp-list-table.wbam-admin-table .toggle-row ~ .toggle-row {
+	display: none;
+}
+
+/* A row action never splits across two lines ("Mark as / spam"), on our
+   own tables and on All Ads (the core posts table). */
+.wp-list-table.wbam-admin-table .row-actions > span,
+.post-type-wbam-ad .wp-list-table .row-actions > span {
+	white-space: nowrap;
 }
 
 /* Sortable headers put their label inside an <a>, and core zeroes the cell's
