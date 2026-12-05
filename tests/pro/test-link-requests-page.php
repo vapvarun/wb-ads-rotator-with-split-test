@@ -26,6 +26,9 @@ class Test_Link_Requests_Page extends Pro_Test_Case {
 
 	public function set_up(): void {
 		parent::set_up();
+		// The requests here are seeded just now; the wait between two
+		// requests (QA matrix B12) is covered by its own test.
+		add_filter( 'wbam_partnership_form_duplicate_hours', '__return_zero' );
 		if ( ! class_exists( Partnership_Manager::class ) || ! class_exists( '\WBAM\Modules\Links\Partnership_Form' ) ) {
 			$this->markTestSkipped( 'Links module not loaded.' );
 		}
