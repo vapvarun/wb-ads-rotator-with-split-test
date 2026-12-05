@@ -272,8 +272,8 @@ class Test_Member_Email_Wording extends Pro_Test_Case {
 		\WBAM_Pro\Modules\Advertisers\Advertiser_Email_Notifications::get_instance()->campaign_ended( $campaign_id, $this->advertiser );
 
 		$mail = $this->mail_about( 'Campaign ended' );
-		$this->assertMatchesRegularExpression( '#<a href="([^"]+)" class="btn">View statement</a>#', $mail['message'] );
-		preg_match( '#<a href="([^"]+)" class="btn">View statement</a>#', $mail['message'], $m );
+		$this->assertMatchesRegularExpression( '#<a href="([^"]+)" class="btn"[^>]*>View statement</a>#', $mail['message'] );
+		preg_match( '#<a href="([^"]+)" class="btn"[^>]*>View statement</a>#', $mail['message'], $m );
 		$this->assertStringContainsString( 'href="' . $this->tab_url( 'ads' ) . '"', $mail['message'], 'My Ads is the text link under it.' );
 		$this->assert_house_rules( $mail );
 
