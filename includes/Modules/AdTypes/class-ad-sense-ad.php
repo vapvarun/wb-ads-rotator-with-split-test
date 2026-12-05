@@ -321,8 +321,14 @@ class AdSense_Ad implements Ad_Type_Interface {
 							esc_html__( 'Uses the site Publisher ID if empty: %s', 'wb-ads-rotator-with-split-test' ),
 							'<code>' . esc_html( $global_publisher_id ) . '</code>'
 						);
+					} elseif ( '' !== (string) $publisher_id ) {
+						esc_html_e( 'This ad uses its own Publisher ID. To use one ID for every AdSense ad, set it once in Settings > Ads & Display > Google AdSense.', 'wb-ads-rotator-with-split-test' );
 					} else {
-						esc_html_e( 'Required: no site Publisher ID is set. Enter one here (e.g., ca-pub-1234567890123456), or set it once in Settings > Ads & Display > Google AdSense.', 'wb-ads-rotator-with-split-test' );
+						printf(
+							/* translators: %s: link to the AdSense settings */
+							esc_html__( 'Required: enter your Publisher ID (it starts with ca-pub-), or %s once for every AdSense ad.', 'wb-ads-rotator-with-split-test' ),
+							'<a href="' . esc_url( admin_url( 'edit.php?post_type=wbam-ad&page=wbam-settings&section=ads-display' ) ) . '">' . esc_html__( 'set it in Settings', 'wb-ads-rotator-with-split-test' ) . '</a>'
+						);
 					}
 					?>
 				</p>
@@ -370,25 +376,6 @@ class AdSense_Ad implements Ad_Type_Interface {
 		});
 		</script>
 
-		<?php
-		// Only on an AdSense ad (or a new one still choosing its type): the
-		// script that hides other types' fields left it showing on image ads
-		// whenever it ran late (card 10578437019).
-		$saved_type = (string) get_post_meta( (int) $ad_id, '_wbam_ad_type', true );
-		if ( empty( $global_publisher_id ) && in_array( $saved_type, array( '', 'adsense' ), true ) ) :
-			?>
-		<div class="notice notice-warning inline wbam-adsense-publisher-notice">
-			<p>
-				<?php
-				printf(
-					/* translators: %s: Settings link */
-					esc_html__( 'No global Publisher ID configured. %s to set it up for all AdSense ads.', 'wb-ads-rotator-with-split-test' ),
-					'<a href="' . esc_url( admin_url( 'edit.php?post_type=wbam-ad&page=wbam-settings' ) ) . '">' . esc_html__( 'Go to settings', 'wb-ads-rotator-with-split-test' ) . '</a>'
-				);
-				?>
-			</p>
-		</div>
-		<?php endif; ?>
 		<?php
 	}
 

@@ -2686,13 +2686,8 @@ class Admin {
 				$this->render_preview_email_capture( $ad_data, (int) $post->ID );
 				break;
 			default:
-				echo '<p>' . esc_html(
-					sprintf(
-						/* translators: %s: ad type slug */
-						__( 'Preview not available for ad type: %s', 'wb-ads-rotator-with-split-test' ),
-						$type
-					)
-				) . '</p>';
+				// No type slug on screen (matrix A7).
+				echo '<p>' . esc_html__( 'This type of ad has no preview here. Open a page where it is placed to see it.', 'wb-ads-rotator-with-split-test' ) . '</p>';
 		}
 
 		echo '</div>';
@@ -2819,7 +2814,7 @@ class Admin {
 	 * @return void
 	 */
 	private function render_preview_email_capture( $data, $post_id ) {
-		$headline    = isset( $data['headline'] ) ? (string) $data['headline'] : __( 'Subscribe to our Newsletter', 'wb-ads-rotator-with-split-test' );
+		$headline    = isset( $data['headline'] ) ? (string) $data['headline'] : __( 'Subscribe to our newsletter', 'wb-ads-rotator-with-split-test' );
 		$description = isset( $data['description'] ) ? (string) $data['description'] : '';
 		$button      = isset( $data['button_text'] ) ? (string) $data['button_text'] : __( 'Subscribe', 'wb-ads-rotator-with-split-test' );
 		$bg          = isset( $data['bg_color'] ) ? (string) $data['bg_color'] : '#ffffff';

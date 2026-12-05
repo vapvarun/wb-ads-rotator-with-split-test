@@ -94,7 +94,7 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 		 */
 		$data = apply_filters( 'wbam_email_form_data', $data, $ad_id );
 
-		$headline    = isset( $data['headline'] ) ? $data['headline'] : __( 'Subscribe to our Newsletter', 'wb-ads-rotator-with-split-test' );
+		$headline    = isset( $data['headline'] ) ? $data['headline'] : __( 'Subscribe to our newsletter', 'wb-ads-rotator-with-split-test' );
 		$description = isset( $data['description'] ) ? $data['description'] : '';
 		$button_text = isset( $data['button_text'] ) ? $data['button_text'] : __( 'Subscribe', 'wb-ads-rotator-with-split-test' );
 		$success_msg = isset( $data['success_message'] ) ? $data['success_message'] : __( 'Thank you for subscribing!', 'wb-ads-rotator-with-split-test' );
@@ -354,7 +354,7 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 	 * @param array $data  Data.
 	 */
 	public function render_metabox( $ad_id, $data ) {
-		$headline        = isset( $data['headline'] ) ? $data['headline'] : __( 'Subscribe to our Newsletter', 'wb-ads-rotator-with-split-test' );
+		$headline        = isset( $data['headline'] ) ? $data['headline'] : __( 'Subscribe to our newsletter', 'wb-ads-rotator-with-split-test' );
 		$description     = isset( $data['description'] ) ? $data['description'] : '';
 		$button_text     = isset( $data['button_text'] ) ? $data['button_text'] : __( 'Subscribe', 'wb-ads-rotator-with-split-test' );
 		$success_message = isset( $data['success_message'] ) ? $data['success_message'] : __( 'Thank you for subscribing!', 'wb-ads-rotator-with-split-test' );
@@ -407,7 +407,7 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_email_redirect_url"><?php esc_html_e( 'Redirect URL (Optional)', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_email_redirect_url"><?php esc_html_e( 'Redirect URL (optional)', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<input type="url" id="wbam_email_redirect_url" name="wbam_data[redirect_url]" value="<?php echo esc_url( $redirect_url ); ?>" class="regular-text" placeholder="https://">
 				<p class="description"><?php esc_html_e( 'Redirect to this URL after subscription. Leave empty to show success message.', 'wb-ads-rotator-with-split-test' ); ?></p>

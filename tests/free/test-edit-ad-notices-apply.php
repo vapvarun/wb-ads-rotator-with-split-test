@@ -19,17 +19,20 @@ class Test_Edit_Ad_Notices_Apply extends WP_UnitTestCase {
 		return $id;
 	}
 
-	public function test_publisher_id_notice_only_on_adsense_ads(): void {
+	public function test_publisher_id_is_explained_once_and_knows_a_per_ad_id(): void {
 		$adsense = new AdSense_Ad();
 		ob_start();
-		$adsense->render_metabox( $this->ad( 'image' ), array() );
-		$image = (string) ob_get_clean();
-		ob_start();
 		$adsense->render_metabox( $this->ad( 'adsense' ), array() );
+		$none = (string) ob_get_clean();
+		ob_start();
+		$adsense->render_metabox( $this->ad( 'adsense' ), array( 'publisher_id' => 'ca-pub-1234567890123456' ) );
 		$own = (string) ob_get_clean();
 
-		$this->assertStringNotContainsString( 'No global Publisher ID', $image );
-		$this->assertStringContainsString( 'No global Publisher ID', $own, 'Negative case: an AdSense ad still gets it.' );
+		// Matrix A10: said once, in the field (the separate box repeated it).
+		$this->assertStringNotContainsString( 'wbam-adsense-publisher-notice', $none );
+		$this->assertSame( 1, substr_count( $none, 'Required: enter your Publisher ID' ) );
+		$this->assertStringNotContainsString( 'Required:', $own, 'A saved per-ad ID is not called missing.' );
+		$this->assertStringContainsString( 'uses its own Publisher ID', $own );
 	}
 
 	public function test_geolocation_notice_sits_inside_the_ads_own_rules(): void {

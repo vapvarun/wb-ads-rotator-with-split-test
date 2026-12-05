@@ -1773,11 +1773,6 @@
 	color: var(--wbam-text-muted);
 }
 
-/* AdSense ad: no global Publisher ID yet (card 10578437019). */
-.wbam-adsense-publisher-notice {
-	margin-block-start: var(--wbam-space-4, 15px);
-}
-
 /* Ad edit screen, stacked (WordPress stacks its two columns at 850px):
    Publish first, then Ad Settings and Placements, then the other side
    boxes, so the owner does not scroll past Status, Sizing and Schedule to

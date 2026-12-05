@@ -41,7 +41,7 @@ class Code_Ad implements Ad_Type_Interface {
 	 * @return string
 	 */
 	public function get_description() {
-		return __( 'Paste ad network code (AdSense, etc.).', 'wb-ads-rotator-with-split-test' );
+		return __( 'Paste HTML or a script from an ad network. For Google AdSense, use the AdSense type.', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**
@@ -229,30 +229,26 @@ class Code_Ad implements Ad_Type_Interface {
 		$use_sandbox = get_post_meta( $ad_id, '_wbam_code_sandbox', true );
 		?>
 		<div class="wbam-field wbam-field-full">
-			<label for="wbam_code"><?php esc_html_e( 'Ad Code', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_code"><?php esc_html_e( 'Ad code', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
-				<p class="description"><?php esc_html_e( 'Paste your ad network code (AdSense, Media.net, etc.) or custom HTML/JavaScript.', 'wb-ads-rotator-with-split-test' ); ?></p>
-				<textarea id="wbam_code" name="wbam_data[code]" rows="12" class="large-text code"><?php echo esc_textarea( $code ); ?></textarea>
+				<p class="description"><?php esc_html_e( 'Paste HTML or a script from an ad network (Media.net, Ezoic and others). For Google AdSense, use the AdSense type: it fills in the right size for you.', 'wb-ads-rotator-with-split-test' ); ?></p>
+				<textarea id="wbam_code" name="wbam_data[code]" rows="12" class="large-text code wbam-code-input"><?php echo esc_textarea( $code ); ?></textarea>
 			</div>
 		</div>
 
 		<div class="wbam-field">
 			<label>
 				<input type="checkbox" name="wbam_code_sandbox" value="1" <?php checked( $use_sandbox, '1' ); ?>>
-				<?php esc_html_e( 'Enable Sandbox Mode (Security Isolation)', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Run in a sandbox (isolated frame)', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<p class="description">
-				<?php esc_html_e( 'Renders the ad code in a sandboxed iframe for additional security isolation. Note: Some ad networks may not work properly in sandbox mode.', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Shows the code inside its own frame, so it cannot change the rest of the page. Some ad networks do not work in a frame.', 'wb-ads-rotator-with-split-test' ); ?>
 			</p>
 		</div>
 
-		<div class="wbam-security-notice" style="background: #fff8e5; border-left: 4px solid #ffb900; padding: 12px; margin-top: 15px;">
-			<p style="margin: 0;">
-				<strong><?php echo wbam_icon( 'shield', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php esc_html_e( 'Security Notice', 'wb-ads-rotator-with-split-test' ); ?></strong>
-			</p>
-			<p style="margin: 8px 0 0;">
-				<?php esc_html_e( 'Code ads execute JavaScript directly on your site. Only paste code from trusted ad networks. Administrators with "unfiltered_html" capability can save any code.', 'wb-ads-rotator-with-split-test' ); ?>
-			</p>
+		<div class="wbam-notice wbam-notice-warning wbam-security-notice" role="note">
+			<p><strong><?php echo wbam_icon( 'shield', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php esc_html_e( 'Only paste code you trust', 'wb-ads-rotator-with-split-test' ); ?></strong></p>
+			<p><?php esc_html_e( 'Code ads run on every page they show on. Use code from your ad network, not from an email or a stranger. Scripts are kept only when an administrator or editor saves the ad; for anyone else they are removed.', 'wb-ads-rotator-with-split-test' ); ?></p>
 		</div>
 		<?php
 	}

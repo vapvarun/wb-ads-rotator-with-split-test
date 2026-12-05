@@ -1240,3 +1240,14 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 	height: 8px;
 	accent-color: var(--wbam-accent);
 }
+
+/* Code ad editor: CodeMirror replaces the textarea and has no border of its
+   own, so the box had no visible edge (matrix A13). */
+.wbam-field-input .CodeMirror {
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-md);
+}
+
+.wbam-field-input .CodeMirror-focused {
+	border-color: var(--wbam-border-strong);
+}
