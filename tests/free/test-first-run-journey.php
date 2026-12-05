@@ -102,6 +102,21 @@ class Test_First_Run_Journey extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Purge your page cache', $html, 'The leftover reminder waits its turn.' );
 	}
 
+	public function test_widget_form_has_no_one_option_select(): void {
+		$engine = \WBAM\Modules\Placements\Placement_Engine::get_instance();
+		$owner  = array_filter( array_keys( $engine->get_placements() ), array( \WBAM\Modules\Placements\Placement_Engine::class, 'is_placed_by_owner' ) );
+		ob_start();
+		( new \WBAM\Modules\Placements\WBAM_Ad_Widget() )->form( array() );
+		$html = (string) ob_get_clean();
+
+		$this->assertStringNotContainsString( 'Title (optional):', $html );
+		if ( 1 === count( $owner ) ) {
+			$this->assertStringNotContainsString( '[placement]" >', $html );
+			$this->assertStringContainsString( 'Rotates the ads that have the Widget placement ticked.', $html );
+			$this->assertSame( 1, substr_count( $html, '<select' ), 'Only the Ad picker is a list.' );
+		}
+	}
+
 	public function test_clear_button_takes_the_callers_classes(): void {
 		update_option( 'wbam_demo_data_ids', array( 'ads' => array( 1, 2 ) ), false );
 		ob_start();

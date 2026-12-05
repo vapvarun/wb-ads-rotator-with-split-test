@@ -144,7 +144,7 @@ class WBAM_Ad_Widget extends \WP_Widget {
 		?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>">
-				<?php esc_html_e( 'Title (optional):', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Title (optional)', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<input
 				type="text"
@@ -157,7 +157,7 @@ class WBAM_Ad_Widget extends \WP_Widget {
 		<?php Placement_Engine::get_instance()->widget_placement_field( $this, $instance ); ?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>">
-				<?php esc_html_e( 'Ad:', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Ad', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<select
 				class="widefat"

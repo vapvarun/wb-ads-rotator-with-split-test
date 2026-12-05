@@ -329,7 +329,7 @@ class Plugin {
 				if ( is_file( $file ) ) {
 					$query_string = wp_parse_url( (string) $src, PHP_URL_QUERY );
 					parse_str( is_string( $query_string ) ? $query_string : '', $query );
-					$release = isset( $query['ver'] ) ? (string) $query['ver'] : '';
+					$release = isset( $query['ver'] ) && is_string( $query['ver'] ) ? $query['ver'] : '';
 					return add_query_arg( 'ver', ( '' !== $release ? $release . '-' : '' ) . filemtime( $file ), $src );
 				}
 			}

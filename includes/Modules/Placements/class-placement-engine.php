@@ -1135,20 +1135,28 @@ class Placement_Engine {
 		$saved   = sanitize_key( (string) ( $instance['placement'] ?? 'widget' ) );
 		$current = $this->widget_placement_id( $saved );
 		$field   = $widget->get_field_id( 'placement' );
+		$choices = array_filter(
+			$this->placements,
+			static function ( $id ) {
+				return self::is_placed_by_owner( $id );
+			},
+			ARRAY_FILTER_USE_KEY
+		);
 		?>
-		<p>
-			<label for="<?php echo esc_attr( $field ); ?>"><?php esc_html_e( 'Rotate ads from:', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<select class="widefat" id="<?php echo esc_attr( $field ); ?>" name="<?php echo esc_attr( $widget->get_field_name( 'placement' ) ); ?>">
-				<?php foreach ( $this->placements as $id => $placement ) : ?>
-					<?php
-					if ( ! self::is_placed_by_owner( $id ) ) {
-						continue;
-					}
-					?>
-					<option value="<?php echo esc_attr( $id ); ?>" <?php selected( $current, $id ); ?>><?php echo esc_html( $placement->get_name() ); ?></option>
-				<?php endforeach; ?>
-			</select>
-		</p>
+		<?php if ( count( $choices ) > 1 ) : ?>
+			<p>
+				<label for="<?php echo esc_attr( $field ); ?>"><?php esc_html_e( 'Rotate ads from', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<select class="widefat" id="<?php echo esc_attr( $field ); ?>" name="<?php echo esc_attr( $widget->get_field_name( 'placement' ) ); ?>">
+					<?php foreach ( $choices as $id => $placement ) : ?>
+						<option value="<?php echo esc_attr( $id ); ?>" <?php selected( $current, $id ); ?>><?php echo esc_html( $placement->get_name() ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</p>
+		<?php else : ?>
+			<?php // Nothing to choose: say where it rotates from instead of a one-option list. ?>
+			<input type="hidden" name="<?php echo esc_attr( $widget->get_field_name( 'placement' ) ); ?>" value="<?php echo esc_attr( $current ); ?>">
+			<p class="description"><?php esc_html_e( 'Rotates the ads that have the Widget placement ticked.', 'wb-ads-rotator-with-split-test' ); ?></p>
+		<?php endif; ?>
 		<?php if ( $saved !== $current ) : ?>
 			<p class="description"><?php esc_html_e( 'The placement this widget used was removed, so it now rotates Widget.', 'wb-ads-rotator-with-split-test' ); ?></p>
 		<?php endif; ?>

@@ -463,14 +463,14 @@ class bbPress_Forum_Ad_Widget extends \WP_Widget {
 		?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>">
-				<?php esc_html_e( 'Title (optional):', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Title (optional)', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" type="text" value="<?php echo esc_attr( $title ); ?>">
 		</p>
 		<?php Placement_Engine::get_instance()->widget_placement_field( $this, $instance ); ?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>">
-				<?php esc_html_e( 'Ad:', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Ad', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'ad_id' ) ); ?>">
 				<option value=""><?php esc_html_e( 'None: rotate ads from the placement above', 'wb-ads-rotator-with-split-test' ); ?></option>
@@ -483,7 +483,7 @@ class bbPress_Forum_Ad_Widget extends \WP_Widget {
 		</p>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'show_on' ) ); ?>">
-				<?php esc_html_e( 'Show On:', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Show on', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'show_on' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'show_on' ) ); ?>">
 				<option value="all" <?php selected( $show_on, 'all' ); ?>><?php esc_html_e( 'All bbPress Pages', 'wb-ads-rotator-with-split-test' ); ?></option>
@@ -589,14 +589,14 @@ class bbPress_Topic_Ad_Widget extends \WP_Widget {
 		?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>">
-				<?php esc_html_e( 'Title (optional):', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Title (optional)', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" type="text" value="<?php echo esc_attr( $title ); ?>">
 		</p>
 		<?php Placement_Engine::get_instance()->widget_placement_field( $this, $instance ); ?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>">
-				<?php esc_html_e( 'Ad:', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Ad', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'ad_id' ) ); ?>">
 				<option value=""><?php esc_html_e( 'None: rotate ads from the placement above', 'wb-ads-rotator-with-split-test' ); ?></option>
