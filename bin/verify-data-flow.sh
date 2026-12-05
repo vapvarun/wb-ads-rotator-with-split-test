@@ -9,7 +9,15 @@ set -uo pipefail
 
 # Resolve WP site root (three levels up from this script: wp-content/plugins/plugin/bin).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WP_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
+# Same rule as run-plugin-check.sh: a clone outside wp-content/plugins sets
+# WBAM_WP_ROOT, or the live-site checks are skipped with a notice.
+WP_ROOT="${WBAM_WP_ROOT:-$(cd "$SCRIPT_DIR/../../../.." && pwd)}"
+
+if [ ! -f "$WP_ROOT/wp-config.php" ] && [ ! -f "$WP_ROOT/../wp-config.php" ]; then
+	echo "Data-flow checks skipped: no WordPress install at $WP_ROOT."
+	echo "  Set WBAM_WP_ROOT to a site with both plugins active to run them here."
+	exit 0
+fi
 
 # Quote the path so sites installed under directories with spaces
 # (e.g. Local by Flywheel's "Local Sites") resolve correctly.
