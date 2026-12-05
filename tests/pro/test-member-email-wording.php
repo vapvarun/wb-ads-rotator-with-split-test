@@ -180,6 +180,11 @@ class Test_Member_Email_Wording extends Pro_Test_Case {
 		$this->assertStringContainsString( 'href="' . $this->tab_url( 'ads', array( 'action' => 'new' ) ) . '"', $mail['message'] );
 		$this->assertStringNotContainsString( 'Not approved<', $mail['message'], 'Status word comes from Status_Labels.' );
 		$this->assert_house_rules( $mail );
+
+		// The owner's notice after the reject names whose Balance, not "your".
+		$owner_line = Ad_Submission_Manager::money_line( $submission->id, true );
+		$this->assertStringContainsString( "went back to the advertiser's Balance.", $owner_line );
+		$this->assertStringNotContainsString( 'your Balance', $owner_line );
 	}
 
 	public function test_changes_requested_reads_the_screen_words_and_opens_the_editor(): void {
