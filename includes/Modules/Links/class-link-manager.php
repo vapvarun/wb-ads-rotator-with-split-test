@@ -1032,6 +1032,60 @@ class Link_Manager {
 	}
 
 	/**
+	 * Clicks in a range of site days: per day, the total, and the links with
+	 * the most clicks in that range. Every figure counts the same click rows,
+	 * so a report's total, chart and top-links table always agree (the
+	 * all-time click_count column is not used).
+	 *
+	 * @since 3.2.0
+	 * @param string $start_date Site-calendar Y-m-d.
+	 * @param string $end_date   Site-calendar Y-m-d.
+	 * @param int    $limit      Top links to return (capped at 100).
+	 * @return array{by_date:array<string,array{clicks:int}>,total:int,top:array<int,object>}
+	 */
+	public function get_click_report( $start_date, $end_date, $limit = 10 ) {
+		global $wpdb;
+
+		list( $start, $end ) = wbam_site_day_utc_bounds( $start_date, $end_date );
+		$day_sql             = wbam_sql_site_date( 'clicked_at' ); // Static SQL fragment (int offset).
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table names from $wpdb->prefix (see constructor), values bound.
+		$days = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT {$day_sql} AS day, COUNT(*) AS clicks FROM {$this->clicks_table} WHERE clicked_at BETWEEN %s AND %s GROUP BY {$day_sql}",
+				$start,
+				$end
+			)
+		);
+		// Range scan on KEY clicked_at, grouped first; only the top rows join links.
+		$top = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT l.id, l.name, l.slug, l.link_type, t.clicks
+				FROM ( SELECT link_id, COUNT(*) AS clicks FROM {$this->clicks_table} WHERE clicked_at BETWEEN %s AND %s GROUP BY link_id ORDER BY clicks DESC LIMIT %d ) t
+				INNER JOIN {$this->table} l ON l.id = t.link_id
+				ORDER BY t.clicks DESC",
+				$start,
+				$end,
+				max( 1, min( 100, (int) $limit ) )
+			)
+		);
+		// phpcs:enable
+
+		$by_date = array();
+		$total   = 0;
+		foreach ( (array) $days as $row ) {
+			$by_date[ $row->day ] = array( 'clicks' => (int) $row->clicks );
+			$total               += (int) $row->clicks;
+		}
+
+		return array(
+			'by_date' => $by_date,
+			'total'   => $total,
+			'top'     => is_array( $top ) ? $top : array(),
+		);
+	}
+
+	/**
 	 * Get all active links for dropdown/selection.
 	 *
 	 * @return array
