@@ -29,6 +29,8 @@ if ( ! class_exists( 'WP_List_Table' ) ) {
  */
 class Partnerships_List_Table extends \WP_List_Table {
 
+	use \WBAM\Admin\Trait_Single_Row_Toggle;
+
 	/**
 	 * Admin page base URL.
 	 */

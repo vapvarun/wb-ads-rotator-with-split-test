@@ -21,6 +21,8 @@ if ( ! class_exists( 'WP_List_Table' ) ) {
  */
 class Email_Captures_List_Table extends \WP_List_Table {
 
+	use \WBAM\Admin\Trait_Single_Row_Toggle;
+
 	/**
 	 * Data source.
 	 *
