@@ -139,7 +139,8 @@
 
 	function confirm(message, onConfirm, onCancel, options) {
 		options = options || {};
-		var confirmText = options.confirmText || __( 'Yes, proceed', 'wb-ads-rotator-with-split-test' );
+		// A danger (error-type) confirm is a delete in every caller: its button says Delete.
+		var confirmText = options.confirmText || ( 'error' === options.type ? __( 'Delete', 'wb-ads-rotator-with-split-test' ) : __( 'Yes, proceed', 'wb-ads-rotator-with-split-test' ) );
 		var cancelText = options.cancelText || __( 'Cancel', 'wb-ads-rotator-with-split-test' );
 		// Focus goes back where it was when the dialog closes.
 		var returnFocus = document.activeElement;
@@ -294,7 +295,9 @@
 		event.preventDefault();
 
 		var tone = el.getAttribute('data-wbam-confirm-tone') || 'warning';
-		var confirmText = el.getAttribute('data-wbam-confirm-text') || undefined;
+		// The button says what the link says ("Delete"), never a generic "Yes, proceed".
+		var label = (el.textContent || el.value || '').trim();
+		var confirmText = el.getAttribute('data-wbam-confirm-text') || (label && label.length <= 30 ? label : undefined);
 
 		confirm(message, function () {
 			if (el.tagName === 'A') {

@@ -179,4 +179,11 @@ class Test_Admin_Money_Journey extends Pro_Test_Case {
 		$bank = $this->row( array( 'entry_type' => 'topup', 'amount' => 20, 'note' => 'Bank transfer WBAM-1-ABCD', 'revenue_source' => \WBAM_Pro\Core\Revenue_Ledger::SOURCE_OFFLINE_PAYMENT ) );
 		$this->assertSame( 'Bank transfer', $bank->payment_method() );
 	}
+
+	/** QA round 6: an older owner deduction (no revenue Correction row) reads Correction, as its tab does. */
+	public function test_older_owner_deduction_reads_correction_from_its_ledger_reason(): void {
+		$row = $this->row( array( 'entry_type' => 'deduction', 'amount' => -5, 'note' => 'Old deduct', 'reason' => 'admin_adjust' ) );
+		$this->assertSame( 'Correction', $row->get_type_label() );
+		$this->assertSame( 'correction', $row->member_kind() );
+	}
 }

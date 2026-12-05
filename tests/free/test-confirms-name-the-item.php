@@ -144,4 +144,40 @@ class Test_Confirms_Name_The_Item extends \WP_UnitTestCase {
 		}
 		$this->assertSame( array(), $bad, "Approve/delete row actions with no confirm:\n" . implode( "\n", $bad ) );
 	}
+
+	/**
+	 * A delete dialog's button says Delete, never the generic "Yes, proceed"
+	 * (QA round 6): toast.js gives every danger confirm and every
+	 * data-wbam-confirm link that default, and each delete call is a danger one.
+	 */
+	public function test_delete_dialogs_say_delete(): void {
+		$toast = (string) file_get_contents( dirname( __DIR__, 2 ) . '/assets/js/toast.js' );
+		$this->assertStringContainsString( "'error' === options.type ? __( 'Delete'", $toast );
+		$this->assertStringContainsString( "label.length <= 30 ? label : undefined", $toast );
+
+		$roots = array( dirname( __DIR__, 2 ) );
+		if ( defined( 'WBAM_PRO_PATH' ) ) {
+			$roots[] = rtrim( WBAM_PRO_PATH, '/' );
+		}
+		$bad = array();
+		foreach ( $roots as $root ) {
+			foreach ( (array) glob( $root . '/assets/js/*.js' ) as $file ) {
+				// admin-placement-settings.js asks before a setting is ticked (delete data on uninstall), not a delete.
+				if ( str_ends_with( $file, '.min.js' ) || str_ends_with( $file, 'toast.js' ) || str_ends_with( $file, 'admin-placement-settings.js' ) ) {
+					continue;
+				}
+				$lines = file( $file );
+				foreach ( $lines as $n => $line ) {
+					if ( false === strpos( $line, 'wbamToast.confirm(' ) || ! preg_match( '/delete/i', $line ) ) {
+						continue;
+					}
+					$call = implode( '', array_slice( $lines, $n, 30 ) );
+					if ( ! preg_match( "/type:\\s*'error'|confirmText/", $call ) ) {
+						$bad[] = basename( $file ) . ':' . ( $n + 1 );
+					}
+				}
+			}
+		}
+		$this->assertSame( array(), $bad, "Delete confirms without a Delete button:\n" . implode( "\n", $bad ) );
+	}
 }
