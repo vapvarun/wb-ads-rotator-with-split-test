@@ -1762,7 +1762,7 @@ class Admin {
 		?>
 		<div class="wbam-metabox wbam-placements-metabox" data-no-placement-types="<?php echo esc_attr( (string) wp_json_encode( array_values( $no_placement_types ) ) ); ?>" data-enforce-format="<?php echo esc_attr( $enforce_format ? '1' : '0' ); ?>">
 			<p class="wbam-placements-unavailable-notice"<?php echo $placements_hidden ? '' : ' hidden'; ?>>
-				<?php esc_html_e( 'This ad type is not assigned to a placement. It plays inside protected lesson videos (pre-roll, mid-roll, post-roll) or as a standalone player, delivered by the video engine. Ticking boxes below has no effect.', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Video ads are not shown through placements. Show this one with its shortcode or the WB Ad block (see Use this ad), or inside protected lesson videos when MediaShield is active.', 'wb-ads-rotator-with-split-test' ); ?>
 			</p>
 
 			<div class="wbam-placements-fields"<?php echo $placements_hidden ? ' hidden' : ''; ?>>
@@ -2223,7 +2223,16 @@ class Admin {
 			<?php endif; ?>
 			<p class="wbam-publish-where">
 				<strong><?php esc_html_e( 'Where will this show?', 'wb-ads-rotator-with-split-test' ); ?></strong>
-				<?php echo esc_html( $names ? implode( ', ', $names ) : __( 'Only where its shortcode, block or widget is used. Tick a placement below to show it automatically.', 'wb-ads-rotator-with-split-test' ) ); ?>
+				<?php
+				// A type that never uses placements (video) is not told to tick one (matrix A6).
+				$where = __( 'Only where its shortcode, block or widget is used. Tick a placement below to show it automatically.', 'wb-ads-rotator-with-split-test' );
+				if ( ! wbam_ad_uses_placements( $post->ID ) ) {
+					$where = __( 'Only where its shortcode or block is used, or inside protected lesson videos.', 'wb-ads-rotator-with-split-test' );
+				} elseif ( $names ) {
+					$where = implode( ', ', $names );
+				}
+				echo esc_html( $where );
+				?>
 			</p>
 		</div>
 		<?php
