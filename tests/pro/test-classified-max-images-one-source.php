@@ -43,7 +43,11 @@ class Test_Classified_Max_Images_One_Source extends Pro_Test_Case {
 		$user       = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
 		$advertiser = Advertiser_Manager::get_instance()->get_or_create( $user );
 		$term       = self::factory()->term->create( array( 'taxonomy' => Classified_Manager::TAXONOMY_CATEGORY ) );
-		$image_ids  = self::factory()->attachment->create_many( 2 );
+		// The seller's own images: someone else's media is dropped before the count (card 10578423189).
+		$image_ids = self::factory()->attachment->create_many( 2, array( 'post_author' => $user, 'post_mime_type' => 'image/png' ) );
+		foreach ( $image_ids as $image_id ) {
+			update_post_meta( $image_id, '_wp_attached_file', 'listing-' . $image_id . '.png' );
+		}
 
 		$result = Classified_Manager::get_instance()->submit(
 			$advertiser,

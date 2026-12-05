@@ -75,4 +75,10 @@ class Test_Placement_Is_Placed extends Pro_Test_Case {
 		$this->assertTrue( wbam_placement_is_placed( 'widget' ), 'Block themes (TT5) place it with the block.' );
 		$this->assertFalse( wbam_placement_is_placed( 'slot_other' ), 'Only the placement the block is set to.' );
 	}
+
+	public function test_a_widget_in_an_area_the_theme_does_not_show_places_nothing(): void {
+		update_option( 'widget_wbam_ad_widget', array( 2 => array( 'title' => '' ), '_multiwidget' => 1 ) );
+		update_option( 'sidebars_widgets', array( 'wp_inactive_widgets' => array(), 'old-theme-sidebar' => array( 'wbam_ad_widget-2' ) ) );
+		$this->assertFalse( wbam_placement_is_placed( 'widget' ), 'A previous theme\'s area is not on the site.' );
+	}
 }

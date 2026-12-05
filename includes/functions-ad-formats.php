@@ -611,7 +611,10 @@ if ( ! function_exists( 'wbam_placement_is_placed' ) ) {
 		$needle     = '"placementId":"' . $placement_id . '"';
 
 		foreach ( wbam_sidebars_widgets() as $sidebar => $widget_ids ) {
-			if ( 'wp_inactive_widgets' === $sidebar || 0 === strpos( (string) $sidebar, 'orphaned_widgets' ) ) {
+			// Only areas the active theme shows. A previous theme's areas stay in
+			// the option after a switch (and a block theme registers none), so
+			// they placed nothing on the live site.
+			if ( 'wp_inactive_widgets' === $sidebar || ! is_registered_sidebar( (string) $sidebar ) ) {
 				continue;
 			}
 			foreach ( (array) $widget_ids as $widget_id ) {
