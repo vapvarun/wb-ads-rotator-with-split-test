@@ -66,7 +66,7 @@ class Test_Status_Labels extends Pro_Test_Case {
 		$this->assertSame( 'Live', Status_Labels::get_label( 'classified', 'active' ) );
 		$this->assertSame( 'Sold', Status_Labels::get_label( 'classified', 'sold' ) );
 		$this->assertSame( 'Ended', Status_Labels::get_label( 'classified', 'expired' ) );
-		$this->assertSame( 'Rejected', Status_Labels::get_label( 'classified', 'rejected' ) );
+		$this->assertSame( 'Not approved', Status_Labels::get_label( 'classified', 'rejected' ) );
 		$this->assertSame( 'Draft', Status_Labels::get_label( 'classified', 'draft' ) );
 	}
 

@@ -290,18 +290,17 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 		$this->assertStringContainsString( '1-20 of 21', do_shortcode( '[wbam_my_following]' ) );
 	}
 
-	public function test_classifieds_tab_has_status_pills_pages_of_twenty_and_search_past_twenty(): void {
+	public function test_classifieds_tab_has_status_pills_pages_of_twenty_and_a_search(): void {
 		for ( $i = 1; $i <= 20; $i++ ) {
 			$this->listing( "Bike {$i}" );
 		}
 		$html = $this->render_tab( 'render_tab_classifieds' );
 		$this->assertStringContainsString( 'wbam-filter-tabs', $html );
-		$this->assertStringNotContainsString( 'name="listing_q"', $html, 'No search at 20 listings.' );
+		$this->assertStringContainsString( 'name="listing_q"', $html, 'Every list has a search (owner rule, card 10578491753).' );
 
 		$this->listing( 'Lamp', 'sold' );
 		$this->listing( 'Chair' );
 		$html = $this->render_tab( 'render_tab_classifieds' );
-		$this->assertStringContainsString( 'name="listing_q"', $html, 'Search once there are more than 20.' );
 		$this->assertStringContainsString( '1-20 of 22', $html );
 		$this->assertStringContainsString( 'listing_status=sold', $html, 'A pill per status in use.' );
 
