@@ -339,6 +339,11 @@
 	color: var(--wbam-info-text);
 }
 
+.wbam-row-notice--success {
+	background: var(--wbam-success-bg);
+	color: var(--wbam-success-text);
+}
+
 .wbam-row-notice--neutral {
 	background: var(--wbam-surface-alt);
 	color: var(--wbam-text);
@@ -767,6 +772,102 @@ a.wbam-metric:focus-visible {
 .wbam-table .wbam-num {
 	text-align: end;
 	font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   Sortable table headers: real links that keep the sort in the URL, with
+   aria-sort on the th; the arrow says the direction.
+   ========================================================================== */
+
+.wbam-table th a.wbam-sort {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wbam-space-1);
+	color: inherit;
+	text-decoration: none;
+}
+
+.wbam-table th a.wbam-sort:hover,
+.wbam-table th a.wbam-sort:focus-visible {
+	color: var(--wbam-text);
+	text-decoration: underline;
+}
+
+.wbam-table th a.wbam-sort::after {
+	content: "\2195";
+	font-size: 11px;
+	opacity: 0.5;
+}
+
+.wbam-table th[aria-sort="ascending"] a.wbam-sort::after {
+	content: "\25B2";
+	opacity: 1;
+}
+
+.wbam-table th[aria-sort="descending"] a.wbam-sort::after {
+	content: "\25BC";
+	opacity: 1;
+}
+
+.wbam-table th.wbam-num a.wbam-sort {
+	flex-direction: row-reverse;
+}
+
+/* ==========================================================================
+   Search with suggestions: a labelled input; the server suggests matches as
+   you type (portal.js, data-wbam-suggest). Without JS the form still
+   submits a normal search.
+   ========================================================================== */
+
+.wbam-suggest {
+	position: relative;
+	display: inline-block;
+	min-width: 220px;
+}
+
+.wbam-suggest input[type="search"] {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: 40px;
+}
+
+.wbam-suggest__list {
+	position: absolute;
+	z-index: 30;
+	inset-inline: 0;
+	top: calc(100% + var(--wbam-space-1));
+	margin: 0;
+	padding: var(--wbam-space-1);
+	max-height: 280px;
+	overflow-y: auto;
+	list-style: none;
+	background: var(--wbam-card-bg);
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-md);
+	box-shadow: var(--wbam-shadow-lg);
+}
+
+.wbam-suggest__list[hidden] {
+	display: none;
+}
+
+.wbam-suggest__option {
+	padding: 8px var(--wbam-space-3);
+	border-radius: var(--wbam-r-sm);
+	color: var(--wbam-text);
+	font-size: 14px;
+	cursor: pointer;
+}
+
+.wbam-suggest__option[aria-selected="true"],
+.wbam-suggest__option:hover {
+	background: var(--wbam-surface-alt);
+}
+
+.wbam-suggest__empty {
+	padding: 8px var(--wbam-space-3);
+	color: var(--wbam-text-muted);
+	font-size: 13px;
 }
 
 /* ==========================================================================
