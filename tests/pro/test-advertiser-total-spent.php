@@ -38,13 +38,17 @@ class Test_Advertiser_Total_Spent extends Pro_Test_Case {
 		$this->assertSame( 147.0, (float) Credits_Bridge::get_total_spent( $this->advertiser->id ) );
 	}
 
-	public function test_portal_overview_shows_it(): void {
+	/**
+	 * The lifetime total lives on the Balance tab; Overview shows what an
+	 * advertiser checks day to day (card 10578491753).
+	 */
+	public function test_balance_tab_shows_it_and_overview_does_not(): void {
 		$advertiser = Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id );
 
-		ob_start();
-		include WBAM_PRO_PATH . 'templates/portal/tabs/overview.php';
-		$html = ob_get_clean();
+		$wallet = (string) \WBAM_Pro\Core\Template_Loader::load_template( 'portal/tabs/wallet', array( 'advertiser' => $advertiser ), true );
+		$this->assertMatchesRegularExpression( '/Total spent<\/th>\s*<td class="wbam-num"><strong>\$147\.00/', $wallet );
 
-		$this->assertMatchesRegularExpression( '/147\.00<\/span>\s*<span class="wbam-stat-label">Total Spent/', $html );
+		$overview = (string) \WBAM_Pro\Core\Template_Loader::load_template( 'portal/tabs/overview', array( 'advertiser' => $advertiser ), true );
+		$this->assertStringNotContainsString( 'Total Spent', $overview );
 	}
 }

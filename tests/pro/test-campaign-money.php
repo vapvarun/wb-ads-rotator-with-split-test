@@ -173,8 +173,16 @@ class Test_Campaign_Money extends Pro_Test_Case {
 		$this->assertSame( 'Day 1 of 30', $campaign->progress()['text'] );
 	}
 
-	/** The portal Overview row reads paid and delivery, not the spent column. */
+	/** The portal Overview live-ads row reads delivery from progress(), the same as My Ads (card 10578491753). */
 	public function test_portal_overview_row(): void {
+		Advertiser_Manager::get_instance()->update_status( $this->advertiser->id, 'active' );
+		update_post_meta( $this->ad_id, '_wbam_advertiser_id', (int) $this->advertiser->id );
+		wp_update_post(
+			array(
+				'ID'          => $this->ad_id,
+				'post_status' => 'publish',
+			)
+		);
 		$this->campaign(
 			array(
 				'impressions'       => 1,
@@ -188,8 +196,7 @@ class Test_Campaign_Money extends Pro_Test_Case {
 		include WBAM_PRO_PATH . 'templates/portal/tabs/overview.php';
 		$html = ob_get_clean();
 
+		$this->assertStringContainsString( 'Your live ads', $html );
 		$this->assertStringContainsString( 'Delivered 1 of 10,000 impressions', $html );
-		$this->assertStringContainsString( '&lt;1%', $html );
-		$this->assertMatchesRegularExpression( '/<td>\s*\$49\.00/', $html, 'Spent is the package charge.' );
 	}
 }
