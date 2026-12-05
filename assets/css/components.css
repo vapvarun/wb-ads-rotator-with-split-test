@@ -246,8 +246,6 @@
 }
 
 .wbam-status-rejected,
-.wbam-status-expired,
-.wbam-status-cancelled,
 .wbam-status-failed,
 .wbam-status-suspended,
 .wbam-status-danger,
@@ -262,6 +260,8 @@
 
 .wbam-status-draft,
 .wbam-status-ended,
+.wbam-status-expired,
+.wbam-status-cancelled,
 .wbam-status-inactive,
 .wbam-status-badge--muted,
 .wbam-badge-secondary,
@@ -278,6 +278,161 @@
 	top: var(--wbam-space-3);
 	inset-inline-end: var(--wbam-space-3);
 	z-index: 1;
+}
+
+/* ==========================================================================
+   Row notice (card 10578491753): one sentence of why under a list row, the
+   site owner's own words kept in full (line breaks kept, never cut off),
+   and the next step as a link on the right. Tone is an icon plus the words,
+   never colour alone.
+   ========================================================================== */
+
+.wbam-row-notice {
+	box-sizing: border-box;
+	display: flex;
+	align-items: flex-start;
+	gap: var(--wbam-space-2);
+	margin: 0;
+	padding: 10px var(--wbam-space-3);
+	border-radius: var(--wbam-r-md);
+	background: var(--wbam-surface-alt);
+	color: var(--wbam-text);
+	font-size: 13px;
+	line-height: 1.5;
+}
+
+.wbam-row-notice > .wbam-icon {
+	--wbam-icon-size: 16px;
+	display: block;
+	flex: none;
+	margin-top: 2px;
+}
+
+.wbam-row-notice__text {
+	flex: 1 1 0;
+	min-width: 0;
+	white-space: pre-line;
+	overflow-wrap: anywhere;
+}
+
+.wbam-row-notice__link {
+	flex: none;
+	font-weight: 600;
+	color: inherit;
+	text-decoration: underline;
+	white-space: nowrap;
+}
+
+.wbam-row-notice__link:hover,
+.wbam-row-notice__link:focus-visible {
+	color: inherit;
+	text-decoration: none;
+}
+
+.wbam-row-notice--warning {
+	background: var(--wbam-warning-bg);
+	color: var(--wbam-warning-text);
+}
+
+.wbam-row-notice--info {
+	background: var(--wbam-info-bg);
+	color: var(--wbam-info-text);
+}
+
+.wbam-row-notice--neutral {
+	background: var(--wbam-surface-alt);
+	color: var(--wbam-text);
+}
+
+/* ==========================================================================
+   List bar (card 10578491753): filter pills with counts on the left,
+   search and sort on the right. Every dashboard list uses it; state lives
+   in the URL.
+   ========================================================================== */
+
+.wbam-list-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--wbam-space-3);
+	margin: 0 0 var(--wbam-space-4);
+}
+
+.wbam-list-bar__tools {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--wbam-space-2);
+	margin: 0;
+}
+
+.wbam-list-bar__tools input[type="search"] {
+	box-sizing: border-box;
+	width: 220px;
+	min-height: 40px;
+}
+
+.wbam-list-bar__tools select {
+	width: auto;
+	min-height: 40px;
+}
+
+.wbam-filter-tabs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wbam-space-2);
+	margin: 0;
+}
+
+.wbam-filter-tab {
+	box-sizing: border-box;
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wbam-space-2);
+	min-height: 40px;
+	padding: 0 14px;
+	background: var(--wbam-card-bg);
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-pill);
+	color: var(--wbam-text-muted);
+	font-size: 14px;
+	font-weight: 500;
+	text-decoration: none;
+}
+
+.wbam-filter-tab:hover,
+.wbam-filter-tab:focus-visible {
+	background: var(--wbam-surface-alt);
+	color: var(--wbam-text);
+	text-decoration: none;
+}
+
+.wbam-filter-tab.active {
+	background: var(--wbam-accent);
+	border-color: var(--wbam-accent);
+	color: var(--wbam-accent-fg);
+}
+
+.wbam-filter-tab .count {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	min-width: 22px;
+	height: 22px;
+	padding: 0 6px;
+	border-radius: var(--wbam-r-pill);
+	background: var(--wbam-surface-alt);
+	color: var(--wbam-text);
+	font-size: 12px;
+	font-weight: 600;
+	font-variant-numeric: tabular-nums;
+}
+
+/* Inverted pill: accent on accent-fg keeps the small count at AA. */
+.wbam-filter-tab.active .count {
+	background: var(--wbam-accent-fg);
+	color: var(--wbam-accent);
 }
 
 /* ==========================================================================
@@ -792,6 +947,39 @@ a.wbam-metric:focus-visible {
 	.wbam-form-actions {
 		flex-direction: column;
 		align-items: stretch;
+	}
+}
+
+@media (max-width: 640px) {
+	/* Pills: one row that scrolls sideways, the first item stays in view. */
+	.wbam-filter-tabs {
+		flex-wrap: nowrap;
+		overflow-x: auto;
+		max-width: 100%;
+		padding-block-end: 4px;
+		scrollbar-width: thin;
+	}
+
+	.wbam-filter-tab {
+		flex: none;
+	}
+
+	.wbam-list-bar__tools,
+	.wbam-list-bar__tools input[type="search"] {
+		width: 100%;
+	}
+
+	.wbam-list-bar__tools input[type="search"] {
+		flex: 1 1 160px;
+	}
+
+	.wbam-row-notice {
+		flex-wrap: wrap;
+	}
+
+	.wbam-row-notice__link {
+		flex-basis: 100%;
+		padding-inline-start: 24px;
 	}
 }
 

@@ -323,4 +323,38 @@ class Test_Dashboard_Extension_Points extends Pro_Test_Case {
 			$this->assertStringContainsString( 'use List_Row_Actions;', (string) file_get_contents( $file ), basename( $file ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		}
 	}
+
+	/**
+	 * Row notice (card 10578491753): the owner's own text in full and
+	 * escaped, line breaks kept for CSS, the tone and the next-step link;
+	 * no delivery column when the row passes none; money beside the badge.
+	 */
+	public function test_row_notice_full_text_tone_and_link(): void {
+		$ad = self::factory()->post->create_and_get( array( 'post_type' => 'wbam-ad', 'post_title' => 'Probe ad' ) );
+		ob_start();
+		wbam_pro_item_row(
+			array(
+				'title'    => 'Probe ad',
+				'money'    => 'Released $49.00',
+				'notice'   => array(
+					'tone'  => 'warning',
+					'text'  => "Not approved: \"Line one.\nLine two <script>x</script>\"",
+					'url'   => 'https://example.org/new',
+					'label' => 'Create a new ad',
+				),
+				'delivery' => array(),
+			),
+			$ad,
+			'ad',
+			'ads'
+		);
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'wbam-row-notice wbam-row-notice--warning', $html );
+		$this->assertStringContainsString( "Line one.\nLine two &lt;script&gt;", $html );
+		$this->assertStringNotContainsString( '<script>x', $html );
+		$this->assertStringContainsString( 'href="https://example.org/new">Create a new ad</a>', $html );
+		$this->assertStringContainsString( '<span class="wbam-ad-row__money">Released $49.00</span>', $html );
+		$this->assertStringNotContainsString( 'wbam-ad-row__delivery', $html );
+	}
 }

@@ -277,11 +277,11 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 		update_user_meta( $this->user, '_wbam_following_sellers', $sellers );
 
 		$html = $this->render_tab( 'render_tab_following' );
-		$this->assertSame( 20, substr_count( $html, 'class="wbam-ad-card wbam-ad-row"' ) );
+		$this->assertSame( 20, substr_count( $html, 'class="wbam-ad-row"' ) );
 		$this->assertStringContainsString( '1-20 of 21', $html );
 
 		$_GET['follow_page'] = '2';
-		$this->assertSame( 1, substr_count( $this->render_tab( 'render_tab_following' ), 'class="wbam-ad-card wbam-ad-row"' ) );
+		$this->assertSame( 1, substr_count( $this->render_tab( 'render_tab_following' ), 'class="wbam-ad-row"' ) );
 
 		// The standalone shortcode is the same paged list.
 		$_GET['follow_page'] = '1';
@@ -305,12 +305,12 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 
 		$_GET['listing_status'] = 'sold';
 		$html                   = $this->render_tab( 'render_tab_classifieds' );
-		$this->assertSame( 1, substr_count( $html, 'wbam-ad-card wbam-ad-row wbam-ad-row--' ) );
+		$this->assertSame( 1, substr_count( $html, 'class="wbam-ad-row wbam-ad-row--' ) );
 
 		unset( $_GET['listing_status'] );
 		$_GET['listing_q'] = 'Chair';
 		$html              = $this->render_tab( 'render_tab_classifieds' );
-		$this->assertSame( 1, substr_count( $html, 'wbam-ad-card wbam-ad-row wbam-ad-row--' ) );
+		$this->assertSame( 1, substr_count( $html, 'class="wbam-ad-row wbam-ad-row--' ) );
 		$this->assertStringContainsString( 'Chair', $html );
 	}
 }
