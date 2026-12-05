@@ -339,15 +339,25 @@ class AdSense_Ad implements Ad_Type_Interface {
 			<label for="wbam_adsense_format"><?php esc_html_e( 'Ad unit type', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<select id="wbam_adsense_format" name="wbam_data[ad_format]">
-					<option value="auto" <?php selected( $ad_format, 'auto' ); ?>><?php esc_html_e( 'Display, any shape', 'wb-ads-rotator-with-split-test' ); ?></option>
-					<option value="horizontal" <?php selected( $ad_format, 'horizontal' ); ?>><?php esc_html_e( 'Display, wide shape', 'wb-ads-rotator-with-split-test' ); ?></option>
-					<option value="vertical" <?php selected( $ad_format, 'vertical' ); ?>><?php esc_html_e( 'Display, tall shape', 'wb-ads-rotator-with-split-test' ); ?></option>
-					<option value="rectangle" <?php selected( $ad_format, 'rectangle' ); ?>><?php esc_html_e( 'Display, box shape', 'wb-ads-rotator-with-split-test' ); ?></option>
+					<option value="auto" <?php selected( $ad_format, 'auto' ); ?>><?php esc_html_e( 'Display', 'wb-ads-rotator-with-split-test' ); ?></option>
+					<?php // The shape is chosen once, in the Sizing box (A9); an older ad keeps its saved shape until it is changed. ?>
+					<?php
+					$wbam_legacy_shapes = array(
+						'horizontal' => __( 'Display, wide shape', 'wb-ads-rotator-with-split-test' ),
+						'vertical'   => __( 'Display, tall shape', 'wb-ads-rotator-with-split-test' ),
+						'rectangle'  => __( 'Display, box shape', 'wb-ads-rotator-with-split-test' ),
+					);
+					?>
+					<?php foreach ( $wbam_legacy_shapes as $wbam_legacy => $wbam_legacy_label ) : ?>
+						<?php if ( $wbam_legacy === $ad_format ) : ?>
+							<option value="<?php echo esc_attr( $wbam_legacy ); ?>" selected><?php echo esc_html( $wbam_legacy_label ); ?></option>
+						<?php endif; ?>
+					<?php endforeach; ?>
 					<option value="in-article" <?php selected( $ad_format, 'in-article' ); ?>><?php esc_html_e( 'In-article', 'wb-ads-rotator-with-split-test' ); ?></option>
 					<option value="in-feed" <?php selected( $ad_format, 'in-feed' ); ?>><?php esc_html_e( 'In-feed', 'wb-ads-rotator-with-split-test' ); ?></option>
 					<option value="multiplex" <?php selected( $ad_format, 'multiplex' ); ?>><?php esc_html_e( 'Multiplex', 'wb-ads-rotator-with-split-test' ); ?></option>
 				</select>
-				<p class="description"><?php esc_html_e( 'This picks the AdSense unit; the size is set only in the Sizing box. With Responsive sizing, a wide, tall or box shape asks AdSense for that shape.', 'wb-ads-rotator-with-split-test' ); ?></p>
+				<p class="description"><?php esc_html_e( 'This picks the AdSense unit. Its size and shape are set only in the Sizing box.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 		</div>
 

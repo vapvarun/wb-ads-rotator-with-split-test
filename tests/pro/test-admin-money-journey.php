@@ -186,4 +186,10 @@ class Test_Admin_Money_Journey extends Pro_Test_Case {
 		$this->assertSame( 'Correction', $row->get_type_label() );
 		$this->assertSame( 'correction', $row->member_kind() );
 	}
+
+	/** QA Z6: one click-rate formatter: a dash with no views, two decimals otherwise. */
+	public function test_click_rate_has_one_form(): void {
+		$this->assertSame( '-', wbam_pro_click_rate( 0, 0 ) );
+		$this->assertSame( number_format_i18n( 2.5, 2 ) . '%', wbam_pro_click_rate( 200, 5 ) );
+	}
 }

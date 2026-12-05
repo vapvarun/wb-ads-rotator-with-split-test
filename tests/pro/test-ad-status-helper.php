@@ -120,10 +120,16 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$waiting = $this->ad( 'pending' );
 		$draft   = $this->ad( 'draft' );
 		$paused  = $this->ad( 'publish', array( '_wbam_status' => 'paused' ) );
+		$later   = $this->ad( 'publish' );
 		$this->campaign( $live, 'active' );
+		// QA Z6: approved but not started reads Scheduled in the row AND the counts, not Live.
+		update_post_meta( $later, '_wbam_campaign_id', $this->campaign( $later, 'active', array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() + 2 * DAY_IN_SECONDS ) ) ) );
 		$this->campaign( $ended, 'completed', array( 'pricing_model' => 'cpc', 'spent' => 49 ) );
 
-		$states = $this->states( array( $live, $ended, $drafted, $waiting, $draft, $paused ) );
+		$states = $this->states( array( $live, $ended, $drafted, $waiting, $draft, $paused, $later ) );
+		$this->assertSame( 'scheduled', $states[ $later ]['group'] );
+		$this->assertNotSame( '', Ad_Submission_Manager::starts_on( $later ) );
+		$this->assertSame( '', Ad_Submission_Manager::starts_on( $live ) );
 
 		$this->assertSame( 'active', $states[ $live ]['key'] );
 		$this->assertSame( 'expired', $states[ $ended ]['key'] );

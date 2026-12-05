@@ -257,6 +257,7 @@ class Test_Manual_Topup_Requests extends Pro_Test_Case {
 		$this->assertSame( 'insufficient_credits', $gateway->get_error_code(), 'Gateway mode keeps Add funds, no unfunded submit.' );
 		// The ad is kept as an unsent draft, never lost (QA Y3): no campaign, no submission.
 		$draft = (int) ( $gateway->get_error_data()['draft_id'] ?? 0 );
+		$this->assertNotEmpty( $gateway->get_error_data()['short'] ?? '', 'The amount to add is said (QA Z6).' );
 		$this->assertGreaterThan( 0, $draft );
 		$this->assertTrue( Ad_Submission_Manager::is_unsent_draft( $draft, (int) $this->advertiser->id ) );
 		$this->assertSame( '', (string) get_post_meta( $draft, '_wbam_campaign_id', true ) );
