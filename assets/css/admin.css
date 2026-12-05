@@ -544,12 +544,12 @@
 }
 
 .wbam-status-option input[type="radio"]:checked ~ .wbam-status-enabled {
-	color: var(--wbam-success);
+	color: var(--wbam-success-text);
 	font-weight: 600;
 }
 
 .wbam-status-option input[type="radio"]:checked ~ .wbam-status-disabled {
-	color: var(--wbam-danger);
+	color: var(--wbam-danger-text);
 	font-weight: 600;
 }
 

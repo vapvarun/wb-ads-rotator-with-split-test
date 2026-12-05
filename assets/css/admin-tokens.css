@@ -49,7 +49,9 @@ body {
 	/* Text */
 	--wbam-text:          var(--text-1, var(--wp--preset--color--contrast, #1d2327));
 	--wbam-text-muted:    var(--text-2, #646970);
-	--wbam-text-subtle:  #8c8f94;
+	/* Was #8c8f94 (3.24:1 on white): every consumer is readable text or an
+	   icon, so the subtle tier is the muted colour; size and weight set it apart. */
+	--wbam-text-subtle:   var(--wbam-text-muted);
 	--wbam-text-inverse:  #ffffff;
 
 	/* Accent — follows the WP admin colour scheme; #2271b1 (the "Fresh"
