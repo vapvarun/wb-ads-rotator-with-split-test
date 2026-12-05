@@ -63,8 +63,12 @@ class Test_Advertisers_Balance_From_Ledger extends Pro_Test_Case {
 		$this->assertSame( 0.0, Credits_Bridge::get_balance( $other->id ) );
 	}
 
-	/** The retired column is no sort key: ?orderby=balance falls back to registration order. */
-	public function test_balance_is_not_a_sort_key(): void {
+	/**
+	 * The retired column is no sort key in the model: get_advertisers()
+	 * ignores orderby=balance. The list sorts by the ledger instead
+	 * (Credits_Bridge::users_by_balance(), test-advertisers-balance-sort).
+	 */
+	public function test_retired_balance_column_is_not_a_model_sort_key(): void {
 		$first  = $this->advertiser( 'First' );
 		$second = $this->advertiser( 'Second' );
 		Credits_Bridge::topup( $first->id, 500, 'Grant' );
@@ -78,7 +82,7 @@ class Test_Advertisers_Balance_From_Ledger extends Pro_Test_Case {
 		$by_default = Advertiser_Manager::get_instance()->get_advertisers( array( 'order' => 'ASC' ) );
 
 		$this->assertSame( wp_list_pluck( $by_default, 'id' ), wp_list_pluck( $by_balance, 'id' ) );
-		$this->assertArrayNotHasKey( 'balance', ( new Advertisers_List_Table() )->get_sortable_columns() );
+		$this->assertArrayHasKey( 'balance', ( new Advertisers_List_Table() )->get_sortable_columns() );
 		unset( $second );
 	}
 
