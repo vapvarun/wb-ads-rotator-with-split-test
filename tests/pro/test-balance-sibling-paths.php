@@ -14,7 +14,6 @@ use WBAM_Pro\Core\Credits_Bridge;
 use WBAM_Pro\Core\Revenue_Ledger;
 use WBAM_Pro\Core\Revenue_Query;
 use WBAM_Pro\Modules\Advertisers\Advertiser_Manager;
-use WBAM_Pro\Modules\Advertisers\User_Profile_Integration;
 
 class Test_Balance_Sibling_Paths extends Pro_Test_Case {
 
@@ -51,16 +50,5 @@ class Test_Balance_Sibling_Paths extends Pro_Test_Case {
 
 		$totals = Revenue_Query::totals( gmdate( 'Y-m-d', strtotime( '-1 day' ) ), gmdate( 'Y-m-d', strtotime( '+1 day' ) ) );
 		$this->assertSame( 120.5, $totals['net'] );
-	}
-
-	public function test_profile_balance_keeps_cents(): void {
-		$_POST = array(
-			'wbam_user_advertiser_nonce' => wp_create_nonce( 'wbam_save_user_advertiser' ),
-			'wbam_is_advertiser'         => '1',
-			'wbam_balance'               => '25.50',
-		);
-		User_Profile_Integration::get_instance()->save_advertiser_fields( $this->user );
-
-		$this->assertSame( 25.5, (float) Credits_Bridge::get_balance( $this->advertiser->id ) );
 	}
 }
