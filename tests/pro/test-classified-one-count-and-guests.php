@@ -102,4 +102,44 @@ class Test_Classified_One_Count_And_Guests extends Pro_Test_Case {
 			$this->assertStringNotContainsString( 'Redirecting', $html, $shortcode );
 		}
 	}
+
+	public function test_a_relisted_or_renewed_listing_emails_the_owner_in_its_own_words(): void {
+		$user    = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$seller  = Advertiser_Manager::get_instance()->get_or_create( $user );
+		$listing = Classified_Manager::get_instance()->create(
+			array(
+				'title'         => 'Relist mail sofa',
+				'description'   => 'Mail wording.',
+				'advertiser_id' => $seller->id,
+				'status'        => 'pending',
+			)
+		);
+		$listing->status = 'pending';
+
+		$sent = array();
+		$grab = static function ( $short, $atts ) use ( &$sent ) {
+			$sent[] = $atts;
+			return true;
+		};
+		add_filter( 'pre_wp_mail', $grab, 10, 2 );
+		$mailer = \WBAM_Pro\Modules\Notifications\Email_Notifications::get_instance();
+		$mailer->send_classified_resubmitted_admin( $listing, array( 'wbam_reason' => 'relisted' ) );
+		$mailer->send_classified_resubmitted_admin( $listing, array( 'wbam_reason' => 'renewed' ) );
+		remove_filter( 'pre_wp_mail', $grab, 10 );
+
+		$this->assertCount( 2, $sent );
+		$this->assertStringContainsString( 'Relisted', $sent[0]['subject'] );
+		$this->assertStringContainsString( 'relisted', $sent[0]['message'] );
+		$this->assertStringNotContainsString( 'A new', $sent[0]['message'], 'Not worded as a new submission.' );
+		$this->assertStringContainsString( 'Renewed', $sent[1]['subject'] );
+	}
+
+	public function test_the_guest_dashboard_speaks_in_sentence_case(): void {
+		wp_set_current_user( 0 );
+		$html = do_shortcode( '[wbam_advertiser_dashboard]' );
+		foreach ( array( 'Why Advertise With Us', 'Real-time Analytics', 'Username or Email', 'Remember Me', 'Member Dashboard', '>Login<', 'Create Account', 'Email Address' ) as $title_case ) {
+			$this->assertStringNotContainsString( $title_case, $html );
+		}
+		$this->assertStringContainsString( 'Log in to your dashboard', $html );
+	}
 }
