@@ -449,6 +449,20 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 	padding-inline: var(--wbam-space-3);
 }
 
+/* Rows hold a hidden row-actions line under the title; WordPress's own
+   8px block padding keeps a one-line row compact (card 10578792825 B11). */
+.wp-list-table.wbam-admin-table td {
+	padding-block: var(--wbam-space-2);
+}
+
+/* At 782px and below WordPress puts the "Show more details" toggle in the
+   primary cell's end; keep its 50px clear so text never runs under it. */
+@media screen and (max-width: 782px) {
+	.wp-list-table.wbam-admin-table td.column-primary {
+		padding-inline-end: 50px;
+	}
+}
+
 /* Sortable headers put their label inside an <a>, and core zeroes the cell's
    own padding to suit — `.widefat th.sortable { padding: 0 }` in list-tables.css
    outranks the family's `.wbam-admin-table th`, so a sortable header rendered
@@ -686,14 +700,26 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 }
 
 /* WP_List_Table always prints the column headers twice - once as <thead>,
-   once as <tfoot> - which is fine across a real page of rows but reads as a
-   second copy of the header sandwiching a single "no items" row. Hide the
-   footer repeat only for that empty state; a populated table keeps it.
+   once as <tfoot> - which reads as a second copy of the header, and only
+   some of our screens showed it (card 10578792825 B17). Our own list tables
+   never show the repeat; a stock WordPress screen hides it only when empty.
    Descendant (not child) combinator: still only ever matches the empty
    state (a real row can't carry .no-items), and holds regardless of any
    extra wrapper WP core or a subclass puts between <tbody> and the row. */
-.wp-list-table:has(tr.no-items) tfoot {
+.wp-list-table:has(tr.no-items) tfoot,
+.wbam-admin-table.wp-list-table tfoot {
 	display: none;
+}
+
+/* One-line value in a list cell (an email, a host, a payment ref): it ends
+   in an ellipsis with the full value in its title attribute, never breaks
+   mid-word (card 10578792825 B10, B18). */
+.wbam-truncate {
+	display: block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 /* ── Settings screens: each <h2> + form-table reads as a labelled card ────── */
