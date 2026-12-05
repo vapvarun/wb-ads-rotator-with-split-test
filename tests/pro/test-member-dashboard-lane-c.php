@@ -29,7 +29,7 @@ class Test_Member_Dashboard_Lane_C extends Pro_Test_Case {
 	}
 
 	public function tear_down(): void {
-		unset( $_GET['listing_status'], $_GET['listing_q'], $_GET['listing_sort'], $_GET['listing_page'] );
+		unset( $_GET['listing_status'], $_GET['listing_q'], $_GET['listing_sort'], $_GET['listing_page'], $_GET['inbox_listing'] );
 		$_POST = array();
 		parent::tear_down();
 	}
@@ -142,6 +142,95 @@ class Test_Member_Dashboard_Lane_C extends Pro_Test_Case {
 		$this->assertStringContainsString( 'wbam-row-notice--warning', $row );
 		$this->assertStringContainsString( 'Photos are blurry.', $row );
 		$this->assertStringContainsString( 'Edit and send again', $row );
+	}
+
+	public function test_inquiry_count_links_to_the_filtered_inbox_and_zero_stays_text(): void {
+		global $wpdb;
+		$with = $this->listing( 'Camera' );
+		$wpdb->update( $wpdb->prefix . 'wbam_classifieds', array( 'inquiries_count' => 14 ), array( 'id' => $with ) );
+		update_option( 'wbam_page_advertiser_dashboard', self::factory()->post->create( array( 'post_type' => 'page', 'post_title' => 'Dashboard', 'post_status' => 'publish', 'post_content' => '[wbam_advertiser_dashboard]' ) ) );
+		$this->listing( 'Quiet lamp' );
+		$html = $this->render_tab( 'render_tab_classifieds' );
+
+		$this->assertMatchesRegularExpression( '#<a href="[^"]*inbox_listing=' . $with . '[^"]*">14 inquiries</a>#', $this->row( $html, 'Camera' ) );
+		$quiet = $this->row( $html, 'Quiet lamp' );
+		$this->assertStringContainsString( '0 inquiries', $quiet );
+		$this->assertStringNotContainsString( '>0 inquiries</a>', $quiet, 'No link to an empty inbox.' );
+		$this->assertStringNotContainsString( 'Array', $html );
+	}
+
+	public function test_inbox_names_the_sellers_own_listing_outside_the_newest_hundred(): void {
+		$own   = $this->listing( 'Old sofa' );
+		$other = (int) self::factory()->user->create();
+		$adv   = Advertiser_Manager::get_instance()->get_or_create( $other );
+		global $wpdb;
+		$wpdb->insert(
+			$wpdb->prefix . 'wbam_classifieds',
+			array(
+				'post_id'       => self::factory()->post->create( array( 'post_type' => 'wbam-classified', 'post_title' => 'Not yours', 'post_status' => 'publish' ) ),
+				'advertiser_id' => (int) $adv->id,
+				'status'        => 'active',
+			)
+		);
+		$theirs = (int) $wpdb->insert_id;
+		// One conversation on another listing, so the inbox shows its list bar.
+		$wpdb->insert(
+			$wpdb->prefix . 'wbam_message_threads',
+			array(
+				'participant_a'   => 0,
+				'participant_b'   => $this->user,
+				'classified_id'   => $this->listing( 'Recent chair' ),
+				'guest_name'      => 'Guest',
+				'guest_email'     => 'lane-c-' . wp_generate_password( 6, false ) . '@example.test',
+				'status'          => 'active',
+				'last_message_at' => current_time( 'mysql', true ),
+			)
+		);
+		$thread = (int) $wpdb->insert_id;
+
+		foreach ( array( $own => 'Old sofa', $theirs => 'Not yours' ) as $id => $title ) {
+			$_GET['inbox_listing'] = (string) $id;
+			$html                  = $this->render_tab( 'render_tab_inbox' );
+			$selected              = (bool) preg_match( '#<option value="' . $id . '"\s+selected=\'selected\'>' . $title . '</option>#', $html );
+			$this->assertSame( $id === $own, $selected, $title );
+		}
+		unset( $_GET['inbox_listing'] );
+		$wpdb->delete( $wpdb->prefix . 'wbam_message_threads', array( 'id' => $thread ) );
+	}
+
+	public function test_wordpress_post_list_sends_the_owner_to_the_classifieds_screen(): void {
+		$admin = new \WBAM_Pro\Core\Pro_Admin();
+		$to    = null;
+		$catch = static function ( $location ) use ( &$to ) {
+			$to = $location;
+			throw new \RuntimeException( 'redirected' );
+		};
+		add_filter( 'wp_redirect', $catch );
+		$cases = array(
+			array( array( 'post_type' => 'wbam-classified' ), 'page=wbam-classifieds' ),
+			array( array( 'post_type' => 'wbam-classified', 'post_status' => 'pending' ), 'status=pending' ),
+			array( array( 'post_type' => 'wbam-classified', 'post_status' => 'trash' ), null ),
+			array( array( 'post_type' => 'wbam-classified', 'action' => 'trash' ), null ),
+			array( array( 'post_type' => 'post' ), null ),
+		);
+		foreach ( $cases as list( $get, $want ) ) {
+			$to       = null;
+			$_GET     = $get;
+			$_REQUEST = $get;
+			try {
+				$admin->redirect_classified_post_list();
+			} catch ( \RuntimeException $e ) {
+				unset( $e );
+			}
+			if ( null === $want ) {
+				$this->assertNull( $to, wp_json_encode( $get ) );
+			} else {
+				$this->assertStringContainsString( $want, (string) $to, wp_json_encode( $get ) );
+			}
+		}
+		remove_filter( 'wp_redirect', $catch );
+		$_GET     = array();
+		$_REQUEST = array();
 	}
 
 	public function test_membership_card_has_usage_bars_and_no_change_plan_on_the_only_plan(): void {
