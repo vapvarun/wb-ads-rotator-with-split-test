@@ -369,4 +369,48 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$this->assertEqualsWithDelta( 49.0, \WBAM_Pro\Core\Credits_Bridge::get_held_until_start( (int) $this->advertiser->id ), 0.001 );
 		$this->assertEqualsWithDelta( 0.0, \WBAM_Pro\Core\Credits_Bridge::member_period_totals( (int) $this->advertiser->id, gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) )['spent'], 0.001 );
 	}
+
+	/**
+	 * QA round 8: one state for a paid ad that has not started. Every
+	 * reader says Held for it, and the Balance cards add up to the
+	 * "Where your money went" breakdown.
+	 */
+	public function test_cards_and_breakdown_agree_on_an_unstarted_paid_ad(): void {
+		$id      = (int) $this->advertiser->id;
+		$bridge  = \WBAM_Pro\Core\Credits_Bridge::class;
+		$running = $this->ad( 'publish' );
+		$later   = $this->ad( 'publish' );
+		$run_c   = $this->campaign( $running, 'active' );
+		$later_c = $this->campaign( $later, 'active', array( 'budget' => 29.99, 'start_date' => gmdate( 'Y-m-d H:i:s', time() + 2 * DAY_IN_SECONDS ) ) );
+		update_post_meta( $running, '_wbam_campaign_id', $run_c );
+		update_post_meta( $later, '_wbam_campaign_id', $later_c );
+		$bridge::topup( $id, 100, 'Funds' );
+		$bridge::charge( $id, 49, $running, 'Package purchase: Run', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+		$bridge::charge( $id, 29.99, $later, 'Package purchase: Later', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+
+		$held  = $bridge::get_held_until_start( $id );
+		$spent = $bridge::get_total_spent( $id );
+		$this->assertEqualsWithDelta( 29.99, $held, 0.001 );
+		$this->assertEqualsWithDelta( 49.0, $spent, 0.001 );
+		$this->assertEqualsWithDelta( 49.0, $bridge::member_period_totals( $id, gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) )['spent'], 0.001 );
+
+		// The breakdown: what the ad package rows net, less what is held, is Total spent.
+		$gross = 0.0;
+		foreach ( \WBAM_Pro\Core\Revenue_Query::by_source( null, null, $id ) as $row ) {
+			$gross += 'usage' === $row['counts_as'] ? (float) $row['net'] : 0.0;
+		}
+		$this->assertEqualsWithDelta( $spent, $gross - $held - $bridge::get_reserved( $id ) - $bridge::get_held_for_review( $id ), 0.001 );
+
+		// Analytics per ad and the campaign reader say Held, not spent.
+		$states = $this->states( array( $running, $later ) );
+		$this->assertSame( 0.0, $states[ $later ]['spent'] );
+		$this->assertEqualsWithDelta( 49.0, $states[ $running ]['spent'], 0.001 );
+		$money = \WBAM_Pro\Modules\Campaigns\Campaign_Manager::get_instance()->money( array( \WBAM_Pro\Modules\Campaigns\Campaign_Manager::get_instance()->get( $later_c ) ) )[ $later_c ];
+		$this->assertSame( 0.0, $money['spent'] );
+		$this->assertEqualsWithDelta( 29.99, $money['reserved'], 0.001 );
+
+		// The list pages read the same rule in one batch.
+		$totals = $bridge::wallet_totals( array( (int) $this->advertiser->user_id ) );
+		$this->assertEqualsWithDelta( 49.0, $totals[ (int) $this->advertiser->user_id ]['spent'], 0.001 );
+	}
 }
