@@ -34,6 +34,10 @@
 	margin:          0 0 var(--wbam-space-5);
 	padding-bottom:  var(--wbam-space-4);
 	border-bottom:   1px solid var(--wbam-border);
+	/* A flex box shrinks beside WordPress's floated Screen Options tab
+	   (list screens only), so the header and its divider stopped ~150px
+	   short of the table; clearing it spans the wrap on every screen. */
+	clear:           both;
 }
 
 .wbam-page-header__left {
@@ -360,6 +364,65 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 
 /* WordPress sizes and pads the checkbox column itself; family padding pushes
    the checkbox out of alignment with the row. */
+/* Money and counts read right-aligned, header included, as one rule for
+   every admin list (owner, card 10578521932). WordPress gives each cell a
+   column-{key} class; add a list's numeric key here. */
+.wbam-admin-table .column-amount,
+.wbam-admin-table .column-ads_count,
+.wbam-admin-table .column-balance,
+.wbam-admin-table .column-budget,
+.wbam-admin-table .column-click_count,
+.wbam-admin-table .column-clicks,
+.wbam-admin-table .column-impressions,
+.wbam-admin-table .column-inquiries,
+.wbam-admin-table .column-price,
+.wbam-admin-table .column-spent,
+.wbam-admin-table .column-total_spent,
+.wbam-admin-table .column-variants,
+.wbam-admin-table .column-views {
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+
+/* A full-width row notice under a list row (the member pages' row notice):
+   it belongs to the row above, so it takes that row's stripe and no divider. */
+.wbam-admin-table > tbody > tr.wbam-row-notice-row > td {
+	padding-top: 0;
+}
+
+.wbam-admin-table > tbody > tr:has(+ tr.wbam-row-notice-row) > * {
+	border-bottom: 0;
+}
+
+.wbam-admin-table.striped > tbody > tr:nth-child(odd) + tr.wbam-row-notice-row {
+	background-color: var(--wbam-surface);
+}
+
+.wbam-admin-table.striped > tbody > tr:nth-child(even) + tr.wbam-row-notice-row {
+	background-color: transparent;
+}
+
+.wbam-admin-table > tbody > tr.wbam-row-notice-row .wbam-row-notice + .wbam-row-notice {
+	margin-top: var(--wbam-space-2);
+}
+
+/* Sortable headers lay out as flex in WordPress; push their label to the end. */
+.wbam-admin-table th.column-amount a,
+.wbam-admin-table th.column-ads_count a,
+.wbam-admin-table th.column-balance a,
+.wbam-admin-table th.column-budget a,
+.wbam-admin-table th.column-click_count a,
+.wbam-admin-table th.column-clicks a,
+.wbam-admin-table th.column-impressions a,
+.wbam-admin-table th.column-inquiries a,
+.wbam-admin-table th.column-price a,
+.wbam-admin-table th.column-spent a,
+.wbam-admin-table th.column-total_spent a,
+.wbam-admin-table th.column-variants a,
+.wbam-admin-table th.column-views a {
+	justify-content: flex-end;
+}
+
 .wbam-admin-table .check-column {
 	padding:    11px 0 0 3px;
 	width:      2.2em;

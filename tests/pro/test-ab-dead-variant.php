@@ -68,4 +68,33 @@ class Test_AB_Dead_Variant extends Pro_Test_Case {
 		$test = $this->running_test( $this->ad( 'Original three', '1' ), $this->ad( 'Live three', '1' ) );
 		$this->assertSame( array(), AB_Test_Manager::get_instance()->dead_variants( AB_Test_Manager::get_instance()->get_test( $test->id ) ), 'Negative case.' );
 	}
+
+	public function test_list_shows_a_short_line_and_a_full_width_row_notice(): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		set_current_screen( 'wbam-ad_page_wbam-ab-testing' );
+		$variant = $this->ad( 'Dead four', '0' );
+		$test    = AB_Test_Manager::get_instance()->get_test( $this->running_test( $this->ad( 'Original four', '1' ), $variant )->id );
+
+		$table = new \WBAM_Pro\Admin\AB_Tests_List_Table();
+		$table->prepare_items();
+		$status = $table->column_status( $test );
+		$this->assertStringContainsString( "1 variant can't serve", html_entity_decode( $status, ENT_QUOTES ) );
+		$this->assertStringNotContainsString( 'cannot serve', $status, 'The full sentence leaves the narrow status column (card 10578521932).' );
+
+		ob_start();
+		$table->single_row( $test );
+		$html = (string) ob_get_clean();
+		$this->assertMatchesRegularExpression( '#<tr class="wbam-row-notice-row"><td colspan="\d+"><p class="wbam-row-notice wbam-row-notice--warning">#', $html );
+		$this->assertStringContainsString( 'Variant &quot;Dead four&quot; cannot serve', $html );
+		$this->assertStringContainsString( 'Edit the variant', $html );
+		$this->assertStringContainsString( '<tr class="wbam-row-notice-spacer" hidden></tr>', $html, 'Keeps the odd/even stripes per test.' );
+
+		// Negative case: a test whose variants all serve gets neither.
+		$live = AB_Test_Manager::get_instance()->get_test( $this->running_test( $this->ad( 'Original five', '1' ), $this->ad( 'Live five', '1' ) )->id );
+		$this->assertStringNotContainsString( "can't serve", html_entity_decode( $table->column_status( $live ), ENT_QUOTES ) );
+		ob_start();
+		$table->single_row( $live );
+		$this->assertStringNotContainsString( 'wbam-row-notice-row', (string) ob_get_clean() );
+		set_current_screen( 'front' );
+	}
 }
