@@ -16,7 +16,9 @@
 
 .wbam-upgrade-header h1 {
 	margin: 0 0 10px;
-	font-size: var(--wbam-font-size-2xl);
+	/* The admin page heading size: --wbam-font-size-2xl is not defined in wp-admin, so it fell back to 13px. */
+	font-size: 23px;
+	line-height: 1.3;
 	color: var(--wbam-text);
 }
 

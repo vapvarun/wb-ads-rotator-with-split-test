@@ -402,7 +402,7 @@ class Plugin {
 			'menu_name'          => __( 'WB Ad Manager', 'wb-ads-rotator-with-split-test' ),
 			'all_items'          => __( 'All Ads', 'wb-ads-rotator-with-split-test' ),
 			'add_new_item'       => __( 'Add New Ad', 'wb-ads-rotator-with-split-test' ),
-			'add_new'            => __( 'Add New', 'wb-ads-rotator-with-split-test' ),
+			'add_new'            => __( 'Add New Ad', 'wb-ads-rotator-with-split-test' ),
 			'new_item'           => __( 'New Ad', 'wb-ads-rotator-with-split-test' ),
 			'edit_item'          => __( 'Edit Ad', 'wb-ads-rotator-with-split-test' ),
 			'update_item'        => __( 'Update Ad', 'wb-ads-rotator-with-split-test' ),

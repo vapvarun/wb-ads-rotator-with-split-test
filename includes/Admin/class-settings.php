@@ -124,7 +124,7 @@ class Settings {
 		}
 
 		$notice = $this->get_legacy_geo_provider_notice();
-		if ( ! $notice ) {
+		if ( ! $notice || ! Notice_Suppressor::claim_advisory_slot() ) {
 			return;
 		}
 

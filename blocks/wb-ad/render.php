@@ -54,8 +54,8 @@ if ( '' === $html ) {
 			'wbam_ad_not_delivering_reason',
 			\WBAM\Core\Ad_Status::LIVE === $wbam_status['state']
 				? __( 'Not delivering: it is live, but its display rules keep it off this page.', 'wb-ads-rotator-with-split-test' )
-				/* translators: 1: status, e.g. "Not showing", 2: reason */
-				: sprintf( __( '%1$s: %2$s', 'wb-ads-rotator-with-split-test' ), $wbam_status['label'], $wbam_status['reason'] ),
+				// The reason is a full sentence that already names the state.
+				: ( '' !== $wbam_status['reason'] ? $wbam_status['reason'] : $wbam_status['label'] ),
 			$ad_id
 		);
 		printf(

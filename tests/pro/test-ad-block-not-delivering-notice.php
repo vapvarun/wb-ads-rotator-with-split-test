@@ -45,6 +45,8 @@ class Test_Ad_Block_Not_Delivering_Notice extends Pro_Test_Case {
 		$html                   = $this->render( $ad_id );
 		$_GET                   = $get;
 
-		$this->assertStringContainsString( 'Not showing: No live campaign', $html );
+		// The reason is a full sentence; the status label is not repeated in front of it.
+		$this->assertStringContainsString( 'No live campaign:', $html );
+		$this->assertStringNotContainsString( 'Not showing: No live campaign', $html );
 	}
 }

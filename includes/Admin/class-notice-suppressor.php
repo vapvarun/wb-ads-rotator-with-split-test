@@ -24,12 +24,48 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Notice_Suppressor {
 
 	/**
+	 * Whether a reminder notice has printed on this request.
+	 *
+	 * @var bool
+	 */
+	private static $advisory_shown = false;
+
+	/**
+	 * One reminder at a time (card 10578839097): each site-state reminder
+	 * (next step, setup, purge cache, location provider, sales blockers,
+	 * featured price) asks for the slot before printing; the next one shows
+	 * once the first is acted on. Action results and errors never ask.
+	 *
+	 * @since 3.2.0
+	 * @return bool True when the caller may print its reminder.
+	 */
+	public static function claim_advisory_slot() {
+		if ( self::$advisory_shown ) {
+			return false;
+		}
+		self::$advisory_shown = true;
+		return true;
+	}
+
+	/**
+	 * Free the slot. Runs as each admin_notices pass starts; tests that
+	 * call a notice directly call it too.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public static function reset_advisory_slot() {
+		self::$advisory_shown = false;
+	}
+
+	/**
 	 * Register hooks.
 	 *
 	 * @return void
 	 */
 	public function init() {
 		add_action( 'in_admin_header', array( $this, 'suppress_foreign_notices' ), 1 );
+		add_action( 'admin_notices', array( __CLASS__, 'reset_advisory_slot' ), PHP_INT_MIN );
 	}
 
 	/**

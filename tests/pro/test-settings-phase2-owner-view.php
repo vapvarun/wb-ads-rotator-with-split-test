@@ -21,6 +21,7 @@ class Test_Settings_Phase2_Owner_View extends Pro_Test_Case {
 
 	public function set_up(): void {
 		parent::set_up();
+		\WBAM\Admin\Notice_Suppressor::reset_advisory_slot();
 		$this->snapshot_options( array( 'wbam_pro_settings', 'wbam_settings', 'wbam_purge_cache_notice' ) );
 		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 	}
@@ -111,6 +112,7 @@ class Test_Settings_Phase2_Owner_View extends Pro_Test_Case {
 
 		$render = static function ( $section ) {
 			$_GET['section'] = $section;
+			\WBAM\Admin\Notice_Suppressor::reset_advisory_slot(); // One reminder per screen load.
 			ob_start();
 			Admin::get_instance()->render_purge_cache_notice();
 			return (string) ob_get_clean();

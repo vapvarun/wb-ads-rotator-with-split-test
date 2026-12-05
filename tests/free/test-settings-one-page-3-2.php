@@ -19,6 +19,7 @@ class Test_Settings_One_Page_3_2 extends WP_UnitTestCase {
 
 	public function set_up(): void {
 		parent::set_up();
+		\WBAM\Admin\Notice_Suppressor::reset_advisory_slot();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 	}
 

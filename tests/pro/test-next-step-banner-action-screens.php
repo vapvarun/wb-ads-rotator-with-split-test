@@ -20,6 +20,7 @@ class Test_Next_Step_Banner_Action_Screens extends Pro_Test_Case {
 
 	public function set_up(): void {
 		parent::set_up();
+		\WBAM\Admin\Notice_Suppressor::reset_advisory_slot();
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		// All Ads (edit.php?post_type=wbam-ad) - the actual target of the
 		// "create-first-ad" step a fresh, empty install resolves to (owner

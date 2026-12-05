@@ -524,6 +524,10 @@ class Admin {
 			return;
 		}
 
+		if ( ! Notice_Suppressor::claim_advisory_slot() ) {
+			return;
+		}
+
 		$dismiss_url = wp_nonce_url( admin_url( 'admin-post.php?action=wbam_dismiss_purge_cache' ), 'wbam_dismiss_purge_cache' );
 		?>
 		<div class="notice notice-warning">

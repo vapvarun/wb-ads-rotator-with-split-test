@@ -19,18 +19,30 @@ if ( ! defined( 'ABSPATH' ) ) {
 }
 
 $placement_id = isset( $attributes['placementId'] ) ? sanitize_key( $attributes['placementId'] ) : '';
-
-if ( '' === $placement_id ) {
-	return;
-}
-
-$html = \WBAM\Modules\Placements\Placement_Engine::get_instance()->render_placement( $placement_id );
-
-if ( '' === $html ) {
-	return;
-}
+$engine       = \WBAM\Modules\Placements\Placement_Engine::get_instance();
+$html         = '' === $placement_id ? '' : $engine->render_placement( $placement_id );
 
 $wrapper_attributes = get_block_wrapper_attributes( array( 'class' => 'wbam-block-placement' ) );
+
+if ( '' === $html ) {
+	// Editor preview only (the block sends wbam_preview): say why the slot
+	// is empty instead of core's "Block rendered as empty". Visitors get nothing.
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only preview flag, gated on edit_posts.
+	if ( ! empty( $_GET['wbam_preview'] ) && current_user_can( 'edit_posts' ) ) {
+		$wbam_placement = '' === $placement_id ? null : $engine->get_placement( $placement_id );
+		printf(
+			'<div %1$s><p>%2$s</p></div>',
+			$wrapper_attributes, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() escapes its own output.
+			esc_html(
+				$wbam_placement
+					/* translators: %s: placement name, e.g. Widget or Top Sidebar. */
+					? sprintf( __( 'No live ad has the %s placement ticked, so this block shows nothing.', 'wb-ads-rotator-with-split-test' ), $wbam_placement->get_name() )
+					: __( 'Choose a placement in the block settings.', 'wb-ads-rotator-with-split-test' )
+			)
+		);
+	}
+	return;
+}
 
 printf(
 	'<div %1$s>%2$s</div>',

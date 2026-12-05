@@ -5,7 +5,7 @@
 	"title": "WB Ad Placement",
 	"category": "wb-ads",
 	"icon": "layout",
-	"description": "Render a WB Ad Manager placement - whichever ad the rotation and targeting rules pick for it.",
+	"description": "Show the ad that a placement's rotation and targeting pick on each page load.",
 	"keywords": [ "ad", "placement", "wbam" ],
 	"textdomain": "wb-ads-rotator-with-split-test",
 	"attributes": {

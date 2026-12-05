@@ -65,6 +65,43 @@ class Test_First_Run_Journey extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Text ad', $html, 'The sidebar sample is a rich content ad.' );
 	}
 
+	public function test_empty_placement_block_explains_itself_in_the_editor_only(): void {
+		$render = static function () {
+			$attributes = array( 'placementId' => 'nosuchslot' );
+			ob_start();
+			include WBAM_PATH . 'blocks/wb-ad-placement/render.php';
+			return (string) ob_get_clean();
+		};
+
+		$this->assertSame( '', $render(), 'Outside the editor preview: nothing.' );
+
+		$_GET['wbam_preview'] = '1';
+		$html                 = $render();
+		unset( $_GET['wbam_preview'] );
+		$this->assertStringContainsString( 'Choose a placement in the block settings.', $html );
+
+		wp_set_current_user( 0 );
+		$_GET['wbam_preview'] = '1';
+		$this->assertSame( '', $render(), 'Visitors never get the hint.' );
+		unset( $_GET['wbam_preview'] );
+	}
+
+	public function test_one_reminder_notice_at_a_time(): void {
+		update_option( 'wbam_purge_cache_notice', 1 );
+		delete_option( 'wbam_setup_complete' );
+		delete_option( 'wbam_setup_dismissed' );
+		set_current_screen( 'edit-wbam-ad' );
+
+		ob_start();
+		do_action( 'admin_notices' );
+		$html = (string) ob_get_clean();
+		set_current_screen( 'front' );
+
+		$shown = preg_match_all( '/wbam-setup-notice|wbam-next-step-banner"|Purge your page cache/', $html );
+		$this->assertSame( 1, $shown, 'Setup, next step and purge cache all want to show; one does.' );
+		$this->assertStringNotContainsString( 'Purge your page cache', $html, 'The leftover reminder waits its turn.' );
+	}
+
 	public function test_clear_button_takes_the_callers_classes(): void {
 		update_option( 'wbam_demo_data_ids', array( 'ads' => array( 1, 2 ) ), false );
 		ob_start();

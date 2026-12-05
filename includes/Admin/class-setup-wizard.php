@@ -50,7 +50,8 @@ class Setup_Wizard {
 		if ( apply_filters( 'wbam_enable_setup_wizard', true ) ) {
 			add_action( 'admin_menu', array( $this, 'add_wizard_page' ) );
 			add_action( 'admin_init', array( $this, 'setup_wizard' ) );
-			add_action( 'admin_notices', array( $this, 'show_setup_notice' ) );
+			// Before the other reminders: it wins the one reminder slot.
+			add_action( 'admin_notices', array( $this, 'show_setup_notice' ), 5 );
 			add_action( 'wp_ajax_wbam_dismiss_setup', array( $this, 'dismiss_setup' ) );
 			add_action( 'admin_post_wbam_skip_setup', array( $this, 'skip_setup' ) );
 			add_action( 'admin_post_wbam_finish_setup', array( $this, 'finish_setup' ) );
@@ -124,7 +125,7 @@ class Setup_Wizard {
 		}
 
 		$screen = get_current_screen();
-		if ( ! $screen || 'wbam-setup' === $screen->id ) {
+		if ( ! $screen || 'wbam-setup' === $screen->id || ! Notice_Suppressor::claim_advisory_slot() ) {
 			return;
 		}
 		// One wizard: when Pro is active and hasn't finished its own first

@@ -199,7 +199,7 @@
 			'div',
 			blockProps,
 			inspector,
-			el( ServerSideRender, { block: 'wb-ads/placement', attributes: attributes } )
+			el( ServerSideRender, { block: 'wb-ads/placement', attributes: attributes, urlQueryArgs: { wbam_preview: 1 } } )
 		);
 	}
 
