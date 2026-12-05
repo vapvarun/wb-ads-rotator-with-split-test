@@ -108,4 +108,26 @@ class Test_Admin_Money_Journey extends Pro_Test_Case {
 		$this->assertSame( '', $quote['short'] );
 		$this->assertSame( wbam_format_price( 9.2 ), $quote['balance_after'] );
 	}
+
+	/**
+	 * QA Y3: a paid hold's receipt dated the payment at submit. It is paid
+	 * when the ad is approved, so it is dated then.
+	 */
+	public function test_paid_hold_is_dated_at_approval(): void {
+		global $wpdb;
+		$ad         = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad' ) );
+		$advertiser = Advertiser_Manager::get_instance()->get_or_create( (int) self::factory()->user->create() );
+		$wpdb->insert(
+			$wpdb->prefix . 'wbam_ad_submissions',
+			array( 'advertiser_id' => (int) $advertiser->id, 'ad_id' => $ad, 'status' => 'approved', 'submitted_at' => '2026-12-01 10:00:00', 'reviewed_at' => '2026-12-03 15:30:00' )
+		);
+		$this->assertSame( '', $wpdb->last_error );
+		wp_cache_delete( $ad, 'wbam_pro_approved_ads' );
+		$hold = $this->row( array( 'entry_type' => 'deduction', 'amount' => -29.99, 'item_id' => $ad, 'note' => \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::held_note( 'QA ad' ) ) );
+		$this->assertSame( 'paid', $hold->member_kind() );
+		$this->assertSame( strtotime( '2026-12-03 15:30:00 UTC' ), $hold->paid_timestamp() );
+
+		$topup = $this->row( array( 'entry_type' => 'topup', 'amount' => 50, 'note' => 'Card payment' ) );
+		$this->assertSame( $topup->get_timestamp(), $topup->paid_timestamp(), 'Other rows keep their own time.' );
+	}
 }

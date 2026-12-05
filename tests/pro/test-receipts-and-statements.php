@@ -123,9 +123,9 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 		$released = $this->last_entry_id();
 
 		$cases = array(
-			$topup    => array( 'Card payment (Stripe)', 'Stripe', '$50.00', 'Total paid' ),
-			$offline  => array( 'Bank transfer WBAM-1-ABCD', 'Bank transfer', '$100.00', 'Total paid' ),
-			$gift     => array( 'Welcome gift', 'Complimentary', '$10.00', 'Total paid' ),
+			$topup    => array( 'Card payment (Stripe)', 'Stripe', '$50.00', 'Added to your Balance' ),
+			$offline  => array( 'Bank transfer WBAM-1-ABCD', 'Bank transfer', '$100.00', 'Added to your Balance' ),
+			$gift     => array( 'Welcome gift', 'Complimentary', '$10.00', 'Added to your Balance' ),
 			$held     => array( 'Held for review: Spring ad', 'Your Balance', '$49.00', 'Held from your Balance' ),
 			$released => array( 'Released: Spring ad not approved', 'Your Balance', '$49.00', 'Back to your Balance' ),
 		);

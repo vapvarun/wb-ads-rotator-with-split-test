@@ -22,12 +22,11 @@ class Test_Ad_Wizard_Refresh_Balance_On_Return extends Pro_Test_Case {
 		$js = $this->portal_js();
 
 		$this->assertStringContainsString( 'visibilitychange', $js );
-		$this->assertStringContainsString( 'self.refreshBalance()', $js, 'Regaining focus on Review must trigger a refresh.' );
-		$this->assertMatchesRegularExpression(
-			'/currentStep\s*===\s*self\.totalSteps/',
-			$js,
-			'The refresh only fires while Review (the last step) is on screen.'
-		);
+		$this->assertStringContainsString( 'self.refreshBalance()', $js, 'Regaining focus must trigger a refresh.' );
+		// Any step (QA Y3: Add funds opens from the package step too), and
+		// Submit reads the Balance again before it refuses.
+		$this->assertDoesNotMatchRegularExpression( '/visibilityState && self\.currentStep === self\.totalSteps/', $js );
+		$this->assertStringContainsString( 'wizard.submitForm(true)', $js );
 	}
 
 	public function test_refresh_balance_reads_the_existing_advertiser_profile_endpoint(): void {

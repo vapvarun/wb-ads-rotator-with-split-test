@@ -137,14 +137,14 @@ class Test_Member_Analytics extends Pro_Test_Case {
 		$this->ad( $this->other, 'Spring by someone else' );
 
 		$html = $this->render();
-		$this->assertSame( 20, substr_count( $html, '<td class="wbam-num" data-label="Impressions">' ) );
+		$this->assertSame( 20, substr_count( $html, '<td class="wbam-num" data-label="Views">' ) );
 		$this->assertStringContainsString( '1-20 of 23', $html );
 		$this->assertStringContainsString( 'name="analytics_q"', $html );
 		$this->assertSame( 'Earlier (placement not recorded)', \WBAM\Core\Analytics_Rollup::no_placement_label(), 'Never a version number.' );
 
 		$_GET['analytics_q'] = 'Spring';
 		$html                = $this->render();
-		$this->assertSame( 1, substr_count( $html, '<td class="wbam-num" data-label="Impressions">' ) );
+		$this->assertSame( 1, substr_count( $html, '<td class="wbam-num" data-label="Views">' ) );
 		$this->assertStringNotContainsString( 'someone else', $html );
 
 		$_GET['analytics_q'] = 'zzzz';

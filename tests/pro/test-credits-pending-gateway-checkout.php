@@ -89,4 +89,30 @@ class Test_Credits_Pending_Gateway_Checkout extends Pro_Test_Case {
 
 		$this->assertSame( array(), Credits_Bridge::get_pending_purchases( $this->advertiser->id ) );
 	}
+
+	/**
+	 * QA Y3: a cancelled checkout left "Awaiting payment" on Balance. The
+	 * member's cancel hides it; the SDK entry stays, so a payment that still
+	 * completes is credited. Nobody else can hide it.
+	 */
+	public function test_cancelled_checkout_leaves_awaiting_payment_but_stays_creditable(): void {
+		Pending_Checkouts::put(
+			Credits_Bridge::SLUG,
+			'PAYPAL1288715M',
+			array(
+				'gateway'     => 'paypal',
+				'user_id'     => $this->advertiser->user_id,
+				'credits'     => 20,
+				'price_cents' => 2000,
+				'currency'    => 'USD',
+			)
+		);
+		$stranger = (int) self::factory()->user->create();
+		$this->assertFalse( Credits_Bridge::dismiss_pending_checkout( $stranger, 'PAYPAL1288715M' ) );
+		$this->assertCount( 1, Credits_Bridge::get_pending_purchases( $this->advertiser->id ) );
+
+		$this->assertTrue( Credits_Bridge::dismiss_pending_checkout( (int) $this->advertiser->user_id, 'PAYPAL1288715M' ) );
+		$this->assertSame( array(), Credits_Bridge::get_pending_purchases( $this->advertiser->id ) );
+		$this->assertNotNull( Pending_Checkouts::get( Credits_Bridge::SLUG, 'PAYPAL1288715M' ), 'A late payment still finds its expected amount.' );
+	}
 }

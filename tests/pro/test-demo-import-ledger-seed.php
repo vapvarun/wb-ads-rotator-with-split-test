@@ -128,4 +128,40 @@ class Test_Demo_Import_Ledger_Seed extends Pro_Test_Case {
 		$this->assertCount( 1, $charges );
 		$this->assertSame( -149.0, (float) reset( $charges )->get_amount() );
 	}
+
+	/**
+	 * QA B9: a seeded pay-per-click campaign showed 436 clicks and Spent
+	 * $0.00. A metered campaign is seeded with the budget a purchase gets
+	 * and has spent what its clicks cost.
+	 */
+	public function test_seeded_pay_per_click_campaign_spent_matches_its_clicks(): void {
+		global $wpdb;
+		if ( ! defined( 'WBAM_DEMO_DATA_INCLUDED' ) ) {
+			define( 'WBAM_DEMO_DATA_INCLUDED', true );
+		}
+		require_once WBAM_PRO_PATH . 'demo-data-setup.php';
+
+		$user       = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$advertiser = Advertiser_Manager::get_instance()->get_or_create( $user );
+		$ad_id      = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_title' => 'Seeded CPC ad' ) );
+		update_post_meta( $ad_id, '_wbam_advertiser_id', (int) $advertiser->id );
+		$wpdb->insert( $wpdb->prefix . 'wbam_packages', array( 'name' => 'Pay per click', 'price' => 0, 'pricing_model' => 'cpc', 'price_per_unit' => 0.5, 'clicks_limit' => 500, 'duration_days' => 30 ) );
+		$package_id = (int) $wpdb->insert_id;
+
+		$generator = new \WBAM_Demo_Data_Generator();
+		foreach ( array( 'ad_post_ids' => array( $ad_id ), 'package_ids' => array( $package_id ) ) as $prop => $value ) {
+			$ref = new \ReflectionProperty( \WBAM_Demo_Data_Generator::class, $prop );
+			$ref->setValue( $generator, $value );
+		}
+		$method = new \ReflectionMethod( \WBAM_Demo_Data_Generator::class, 'create_campaigns' );
+		ob_start();
+		$method->invoke( $generator );
+		ob_end_clean();
+
+		$campaign = $wpdb->get_row( $wpdb->prepare( "SELECT budget, spent, clicks FROM {$wpdb->prefix}wbam_campaigns WHERE ad_id = %d", $ad_id ) );
+		$this->assertNotNull( $campaign );
+		$this->assertEqualsWithDelta( 250.0, (float) $campaign->budget, 0.001, 'Rate x click limit, as a purchase gets.' );
+		$this->assertGreaterThan( 0, (int) $campaign->clicks );
+		$this->assertEqualsWithDelta( (int) $campaign->clicks * 0.5, (float) $campaign->spent, 0.001 );
+	}
 }
