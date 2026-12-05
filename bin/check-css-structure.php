@@ -10,7 +10,11 @@
  *   3. a stylesheet has more !important than its baseline (new files: 0);
  *   4. a stylesheet reads var(--wbam-*) with no fallback for a custom
  *      property that no stylesheet of either plugin defines (the declaration
- *      is dropped and the component silently loses its spacing or colour).
+ *      is dropped and the component silently loses its spacing or colour);
+ *   5. an admin stylesheet caps a page wrap (`.wrap` or `.wbam-*-wrap`) with
+ *      max-width. Admin screens are full width like WordPress's own lists; a
+ *      form keeps its line length on its card (.wbam-card--form), never on
+ *      the page. No baseline: the allowed count is zero (card 10578521932).
  *
  * The baseline only shrinks: run with --update after removing debt, never to
  * accept new debt.
@@ -140,6 +144,28 @@ $stack_of    = static function ( $label ) use ( $front_files, $shared ) {
 	return ( in_array( $name, $front_files, true ) || false !== strpos( $label, '/dashboard/' ) ) ? 'front' : 'admin';
 };
 
+// Rule 5: no max-width on an admin page wrap. Innermost rules only (a
+// selector holds no brace or semicolon), so a wrap inside @media counts too.
+$wrap_caps = array();
+foreach ( $files as $label => $path ) {
+	if ( 'front' === $stack_of( $label ) ) {
+		continue;
+	}
+	$plain = preg_replace( '#/\*.*?\*/#s', '', (string) file_get_contents( $path ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- CLI tool.
+	preg_match_all( '/([^{};]+)\{([^{}]*)\}/', $plain, $rules, PREG_SET_ORDER );
+	foreach ( $rules as $rule ) {
+		if ( ! preg_match( '/(^|;|\s)max-width\s*:/', $rule[2] ) ) {
+			continue;
+		}
+		foreach ( explode( ',', $rule[1] ) as $sel ) {
+			$sel = trim( $sel );
+			if ( preg_match( '/^(\.wbam-admin\s+)?(\.wrap|\.wbam-[a-z0-9-]*-wrap)$/', $sel ) ) {
+				$wrap_caps[] = $label . ' caps ' . $sel;
+			}
+		}
+	}
+}
+
 $dupes = array();
 $live  = 0;
 foreach ( $owners as $key => $labels ) {
@@ -195,6 +221,10 @@ foreach ( array( 'hex' => 'raw hex colours (use a token)', 'important' => '!impo
 			$errors[] = sprintf( '%s: %d %s, baseline %d.', $label, $count, $what, $allowed );
 		}
 	}
+}
+
+foreach ( $wrap_caps as $cap ) {
+	$errors[] = 'Admin page wrap with max-width (admin screens are full width): ' . $cap;
 }
 
 if ( $errors ) {

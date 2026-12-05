@@ -2,12 +2,6 @@
  * Help & Docs Admin Styles - WordPress Native
  */
 
-.wbam-help-wrap {
-	/* Same cap as every other single-column admin screen - a bare 1000px
-	   here read as its own one-off box next to the rest of the family. */
-	max-width: var(--wbam-form-max);
-}
-
 .wbam-help-wrap h1 {
 	margin-bottom: 15px;
 }

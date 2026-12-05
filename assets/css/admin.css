@@ -694,10 +694,6 @@
    Settings Page
    ========================================================================== */
 
-.wbam-settings-wrap {
-	max-width: 1200px;
-}
-
 .wbam-settings-wrap h1 {
 	display: flex;
 	align-items: center;
