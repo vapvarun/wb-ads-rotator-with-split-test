@@ -663,3 +663,21 @@ if ( ! function_exists( 'wbam_placement_is_placed' ) ) {
 		return $found;
 	}
 }
+
+if ( ! function_exists( 'wbam_esc_kses_textarea' ) ) {
+	/**
+	 * Print text saved through wp_kses_post() back into a <textarea>.
+	 *
+	 * kses stores a typed "&" as "&amp;", and esc_textarea() escapes that
+	 * again, so the edit box showed "Tom &amp; Jerry" (card 10578423170).
+	 * Turning the stored "&amp;" back into "&" first makes the box show what
+	 * was typed; the next save stores the same text again.
+	 *
+	 * @since 3.2.0
+	 * @param string $html Text stored through wp_kses_post().
+	 * @return string Escaped for a textarea.
+	 */
+	function wbam_esc_kses_textarea( $html ) {
+		return esc_textarea( str_replace( '&amp;', '&', (string) $html ) );
+	}
+}

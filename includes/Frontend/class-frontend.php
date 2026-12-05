@@ -681,7 +681,7 @@ class Frontend {
 
 		// Get redirect URL if set (with validation).
 		$data         = get_post_meta( $ad_id, '_wbam_ad_data', true );
-		$redirect_url = isset( $data['redirect_url'] ) ? esc_url( $data['redirect_url'] ) : '';
+		$redirect_url = isset( $data['redirect_url'] ) ? esc_url_raw( $data['redirect_url'] ) : ''; // JSON, not HTML: esc_url() turned & into &#038;.
 
 		$success_message = __( 'Thank you for subscribing!', 'wb-ads-rotator-with-split-test' );
 
