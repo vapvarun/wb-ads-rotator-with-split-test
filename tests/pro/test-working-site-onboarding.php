@@ -60,7 +60,7 @@ class Test_Working_Site_Onboarding extends Pro_Test_Case {
 		Dashboard_Widget::render();
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'wbam-dashboard-widget__setup', $html, 'Checklist folded away.' );
+		$this->assertStringNotContainsString( 'First ad created', $html, 'No first-run checklist on a working site.' );
 		$this->assertTrue( Dashboard_Widget::collect_extended_state()['stripe_connected'], 'Manual payments count, as on Settings > Payments.' );
 	}
 }
