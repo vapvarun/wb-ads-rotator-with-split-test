@@ -38,8 +38,6 @@
 	display: block;
 	font-size: var(--wbam-label-size);
 	color: var(--wbam-label-color);
-	text-transform: uppercase;
-	letter-spacing: 0.5px;
 	text-align: center;
 	margin: 0;
 	padding: 5px 0;

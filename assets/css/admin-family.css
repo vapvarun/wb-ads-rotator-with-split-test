@@ -294,8 +294,6 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 	font-size:      var(--wbam-font-size-sm);
 	font-weight:    var(--wbam-weight-semibold);
 	color:          var(--wbam-text);
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
 }
 
 .wbam-settings-card__desc {
@@ -923,8 +921,6 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 	font-size:     var(--wbam-font-size-xs);
 	font-weight:   var(--wbam-weight-semibold);
 	color:         var(--wbam-text-subtle);
-	letter-spacing: 0.04em;
-	text-transform: uppercase;
 }
 
 .wbam-settings-nav__group:first-child {

@@ -38,8 +38,6 @@
 	display: block;
 	font-size: var(--wbam-label-size);
 	color: var(--wbam-label-color);
-	text-transform: uppercase;
-	letter-spacing: 0.5px;
 	text-align: center;
 	margin: 0;
 	padding: 5px 0;
@@ -869,8 +867,6 @@
 
 .wbam-comment-between {
 	margin: 15px 0;
-	border-right: 3px solid var(--wbam-border-color-dark, #ddd);
-	padding-right: 15px;
 }
 
 /* ==========================================================================
@@ -902,8 +898,6 @@
 
 .wbam-bbpress-between-replies {
 	margin: 15px 0;
-	border-right: 3px solid var(--wbam-border-color-dark, #ddd);
-	padding-right: 15px;
 }
 
 /* bbPress widget styles */
@@ -1250,7 +1244,6 @@
 .wbam-editor-hint {
 	margin-block: var(--wbam-spacing-sm);
 	padding: var(--wbam-spacing-sm) var(--wbam-spacing);
-	border-inline-start: 3px solid var(--wbam-accent);
 	background: var(--wbam-surface-alt);
 	color: var(--wbam-text);
 	font-size: var(--wbam-font-size-sm);

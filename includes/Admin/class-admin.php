@@ -1230,9 +1230,7 @@ class Admin {
 				color: rgba(240, 246, 252, 0.45);
 				font-size: 10px;
 				font-weight: 600;
-				letter-spacing: 0.06em;
 				line-height: 1.2;
-				text-transform: uppercase;
 				pointer-events: none;
 			}
 			/* First labelled section needs no big top gap - it follows the

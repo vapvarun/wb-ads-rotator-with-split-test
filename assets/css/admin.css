@@ -336,8 +336,6 @@
 	margin: 0 0 15px;
 	font-size: 14px;
 	color: var(--wbam-text);
-	text-transform: uppercase;
-	letter-spacing: 0.5px;
 }
 
 .wbam-placement-options {
@@ -878,8 +876,6 @@
 	background: var(--wbam-surface);
 	font-size: var(--wbam-font-size-xs);
 	font-weight: var(--wbam-weight-semibold);
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
 	color: var(--wbam-text-muted);
 }
 

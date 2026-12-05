@@ -79,8 +79,6 @@
 	color: var(--wbam-bg);
 	font-weight: 600;
 	font-size: var(--wbam-font-size-xs);
-	text-transform: uppercase;
-	letter-spacing: 0.5px;
 }
 
 .wbam-check .dashicons {
