@@ -36,7 +36,8 @@ class Test_Wave6_Polish_Steps extends Pro_Test_Case {
 		foreach ( array( 'includes/Modules/Advertisers/class-advertiser-shortcodes.php', 'includes/Modules/Classifieds/class-classified-shortcodes.php' ) as $file ) {
 			$php = (string) file_get_contents( WBAM_PRO_PATH . $file );
 			foreach ( array( 'Edit', 'Renew', 'Delete' ) as $action ) {
-				$this->assertStringContainsString( "__( '{$action}: %s', 'wb-ad-manager-pro' ), \$classified->get_title()", $php, "{$file}: {$action}" );
+				// The label names the listing: its title directly or via $title = $classified->get_title() (shared row, 16cbc7a).
+				$this->assertMatchesRegularExpression( '/__\( \'' . $action . ': %s\', \'wb-ad-manager-pro\' \), \$(classified->get_title\(\)|title\b)/', $php, "{$file}: {$action}" );
 			}
 		}
 	}
