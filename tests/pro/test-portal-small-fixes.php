@@ -64,5 +64,12 @@ class Test_Portal_Small_Fixes extends Pro_Test_Case {
 		$this->assertMatchesRegularExpression( '/\.wbam-wizard-form \.wbam-steps \{[^}]*flex-flow:\s*row nowrap/', $css );
 		$this->assertStringContainsString( '@container wbam-wizard', $css, 'A theme sidebar narrows the form, not the viewport.' );
 	}
+
+	public function test_my_ads_grid_fits_its_column(): void {
+		$css = (string) file_get_contents( WBAM_PRO_PATH . 'assets/css/portal.css' );
+		$this->assertMatchesRegularExpression( '/\.wbam-ads-grid \{[^}]*repeat\(auto-fill/', $css, 'A theme sidebar must not squeeze three 147px cards (card 10578414979).' );
+		$this->assertDoesNotMatchRegularExpression( '/\.wbam-ads-grid \{\s*grid-template-columns:\s*repeat\(\d, 1fr\)/', $css, 'No fixed column count overrides by viewport.' );
+		$this->assertMatchesRegularExpression( '/\.wbam-ad-actions \{[^}]*flex-wrap:\s*wrap/', $css, 'Pause and Delete wrap inside the card.' );
+	}
 }
 
