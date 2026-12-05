@@ -468,6 +468,10 @@
 				if ( errorEl ) {
 					errorEl.hidden = true;
 				}
+				var emailInput = form.querySelector( 'input[type="email"]' );
+				if ( emailInput ) {
+					emailInput.removeAttribute( 'aria-invalid' );
+				}
 
 				// Send AJAX request.
 				var xhr = new XMLHttpRequest();
@@ -535,6 +539,12 @@
 				if ( errorEl && errorMsgEl ) {
 					errorMsgEl.textContent = message;
 					errorEl.hidden = false;
+					// The field the message is about (matrix A24): announced with it.
+					var container = errorEl.closest( '.wbam-ad-email-capture' );
+					var input     = container ? container.querySelector( 'input[type="email"]' ) : null;
+					if ( input ) {
+						input.setAttribute( 'aria-invalid', 'true' );
+					}
 				}
 			}
 		},

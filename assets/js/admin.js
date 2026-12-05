@@ -308,4 +308,9 @@
 		});
 	});
 
+	// Colour fields show their hex value beside the swatch (matrix A22).
+	$(document).on('input change', '.wbam-color-field input[type="color"]', function () {
+		$(this).siblings('.wbam-color-field__value').text(this.value);
+	});
+
 })(jQuery);

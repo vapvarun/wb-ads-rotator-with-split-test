@@ -234,9 +234,12 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 				style="<?php echo esc_attr( implode( '; ', $custom_props ) . ';' ); ?>"
 			<?php endif; ?>>
 
+			<?php // Only an overlay can be closed; a form in the page stays (matrix A23). ?>
+			<?php if ( in_array( $placement, array( 'popup', 'sticky' ), true ) ) : ?>
 			<button type="button" class="wbam-email-close" aria-label="<?php esc_attr_e( 'Close', 'wb-ads-rotator-with-split-test' ); ?>">
 				<?php echo wbam_icon( 'x', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</button>
+			<?php endif; ?>
 
 			<div class="wbam-email-content">
 				<?php if ( ! empty( $headline ) ) : ?>
@@ -284,7 +287,7 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 
 						<div class="wbam-email-field wbam-email-field-email">
 							<label class="wbam-email-label" for="<?php echo esc_attr( $form_id ); ?>-email"><?php echo esc_html( $placeholders['email'] ); ?></label>
-							<input type="email" id="<?php echo esc_attr( $form_id ); ?>-email" name="subscriber_email" autocomplete="email" class="wbam-email-input" required>
+							<input type="email" id="<?php echo esc_attr( $form_id ); ?>-email" name="subscriber_email" autocomplete="email" class="wbam-email-input" aria-describedby="<?php echo esc_attr( $form_id ); ?>-error" required>
 						</div>
 
 						<?php
@@ -328,7 +331,7 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 					<p class="wbam-email-success-message"><?php echo esc_html( $success_msg ); ?></p>
 				</div>
 
-				<div class="wbam-email-error" role="alert" hidden>
+				<div class="wbam-email-error" id="<?php echo esc_attr( $form_id ); ?>-error" role="alert" hidden>
 					<p class="wbam-email-error-message"></p>
 				</div>
 			</div>
@@ -417,21 +420,32 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 		<div class="wbam-field">
 			<label for="wbam_email_privacy_text"><?php esc_html_e( 'Privacy text', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
-				<input type="text" id="wbam_email_privacy_text" name="wbam_data[privacy_text]" value="<?php echo esc_attr( $privacy_text ); ?>" class="large-text" placeholder="<?php esc_attr_e( 'We respect your privacy. Unsubscribe anytime.', 'wb-ads-rotator-with-split-test' ); ?>">
+				<input type="text" id="wbam_email_privacy_text" name="wbam_data[privacy_text]" value="<?php echo esc_attr( $privacy_text ); ?>" class="large-text">
+				<p class="description"><?php esc_html_e( 'Shown under the button, for example "We respect your privacy. Unsubscribe anytime." Leave empty to show nothing.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 		</div>
 
 		<h4><?php esc_html_e( 'Colors', 'wb-ads-rotator-with-split-test' ); ?></h4>
 
-		<div class="wbam-field wbam-field-inline">
-			<label for="wbam_email_bg_color"><?php esc_html_e( 'Background', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<input type="color" id="wbam_email_bg_color" name="wbam_data[bg_color]" value="<?php echo esc_attr( $bg_color ); ?>">
-
-			<label for="wbam_email_text_color"><?php esc_html_e( 'Text', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<input type="color" id="wbam_email_text_color" name="wbam_data[text_color]" value="<?php echo esc_attr( $text_color ); ?>">
-
-			<label for="wbam_email_button_color"><?php esc_html_e( 'Button', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<input type="color" id="wbam_email_button_color" name="wbam_data[button_color]" value="<?php echo esc_attr( $button_color ); ?>">
+		<div class="wbam-field wbam-color-fields">
+			<?php
+			$wbam_colors = array(
+				'bg_color'     => array( __( 'Background', 'wb-ads-rotator-with-split-test' ), $bg_color ),
+				'text_color'   => array( __( 'Text', 'wb-ads-rotator-with-split-test' ), $text_color ),
+				'button_color' => array( __( 'Button', 'wb-ads-rotator-with-split-test' ), $button_color ),
+			);
+			foreach ( $wbam_colors as $wbam_key => $wbam_color ) :
+				$wbam_id = 'wbam_email_' . $wbam_key;
+				?>
+				<?php // Label above, swatch with its hex value beside it (matrix A22). ?>
+				<div class="wbam-color-field">
+					<label for="<?php echo esc_attr( $wbam_id ); ?>"><?php echo esc_html( $wbam_color[0] ); ?></label>
+					<span class="wbam-color-field__control">
+						<input type="color" id="<?php echo esc_attr( $wbam_id ); ?>" name="wbam_data[<?php echo esc_attr( $wbam_key ); ?>]" value="<?php echo esc_attr( $wbam_color[1] ); ?>">
+						<code class="wbam-color-field__value"><?php echo esc_html( $wbam_color[1] ); ?></code>
+					</span>
+				</div>
+			<?php endforeach; ?>
 		</div>
 
 		<p class="description">

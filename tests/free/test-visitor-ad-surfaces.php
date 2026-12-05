@@ -62,7 +62,7 @@ class Test_Visitor_Ad_Surfaces extends \WP_UnitTestCase {
 		$this->assertStringContainsString( 'id="wbam-email-form-' . $ad_id . '-name"', $html );
 		$this->assertStringNotContainsString( 'placeholder=', $html, 'Visible labels, not placeholder-only fields.' );
 		$this->assertStringContainsString( 'class="wbam-email-success" role="status"', $html );
-		$this->assertStringContainsString( 'class="wbam-email-error" role="alert"', $html );
+		$this->assertStringContainsString( 'class="wbam-email-error" id="wbam-email-form-' . $ad_id . '-error" role="alert"', $html );
 		$this->assertStringNotContainsString( '--wbam-accent', $html, 'The default button follows the theme accent.' );
 	}
 }

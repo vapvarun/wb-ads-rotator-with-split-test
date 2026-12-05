@@ -1028,6 +1028,11 @@
 	padding: 0;
 }
 
+/* With a close button, the headline keeps clear of it (matrix A23). */
+.wbam-ad-email-capture:has(> .wbam-email-close) .wbam-email-headline {
+	padding-inline: calc(var(--wbam-close-size) + 4px);
+}
+
 .wbam-email-close:hover {
 	background: var(--wbam-hover-bg-dark, rgba(0, 0, 0, 0.2));
 }

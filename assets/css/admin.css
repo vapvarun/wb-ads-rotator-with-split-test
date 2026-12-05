@@ -245,11 +245,6 @@
 	outline-offset: 2px;
 }
 
-.wbam-field textarea {
-	min-height: 150px;
-	font-family: Consolas, Monaco, monospace;
-}
-
 .wbam-field input[type="number"] {
 	width: 80px;
 	max-width: 80px;
@@ -642,7 +637,10 @@
 	border: none;
 }
 
+/* Only code boxes are monospace and tall; a plain text box (an Email
+   Capture description) reads as text (matrix A22). */
 .wbam-field textarea.code {
+	min-height: 150px;
 	font-family: Consolas, Monaco, monospace;
 	font-size: var(--wbam-font-size-sm);
 	line-height: 1.6;
@@ -1799,4 +1797,31 @@
 	body.post-type-wbam-ad #side-sortables > .postbox:not(#submitdiv) {
 		order: 3;
 	}
+}
+
+/* Email Capture colours: label above each swatch, hex beside it (A22). */
+.wbam-color-fields {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wbam-space-4);
+}
+
+.wbam-color-field label {
+	display: block;
+	margin-block-end: var(--wbam-space-1);
+}
+
+.wbam-color-field__control {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wbam-space-2);
+}
+
+.wbam-color-field__control input[type="color"] {
+	width: 40px;
+	height: 40px;
+	padding: 2px;
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-md);
+	cursor: pointer;
 }
