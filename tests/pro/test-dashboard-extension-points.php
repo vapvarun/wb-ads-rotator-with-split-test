@@ -208,7 +208,7 @@ class Test_Dashboard_Extension_Points extends Pro_Test_Case {
 		$html = (string) Template_Loader::load_template( 'portal/tabs/overview', array( 'advertiser' => $this->advertiser ), true );
 
 		$this->assertSame( 'ads', $mode_seen );
-		$this->assertMatchesRegularExpression( '#<span class="wbam-metric__label">Probe points</span>\s*<span class="wbam-metric__value">42</span>#', $html );
+		$this->assertMatchesRegularExpression( '#<span class="wbam-metric__label">Probe points</span>\s*<span class="wbam-metric__main">\s*<span class="wbam-metric__value">42</span>#', $html );
 		$this->assertStringContainsString( '<p>Probe attention line.</p>', $html );
 	}
 
@@ -241,7 +241,8 @@ class Test_Dashboard_Extension_Points extends Pro_Test_Case {
 
 		$this->assertStringContainsString( 'wbam-metric__trend--up">Up 12%</span>', $html );
 		$this->assertStringContainsString( 'aria-label="Probe up 1,000, up 12%, vs the previous 30 days"', $html );
-		$this->assertMatchesRegularExpression( '#<span class="wbam-metric__value">5</span>\s*</div>#', $html );
+		// No delta: value and nothing after it in the card.
+		$this->assertMatchesRegularExpression( '#<span class="wbam-metric__value">5</span>\s*</span>\s*</div>#', $html );
 	}
 
 	public function test_status_label_filter_reaches_every_reader(): void {

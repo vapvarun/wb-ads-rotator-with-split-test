@@ -122,7 +122,7 @@ class Partnership_Admin {
 		wp_enqueue_style(
 			'wbam-partnership-admin',
 			wbam_asset_url( 'css/partnership-admin.css' ),
-			array( 'wbam-admin-tokens' ),
+			array( 'wbam-admin-tokens', 'wbam-components' ),
 			WBAM_VERSION
 		);
 	}

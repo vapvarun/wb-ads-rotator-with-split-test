@@ -344,7 +344,8 @@ class Plugin {
 			wp_register_style(
 				'wbam-components',
 				wbam_asset_url( 'css/components.css' ),
-				array( 'wbam-frontend-tokens', 'wbam-lucide' ),
+				// Admin screens read the admin palette, the front end the theme's.
+				array( is_admin() ? 'wbam-admin-tokens' : 'wbam-frontend-tokens', 'wbam-lucide' ),
 				WBAM_VERSION
 			);
 		}

@@ -189,7 +189,8 @@
    Status badge: small, sentence case, token colours
    ========================================================================== */
 
-.wbam-status-badge {
+.wbam-status-badge,
+.wbam-badge {
 	display: inline-flex;
 	align-items: center;
 	padding: 2px 8px;
@@ -206,6 +207,9 @@
 
 .wbam-status-active,
 .wbam-status-live,
+.wbam-status-badge--success,
+.wbam-badge-success,
+.wbam-badge-active,
 .wbam-status-approved,
 .wbam-status-completed,
 .wbam-status-success {
@@ -218,14 +222,25 @@
 .wbam-status-scheduled,
 .wbam-status-changes_requested,
 .wbam-status-awaiting_payment,
-.wbam-status-warning {
+.wbam-status-warning,
+.wbam-status-badge--warn,
+.wbam-status-badge--warning,
+.wbam-badge-warning,
+.wbam-badge-pending {
 	background: var(--wbam-status-pending-bg);
 	color: var(--wbam-status-pending-text);
 }
 
 .wbam-status-sold,
 .wbam-status-refunded,
-.wbam-status-info {
+.wbam-status-info,
+.wbam-status-badge--info,
+.wbam-badge-info,
+.wbam-badge-paused,
+.wbam-badge-primary,
+.wbam-badge-completed,
+.wbam-badge-new,
+.wbam-badge-sold {
 	background: var(--wbam-status-sold-bg);
 	color: var(--wbam-status-sold-text);
 }
@@ -235,14 +250,24 @@
 .wbam-status-cancelled,
 .wbam-status-failed,
 .wbam-status-suspended,
-.wbam-status-danger {
+.wbam-status-danger,
+.wbam-status-badge--danger,
+.wbam-badge-danger,
+.wbam-badge-suspended,
+.wbam-badge-banned,
+.wbam-badge-cancelled {
 	background: var(--wbam-status-expired-bg);
 	color: var(--wbam-status-expired-text);
 }
 
 .wbam-status-draft,
 .wbam-status-ended,
-.wbam-status-inactive {
+.wbam-status-inactive,
+.wbam-status-badge--muted,
+.wbam-badge-secondary,
+.wbam-badge-draft,
+.wbam-badge-expired,
+.wbam-badge-guest {
 	background: var(--wbam-status-draft-bg);
 	color: var(--wbam-status-draft-text);
 }
@@ -261,10 +286,12 @@
 
 .wbam-card {
 	box-sizing: border-box;
-	padding: var(--wbam-space-4);
+	margin-bottom: var(--wbam-space-5);
+	padding: var(--wbam-space-5);
 	background: var(--wbam-card-bg);
 	border: 1px solid var(--wbam-border);
 	border-radius: var(--wbam-r-lg);
+	box-shadow: var(--wbam-shadow-sm);
 	color: var(--wbam-text);
 }
 
@@ -331,6 +358,28 @@ a.wbam-metric:focus-visible {
 	white-space: nowrap;
 }
 
+.wbam-metric__main {
+	display: flex;
+	align-items: flex-end;
+	justify-content: space-between;
+	gap: var(--wbam-space-2);
+	min-width: 0;
+}
+
+.wbam-metric__spark {
+	display: block;
+	flex: none;
+	margin-bottom: 4px;
+}
+
+.wbam-metric__spark polyline {
+	fill: none;
+	stroke: var(--wbam-accent);
+	stroke-width: 2;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+
 .wbam-metric__context {
 	font-size: 12px;
 	font-weight: 500;
@@ -373,7 +422,7 @@ a.wbam-metric:focus-visible {
 	flex-wrap: wrap;
 	align-items: center;
 	justify-content: flex-end;
-	gap: var(--wbam-space-2);
+	gap: var(--wbam-space-3);
 	margin: 0 0 var(--wbam-space-4);
 	font-size: 13px;
 	color: var(--wbam-text-muted);
@@ -401,6 +450,10 @@ a.wbam-metric:focus-visible {
 
 	.wbam-metric__value {
 		font-size: 22px;
+	}
+
+	.wbam-metric__spark {
+		width: 44px;
 	}
 }
 
@@ -476,7 +529,12 @@ a.wbam-metric:focus-visible {
 
 .wbam-empty-state {
 	box-sizing: border-box;
-	padding: 40px var(--wbam-space-4);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--wbam-space-2);
+	padding: var(--wbam-space-12) var(--wbam-space-6);
 	text-align: center;
 	background: var(--wbam-surface);
 	border: 1px dashed var(--wbam-border-strong);
@@ -487,7 +545,7 @@ a.wbam-metric:focus-visible {
 .wbam-empty-state > .wbam-icon,
 .wbam-empty-state > .dashicons {
 	display: block;
-	margin: 0 auto var(--wbam-space-3);
+	margin: 0;
 	color: var(--wbam-text-muted);
 	line-height: 1;
 }
@@ -498,7 +556,7 @@ a.wbam-metric:focus-visible {
 
 .wbam-empty-state h3,
 .wbam-empty-state h4 {
-	margin: 0 0 var(--wbam-space-2);
+	margin: 0;
 	font-size: 15px;
 	font-weight: 600;
 	text-transform: none;
@@ -506,13 +564,15 @@ a.wbam-metric:focus-visible {
 }
 
 .wbam-empty-state p {
-	margin: 0 0 var(--wbam-space-4);
+	margin: 0;
+	max-width: 560px;
 	color: var(--wbam-text-muted);
 	font-size: 14px;
 }
 
-.wbam-empty-state p:last-child {
-	margin-bottom: 0;
+.wbam-empty-state > .wbam-btn,
+.wbam-empty-state > .wbam-actions {
+	margin-top: var(--wbam-space-2);
 }
 
 /* ==========================================================================
@@ -550,20 +610,6 @@ a.wbam-metric:focus-visible {
 
 .wbam-table .wbam-num {
 	text-align: end;
-	font-variant-numeric: tabular-nums;
-}
-
-/* ==========================================================================
-   Amounts
-   ========================================================================== */
-
-.wbam-amount-positive {
-	color: var(--wbam-success-text);
-	font-variant-numeric: tabular-nums;
-}
-
-.wbam-amount-negative {
-	color: var(--wbam-danger-text);
 	font-variant-numeric: tabular-nums;
 }
 
@@ -607,19 +653,6 @@ a.wbam-metric:focus-visible {
 	background: var(--wbam-accent);
 	border-color: var(--wbam-accent);
 	color: var(--wbam-accent-fg);
-}
-
-/* ==========================================================================
-   Tabs (filter tabs above a list)
-   ========================================================================== */
-
-.wbam-tabs {
-	display: flex;
-	flex-wrap: wrap;
-	gap: var(--wbam-space-2);
-	margin: 0 0 var(--wbam-space-4);
-	padding: 0;
-	list-style: none;
 }
 
 /* ==========================================================================

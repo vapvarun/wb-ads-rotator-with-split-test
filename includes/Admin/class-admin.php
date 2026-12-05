@@ -968,7 +968,7 @@ class Admin {
 			wp_register_style(
 				'wbam-admin-family',
 				wbam_asset_url( 'css/admin-family.css' ),
-				array( 'wbam-admin-tokens' ),
+				array( 'wbam-admin-tokens', 'wbam-components' ),
 				WBAM_VERSION
 			);
 		}

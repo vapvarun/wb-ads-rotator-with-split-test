@@ -62,6 +62,10 @@ class Test_Admin_Style_Deps extends Pro_Test_Case {
 		// `wbam-admin-tokens` / `wbam-admin-family`: the handle every admin
 		// stylesheet in both plugins depends on. A real request registers it
 		// at admin_enqueue_scripts priority 5, before any module's own call.
+		// Handles a real request registers on init (shared components and
+		// icons, which every admin family stylesheet now depends on).
+		\WBAM\Core\Plugin::get_instance()->register_shared_assets();
+		wbam_register_lucide();
 		Free_Admin::get_instance()->enqueue_admin_tokens( $hook );
 
 		switch ( $module ) {

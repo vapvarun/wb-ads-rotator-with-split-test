@@ -220,6 +220,9 @@ html.dark,
 	--wbam-space-2: 8px;
 	--wbam-space-3: 12px;
 	--wbam-space-4: 16px;
+	--wbam-space-5: 20px;
+	--wbam-space-6: 24px;
+	--wbam-space-12: 48px;
 
 	/* ── Accent family ── */
 	--wbam-accent-light: color-mix(in srgb, var(--wbam-accent) 10%, var(--wbam-card-bg));

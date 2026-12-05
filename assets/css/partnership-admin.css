@@ -119,13 +119,6 @@
 	max-width: 400px;
 }
 
-.wbam-form-actions {
-	display: flex;
-	gap: 10px;
-	flex-wrap: wrap;
-	align-items: center;
-}
-
 .wbam-form-actions .button {
 	display: inline-flex;
 	align-items: center;
@@ -144,10 +137,7 @@
 		width: 100px;
 	}
 
-	.wbam-form-actions {
-		flex-direction: column;
-		align-items: flex-start;
-	}
+	
 }
 
 .wbam-partnership-view .wbam-button-reject {

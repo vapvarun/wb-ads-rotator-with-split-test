@@ -7,7 +7,10 @@
  *      context) and that pair is not in the baseline;
  *   2. a stylesheet has more raw hex colours than its baseline (new files: 0).
  *      Only the free token files may hold raw colours;
- *   3. a stylesheet has more !important than its baseline (new files: 0).
+ *   3. a stylesheet has more !important than its baseline (new files: 0);
+ *   4. a stylesheet reads var(--wbam-*) with no fallback for a custom
+ *      property that no stylesheet of either plugin defines (the declaration
+ *      is dropped and the component silently loses its spacing or colour).
  *
  * The baseline only shrinks: run with --update after removing debt, never to
  * accept new debt.
@@ -97,11 +100,22 @@ function wbam_css_selectors( $css ) {
 
 $files = wbam_css_sources( $free_root, 'free' ) + wbam_css_sources( $pro_root, 'pro' );
 
-$owners = array();
-$hex    = array();
-$imp    = array();
+$owners  = array();
+$hex     = array();
+$imp     = array();
+$defined = array();
+$reads   = array();
 foreach ( $files as $label => $path ) {
 	$css = (string) file_get_contents( $path ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- CLI tool.
+	if ( preg_match_all( '/(--wbam-[a-z0-9-]+)\s*:/', $css, $m ) ) {
+		$defined += array_fill_keys( $m[1], true );
+	}
+	// var(--wbam-x) closed straight away: no fallback.
+	if ( preg_match_all( '/var\(\s*(--wbam-[a-z0-9-]+)\s*\)/', $css, $m ) ) {
+		foreach ( array_unique( $m[1] ) as $name ) {
+			$reads[ $label ][] = $name;
+		}
+	}
 	foreach ( wbam_css_selectors( $css ) as $key ) {
 		$owners[ $key ][] = $label;
 	}
@@ -120,16 +134,27 @@ foreach ( $owners as $key => $labels ) {
 }
 sort( $dupes );
 
+$undefined = array();
+foreach ( $reads as $label => $names ) {
+	foreach ( $names as $name ) {
+		if ( ! isset( $defined[ $name ] ) ) {
+			$undefined[] = $label . ' reads ' . $name;
+		}
+	}
+}
+sort( $undefined );
+
 $baseline_file = $free_root . '/audit/css-structure-baseline.json';
 $current       = array(
 	'duplicates' => $dupes,
+	'undefined'  => $undefined,
 	'hex'        => array_filter( $hex ),
 	'important'  => array_filter( $imp ),
 );
 
 if ( $update ) {
 	file_put_contents( $baseline_file, json_encode( $current, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- CLI tool.
-	printf( "CSS baseline written: %d duplicate selectors, %d raw hex, %d !important.\n", count( $dupes ), array_sum( $hex ), array_sum( $imp ) );
+	printf( "CSS baseline written: %d duplicate selectors, %d undefined vars, %d raw hex, %d !important.\n", count( $dupes ), count( $undefined ), array_sum( $hex ), array_sum( $imp ) );
 	exit( 0 );
 }
 
@@ -139,6 +164,9 @@ $errors   = array();
 
 foreach ( array_diff( $dupes, (array) ( $baseline['duplicates'] ?? array() ) ) as $new ) {
 	$errors[] = 'Duplicate selector (define it in one file): ' . $new;
+}
+foreach ( array_diff( $undefined, (array) ( $baseline['undefined'] ?? array() ) ) as $new ) {
+	$errors[] = 'Undefined custom property (define it in a token file or add a fallback): ' . $new;
 }
 foreach ( array( 'hex' => 'raw hex colours (use a token)', 'important' => '!important' ) as $kind => $what ) {
 	foreach ( $current[ $kind ] as $label => $count ) {
@@ -154,4 +182,4 @@ if ( $errors ) {
 	exit( 1 );
 }
 
-printf( "CSS structure OK: %d duplicate selectors, %d raw hex, %d !important (baseline only shrinks).\n", count( $dupes ), array_sum( $hex ), array_sum( $imp ) );
+printf( "CSS structure OK: %d duplicate selectors, %d undefined vars, %d raw hex, %d !important (baseline only shrinks).\n", count( $dupes ), count( $undefined ), array_sum( $hex ), array_sum( $imp ) );

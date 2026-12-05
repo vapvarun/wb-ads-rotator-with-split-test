@@ -115,6 +115,20 @@ body {
 
 	/* Spacing scale — used by the shared admin family (page header, cards,
 	   tables, buttons, empty states) so every screen spaces the same way. */
+	/* What the shared components.css also reads (card 10578582735). */
+	--wbam-card-bg:       var(--wbam-bg);
+	--wbam-link:          var(--wbam-accent);
+	--wbam-focus-ring:    color-mix(in srgb, var(--wbam-accent) 35%, transparent);
+	--wbam-status-active-bg:   var(--wbam-success-bg);
+	--wbam-status-active-text: var(--wbam-success-text);
+	--wbam-status-pending-bg:  var(--wbam-warning-bg);
+	--wbam-status-pending-text: var(--wbam-warning-text);
+	--wbam-status-sold-bg:     var(--wbam-info-bg);
+	--wbam-status-sold-text:   var(--wbam-info-text);
+	--wbam-status-expired-bg:  var(--wbam-danger-bg);
+	--wbam-status-expired-text: var(--wbam-danger-text);
+	--wbam-status-draft-bg:    var(--wbam-surface-alt);
+	--wbam-status-draft-text:  var(--wbam-text-muted);
 	--wbam-space-1:       4px;
 	--wbam-space-2:       8px;
 	--wbam-space-3:       12px;
