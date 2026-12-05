@@ -97,6 +97,27 @@ if ( ! function_exists( 'wbam_list_date' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wbam_short_day' ) ) {
+	/**
+	 * A day in running text on member screens: "Dec 5" this year, "Dec 5,
+	 * 2026" for another year, in the site zone. One format for every
+	 * "Posted", "Ends" and "Sold" line (card 10578792825).
+	 *
+	 * @since 3.2.0
+	 * @param string|null $utc A 'Y-m-d H:i:s' UTC value, as stored.
+	 * @return string '' for an empty or invalid value.
+	 */
+	function wbam_short_day( $utc ) {
+		$same_year = wbam_format_datetime( $utc, 'Y' ) === wp_date( 'Y' );
+		return wbam_format_datetime(
+			$utc,
+			$same_year
+				? _x( 'M j', 'short day this year', 'wb-ads-rotator-with-split-test' )
+				: _x( 'M j, Y', 'short day another year', 'wb-ads-rotator-with-split-test' )
+		);
+	}
+}
+
 if ( ! function_exists( 'wbam_format_moment' ) ) {
 	/**
 	 * A money or audit row moment: "Dec 5, 2026, 6:01 pm" in the site zone.

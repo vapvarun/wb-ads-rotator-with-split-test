@@ -70,7 +70,7 @@ class Test_First_Run_Wording extends WP_UnitTestCase {
 				'packages'    => 0,
 			)
 		);
-		$this->assertSame( 'Sample content added: 12 ads, 1 advertiser.', $message );
+		$this->assertSame( 'Sample content added: 1 advertiser, 12 ads.', $message );
 		$this->assertStringNotContainsString( '!', $message );
 		$this->assertStringContainsString( 'Nothing new was added', \WBAM_Pro\Core\Pro_Admin::demo_import_summary( array( 'ads' => 2 ), array( 'ads' => 2 ) ) );
 	}
@@ -100,9 +100,9 @@ class Test_First_Run_Wording extends WP_UnitTestCase {
 		$html = (string) ob_get_clean();
 
 		$planned = \WBAM_Demo_Data_Generator::planned_counts();
-		$this->assertStringContainsString( $planned['ads'] . ' ads with images (' . $planned['pending_ads'] . ' waiting for review)', $html );
-		$this->assertStringContainsString( $planned['campaigns'] . ' campaigns with sample transactions', $html );
-		$this->assertStringContainsString( $planned['advertisers'] . ' advertisers with balances', $html );
+		$this->assertStringContainsString( '<li>' . $planned['ads'] . ' ads</li>', $html );
+		$this->assertStringContainsString( '<li>' . $planned['campaigns'] . ' campaigns</li>', $html );
+		$this->assertStringContainsString( '<li>' . $planned['advertisers'] . ' advertisers</li>', $html );
 		// Everything the importer makes is listed (card 10578792825): packages, partnership requests, A/B tests.
 		$this->assertStringContainsString( $planned['packages'] . ' packages', $html );
 		$this->assertStringContainsString( $planned['partnerships'] . ' partnership requests', $html );
@@ -110,7 +110,7 @@ class Test_First_Run_Wording extends WP_UnitTestCase {
 		$this->assertSame( 15, $planned['ads'], 'Twelve approved ads plus three waiting for review.' );
 		$this->assertSame( 12, $planned['campaigns'], 'One campaign per approved ad.' );
 		$this->assertStringNotContainsString( 'Sample Ads', $html );
-		$this->assertStringNotContainsString( 'Re-import Demo Data', $html );
+		$this->assertStringNotContainsString( 'demo data', strtolower( $html ), 'One word in Tools: sample content.' );
 	}
 
 	public function test_done_step_links_classifieds_only_while_the_module_is_on(): void {
