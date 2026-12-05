@@ -1,0 +1,125 @@
+<?php
+/**
+ * Balance history to the decided board (card 10578491753): one sentence per
+ * row in the words the emails use (Funds added, Paid, Held for review,
+ * Released), filter counts from COUNT queries, search inside a filter, and
+ * Paid paging past the held rows it leaves out. No per-row badge.
+ *
+ * @package WBAM\Tests
+ */
+
+namespace WBAM\Tests\Pro;
+
+use WBAM_Pro\Core\Credits_Bridge;
+use WBAM_Pro\Core\Revenue_Ledger;
+use WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager;
+use WBAM_Pro\Modules\Advertisers\Advertiser_Manager;
+use WBAM_Pro\Modules\Advertisers\Advertiser_Shortcodes;
+
+class Test_Balance_History_Words extends Pro_Test_Case {
+
+	private object $advertiser;
+
+	public function set_up(): void {
+		parent::set_up();
+
+		$user             = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$this->advertiser = Advertiser_Manager::get_instance()->get_or_create( $user );
+		Advertiser_Manager::get_instance()->update_status( (int) $this->advertiser->id, 'active' );
+		$this->advertiser = Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id );
+		wp_set_current_user( $user );
+
+		Credits_Bridge::topup( $this->advertiser->id, 500, 'Bank transfer WBAM-1-AAAA' );
+		Credits_Bridge::charge( $this->advertiser->id, 25, 501, 'Package purchase: Gold', false, Revenue_Ledger::SOURCE_AD_PACKAGE );
+		Credits_Bridge::charge( $this->advertiser->id, 49, 502, Ad_Submission_Manager::held_note( 'Spring sale' ), false, Revenue_Ledger::SOURCE_AD_PACKAGE );
+		Credits_Bridge::credit( $this->advertiser->id, 49, 502, Ad_Submission_Manager::released_note( 'Spring sale', 'rejected' ), Revenue_Ledger::SOURCE_AD_PACKAGE );
+	}
+
+	public function tear_down(): void {
+		unset( $_GET['history'], $_GET['history_search'], $_GET['balance_page'] );
+		parent::tear_down();
+	}
+
+	private function render(): string {
+		$shortcodes = new Advertiser_Shortcodes();
+		$render     = new \ReflectionMethod( $shortcodes, 'render_tab_wallet' );
+		ob_start();
+		$render->invoke( $shortcodes, $this->advertiser );
+		return (string) ob_get_clean();
+	}
+
+	public function test_each_row_is_one_sentence_in_the_email_words(): void {
+		$html = $this->render();
+
+		$this->assertStringContainsString( 'Funds added: Bank transfer WBAM-1-AAAA', $html );
+		$this->assertStringContainsString( 'Paid: Gold', $html, 'The package prefix is dropped after Paid.' );
+		$this->assertStringContainsString( 'Held for review: Spring sale', $html );
+		$this->assertStringContainsString( 'Released: Spring sale not approved', $html );
+		$this->assertStringNotContainsString( 'wbam-transaction-card', $html, 'No tall card per row.' );
+		$this->assertStringNotContainsString( 'wbam-btn-sm wbam-btn-outline', $html, 'Receipt is a small link, not a button.' );
+	}
+
+	public function test_counts_filters_and_search_run_in_the_query(): void {
+		$all = Credits_Bridge::member_history( $this->advertiser->id );
+		$this->assertSame(
+			array(
+				'all'      => 4,
+				'added'    => 1,
+				'paid'     => 1,
+				'held'     => 1,
+				'released' => 1,
+			),
+			$all['counts']
+		);
+
+		$held = Credits_Bridge::member_history( $this->advertiser->id, array( 'kind' => 'held' ) );
+		$this->assertSame( 1, $held['total'] );
+		$this->assertSame( 'held', $held['rows'][0]->member_kind() );
+
+		$spring = Credits_Bridge::member_history(
+			$this->advertiser->id,
+			array(
+				'search' => 'Spring',
+				'kind'   => 'paid',
+			)
+		);
+		$this->assertSame( 2, $spring['counts']['all'] );
+		$this->assertSame( 1, $spring['counts']['held'] );
+		$this->assertSame( 0, $spring['counts']['paid'], 'A held row is never counted as Paid.' );
+		$this->assertSame( array(), $spring['rows'] );
+
+		$_GET['history'] = 'released';
+		$html            = $this->render();
+		$this->assertSame( 1, substr_count( $html, 'class="wbam-history__row"' ) );
+		$this->assertStringContainsString( 'aria-current="page"', $html, 'The pill shows the filter in use.' );
+
+		$_GET['history']        = '';
+		$_GET['history_search'] = 'nothing like this';
+		$html                   = $this->render();
+		$this->assertStringContainsString( 'Nothing in your history matches', $html );
+		$this->assertStringContainsString( 'Clear search and filters', $html );
+	}
+
+	public function test_paid_pages_past_the_held_rows(): void {
+		for ( $i = 1; $i <= 3; $i++ ) {
+			Credits_Bridge::charge( $this->advertiser->id, 1, 600 + $i, Ad_Submission_Manager::held_note( "Held {$i}" ), false, Revenue_Ledger::SOURCE_AD_PACKAGE );
+		}
+		for ( $i = 1; $i <= 24; $i++ ) {
+			Credits_Bridge::charge( $this->advertiser->id, 1, 700 + $i, "Package purchase: P{$i}", false, Revenue_Ledger::SOURCE_AD_PACKAGE );
+		}
+
+		$page2 = Credits_Bridge::member_history(
+			$this->advertiser->id,
+			array(
+				'kind'   => 'paid',
+				'offset' => 20,
+			)
+		);
+		$this->assertSame( 25, $page2['total'] );
+		$this->assertCount( 5, $page2['rows'] );
+		foreach ( $page2['rows'] as $row ) {
+			$this->assertSame( 'paid', $row->member_kind() );
+		}
+		$this->assertSame( 'Package purchase: Gold', $page2['rows'][4]->get_note(), 'Oldest paid row last.' );
+	}
+}

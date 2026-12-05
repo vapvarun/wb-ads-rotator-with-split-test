@@ -1,7 +1,7 @@
 <?php
 /**
  * Member dashboard rework, Lane B (card 10578491753): Balance history pages
- * 10 at a time with a COUNT total, Share of Voice is an Analytics section
+ * 20 at a time with a COUNT total, Share of Voice is an Analytics section
  * that the old ?tab=share-of-voice link opens, the menu order, Link
  * Partnerships puts the member's inquiries first, and Membership offers no
  * "Upgrade plan" when there is nothing else to pick.
@@ -55,27 +55,27 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 		return (string) ob_get_clean();
 	}
 
-	public function test_balance_history_pages_ten_at_a_time_with_a_count_total(): void {
-		for ( $i = 1; $i <= 23; $i++ ) {
+	public function test_balance_history_pages_twenty_at_a_time_with_a_count_total(): void {
+		for ( $i = 1; $i <= 43; $i++ ) {
 			Credits_Bridge::topup( $this->advertiser->id, 1, "Row {$i}" );
 		}
 
-		$this->assertSame( 23, Credits_Bridge::count_ledger( $this->advertiser->id ) );
-		$this->assertCount( 3, Credits_Bridge::get_ledger( $this->advertiser->id, 10, 20 ) );
+		$this->assertSame( 43, Credits_Bridge::count_ledger( $this->advertiser->id ) );
+		$this->assertCount( 3, Credits_Bridge::get_ledger( $this->advertiser->id, 20, 40 ) );
 
 		$_GET['balance_page'] = '3';
 		$html                 = $this->render_tab( 'render_tab_wallet' );
-		$this->assertSame( 3, substr_count( $html, 'wbam-transaction-card ' ), 'The last page holds the last 3 rows.' );
-		$this->assertStringContainsString( '21-23 of 23', $html );
+		$this->assertSame( 3, substr_count( $html, 'class="wbam-history__row"' ), 'The last page holds the last 3 rows.' );
+		$this->assertStringContainsString( '41-43 of 43', $html );
 		$this->assertStringContainsString( 'balance_page=2', $html, 'Previous links back.' );
 
 		$_GET['balance_page'] = '99';
-		$this->assertStringContainsString( '21-23 of 23', $this->render_tab( 'render_tab_wallet' ), 'A page past the end shows the last page.' );
+		$this->assertStringContainsString( '41-43 of 43', $this->render_tab( 'render_tab_wallet' ), 'A page past the end shows the last page.' );
 
 		$_GET['balance_page'] = '1';
 		$html                 = $this->render_tab( 'render_tab_wallet' );
-		$this->assertSame( 10, substr_count( $html, 'wbam-transaction-card ' ) );
-		$this->assertStringContainsString( 'Row 23', $html, 'Newest first.' );
+		$this->assertSame( 20, substr_count( $html, 'class="wbam-history__row"' ) );
+		$this->assertStringContainsString( 'Funds added: Row 43', $html, 'Newest first, one sentence per row.' );
 	}
 
 	public function test_old_share_of_voice_link_opens_analytics_with_the_plain_section(): void {
