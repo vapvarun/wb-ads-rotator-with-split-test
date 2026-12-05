@@ -123,7 +123,7 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 			$this->assertSame( 'Acme Ltd', $r['buyer']['name'] );
 			$this->assertSame( "1 Main St\nSpringfield", $r['buyer']['address'] );
 			$this->assertSame( $this->email, $r['buyer']['email'] );
-			$this->assertSame( 'Pay to Example Bank 1234.', $r['note'] );
+			$this->assertArrayNotHasKey( 'note', $r, 'A receipt has no note (owner decision: instructions only where someone pays).' );
 			$this->assertNotSame( '', $r['date'] );
 		}
 
@@ -144,7 +144,7 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 		$this->assertStringContainsString( esc_html( get_bloginfo( 'name' ) ), $html );
 		$this->assertStringContainsString( esc_html( get_option( 'admin_email' ) ), $html );
 		$this->assertStringContainsString( 'Bank transfer WBAM-1-ABCD', $html );
-		$this->assertStringContainsString( 'Pay to Example Bank 1234.', $html );
+		$this->assertStringNotContainsString( 'Pay to Example Bank 1234.', $html, 'Payment instructions are not on a receipt.' );
 	}
 
 	public function test_only_the_owner_and_admins_open_documents_by_id(): void {
@@ -259,7 +259,8 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 				'start_date'        => gmdate( 'Y-m-d H:i:s', time() - 6 * DAY_IN_SECONDS ),
 				'end_date'          => gmdate( 'Y-m-d H:i:s', time() - 2 * DAY_IN_SECONDS ),
 				'status'            => 'completed',
-				'impressions'       => 7,
+				// Billing counted one view analytics did not record (S-15).
+				'impressions'       => 8,
 				'clicks'            => 2,
 				'impressions_limit' => 1000,
 			),
@@ -289,10 +290,14 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 		list( $start, $end ) = Advertiser_Documents::statement_days( $campaign );
 		$rollup   = Analytics_Rollup::totals( $start, $end, array( 'scope_sql' => Analytics_Scope::campaign_where( $id ) ) );
 
-		$this->assertSame( 7, $data['delivered'], 'Delivered is the campaign counter (Campaigns tab).' );
-		$this->assertSame( 2, $data['clicks'] );
-		$this->assertSame( 1000, $data['promised'] );
+		// One source: the headline equals the daily table (QA bounce, S-15 read 6 over a table of 5).
+		$this->assertSame( $data['daily_total']['impressions'], $data['delivered'], 'Headline impressions equal the daily total.' );
+		$this->assertSame( $data['daily_total']['clicks'], $data['clicks'] );
+		$this->assertSame( $data['daily_total']['ctr'], $data['ctr'] );
+		$this->assertSame( 7, $data['delivered'] );
 		$this->assertSame( 28.57, $data['ctr'] );
+		$this->assertSame( 8, $data['billed'], 'What billing counted toward the package is its own figure.' );
+		$this->assertSame( 1000, $data['promised'] );
 		$this->assertSame( $rollup['impressions'], $data['daily_total']['impressions'], 'Daily table equals the Analytics reader.' );
 		$this->assertSame( $rollup['clicks'], $data['daily_total']['clicks'] );
 		$this->assertSame( 7, $data['daily_total']['impressions'], 'The event outside the run is not counted.' );
@@ -313,5 +318,7 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 		$this->assertStringContainsString( 'S-' . $id, $html );
 		$this->assertStringContainsString( '$49.00', $html );
 		$this->assertStringContainsString( 'Acme Ltd', $html );
+		$this->assertStringContainsString( '8 of 1,000 impressions counted', $html );
+		$this->assertStringContainsString( 'The package count is what billing counted.', $html, 'The two figures are labelled when they differ.' );
 	}
 }
