@@ -294,4 +294,20 @@ class Test_Moderation_State_Changes extends Pro_Test_Case {
 
 		$this->assertSame( 'pending', Classified_Manager::get_instance()->get( (int) $classified->id )->status );
 	}
+
+	public function test_campaign_goes_live_only_through_its_submission(): void {
+		\Wbcom\Credits\Credits::topup( 'wbam-pro', $this->user, 100000, 'seed' );
+		$submission = $this->submit_cpc_ad();
+		wp_set_current_user( 1 );
+		$this->assertTrue( (bool) Ad_Submission_Manager::get_instance()->request_changes( (int) $submission->id, 'Fix the image' ) );
+
+		// QA: approving the campaign from Campaigns skipped the requested changes.
+		$skipped = \WBAM_Pro\Modules\Campaigns\Campaign_Manager::get_instance()->update_status( (int) $submission->campaign_id, 'active' );
+		$this->assertWPError( $skipped );
+		$this->assertSame( 'campaign_follows_submission', $skipped->get_error_code() );
+
+		// Negative case: the submission's own approval still takes it live.
+		$this->assertTrue( Ad_Submission_Manager::get_instance()->approve( (int) $submission->id ) );
+		$this->assertSame( 'active', \WBAM_Pro\Modules\Campaigns\Campaign_Manager::get_instance()->get( (int) $submission->campaign_id )->status );
+	}
 }
