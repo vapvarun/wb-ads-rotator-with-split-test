@@ -400,6 +400,16 @@ class Installer {
 		foreach ( $definitions as $definition ) {
 			$by_title[ (string) $definition['title'] ] = $definition;
 		}
+		// Samples made before the titles went sentence case (3.2.0).
+		foreach ( array(
+			'Sample Header Banner'    => 'header_banner',
+			'Sample Sidebar Ad'       => 'sidebar_widget',
+			'Sample In-Content Promo' => 'content_promo',
+		) as $legacy_title => $key ) {
+			if ( isset( $definitions[ $key ] ) ) {
+				$by_title[ $legacy_title ] = $definitions[ $key ];
+			}
+		}
 
 		$ids = get_posts(
 			array(
@@ -514,6 +524,9 @@ class Installer {
 			'Sample Header Banner',
 			'Sample Sidebar Ad',
 			'Sample In-Content Promo',
+			'Sample header banner',
+			'Sample sidebar ad',
+			'Sample in-post ad',
 		);
 
 		// Collect candidate ad IDs by title OR by the legacy sample marker.

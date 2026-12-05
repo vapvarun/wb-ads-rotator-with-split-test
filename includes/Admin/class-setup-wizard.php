@@ -140,7 +140,7 @@ class Setup_Wizard {
 			</p>
 			<p>
 				<a href="<?php echo esc_url( $wizard_url ); ?>" class="button button-primary">
-					<?php esc_html_e( 'Run Setup Wizard', 'wb-ads-rotator-with-split-test' ); ?>
+					<?php esc_html_e( 'Run setup', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 				<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbam_skip_setup' ), 'wbam_skip_setup' ) ); ?>" class="button">
 					<?php esc_html_e( 'Skip setup', 'wb-ads-rotator-with-split-test' ); ?>
@@ -400,7 +400,7 @@ class Setup_Wizard {
 			</div>
 			<div class="wbam-setup-footer">
 				<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=wbam-ad' ) ); ?>">
-					<?php esc_html_e( 'Exit Setup Wizard', 'wb-ads-rotator-with-split-test' ); ?>
+					<?php esc_html_e( 'Exit setup', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 			</div>
 			<?php
@@ -445,7 +445,7 @@ class Setup_Wizard {
 			</p>
 			<p class="wbam-setup-actions">
 				<a href="<?php echo esc_url( $this->get_next_step_link() ); ?>" class="button button-primary button-large">
-					<?php esc_html_e( "Let's Go!", 'wb-ads-rotator-with-split-test' ); ?>
+					<?php esc_html_e( 'Start setup', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 				<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=wbam-ad' ) ); ?>" class="button button-large">
 					<?php esc_html_e( 'Skip setup', 'wb-ads-rotator-with-split-test' ); ?>
@@ -465,24 +465,26 @@ class Setup_Wizard {
 		 * @since 2.3.0
 		 * @param array $options Array of sample ad options.
 		 */
+		// Labels are the ad titles, so the Ready step names the same ads.
+		$definitions    = self::sample_ad_definitions();
 		$sample_options = apply_filters(
 			'wbam_setup_wizard_sample_options',
 			array(
 				'header_banner'  => array(
-					'label'       => __( 'Header banner', 'wb-ads-rotator-with-split-test' ),
-					'description' => __( 'Image ad displayed in the header area', 'wb-ads-rotator-with-split-test' ),
+					'label'       => $definitions['header_banner']['title'],
+					'description' => __( 'Image ad in the header area', 'wb-ads-rotator-with-split-test' ),
 					'checked'     => true,
 				),
 				'sidebar_widget' => array(
-					'label'       => __( 'Sidebar widget ad', 'wb-ads-rotator-with-split-test' ),
+					'label'       => $definitions['sidebar_widget']['title'],
 					'description' => wp_is_block_theme()
-						? __( 'Text ad for a sidebar. Your theme has no widget areas: show it with the [wbam_ad] shortcode.', 'wb-ads-rotator-with-split-test' )
-						: __( 'Text ad, added to your first sidebar as a widget', 'wb-ads-rotator-with-split-test' ),
+						? __( 'Rich content ad for a sidebar. Your theme has no widget areas: add it to a page with the WB Ad block.', 'wb-ads-rotator-with-split-test' )
+						: __( 'Rich content ad, added to your first sidebar as a widget', 'wb-ads-rotator-with-split-test' ),
 					'checked'     => true,
 				),
 				'content_promo'  => array(
-					'label'       => __( 'In-Content Promotion', 'wb-ads-rotator-with-split-test' ),
-					'description' => __( 'Rich content ad after paragraph 2', 'wb-ads-rotator-with-split-test' ),
+					'label'       => $definitions['content_promo']['title'],
+					'description' => __( 'Rich content ad after the second paragraph of a post', 'wb-ads-rotator-with-split-test' ),
 					'checked'     => true,
 				),
 			)
@@ -667,7 +669,7 @@ class Setup_Wizard {
 
 		$sample_ads = array(
 			'header_banner'  => array(
-				'title'      => __( 'Sample Header Banner', 'wb-ads-rotator-with-split-test' ),
+				'title'      => __( 'Sample header banner', 'wb-ads-rotator-with-split-test' ),
 				'type'       => 'image',
 				'placements' => array( 'header' ),
 				'size'       => array( 728, 90 ),
@@ -680,7 +682,7 @@ class Setup_Wizard {
 				),
 			),
 			'sidebar_widget' => array(
-				'title'      => __( 'Sample Sidebar Ad', 'wb-ads-rotator-with-split-test' ),
+				'title'      => __( 'Sample sidebar ad', 'wb-ads-rotator-with-split-test' ),
 				'type'       => 'rich-content',
 				'placements' => array( 'widget' ),
 				'data'       => array(
@@ -689,7 +691,7 @@ class Setup_Wizard {
 				),
 			),
 			'content_promo'  => array(
-				'title'      => __( 'Sample In-Content Promo', 'wb-ads-rotator-with-split-test' ),
+				'title'      => __( 'Sample in-post ad', 'wb-ads-rotator-with-split-test' ),
 				'type'       => 'rich-content',
 				'placements' => array( 'after_paragraph' ),
 				'data'       => array(
@@ -843,20 +845,26 @@ class Setup_Wizard {
 		if ( ! $samples ) {
 			return;
 		}
-		$registry = function_exists( 'wbam_get_placements' ) ? (array) wbam_get_placements() : array();
+		// Slug => array( 'name' => ... ), the same registry the ad editor reads.
+		$registry = (array) apply_filters( 'wbam_get_placements', array() );
+		// The wizard's own placements, in plain words.
+		$plain = array(
+			'header'          => __( 'in the site header', 'wb-ads-rotator-with-split-test' ),
+			'widget'          => wp_is_block_theme()
+				? __( 'not on a page yet. Add the WB Ad block to a page or template', 'wb-ads-rotator-with-split-test' )
+				: __( 'in your first sidebar', 'wb-ads-rotator-with-split-test' ),
+			'after_paragraph' => __( 'after the second paragraph of each post', 'wb-ads-rotator-with-split-test' ),
+		);
 		echo '<div class="wbam-setup-samples"><h3>' . esc_html__( 'Where your sample ads show', 'wb-ads-rotator-with-split-test' ) . '</h3><ul>';
 		foreach ( $samples as $sample ) {
 			$status = \WBAM\Core\Ad_Status::get( $sample->ID );
 			$places = array();
 			foreach ( (array) get_post_meta( $sample->ID, '_wbam_placements', true ) as $placement ) {
-				$places[] = $registry[ $placement ]['name'] ?? $placement;
+				$places[] = $plain[ $placement ] ?? ( $registry[ $placement ]['name'] ?? $placement );
 			}
 			$where = \WBAM\Core\Ad_Status::LIVE === $status['state']
 				? implode( ', ', $places )
 				: ( '' !== $status['reason'] ? $status['reason'] : $status['label'] );
-			if ( in_array( 'after_paragraph', (array) get_post_meta( $sample->ID, '_wbam_placements', true ), true ) && \WBAM\Core\Ad_Status::LIVE === $status['state'] ) {
-				$where .= ' ' . __( '(on posts with at least two paragraphs)', 'wb-ads-rotator-with-split-test' );
-			}
 			echo '<li><strong>' . esc_html( get_the_title( $sample ) ) . '</strong>: ' . esc_html( $where ) . '</li>';
 		}
 		echo '</ul></div>';
@@ -878,26 +886,26 @@ class Setup_Wizard {
 				'view_site' => array(
 					'url'         => home_url( '/' ),
 					'icon'        => 'external-link',
-					'title'       => __( 'View Your Site', 'wb-ads-rotator-with-split-test' ),
+					'title'       => __( 'View your site', 'wb-ads-rotator-with-split-test' ),
 					'description' => __( 'See where the sample ads show. Only you can see them.', 'wb-ads-rotator-with-split-test' ),
 				),
 				'view_ads'  => array(
 					'url'         => admin_url( 'edit.php?post_type=wbam-ad' ),
 					'icon'        => 'file-text',
-					'title'       => __( 'View Your Ads', 'wb-ads-rotator-with-split-test' ),
-					'description' => __( 'See and manage all your ads', 'wb-ads-rotator-with-split-test' ),
+					'title'       => __( 'View your ads', 'wb-ads-rotator-with-split-test' ),
+					'description' => __( 'See and manage all your ads.', 'wb-ads-rotator-with-split-test' ),
 				),
 				'create'    => array(
 					'url'         => admin_url( 'post-new.php?post_type=wbam-ad' ),
 					'icon'        => 'plus-circle',
-					'title'       => __( 'Create New Ad', 'wb-ads-rotator-with-split-test' ),
-					'description' => __( 'Add your own custom ads', 'wb-ads-rotator-with-split-test' ),
+					'title'       => __( 'Create an ad', 'wb-ads-rotator-with-split-test' ),
+					'description' => __( 'Add your own ad.', 'wb-ads-rotator-with-split-test' ),
 				),
 				'settings'  => array(
 					'url'         => admin_url( 'edit.php?post_type=wbam-ad&page=wbam-settings' ),
 					'icon'        => 'settings-2',
 					'title'       => __( 'Settings', 'wb-ads-rotator-with-split-test' ),
-					'description' => __( 'Configure plugin options', 'wb-ads-rotator-with-split-test' ),
+					'description' => __( 'Choose where and how ads show.', 'wb-ads-rotator-with-split-test' ),
 				),
 			)
 		);
@@ -911,7 +919,7 @@ class Setup_Wizard {
 		?>
 		<div class="wbam-setup-step-content wbam-setup-ready">
 			<?php echo wbam_icon( 'check-circle', array( 'size' => 'xl' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?>
-			<h2><?php esc_html_e( "You're All Set!", 'wb-ads-rotator-with-split-test' ); ?></h2>
+			<h2><?php esc_html_e( "You're all set", 'wb-ads-rotator-with-split-test' ); ?></h2>
 			<p><?php esc_html_e( 'WB Ad Manager is ready to use. Here are some next steps:', 'wb-ads-rotator-with-split-test' ); ?></p>
 
 			<div class="wbam-setup-next-steps">
@@ -944,7 +952,7 @@ class Setup_Wizard {
 
 			<p class="wbam-setup-actions">
 				<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbam_finish_setup' ), 'wbam_finish_setup' ) ); ?>" class="button button-primary button-large">
-					<?php esc_html_e( 'Go to ads dashboard', 'wb-ads-rotator-with-split-test' ); ?>
+					<?php esc_html_e( 'Go to all ads', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 			</p>
 		</div>

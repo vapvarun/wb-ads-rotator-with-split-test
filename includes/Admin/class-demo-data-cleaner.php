@@ -307,8 +307,9 @@ class Demo_Data_Cleaner {
 	 * enforced on the handler side.
 	 *
 	 * @param string $label Optional button label. Defaults to "Remove sample ads".
+	 * @param string $button_class Button classes. The Pro wizard has no core button CSS, so it passes its own.
 	 */
-	public static function render_clear_button( $label = '' ) {
+	public static function render_clear_button( $label = '', $button_class = 'button' ) {
 		if ( ! current_user_can( 'manage_options' ) ) {
 			return;
 		}
@@ -347,7 +348,7 @@ class Demo_Data_Cleaner {
 		<form method="post" action="<?php echo esc_url( admin_url( 'admin-post.php' ) ); ?>" class="wbam-demo-clear-form">
 			<input type="hidden" name="action" value="wbam_clear_demo_data" />
 			<?php wp_nonce_field( self::NONCE_ACTION ); ?>
-			<button type="submit" class="button" data-wbam-confirm="<?php echo esc_attr( $confirm ); ?>" data-wbam-confirm-tone="danger">
+			<button type="submit" class="<?php echo esc_attr( $button_class ); ?>" data-wbam-confirm="<?php echo esc_attr( $confirm ); ?>" data-wbam-confirm-tone="danger">
 				<?php echo wbam_icon( 'trash-2', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?>
 				<?php echo esc_html( $label ); ?>
 				<span class="wbam-demo-count">(<?php echo esc_html( (string) $total ); ?>)</span>
