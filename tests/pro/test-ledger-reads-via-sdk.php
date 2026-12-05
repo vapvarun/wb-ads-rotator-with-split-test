@@ -90,7 +90,9 @@ class Test_Ledger_Reads_Via_Sdk extends Pro_Test_Case {
 		$kind_sql = array(
 			'topup'     => "entry_type = 'topup' AND item_id = 0",
 			'refund'    => "( entry_type = 'refund' OR ( entry_type = 'topup' AND item_id > 0 ) )",
-			'deduction' => "entry_type = 'deduction'",
+			// Paid: deductions but the owner's corrections (no held-for-review notes in these rows).
+			'deduction'  => "entry_type = 'deduction' AND COALESCE( reason, '' ) <> 'admin_adjust'",
+			'correction' => "entry_type = 'deduction' AND reason = 'admin_adjust'",
 		);
 		$where    = array( '1=1' );
 		$params   = array();
@@ -219,7 +221,9 @@ class Test_Ledger_Reads_Via_Sdk extends Pro_Test_Case {
 				'all'       => $this->old_count( $args ),
 				'topup'     => $this->old_count( $args + array( 'kind' => 'topup' ) ),
 				'refund'    => $this->old_count( $args + array( 'kind' => 'refund' ) ),
-				'deduction' => $this->old_count( $args + array( 'kind' => 'deduction' ) ),
+				'deduction'  => $this->old_count( $args + array( 'kind' => 'deduction' ) ),
+				'hold'       => 0,
+				'correction' => $this->old_count( $args + array( 'kind' => 'correction' ) ),
 			);
 			$this->assertSame( $expected, Credits_Bridge::count_ledger_by_kind( $args ), wp_json_encode( $args ) );
 		}

@@ -130,4 +130,53 @@ class Test_Admin_Money_Journey extends Pro_Test_Case {
 		$topup = $this->row( array( 'entry_type' => 'topup', 'amount' => 50, 'note' => 'Card payment' ) );
 		$this->assertSame( $topup->get_timestamp(), $topup->paid_timestamp(), 'Other rows keep their own time.' );
 	}
+
+	/**
+	 * QA Z2: the Paid tab held Correction rows (member) and Held rows
+	 * (admin), and receipts said the status twice. Tabs, receipt title and
+	 * footer read the row's own word.
+	 */
+	public function test_tabs_and_receipts_follow_the_row_word(): void {
+		$user       = (int) self::factory()->user->create();
+		$advertiser = Advertiser_Manager::get_instance()->get_or_create( $user );
+		$id         = (int) $advertiser->id;
+		$bridge     = \WBAM_Pro\Core\Credits_Bridge::class;
+		$bridge::topup( $id, 100, 'Funds' );
+		$bridge::charge( $id, 10, 0, 'Campaign: Spring', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_CAMPAIGN_SPEND );
+		$ad = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad' ) );
+		$bridge::charge( $id, 25, $ad, \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::held_note( 'Held ad' ), false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+		$bridge::adjust( $id, -1, 'QA deduct' );
+
+		$member = $bridge::member_history( $id );
+		$this->assertSame( 1, $member['counts']['paid'], 'Paid is the campaign charge only.' );
+		$this->assertSame( 1, $member['counts']['held'] );
+		$this->assertSame( 1, $member['counts']['correction'] );
+		$paid = $bridge::member_history( $id, array( 'kind' => 'paid' ) )['rows'];
+		$this->assertCount( 1, $paid );
+		$this->assertSame( 'paid', $paid[0]->member_kind() );
+
+		$admin = $bridge::count_ledger_by_kind( array( 'user_id' => $user ) );
+		$this->assertSame( 1, $admin['deduction'] );
+		$this->assertSame( 1, $admin['hold'] );
+		$this->assertSame( 1, $admin['correction'] );
+		$held_rows = $bridge::query_ledger( array( 'user_id' => $user, 'kind' => 'hold' ) );
+		$this->assertCount( 1, $held_rows );
+		$this->assertCount( 1, $bridge::query_ledger( array( 'user_id' => $user, 'kind' => 'deduction' ) ) );
+
+		$held_receipt = \WBAM_Pro\Modules\Advertisers\Advertiser_Documents::receipt_data( new \WBAM_Pro\Core\Ledger_Row( $held_rows[0] ) );
+		$this->assertSame( 'Held', $held_receipt['type_label'] );
+		$this->assertSame( 'Held ad', $held_receipt['description'], 'The ad name, not the status again.' );
+
+		$correction = $bridge::member_history( $id, array( 'kind' => 'correction' ) )['rows'][0];
+		$receipt    = \WBAM_Pro\Modules\Advertisers\Advertiser_Documents::receipt_data( $correction );
+		$this->assertSame( 'Correction', $receipt['type_label'] );
+		$this->assertStringNotContainsString( 'Paid', $receipt['total_label'] );
+	}
+
+	public function test_general_offline_payment_is_not_called_a_bank_transfer(): void {
+		$row = $this->row( array( 'entry_type' => 'topup', 'amount' => 20, 'note' => 'Paid by cash', 'revenue_source' => \WBAM_Pro\Core\Revenue_Ledger::SOURCE_OFFLINE_PAYMENT ) );
+		$this->assertSame( 'Paid offline', $row->payment_method() );
+		$bank = $this->row( array( 'entry_type' => 'topup', 'amount' => 20, 'note' => 'Bank transfer WBAM-1-ABCD', 'revenue_source' => \WBAM_Pro\Core\Revenue_Ledger::SOURCE_OFFLINE_PAYMENT ) );
+		$this->assertSame( 'Bank transfer', $bank->payment_method() );
+	}
 }

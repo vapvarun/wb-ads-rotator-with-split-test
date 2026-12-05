@@ -126,14 +126,15 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 			$topup    => array( 'Card payment (Stripe)', 'Stripe', '$50.00', 'Added to your Balance' ),
 			$offline  => array( 'Bank transfer WBAM-1-ABCD', 'Bank transfer', '$100.00', 'Added to your Balance' ),
 			$gift     => array( 'Welcome gift', 'Complimentary', '$10.00', 'Added to your Balance' ),
-			$held     => array( 'Held for review: Spring ad', 'Your Balance', '$49.00', 'Held from your Balance' ),
-			$released => array( 'Released: Spring ad not approved', 'Your Balance', '$49.00', 'Back to your Balance' ),
+			// The title says Held / Released; the line is what it was for (QA Z2).
+			$held     => array( 'Spring ad', 'Your Balance', '$49.00', 'Held from your Balance' ),
+			$released => array( 'Spring ad not approved', 'Your Balance', '$49.00', 'Back to your Balance' ),
 		);
 
 		foreach ( $cases as $id => list( $line, $method, $amount, $total ) ) {
 			$r = $this->receipt( $id );
 			$this->assertSame( 'R-' . $id, $r['number'] );
-			$this->assertSame( $line, $r['description'], "Line for R-$id is the Balance history text." );
+			$this->assertSame( $line, $r['description'], "Line for R-$id says what it was for." );
 			$this->assertSame( $method, $r['method'], "Method for R-$id." );
 			$this->assertSame( $amount, $r['amount'] );
 			$this->assertSame( $total, $r['total_label'] );

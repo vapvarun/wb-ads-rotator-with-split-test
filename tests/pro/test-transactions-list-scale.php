@@ -78,6 +78,8 @@ class Test_Transactions_List_Scale extends Pro_Test_Case {
 				'topup'     => 2,
 				'refund'    => 0,
 				'deduction' => 1,
+				'hold'       => 0,
+				'correction' => 0,
 			),
 			Credits_Bridge::count_ledger_by_kind()
 		);

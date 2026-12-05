@@ -68,6 +68,7 @@ class Test_Balance_History_Words extends Pro_Test_Case {
 				'paid'     => 1,
 				'held'     => 1,
 				'released' => 1,
+				'correction' => 0,
 			),
 			$all['counts']
 		);
