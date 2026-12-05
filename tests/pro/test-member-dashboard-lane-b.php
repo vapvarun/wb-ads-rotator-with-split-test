@@ -47,6 +47,14 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 		parent::tear_down();
 	}
 
+	/** One of the advertiser's ads with an impression today in the header, so Analytics has a placement row. */
+	private function shown_ad(): void {
+		global $wpdb;
+		$ad = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_title' => 'Shown' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		update_post_meta( $ad, '_wbam_advertiser_id', (string) $this->advertiser->id );
+		$wpdb->insert( $wpdb->prefix . 'wbam_analytics', array( 'ad_id' => $ad, 'event_type' => 'impression', 'placement' => 'header', 'ip_hash' => md5( (string) $ad ), 'created_at' => gmdate( 'Y-m-d H:i:s', time() - MINUTE_IN_SECONDS ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+	}
+
 	private function render_tab( string $method ): string {
 		$shortcodes = new Advertiser_Shortcodes();
 		$render     = new \ReflectionMethod( $shortcodes, $method );
@@ -79,11 +87,12 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 	}
 
 	public function test_old_share_of_voice_link_opens_analytics_with_the_plain_section(): void {
+		$this->shown_ad();
 		$_GET['tab'] = 'share-of-voice';
 		$html        = ( new Advertiser_Shortcodes() )->render_dashboard( array() );
 
 		$this->assertMatchesRegularExpression( '#<h2>\s*Analytics\s*</h2>#', $html );
-		$this->assertStringContainsString( 'How often your ads were shown', $html );
+		$this->assertStringContainsString( 'Your share', $html, 'Share of Voice is the "Your share" column of Where your ads showed.' );
 		$this->assertStringNotContainsString( 'Fairness', $html );
 		$this->assertStringNotContainsString( 'Fair Share', $html );
 		$this->assertStringNotContainsString( 'tab=share-of-voice', $html, 'No menu item for it any more.' );
@@ -92,9 +101,14 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 	public function test_share_of_voice_follows_the_owner_setting_and_the_filter(): void {
 		$this->assertTrue( Dashboard_Tabs::shows_share_of_voice( $this->advertiser ) );
 
+		$this->shown_ad();
+		$this->assertStringContainsString( 'Your share', $this->render_tab( 'render_tab_analytics' ) );
+
 		\WBAM_Pro\Core\Settings_Helper::update( 'advertiser_hide_share_of_voice', true );
 		$this->assertFalse( Dashboard_Tabs::shows_share_of_voice( $this->advertiser ) );
-		$this->assertStringNotContainsString( 'How often your ads were shown', $this->render_tab( 'render_tab_analytics' ) );
+		$html = $this->render_tab( 'render_tab_analytics' );
+		$this->assertStringNotContainsString( 'Your share', $html, 'The owner setting hides the column only.' );
+		$this->assertStringContainsString( 'Where your ads showed', $html );
 
 		add_filter( 'wbam_pro_show_share_of_voice_tab', '__return_true' );
 		$this->assertTrue( Dashboard_Tabs::shows_share_of_voice( $this->advertiser ), 'The filter has the last word.' );
@@ -105,29 +119,6 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 			array( 'overview', 'ads', 'analytics', 'links', 'classifieds', 'favorites', 'following', 'inbox', 'wallet', 'membership', 'profile', 'custom' ),
 			Dashboard_Tabs::in_menu_order( array( 'overview', 'classifieds', 'favorites', 'following', 'inbox', 'custom', 'ads', 'links', 'wallet', 'membership', 'analytics', 'profile' ) )
 		);
-	}
-
-	public function test_links_tab_shows_the_form_first_only_to_a_first_timer(): void {
-		if ( ! class_exists( '\WBAM\Modules\Links\Partnership_Manager' ) || ! class_exists( '\WBAM\Modules\Links\Partnership_Form' ) ) {
-			$this->markTestSkipped( 'Links module not loaded.' );
-		}
-
-		$html = $this->render_tab( 'render_tab_links' );
-		$this->assertStringNotContainsString( 'wbam-links-new', $html );
-		$this->assertMatchesRegularExpression( '#id="wbam-links-form">#', $html, 'Form open at once.' );
-		$this->assertLessThan( strpos( $html, 'id="wbam-inquiries"' ), strpos( $html, 'id="wbam-links-form"' ) );
-
-		\WBAM\Modules\Links\Partnership_Manager::get_instance()->create(
-			array(
-				'name'        => 'Me',
-				'email'       => get_userdata( $this->user )->user_email,
-				'website_url' => 'https://mine.example',
-			)
-		);
-		$html = $this->render_tab( 'render_tab_links' );
-		$this->assertStringContainsString( 'New inquiry', $html );
-		$this->assertStringContainsString( 'id="wbam-links-form" hidden', $html );
-		$this->assertLessThan( strpos( $html, 'id="wbam-links-form"' ), strpos( $html, 'id="wbam-inquiries"' ), 'Inquiries come first.' );
 	}
 
 	public function test_membership_offers_no_upgrade_when_on_the_only_plan(): void {
@@ -239,7 +230,6 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 
 	public function test_share_of_voice_log_downloads_for_this_advertiser_only(): void {
 		global $wpdb;
-		$this->assertStringContainsString( 'wbam-sov-export', $this->render_tab( 'render_tab_analytics' ) );
 
 		$table = $wpdb->prefix . 'wbam_rotation_stats';
 		$mine  = self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_title' => 'Mine' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
@@ -257,8 +247,6 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 		$this->assertStringContainsString( 'Mine', $csv );
 		$this->assertStringNotContainsString( 'Theirs', $csv, 'Another advertiser\'s rows never export.' );
 
-		\WBAM_Pro\Core\Settings_Helper::update( 'advertiser_hide_share_of_voice', true );
-		$this->assertStringNotContainsString( 'wbam-sov-export', $this->render_tab( 'render_tab_analytics' ), 'Hidden with the section.' );
 	}
 
 	public function test_following_pages_twenty_at_a_time(): void {

@@ -704,7 +704,7 @@ class Analytics_Rollup {
 	 * @return string
 	 */
 	public static function no_placement_label() {
-		return __( 'Before 3.2.0 (placement not recorded)', 'wb-ads-rotator-with-split-test' );
+		return __( 'Earlier (placement not recorded)', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**

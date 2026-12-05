@@ -313,9 +313,9 @@ class Test_Reader_Parity extends Pro_Test_Case {
 
 	/** Portal CSV: the advertiser's scope through the per-day grid. */
 	private function read_portal_csv_export(): array {
-		$shortcodes = ( new \ReflectionClass( \WBAM_Pro\Modules\Advertisers\Advertiser_Shortcodes::class ) )->newInstanceWithoutConstructor();
-		$scope      = $this->private_call( $shortcodes, 'advertiser_export_scope', array( $this->advertiser ) );
-		$sum        = array( 0, 0 );
+		// The scope handle_analytics_export() reads: the member's own ads.
+		$scope = \WBAM_Pro\Modules\Analytics\Analytics_Scope::reader_args( array_keys( \WBAM_Pro\Modules\Analytics\Analytics_Scope::member_ads( $this->advertiser ) ) );
+		$sum   = array( 0, 0 );
 		foreach ( Analytics_Rollup::ad_day_grid( $this->start, $this->end, $scope, 1000 ) as $row ) {
 			$sum[0] += $row['impressions'];
 			$sum[1] += $row['clicks'];
@@ -553,11 +553,11 @@ class Test_Reader_Parity extends Pro_Test_Case {
 
 		$rows = array_column( Analytics_Rollup::by_placement( $this->start, $this->end, array( 'ad_ids' => array( $this->ad ) ) ), 'impressions', 'placement' );
 		$this->assertSame( array( 'unknown' => 4, 'header' => 2 ), array( 'unknown' => $rows['unknown'] ?? 0, 'header' => $rows['header'] ?? 0 ) );
-		$this->assertSame( 'Before 3.2.0 (placement not recorded)', wbam_pro_get_placement_label( Analytics_Rollup::NO_PLACEMENT ) );
+		$this->assertSame( 'Earlier (placement not recorded)', wbam_pro_get_placement_label( Analytics_Rollup::NO_PLACEMENT ) );
 
 		wp_set_current_user( $this->user );
 		$names = array_column( $this->rest( 'analytics/top-placements', $this->range() ), 'name', 'placement' );
-		$this->assertSame( 'Before 3.2.0 (placement not recorded)', $names['unknown'] ?? '' );
+		$this->assertSame( 'Earlier (placement not recorded)', $names['unknown'] ?? '' );
 		$this->assertSame( 'unknown', Analytics_Rollup::ad_stats( $this->ad, $this->start, $this->end )['by_placement'][0]['placement'] );
 	}
 

@@ -44,7 +44,7 @@ Ads support a flat **Ad Tags** taxonomy (**WB Ad Manager -> Ad Tags**). Tag ads 
 
 The Ads list shows impressions and clicks per ad. The **Ad Status** box on each ad says how many ads share its placements and its share of impressions. For deeper numbers use **Analytics** in WB Ad Manager Pro, or the [Analytics REST endpoints](../developer-guide/000-rest-api.md).
 
-An impression is counted when at least half of the ad is on screen for one second, once per page view, and a click once per ad per page view. A hidden ad (a sidebar the theme hides on phones, a popup that never opens) is never counted, and neither are your own views as an administrator or search engine bots. Views over the per-visitor hourly limit are left out of every report. Days counted before version 3.2.0 recorded no placement, so per-placement reports show them as **Before 3.2.0 (placement not recorded)**.
+An impression is counted when at least half of the ad is on screen for one second, once per page view, and a click once per ad per page view. A hidden ad (a sidebar the theme hides on phones, a popup that never opens) is never counted, and neither are your own views as an administrator or search engine bots. Views over the per-visitor hourly limit are left out of every report. Days counted before version 3.2.0 recorded no placement, so per-placement reports show them as **Earlier (placement not recorded)**.
 
 ## Next steps
 

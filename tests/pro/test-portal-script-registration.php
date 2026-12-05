@@ -56,7 +56,7 @@ class Test_Portal_Script_Registration extends Pro_Test_Case {
 
 		$config = (string) wp_scripts()->get_data( 'wbam-pro-portal', 'data' );
 		$this->assertSame( 1, substr_count( $config, 'var wbamPortal' ), 'One wbamPortal config, not a short copy printed over the full one.' );
-		$this->assertStringContainsString( 'chartEmptyEver', $config );
+		$this->assertStringContainsString( 'chargedOnApproval', $config );
 	}
 
 	/**
