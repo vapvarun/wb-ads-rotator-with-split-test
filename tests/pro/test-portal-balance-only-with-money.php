@@ -83,7 +83,7 @@ class Test_Portal_Balance_Only_With_Money extends Pro_Test_Case {
 		$html = $this->portal( $this->member() );
 
 		$this->assertStringNotContainsString( 'wbam-sidebar-balance', $html );
-		$this->assertStringContainsString( 'Welcome! Post your first', $html );
+		$this->assertStringContainsString( 'Post your first', $html ); // Overview's one place to start (card 10578491753).
 	}
 
 	public function test_a_seller_with_a_listing_and_a_paid_upgrade_sees_the_balance(): void {
