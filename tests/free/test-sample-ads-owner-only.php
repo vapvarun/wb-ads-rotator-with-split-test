@@ -43,4 +43,11 @@ class Test_Sample_Ads_Owner_Only extends WP_UnitTestCase {
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$this->assertContains( $sample, $engine->get_ads_for_placement( 'header' ), 'People who can edit ads preview it.' );
 	}
+
+	public function test_editors_see_the_sample_labelled_as_private(): void {
+		$sample = $this->ad( true );
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
+		$html = Placement_Engine::get_instance()->render_ad( $sample, array( 'placement' => 'header', 'explicit' => true ) );
+		$this->assertStringContainsString( 'Sample ad · only you can see this', $html );
+	}
 }

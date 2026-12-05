@@ -859,6 +859,13 @@ class Placement_Engine {
 			 * @param string $ad_type Ad type ID.
 			 */
 			$show_label = (bool) apply_filters( 'wbam_show_ad_label', 'email_capture' !== $ad_type, $ad_id, $ad_type );
+
+			// A setup-wizard sample is shown only to people who can edit ads;
+			// say so on the ad itself (card 10578437010).
+			if ( get_post_meta( $ad_id, '_wbam_sample_ad', true ) && current_user_can( 'edit_posts' ) ) {
+				$show_label = true;
+				$label_text = __( 'Sample ad · only you can see this', 'wb-ads-rotator-with-split-test' );
+			}
 			if ( $show_label && '' !== $label_text ) {
 				$label_html = sprintf(
 					'<span class="wbam-ad-label wbam-ad-label-%1$s">%2$s</span>',
