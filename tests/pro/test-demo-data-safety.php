@@ -118,7 +118,7 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 		// A real link on a demo slug and a real package with a demo name.
 		$wpdb->insert( $wpdb->prefix . 'wbam_links', array( 'name' => 'Real Amazon', 'destination_url' => 'https://example.com/real', 'slug' => 'amazon-best', 'status' => 'active' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$link = (int) $wpdb->insert_id;
-		$wpdb->insert( $wpdb->prefix . 'wbam_packages', array( 'name' => 'Starter Package', 'status' => 'active' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+		$wpdb->insert( $wpdb->prefix . 'wbam_packages', array( 'name' => 'Starter', 'status' => 'active' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$package = (int) $wpdb->insert_id;
 
 		$this->real = array(
@@ -212,6 +212,19 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 		if ( \WBAM_Pro\Core\Credits_Bridge::is_enabled() ) {
 			$this->assertNotEmpty( $ids['ledger'], 'Ledger rows the import wrote are recorded.' );
 		}
+	}
+
+	public function test_import_reuses_the_wizards_packages_instead_of_near_duplicates(): void {
+		global $wpdb;
+		$wpdb->insert( $wpdb->prefix . 'wbam_packages', array( 'name' => 'Starter', 'status' => 'active' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the wizard's default package.
+		$this->real['packages'] = array( (int) $wpdb->insert_id );
+
+		$this->import();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$names = $wpdb->get_col( "SELECT name FROM {$wpdb->prefix}wbam_packages" );
+		$this->assertSame( 1, count( array_keys( $names, 'Starter', true ) ), 'One Starter: the wizard\'s.' );
+		$this->assertSame( array(), preg_grep( '/ Package$/', $names ), 'No "Starter Package" beside "Starter".' );
 	}
 
 	public function test_remove_deletes_every_created_row_and_nothing_real(): void {
