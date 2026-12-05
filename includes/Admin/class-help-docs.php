@@ -270,7 +270,7 @@ class Help_Docs {
 							<?php
 							printf(
 								/* translators: 1: opening anchor tag, 2: closing anchor tag, 3: the site's plural item label, e.g. "classifieds" */
-								esc_html__( 'Seed demo data from %1$sTools%2$s. Creates sample ads, %3$s, advertisers, and 30 days of analytics so you can explore every Pro screen with real numbers. The itemized "Remove" button wipes them when you are done.', 'wb-ads-rotator-with-split-test' ),
+								esc_html__( 'Import sample content from %1$sTools%2$s. It adds sample ads, %3$s, advertisers and 30 days of analytics so you can explore every Pro screen with real numbers. "Remove all sample content" on the same screen deletes it when you are done.', 'wb-ads-rotator-with-split-test' ),
 								'<a href="' . esc_url( $tools_url ) . '">',
 								'</a>',
 								esc_html( $this->item() )
@@ -721,17 +721,17 @@ class Help_Docs {
 				</p>
 			</div>
 
-			<h3><?php esc_html_e( 'Demo Data', 'wb-ads-rotator-with-split-test' ); ?></h3>
+			<h3><?php esc_html_e( 'Sample content', 'wb-ads-rotator-with-split-test' ); ?></h3>
 
 			<div class="wbam-faq-item">
-				<h4><?php esc_html_e( 'How do I import demo data?', 'wb-ads-rotator-with-split-test' ); ?></h4>
+				<h4><?php esc_html_e( 'How do I import sample content?', 'wb-ads-rotator-with-split-test' ); ?></h4>
 				<p>
 					<?php esc_html_e( 'Go to', 'wb-ads-rotator-with-split-test' ); ?>
-					<a href="<?php echo esc_url( \WBAM\Core\Admin_Links::settings( 'tools' ) ); ?>"><?php esc_html_e( 'Settings > Tools & License', 'wb-ads-rotator-with-split-test' ); ?></a>
+					<a href="<?php echo esc_url( \WBAM\Core\Admin_Links::settings( 'tools' ) ); ?>"><?php esc_html_e( 'Settings > Tools & license', 'wb-ads-rotator-with-split-test' ); ?></a>
 					<?php
 					printf(
 						/* translators: %s: the site's plural item label, e.g. "classifieds" */
-						esc_html__( 'and click "Import Demo Data". This creates sample ads, %s, advertisers, campaigns, and 30 days of analytics.', 'wb-ads-rotator-with-split-test' ),
+						esc_html__( 'and click "Import sample content". It adds sample ads, %s, advertisers, campaigns and 30 days of analytics.', 'wb-ads-rotator-with-split-test' ),
 						esc_html( $this->item() )
 					);
 					?>
@@ -739,8 +739,8 @@ class Help_Docs {
 			</div>
 
 			<div class="wbam-faq-item">
-				<h4><?php esc_html_e( 'How do I remove demo data?', 'wb-ads-rotator-with-split-test' ); ?></h4>
-				<p><?php esc_html_e( 'After importing, Tools & License shows a "Remove All Demo Data" button with an itemized list of what will be deleted. Your real content is never touched. Every item is verified against the demo flag before removal.', 'wb-ads-rotator-with-split-test' ); ?></p>
+				<h4><?php esc_html_e( 'How do I remove sample content?', 'wb-ads-rotator-with-split-test' ); ?></h4>
+				<p><?php esc_html_e( 'After importing, Tools & license lists what is installed and shows a "Remove all sample content" button. Only what the import created is deleted; your real content is never touched.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 			<?php endif; ?>
 

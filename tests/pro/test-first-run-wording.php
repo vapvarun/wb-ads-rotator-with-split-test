@@ -240,9 +240,12 @@ class Test_First_Run_Wording extends WP_UnitTestCase {
 				'users'       => 5,
 				'attachments' => 12,
 				'ledger'      => 40,
+				'terms'       => 0,
+				'analytics'   => 30,
 			),
 			77
 		);
-		$this->assertSame( 'Sample content removed: 5 advertisers, 5 logins for the sample advertisers, 15 ads, 52 related items (images, balance entries, categories). Nothing else was touched.', $summary );
+		$this->assertSame( 'Sample content removed: 5 advertisers, 5 logins for the sample advertisers, 15 ads, 30 days of analytics data, 12 images, 40 balance entries. Nothing else was touched.', $summary, 'Analytics reported; zero counts left out.' );
+		$this->assertStringContainsString( '30 days of analytics data', $items, 'The plan promises the analytics the same way.' );
 	}
 }
