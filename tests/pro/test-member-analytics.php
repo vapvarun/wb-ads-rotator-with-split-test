@@ -10,6 +10,7 @@
 
 namespace WBAM\Tests\Pro;
 
+use WBAM_Pro\Core\Credits_Bridge;
 use WBAM_Pro\Modules\Advertisers\Advertiser_Manager;
 use WBAM_Pro\Modules\Advertisers\Advertiser_Shortcodes;
 use WBAM_Pro\Modules\Analytics\Analytics_Scope;
@@ -18,15 +19,20 @@ class Test_Member_Analytics extends Pro_Test_Case {
 
 	private object $advertiser;
 	private object $other;
+	private $analytics_was;
 
 	public function set_up(): void {
 		parent::set_up();
+		// The tab renders only with analytics on; an earlier test may have turned it off.
+		$this->analytics_was = \WBAM_Pro\Core\Settings_Helper::get( 'enable_analytics', null );
+		\WBAM_Pro\Core\Settings_Helper::update( 'enable_analytics', true );
 		$this->advertiser = $this->make_advertiser();
 		$this->other      = $this->make_advertiser();
 		wp_set_current_user( (int) $this->advertiser->user_id );
 	}
 
 	public function tear_down(): void {
+		\WBAM_Pro\Core\Settings_Helper::update( 'enable_analytics', $this->analytics_was );
 		unset( $_GET['tab'], $_GET['analytics_q'], $_GET['analytics_sort'], $_GET['analytics_order'], $_GET['analytics_page'], $_GET['ad'], $_GET['ad_q'] );
 		parent::tear_down();
 	}
@@ -145,5 +151,48 @@ class Test_Member_Analytics extends Pro_Test_Case {
 		$html                = $this->render();
 		$this->assertStringContainsString( 'No ads match &quot;zzzz&quot;', $html );
 		$this->assertStringContainsString( 'Clear search', $html );
+	}
+
+	public function test_money_matches_balance_and_my_ads(): void {
+		global $wpdb;
+		Credits_Bridge::topup( $this->advertiser->id, 500, 'Bank transfer' );
+
+		// A package charged against the ad itself.
+		$package = $this->ad( $this->advertiser, 'Package ad' );
+		Credits_Bridge::charge( $this->advertiser->id, 49.99, $package, 'Package purchase: Starter', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+
+		// A flat campaign, charged against the campaign, whose own ad is this one.
+		$through = $this->ad( $this->advertiser, 'Campaign ad' );
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+			$wpdb->prefix . 'wbam_campaigns',
+			array(
+				'advertiser_id' => $this->advertiser->id,
+				'ad_id'         => $through,
+				'name'          => 'Professional',
+				'status'        => 'active',
+				'pricing_model' => 'flat',
+				'budget'        => 152.49,
+				'spent'         => 0,
+				'start_date'    => gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ),
+				'end_date'      => gmdate( 'Y-m-d H:i:s', time() + 29 * DAY_IN_SECONDS ),
+			)
+		);
+		$campaign = (int) $wpdb->insert_id;
+		update_post_meta( $through, '_wbam_campaign_id', $campaign );
+		Credits_Bridge::charge( $this->advertiser->id, 152.49, $campaign, 'Campaign: Professional', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_CAMPAIGN_RESERVE );
+		wp_cache_flush();
+
+		$balance = Credits_Bridge::member_period_totals( (int) $this->advertiser->id, gmdate( 'Y-m-d H:i:s', time() - 30 * DAY_IN_SECONDS ) )['spent'];
+		$card    = $this->rest( 'analytics/summary', array( 'range' => 30 ) )->get_data()['spent'];
+		$this->assertEqualsWithDelta( $balance, $card, 0.001, 'The Analytics Spent card is Balance\'s Spent for the same 30 days.' );
+		$this->assertGreaterThan( 0, $card );
+
+		$ads    = Analytics_Scope::member_ads( (int) $this->advertiser->id );
+		$rows   = array_column( Analytics_Scope::member_ad_rows( $this->advertiser, $ads, gmdate( 'Y-m-d', time() - 30 * DAY_IN_SECONDS ), gmdate( 'Y-m-d' ) ), 'spent', 'ad_id' );
+		$states = \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::get_instance()->ad_states( $this->advertiser, array( get_post( $package ), get_post( $through ) ) );
+		$this->assertEqualsWithDelta( 49.99, $rows[ $package ], 0.001, 'A package charged to the ad shows on its row.' );
+		$this->assertEqualsWithDelta( 152.49, $rows[ $through ], 0.001, 'A campaign charge shows on the campaign\'s ad.' );
+		$this->assertStringContainsString( '152.49', $states[ $through ]['money'], 'The same figure My Ads shows.' );
+		$this->assertSame( $states[ $through ]['spent'], $rows[ $through ] );
 	}
 }
