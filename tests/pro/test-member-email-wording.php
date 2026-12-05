@@ -146,6 +146,7 @@ class Test_Member_Email_Wording extends Pro_Test_Case {
 		$this->assertStringContainsString( 'Held: ' . wbam_format_price( 49 ) . ' until the ad is reviewed', $mail['message'] );
 		$this->assertStringContainsString( 'href="' . $this->tab_url( 'ads' ) . '"', $mail['message'] );
 		$this->assertStringNotContainsString( 'pending review', $mail['message'] );
+		$this->assertMatchesRegularExpression( '#<th>Submitted</th>\s*<td>[^<\s][^<]*</td>#', $mail['message'], 'The Submitted row shows the submit date.' );
 		$this->assert_house_rules( $mail );
 	}
 
@@ -174,7 +175,7 @@ class Test_Member_Email_Wording extends Pro_Test_Case {
 
 		$mail = $this->mail_about( 'was not approved' );
 		$this->assertStringContainsString( '>Rejected<', $mail['message'] );
-		$this->assertStringContainsString( 'Released: ' . wbam_format_price( 49 ) . ' went back to the balance.', $mail['message'] );
+		$this->assertStringContainsString( 'Released: ' . wbam_format_price( 49 ) . ' went back to your Balance.', $mail['message'] );
 		$this->assertStringContainsString( 'Image text too small.', $mail['message'] );
 		$this->assertStringContainsString( 'href="' . $this->tab_url( 'ads', array( 'action' => 'new' ) ) . '"', $mail['message'] );
 		$this->assertStringNotContainsString( 'Not approved<', $mail['message'], 'Status word comes from Status_Labels.' );
@@ -227,6 +228,63 @@ class Test_Member_Email_Wording extends Pro_Test_Case {
 		$this->assertStringContainsString( 'Waiting for payment: ', $mail['message'] );
 		$this->assertStringContainsString( 'Open Balance to request funds.', $mail['message'] );
 		$this->assert_house_rules( $mail );
+	}
+
+	public function test_ad_sent_short_on_a_gateway_site_says_add_funds(): void {
+		$this->fund( 5000 ); // The $49 hold leaves $1, so the ad is short again.
+		$submission         = Ad_Submission_Manager::get_instance()->get( $this->submit( 'Gateway probe' )->id );
+		add_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
+		$submission->status = Ad_Submission::AWAITING_PAYMENT;
+		$this->sent         = array();
+		delete_user_meta( $this->user, Topup_Requests::META_KEY );
+
+		Email_Notifications::get_instance()->send_ad_submitted_advertiser( $submission );
+		remove_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
+
+		$mail = $this->mail_about( 'We received your ad' );
+		$this->assertStringContainsString( 'Open Balance to add funds.', $mail['message'] );
+		$this->assertStringNotContainsString( 'request funds', $mail['message'] );
+	}
+
+	public function test_campaign_ended_opens_the_signed_statement_for_a_signed_out_advertiser(): void {
+		global $wpdb;
+		$wpdb->insert(
+			$wpdb->prefix . 'wbam_campaigns',
+			array(
+				'advertiser_id' => (int) $this->advertiser->id,
+				'name'          => 'Ended probe',
+				'status'        => 'completed',
+				'budget'        => 50,
+				'spent'         => 50,
+				'start_date'    => gmdate( 'Y-m-d H:i:s', time() - 10 * DAY_IN_SECONDS ),
+				'end_date'      => gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ),
+			)
+		);
+		$campaign_id = (int) $wpdb->insert_id;
+
+		\WBAM_Pro\Modules\Advertisers\Advertiser_Email_Notifications::get_instance()->campaign_ended( $campaign_id, $this->advertiser );
+
+		$mail = $this->mail_about( 'Campaign ended' );
+		$this->assertMatchesRegularExpression( '#<a href="([^"]+)" class="btn">View statement</a>#', $mail['message'] );
+		preg_match( '#<a href="([^"]+)" class="btn">View statement</a>#', $mail['message'], $m );
+		$this->assertStringContainsString( 'href="' . $this->tab_url( 'ads' ) . '"', $mail['message'], 'My Ads is the text link under it.' );
+		$this->assert_house_rules( $mail );
+
+		wp_parse_str( (string) wp_parse_url( html_entity_decode( $m[1] ), PHP_URL_QUERY ), $q );
+		$this->assertSame( (string) $campaign_id, $q['statement'] );
+		wp_set_current_user( 0 );
+		list( $state ) = \WBAM_Pro\Modules\Advertisers\Advertiser_Documents::access( 'statement', (int) $q['statement'], (int) $q['expires'], (string) $q['sig'] );
+		$this->assertSame( 'ok', $state, 'The signed link opens without signing in.' );
+		$this->assertSame( 'ads', $q['tab'], 'Statements open on My Ads.' );
+
+		// The emailed link, and the same link on the old Campaigns tab, both render the statement signed out.
+		foreach ( array( 'ads', 'campaigns' ) as $tab ) {
+			$_GET = array_merge( $q, array( 'tab' => $tab ) );
+			$html = \WBAM_Pro\Modules\Advertisers\Advertiser_Documents::render_in_dashboard( false, 'wbam_advertiser_dashboard' );
+			$this->assertIsString( $html, 'tab=' . $tab );
+			$this->assertStringContainsString( 'S-' . $campaign_id, $html, 'tab=' . $tab );
+		}
+		$_GET = array();
 	}
 
 	public function test_request_funds_sends_how_to_pay_with_the_owner_instructions(): void {
