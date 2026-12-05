@@ -271,8 +271,9 @@ class Admin {
 			return $redirect;
 		}
 
-		$value = 'wbam_enable' === $action ? '1' : '0';
-		$count = 0;
+		$value   = 'wbam_enable' === $action ? '1' : '0';
+		$count   = 0;
+		$pending = 0;
 		foreach ( (array) $post_ids as $post_id ) {
 			$post_id = absint( $post_id );
 			if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) {
@@ -280,6 +281,11 @@ class Admin {
 			}
 			$post = get_post( $post_id );
 			if ( ! $post || 'wbam-ad' !== $post->post_type ) {
+				continue;
+			}
+			// Enabling cannot make a pending ad live; approval does (card 10578257477).
+			if ( '1' === $value && 'pending' === $post->post_status ) {
+				++$pending;
 				continue;
 			}
 			update_post_meta( $post_id, '_wbam_enabled', $value );
@@ -294,8 +300,9 @@ class Admin {
 
 		return add_query_arg(
 			array(
-				'wbam_bulk_action' => $action,
-				'wbam_bulk_count'  => $count,
+				'wbam_bulk_action'  => $action,
+				'wbam_bulk_count'   => $count,
+				'wbam_bulk_pending' => $pending,
 			),
 			$redirect
 		);
@@ -310,7 +317,7 @@ class Admin {
 	 */
 	public function render_bulk_action_notice() {
 		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- Read-only display of bulk-action result; nonce is already verified in handle_bulk_actions() before the redirect.
-		if ( empty( $_GET['wbam_bulk_action'] ) || empty( $_GET['wbam_bulk_count'] ) ) {
+		if ( empty( $_GET['wbam_bulk_action'] ) || ( empty( $_GET['wbam_bulk_count'] ) && empty( $_GET['wbam_bulk_pending'] ) ) ) {
 			return;
 		}
 		$screen = get_current_screen();
@@ -318,9 +325,23 @@ class Admin {
 			return;
 		}
 
-		$action = sanitize_key( wp_unslash( $_GET['wbam_bulk_action'] ) );
-		$count  = absint( wp_unslash( $_GET['wbam_bulk_count'] ) );
+		$action  = sanitize_key( wp_unslash( $_GET['wbam_bulk_action'] ) );
+		$count   = isset( $_GET['wbam_bulk_count'] ) ? absint( wp_unslash( $_GET['wbam_bulk_count'] ) ) : 0;
+		$pending = isset( $_GET['wbam_bulk_pending'] ) ? absint( wp_unslash( $_GET['wbam_bulk_pending'] ) ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+
+		if ( $pending > 0 ) {
+			printf(
+				'<div class="notice notice-warning is-dismissible"><p>%s</p></div>',
+				esc_html(
+					sprintf(
+						/* translators: %d: number of ads waiting for review */
+						_n( '%d ad is waiting for review and was not changed. Approve it to make it live.', '%d ads are waiting for review and were not changed. Approve them to make them live.', $pending, 'wb-ads-rotator-with-split-test' ),
+						$pending
+					)
+				)
+			);
+		}
 		if ( 0 === $count ) {
 			return;
 		}
@@ -442,6 +463,21 @@ class Admin {
 		}
 		if ( ! current_user_can( 'edit_post', $post->ID ) ) {
 			return $actions;
+		}
+
+		// A pending ad goes live by being approved, not by this switch:
+		// "Enable" on it reported "1 ad enabled." and changed nothing the
+		// owner could see (card 10578257477). Offer the review instead.
+		if ( 'pending' === $post->post_status ) {
+			/**
+			 * Row actions for an ad waiting for review on All Ads. Pro adds
+			 * "Review in Submissions" for advertiser-submitted ads.
+			 *
+			 * @since 3.2.0
+			 * @param array<string,string> $actions Row actions.
+			 * @param \WP_Post             $post    The pending ad.
+			 */
+			return (array) apply_filters( 'wbam_pending_ad_row_actions', $actions, $post );
 		}
 
 		$enabled = (string) get_post_meta( $post->ID, '_wbam_enabled', true );
@@ -762,6 +798,22 @@ class Admin {
 		$post = get_post( $post_id );
 		if ( ! $post || 'wbam-ad' !== $post->post_type ) {
 			return;
+		}
+
+		// An old link (or a crafted one) on a pending ad: say why nothing changed.
+		if ( 'pending' === $post->post_status ) {
+			wp_safe_redirect(
+				add_query_arg(
+					array(
+						'post_type'         => 'wbam-ad',
+						'wbam_bulk_action'  => 'wbam_enable',
+						'wbam_bulk_count'   => 0,
+						'wbam_bulk_pending' => 1,
+					),
+					admin_url( 'edit.php' )
+				)
+			);
+			exit;
 		}
 
 		$next = '1' === sanitize_text_field( wp_unslash( $_GET['wbam_toggle_enabled'] ) ) ? '1' : '0';
@@ -1180,7 +1232,7 @@ class Admin {
 			'wbamPlacementSettings',
 			array(
 				/* translators: %d is replaced client-side with the live ad count for the placement being turned off. */
-				'confirmDisable' => __(
+				'confirmDisable'    => __(
 					'Live ads in this placement: %d. They will stop showing. Continue?',
 					'wb-ads-rotator-with-split-test'
 				),
@@ -3049,7 +3101,6 @@ class Admin {
 
 			update_post_meta( $post_id, '_wbam_placements', $placements );
 		}
-
 
 		// Soft warning, never a block (card 10344381767): a published ad with
 		// nothing to show, or no placement, appears nowhere by itself.

@@ -1551,6 +1551,13 @@
       "purpose": "Namespace prefixes whose admin notices are kept on WB Ads screens; PRO adds WBAM_Pro\\ so its banner and notices are not stripped"
     },
     {
+      "name": "wbam_pending_ad_row_actions",
+      "type": "filter",
+      "purpose": "Row actions for an ad waiting for review on All Ads (Pro adds Review in Submissions)",
+      "args": 2,
+      "where": "includes/Admin/class-admin.php:480"
+    },
+    {
       "name": "wbam_partnership_accepted",
       "type": "action",
       "args": 1,
