@@ -89,7 +89,7 @@ class Test_Email_Field_Values extends Pro_Test_Case {
 
 		Classified_Billing::notify_featured_downgrade( $classified, 'insufficient_funds' );
 
-		$this->assertStringContainsString( wbam_format_price( 12.5 ), $this->mail_about( 'Featured Status Removed' )['message'] );
+		$this->assertStringContainsString( wbam_format_price( 12.5 ), $this->mail_about( 'Featured has ended' )['message'] );
 	}
 
 	public function test_credits_added_email_shows_money_not_ledger_units(): void {

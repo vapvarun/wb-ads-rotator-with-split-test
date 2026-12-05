@@ -113,7 +113,7 @@ class Test_Status_Labels extends Pro_Test_Case {
 				'rejected'          => 'Rejected',
 				'changes_requested' => 'Changes requested',
 				'cancelled'         => 'Cancelled',
-				'awaiting_payment'  => 'Awaiting payment',
+				'awaiting_payment'  => 'Waiting for payment',
 			),
 			Status_Labels::all( 'ad_submission' )
 		);

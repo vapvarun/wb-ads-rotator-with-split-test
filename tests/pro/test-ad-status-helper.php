@@ -102,9 +102,9 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 			$this->assertSame( $case[4], Ad_Submission_Manager::ad_status_key( $case[0], $case[1], $case[2], $case[3] ), implode( '|', $case ) );
 		}
 
-		$this->assertSame( 'live', Ad_Submission_Manager::ad_group( 'paused' ) );
+		$this->assertSame( 'paused', Ad_Submission_Manager::ad_group( 'paused' ), 'Paused has its own view (matrix B15).' );
 		$this->assertSame( 'waiting', Ad_Submission_Manager::ad_group( 'awaiting_payment' ) );
-		$this->assertSame( 'ended', Ad_Submission_Manager::ad_group( 'rejected' ) );
+		$this->assertSame( 'not_approved', Ad_Submission_Manager::ad_group( 'rejected' ), 'Not approved has its own view (matrix B14).' );
 		$this->assertSame( 'drafts', Ad_Submission_Manager::ad_group( 'draft' ) );
 	}
 

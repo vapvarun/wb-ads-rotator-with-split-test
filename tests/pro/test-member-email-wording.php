@@ -215,7 +215,7 @@ class Test_Member_Email_Wording extends Pro_Test_Case {
 
 		$member = $this->to_member();
 		$this->assertCount( 1, $member, 'One event, one email: ' . implode( ' | ', array_column( $member, 'subject' ) ) );
-		$this->assertStringContainsString( 'Awaiting payment', $member[0]['message'] );
+		$this->assertStringContainsString( 'Waiting for payment', $member[0]['message'] );
 		$this->assertStringContainsString( 'You requested ' . wbam_format_price( 39 ) . ', reference ' . $request['reference'], wp_strip_all_tags( $member[0]['message'] ) );
 		$this->assertStringContainsString( 'href="' . $this->tab_url( 'wallet' ) . '"', $member[0]['message'] );
 		$this->assert_house_rules( $member[0] );
