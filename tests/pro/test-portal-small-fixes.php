@@ -71,7 +71,8 @@ class Test_Portal_Small_Fixes extends Pro_Test_Case {
 		$this->assertDoesNotMatchRegularExpression( '/\.wbam-ads-grid \{\s*grid-template-columns:\s*repeat\(\d, 1fr\)/', $css, 'No fixed column count overrides by viewport.' );
 		// My Ads rows (card 10578491753): actions sit in a fixed column and wrap on phones.
 		$shell = (string) file_get_contents( WBAM_PRO_PATH . 'assets/css/dashboard/shell.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
-		$this->assertMatchesRegularExpression( '/@media \(max-width: 640px\)[^@]*\.wbam-ad-row \.wbam-ad-actions \{[^}]*flex-wrap:\s*wrap/s', $shell, 'Row actions wrap on phones.' );
+		$this->assertMatchesRegularExpression( '/@container \(max-width: 760px\)[^@]*\.wbam-ad-row \.wbam-ad-actions \{[^}]*flex-wrap:\s*wrap/s', $shell, 'Row actions wrap in a narrow column (phone or a theme sidebar), card 10578491753.' );
+		$this->assertMatchesRegularExpression( '/\.wbam-portal-content \{[^}]*container-type:\s*inline-size/', $shell, 'The tab column is the size container the row queries.' );
 	}
 }
 

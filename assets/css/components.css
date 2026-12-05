@@ -594,13 +594,15 @@ a.wbam-metric:focus-visible {
 	min-height: 40px;
 }
 
-@media (max-width: 1024px) {
+/* Layouts below follow the column they sit in (a size container such as the
+   member dashboard's tab column), not the screen. */
+@container (max-width: 780px) {
 	.wbam-metric-row {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }
 
-@media (max-width: 480px) {
+@container (max-width: 480px) {
 	.wbam-metric-row {
 		gap: var(--wbam-space-2);
 	}
@@ -1003,7 +1005,7 @@ a.wbam-metric:focus-visible {
 
 /* A stacking table: each row becomes a block, each cell names its column
    from data-label. */
-@media (max-width: 640px) {
+@container (max-width: 640px) {
 	.wbam-table--stack thead {
 		position: absolute;
 		width: 1px;
@@ -1051,7 +1053,7 @@ a.wbam-metric:focus-visible {
 	}
 }
 
-@media (max-width: 640px) {
+@container (max-width: 640px) {
 	/* Pills: one row that scrolls sideways, the first item stays in view. */
 	.wbam-filter-tabs {
 		flex-wrap: nowrap;

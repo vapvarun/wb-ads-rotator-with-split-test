@@ -37,6 +37,12 @@ class Test_Inbox_Page extends Pro_Test_Case {
 		$this->user       = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
 		$this->advertiser = Advertiser_Manager::get_instance()->get_or_create( $this->user );
 		wp_set_current_user( $this->user );
+
+		// A brand-new user owns no conversation. Rows a DDL-committed earlier
+		// test left on this reused user id would skew every count here.
+		global $wpdb;
+		$wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}wbam_message_threads WHERE participant_a = %d OR participant_b = %d", $this->user, $this->user ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
 	}
 
 	public function tear_down(): void {
