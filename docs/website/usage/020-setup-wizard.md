@@ -7,8 +7,8 @@ The Setup Wizard runs the first time you activate WB Ad Manager. In three short 
 ## The steps
 
 1. **Welcome** - what the wizard adds, and what Free and Pro each do (Free: show your own ads and AdSense; Pro: sell ad spots to advertisers).
-2. **Sample Ads** - pick the samples to add: a header banner, a sidebar ad, and an ad inside posts. Visitors will see these until you replace or remove them. On a theme with widget areas the sidebar sample goes into your first sidebar; on a block theme you show it with the `[wbam_ad]` shortcode.
-3. **Ready** - links to **View Your Site**, **View Your Ads**, **Create New Ad** and **Settings**, plus a button to remove the sample ads.
+2. **Sample ads** - pick the samples to add: a header banner, a sidebar ad, and an ad inside posts. Only you and other people who can edit ads see them; visitors and members never do. On a theme with widget areas the sidebar sample goes into your first sidebar; on a block theme you add it to a page or template with the WB Ad block.
+3. **Ready** - says where each sample ad shows, links to **View your site**, **View your ads**, **Create an ad** and **Settings**, and has a button to remove the sample ads.
 
 ## What the sample ads say
 
