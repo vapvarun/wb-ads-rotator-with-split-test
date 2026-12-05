@@ -16,8 +16,6 @@
 
 namespace WBAM\Tests\Pro;
 
-use WBAM_Pro\Core\Credits_Bridge;
-use WBAM_Pro\Core\Revenue_Ledger;
 use WBAM_Pro\Modules\Advertisers\Advertiser_Manager;
 use WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager;
 
@@ -67,15 +65,18 @@ class Test_Ad_Submission_Rejection_Refund extends Pro_Test_Case {
 	}
 
 	public function test_rejecting_an_uncharged_submission_mints_nothing(): void {
+		// Uncharged: billing was offline for this advertiser when it was sent.
+		Advertiser_Manager::get_instance()->update( (int) $this->advertiser->id, array( 'billing_mode' => 'managed' ) );
 		$submission = $this->submit();
-		$before     = \Wbcom\Credits\Credits::get_balance( 'wbam-pro', $this->user );
+		Advertiser_Manager::get_instance()->update( (int) $this->advertiser->id, array( 'billing_mode' => 'self_serve' ) );
+		$before = \Wbcom\Credits\Credits::get_balance( 'wbam-pro', $this->user );
 
 		Ad_Submission_Manager::get_instance()->reject( (int) $submission->id, 'guard' );
 
 		$this->assertSame(
 			$before,
 			\Wbcom\Credits\Credits::get_balance( 'wbam-pro', $this->user ),
-			'Submissions are charged on approval; rejecting an uncharged one must not create credits from nothing.'
+			'Rejecting an uncharged submission must not create credits from nothing.'
 		);
 	}
 
@@ -91,9 +92,8 @@ class Test_Ad_Submission_Rejection_Refund extends Pro_Test_Case {
 	}
 
 	public function test_charged_submission_refunds_the_actual_charge(): void {
-		$submission = $this->submit();
-		Credits_Bridge::charge( $this->advertiser->id, 49.00, (int) $submission->ad_id, 'Package purchase: Rejection Refund Flat', false, Revenue_Ledger::SOURCE_AD_PACKAGE );
-		$charged = \Wbcom\Credits\Credits::get_balance( 'wbam-pro', $this->user );
+		$submission = $this->submit(); // Held at submit (card 10578380212).
+		$charged    = \Wbcom\Credits\Credits::get_balance( 'wbam-pro', $this->user );
 
 		Ad_Submission_Manager::get_instance()->reject( (int) $submission->id, 'guard paid' );
 

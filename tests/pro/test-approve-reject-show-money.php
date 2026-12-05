@@ -64,8 +64,28 @@ class Test_Approve_Reject_Show_Money extends Pro_Test_Case {
 		return $submission;
 	}
 
-	public function test_the_review_preview_shows_the_charge_and_both_balances(): void {
+	/**
+	 * A submission from before hold-at-submit (card 10578380212): nothing
+	 * was taken when it was sent, so approval still charges it.
+	 */
+	private function legacy_submission(): object {
+		Advertiser_Manager::get_instance()->update( (int) $this->advertiser->id, array( 'billing_mode' => 'managed' ) );
+		$submission = $this->submission();
+		Advertiser_Manager::get_instance()->update( (int) $this->advertiser->id, array( 'billing_mode' => 'self_serve' ) );
+		return $submission;
+	}
+
+	public function test_the_review_preview_shows_what_is_held_since_submit(): void {
 		$money = Ad_Submission_Manager::get_instance()->approval_money( $this->submission() );
+
+		$this->assertSame( 'none', $money['kind'], 'Held at submit: approval takes nothing new.' );
+		$this->assertEqualsWithDelta( 49.0, $money['held'], 0.001 );
+		$this->assertEqualsWithDelta( 0.0, $money['amount'], 0.001 );
+		$this->assertEqualsWithDelta( 51.0, $money['balance'], 0.001 );
+	}
+
+	public function test_the_review_preview_shows_the_charge_and_both_balances(): void {
+		$money = Ad_Submission_Manager::get_instance()->approval_money( $this->legacy_submission() );
 
 		$this->assertSame( 'charge', $money['kind'] );
 		$this->assertEqualsWithDelta( 49.0, $money['amount'], 0.001 );
@@ -75,7 +95,7 @@ class Test_Approve_Reject_Show_Money extends Pro_Test_Case {
 	}
 
 	public function test_a_short_balance_names_the_shortfall_and_the_next_step(): void {
-		$submission = $this->submission();
+		$submission = $this->legacy_submission();
 		$this->set_balance( 1000 );
 
 		$result = Ad_Submission_Manager::get_instance()->approve( (int) $submission->id );
@@ -92,21 +112,28 @@ class Test_Approve_Reject_Show_Money extends Pro_Test_Case {
 		$manager    = Ad_Submission_Manager::get_instance();
 
 		$this->assertTrue( $manager->approve( (int) $submission->id ) );
-		$this->assertSame( 'Charged $49.00. Balance now $51.00.', Ad_Submission_Manager::money_line( (int) $submission->id ) );
+		$this->assertSame( 'The $49.00 held since submit now pays for this ad; nothing more was charged. Balance $51.00.', Ad_Submission_Manager::money_line( (int) $submission->id ) );
 
 		$this->assertTrue( $manager->reject( (int) $submission->id, 'Taken down' ) );
 		$this->assertSame( '$49.00 went back to the balance. Balance now $100.00.', Ad_Submission_Manager::money_line( (int) $submission->id ) );
 	}
 
-	public function test_rejecting_before_approval_says_nothing_was_charged(): void {
+	public function test_rejecting_before_approval_releases_the_hold(): void {
 		$submission = $this->submission();
+
+		$this->assertTrue( Ad_Submission_Manager::get_instance()->reject( (int) $submission->id, 'No' ) );
+		$this->assertSame( '$49.00 went back to the balance. Balance now $100.00.', Ad_Submission_Manager::money_line( (int) $submission->id ) );
+	}
+
+	public function test_rejecting_an_uncharged_submission_says_nothing_was_charged(): void {
+		$submission = $this->legacy_submission();
 
 		$this->assertTrue( Ad_Submission_Manager::get_instance()->reject( (int) $submission->id, 'No' ) );
 		$this->assertSame( 'Nothing was charged for this ad.', Ad_Submission_Manager::money_line( (int) $submission->id ) );
 	}
 
 	public function test_the_approved_email_carries_the_money_line(): void {
-		$submission = $this->submission();
+		$submission = $this->legacy_submission();
 		$sent       = array();
 		$capture    = static function ( $pre, $atts ) use ( &$sent ) {
 			$sent[] = $atts;
@@ -125,7 +152,7 @@ class Test_Approve_Reject_Show_Money extends Pro_Test_Case {
 		$submission = $this->submission();
 		$manager    = Ad_Submission_Manager::get_instance();
 
-		$this->assertEqualsWithDelta( 0.0, $manager->rejection_refund( $submission ), 0.001, 'Nothing charged before approval.' );
+		$this->assertEqualsWithDelta( 49.0, $manager->rejection_refund( $submission ), 0.001, 'Held at submit, so rejecting gives it back.' );
 
 		$manager->approve( (int) $submission->id );
 		$this->assertEqualsWithDelta( 49.0, $manager->rejection_refund( $manager->get( (int) $submission->id ) ), 0.001 );

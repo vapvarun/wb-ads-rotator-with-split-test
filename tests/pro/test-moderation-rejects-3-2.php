@@ -209,12 +209,12 @@ class Test_Moderation_Rejects_3_2 extends Pro_Test_Case {
 	 * Approve-and-charge. QA reproduced ledger #37/#38, -$49 twice.
 	 */
 	public function test_replayed_request_changes_cannot_reopen_an_approved_submission_for_double_charge(): void {
-		$submission = $this->submit_flat_package_ad( 'Double charge guard ad' );
 		$before     = $this->balance();
+		$submission = $this->submit_flat_package_ad( 'Double charge guard ad' );
 
 		$this->assertNotWPError( Ad_Submission_Manager::get_instance()->approve( (int) $submission->id ) );
 		$after_first_approve = $this->balance();
-		$this->assertSame( $before - 4900, $after_first_approve, 'First approve charges the $49 package once.' );
+		$this->assertSame( $before - 4900, $after_first_approve, 'The $49 package is charged once (held at submit, card 10578380212).' );
 
 		$this->assertFalse(
 			Ad_Submission_Manager::get_instance()->request_changes( (int) $submission->id, 'stale replay' ),
@@ -386,8 +386,8 @@ class Test_Moderation_Rejects_3_2 extends Pro_Test_Case {
 	 * button - charge, activate the campaign, approve the submission.
 	 */
 	public function test_publishing_pending_portal_ad_from_editor_goes_through_approve(): void {
-		$submission = $this->submit_flat_package_ad( 'Editor publish ad' );
 		$before     = $this->balance();
+		$submission = $this->submit_flat_package_ad( 'Editor publish ad' );
 
 		wp_update_post(
 			array(
@@ -398,7 +398,7 @@ class Test_Moderation_Rejects_3_2 extends Pro_Test_Case {
 
 		$reloaded = Ad_Submission_Manager::get_instance()->get( (int) $submission->id );
 		$this->assertSame( 'approved', $reloaded->status, 'Publishing from the editor must approve the submission, not leave it Pending.' );
-		$this->assertSame( $before - 4900, $this->balance(), 'Approval via the editor Publish button must still charge the package.' );
+		$this->assertSame( $before - 4900, $this->balance(), 'The package is charged exactly once (held at submit); the editor Publish path charges nothing more.' );
 		$this->assertSame( '1', get_post_meta( (int) $submission->ad_id, '_wbam_enabled', true ) );
 	}
 

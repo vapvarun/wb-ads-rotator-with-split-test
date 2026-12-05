@@ -155,7 +155,7 @@ class Test_Auto_Approve_Path extends Pro_Test_Case {
 			'The raw-markup security backstop forces review even though the package skips it.'
 		);
 		$this->assertSame( 'pending', get_post_status( $submission->ad_id ), 'The ad itself must not go live before review.' );
-		$this->assertSame( $before, $this->balance(), 'Nothing is charged before approval.' );
+		$this->assertSame( $before - 4900, $this->balance(), 'Held at submit while it waits for review (card 10578380212).' );
 
 		$campaign = Campaign_Manager::get_instance()->get( (int) $submission->campaign_id );
 		$this->assertSame(
@@ -189,7 +189,7 @@ class Test_Auto_Approve_Path extends Pro_Test_Case {
 
 		$this->assertTrue( $manager->approve( (int) $submission->id ) );
 
-		$this->assertSame( $before_balance - 4900, $this->balance(), 'Charged on approval, not before.' );
+		$this->assertSame( $before_balance, $this->balance(), 'Held at submit; approval charges nothing more.' );
 
 		$campaign = Campaign_Manager::get_instance()->get( (int) $submission->campaign_id );
 		$this->assertSame( 'active', $campaign->status );

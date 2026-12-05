@@ -155,7 +155,7 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 
 		wp_delete_post( (int) $submission->ad_id, true );
 
-		$this->assertSame( $before, $this->balance(), 'Deleting the ad must release the reservation.' );
+		$this->assertSame( $before + 4900, $this->balance(), 'Deleting the ad must release the reservation and the package held at submit.' );
 	}
 
 	/**
@@ -163,8 +163,8 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 	 */
 	public function test_editing_a_live_ad_sends_it_back_to_review_without_a_second_charge(): void {
 		$manager    = Ad_Submission_Manager::get_instance();
-		$submission = $this->submit_flat_package_ad( 'Live edit ad' );
 		$before     = $this->balance();
+		$submission = $this->submit_flat_package_ad( 'Live edit ad' );
 
 		$this->assertTrue( $manager->approve( (int) $submission->id ) );
 		$this->assertSame( $before - 4900, $this->balance() );
@@ -216,7 +216,10 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 	 * 'Post submitted.' while the ad silently stays pending".
 	 */
 	public function test_failed_editor_publish_replaces_post_submitted_with_the_reason(): void {
+		// Not held at submit (billing was offline then), so approval must charge.
+		Advertiser_Manager::get_instance()->update( (int) $this->advertiser->id, array( 'billing_mode' => 'managed' ) );
 		$submission = $this->submit_flat_package_ad( 'Short wallet publish ad' );
+		Advertiser_Manager::get_instance()->update( (int) $this->advertiser->id, array( 'billing_mode' => 'self_serve' ) );
 		$admin      = (int) self::factory()->user->create( array( 'role' => 'administrator' ) );
 		wp_set_current_user( $admin );
 

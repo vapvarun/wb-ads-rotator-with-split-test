@@ -132,8 +132,7 @@ class Test_Revenue_Recognition extends Pro_Test_Case {
 		);
 		$this->assertNotWPError( $submission );
 
-		$charge = Credits_Bridge::charge( $this->advertiser->id, 49.00, (int) $submission->ad_id, 'Package purchase: Revenue recognition package', false, Revenue_Ledger::SOURCE_AD_PACKAGE );
-		$this->assertNotWPError( $charge );
+		// Held at submit (card 10578380212): the package charge is already on the books.
 
 		$this->assertSame( $before + 49.0, $this->net_for_advertiser() );
 
