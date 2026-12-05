@@ -33,15 +33,17 @@ class Test_Custom_Fields_Builder_Copy extends Pro_Test_Case {
 		$data = (string) wp_scripts()->get_data( 'wbam-custom-fields-admin', 'data' );
 
 		$this->assertStringContainsString( '"select":"Dropdown"', $data );
-		$this->assertStringContainsString( '"keyHeading":"Key"', $data );
+		$this->assertStringContainsString( '"key":"Key"', $data );
 	}
 
-	public function test_save_starts_disabled_and_empty_state_has_no_inline_style(): void {
+	public function test_save_bar_starts_hidden_and_page_has_no_inline_style(): void {
 		ob_start();
 		( new Pro_Admin() )->render_custom_fields_page();
 		$html = (string) ob_get_clean();
 
-		$this->assertMatchesRegularExpression( '/id="wbam-save-fields-btn"[^>]*disabled/', $html );
-		$this->assertMatchesRegularExpression( '/<div class="wbam-cf-empty notice notice-info inline">\s*<p>/', $html );
+		$this->assertMatchesRegularExpression( '/<div class="wbam-cf-savebar" hidden/', $html, 'Nothing unsaved on first paint.' );
+		$this->assertStringContainsString( 'wbam-admin-table wbam-cf-table', $html, 'The shared admin table.' );
+		$own = substr( $html, (int) strpos( $html, '<table class="wp-list-table' ) );
+		$this->assertStringNotContainsString( 'style=', $own, 'No inline styles in the list or the save bar.' );
 	}
 }
