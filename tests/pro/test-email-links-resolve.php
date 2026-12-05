@@ -114,10 +114,12 @@ class Test_Email_Links_Resolve extends Pro_Test_Case {
 		$this->assertStringNotContainsString( '/advertiser-portal/', $hrefs );
 		$this->assertStringNotContainsString( 'wp-login.php', $hrefs, 'Approval CTA opens the portal, not the login screen.' );
 
-		$this->assertStringContainsString( 'href="' . $dashboard . '"', $this->sent[0]['message'], 'Go to Your Portal' );
-		$this->assertStringContainsString( esc_url( add_query_arg( array( 'tab' => 'ads', 'action' => 'edit', 'ad_id' => $this->ad_id ), $dashboard ) ), $this->sent[1]['message'], 'Edit Your Ad' );
-		$this->assertStringContainsString( esc_url( add_query_arg( 'tab', 'campaigns', $dashboard ) ), $this->sent[2]['message'], 'View Results' );
-		$this->assertStringContainsString( esc_url( add_query_arg( 'tab', 'wallet', $dashboard ) ), $this->sent[3]['message'], 'Add Funds' );
+		$my_ads = add_query_arg( 'tab', 'ads', $dashboard );
+		$this->assertStringContainsString( 'href="' . esc_url( add_query_arg( 'action', 'new', $my_ads ) ) . '"', $this->sent[0]['message'], 'Create your first ad' );
+		$this->assertStringContainsString( esc_url( add_query_arg( array( 'action' => 'edit', 'ad_id' => $this->ad_id ), $my_ads ) ), $this->sent[1]['message'], 'Edit your ad' );
+		$this->assertStringContainsString( 'href="' . esc_url( $my_ads ) . '"', $this->sent[2]['message'], 'Campaign ended: Open My Ads' );
+		$this->assertStringContainsString( 'href="' . esc_url( $my_ads ) . '"', $this->sent[3]['message'], 'Budget low: Open My Ads' );
+		$this->assertStringNotContainsString( 'tab=campaigns', $hrefs, 'Campaigns lives in My Ads now.' );
 	}
 
 	public function test_without_a_dashboard_page_links_fall_back_to_the_home_page(): void {

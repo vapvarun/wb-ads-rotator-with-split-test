@@ -64,7 +64,7 @@ class Test_Email_Subjects_Consistent extends Pro_Test_Case {
 			$this->assertStringStartsWith( '[' . $site . '] ', $subject );
 			$this->assertSame( 1, substr_count( $subject, $site ), 'Site named once: ' . $subject );
 		}
-		$this->assertStringContainsString( 'expires in 1 day', $subjects[4] );
+		$this->assertStringContainsString( 'ends in 1 day', $subjects[4] );
 		$this->assertStringNotContainsString( '1 days', $subjects[4] );
 	}
 }

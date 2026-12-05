@@ -112,17 +112,17 @@ class Test_Approve_Reject_Show_Money extends Pro_Test_Case {
 		$manager    = Ad_Submission_Manager::get_instance();
 
 		$this->assertTrue( $manager->approve( (int) $submission->id ) );
-		$this->assertSame( 'The $49.00 held since submit now pays for this ad; nothing more was charged. Balance $51.00.', Ad_Submission_Manager::money_line( (int) $submission->id ) );
+		$this->assertSame( 'Paid: the $49.00 held since the ad was sent now pays for it; nothing more was charged. Balance $51.00.', Ad_Submission_Manager::money_line( (int) $submission->id ) );
 
 		$this->assertTrue( $manager->reject( (int) $submission->id, 'Taken down' ) );
-		$this->assertSame( '$49.00 went back to the balance. Balance now $100.00.', Ad_Submission_Manager::money_line( (int) $submission->id ) );
+		$this->assertSame( 'Released: $49.00 went back to the balance. Balance now $100.00.', Ad_Submission_Manager::money_line( (int) $submission->id ) );
 	}
 
 	public function test_rejecting_before_approval_releases_the_hold(): void {
 		$submission = $this->submission();
 
 		$this->assertTrue( Ad_Submission_Manager::get_instance()->reject( (int) $submission->id, 'No' ) );
-		$this->assertSame( '$49.00 went back to the balance. Balance now $100.00.', Ad_Submission_Manager::money_line( (int) $submission->id ) );
+		$this->assertSame( 'Released: $49.00 went back to the balance. Balance now $100.00.', Ad_Submission_Manager::money_line( (int) $submission->id ) );
 	}
 
 	public function test_rejecting_an_uncharged_submission_says_nothing_was_charged(): void {
@@ -145,7 +145,7 @@ class Test_Approve_Reject_Show_Money extends Pro_Test_Case {
 
 		remove_filter( 'pre_wp_mail', $capture, 10 );
 		$bodies = implode( "\n", wp_list_pluck( $sent, 'message' ) );
-		$this->assertStringContainsString( 'Charged $49.00. Balance now $51.00.', $bodies );
+		$this->assertStringContainsString( 'Paid: $49.00. Balance now $51.00.', $bodies );
 	}
 
 	public function test_the_reject_form_preview_matches_what_reject_returns(): void {

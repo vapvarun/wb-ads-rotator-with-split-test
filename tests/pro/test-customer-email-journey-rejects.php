@@ -53,12 +53,12 @@ class Test_Customer_Email_Journey_Rejects extends Pro_Test_Case {
 		$mail = $this->last_mail();
 
 		$this->assertStringContainsString( 'complimentary funds', $mail['subject'] );
-		$this->assertStringNotContainsString( 'Funds added successfully', $mail['subject'] );
+		$this->assertStringNotContainsString( 'Funds added to your Balance', $mail['subject'] );
 		$this->assertStringContainsString( 'nothing to pay', $mail['message'] );
 		$this->assertStringNotContainsString( 'Promote your classified listings', $mail['message'], 'No live listing, nothing to promote.' );
 
 		Advertiser_Manager::get_instance()->adjust_balance( $this->advertiser->id, 50, 'Bank transfer', Revenue_Ledger::SOURCE_OFFLINE_PAYMENT );
-		$this->assertStringContainsString( 'Funds added successfully', $this->last_mail()['subject'] );
+		$this->assertStringContainsString( 'Funds added to your Balance', $this->last_mail()['subject'] );
 	}
 
 	public function test_reply_to_keeps_a_name_with_a_comma(): void {

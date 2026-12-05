@@ -99,7 +99,7 @@ class Partnership_Emails {
 
 		$subject = sprintf(
 			/* translators: %s: site name */
-			__( '[%s] Your Link Partnership Inquiry Has Been Accepted', 'wb-ads-rotator-with-split-test' ),
+			__( '[%s] Your link partnership request was accepted', 'wb-ads-rotator-with-split-test' ),
 			$site_name
 		);
 
@@ -129,7 +129,7 @@ class Partnership_Emails {
 
 		$subject = sprintf(
 			/* translators: %s: site name */
-			__( '[%s] Regarding Your Link Partnership Inquiry', 'wb-ads-rotator-with-split-test' ),
+			__( '[%s] Your link partnership request was not accepted', 'wb-ads-rotator-with-split-test' ),
 			$site_name
 		);
 
@@ -207,11 +207,11 @@ Best regards,
 		$site_url  = home_url();
 
 		$message = sprintf(
-			/* translators: %1$s: requester name, %2$s: site name */
+			/* translators: %1$s: requester name, %2$s: site name, %3$s: partnership type, %4$s: requester website URL, %5$s: site URL */
 			__(
 				'Hello %1$s,
 
-Great news! Your link partnership inquiry for %2$s has been accepted.
+Your link partnership request for %2$s was accepted.
 
 Partnership Details:
 ---------
@@ -220,9 +220,7 @@ Website: %4$s
 
 ---------
 
-We will be in touch with you shortly to discuss the next steps.
-
-If you have any questions, please feel free to reply to this email.
+Next step: the site owner will contact you to agree the details. You can reply to this email at any time.
 
 Best regards,
 %2$s
@@ -257,15 +255,13 @@ Best regards,
 		$site_url  = home_url();
 
 		$message = sprintf(
-			/* translators: %1$s: requester name, %2$s: site name */
+			/* translators: %1$s: requester name, %2$s: site name, %3$s: site URL */
 			__(
 				'Hello %1$s,
 
 Thank you for your interest in partnering with %2$s.
 
-After careful review, we have decided not to proceed with your partnership inquiry at this time.
-
-This decision may be due to various factors, and we encourage you to reach out again in the future if circumstances change.
+Your link partnership request was not accepted this time. You are welcome to send a new request if things change, or reply to this email with any questions.
 
 Thank you for your understanding.
 

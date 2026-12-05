@@ -991,7 +991,7 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 		$manager->reject( (int) $live->id, 'Landing page changed' );
 		$takedown = end( $mails );
 		$this->assertStringContainsString( 'taken down', $takedown['subject'] );
-		$this->assertStringContainsString( 'Taken down', $takedown['message'] );
+		$this->assertStringContainsString( 'taken down', $takedown['message'] );
 
 		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
 		$form = new \ReflectionMethod( \WBAM_Pro\Core\Pro_Admin::class, 'render_submission_action_form' );

@@ -68,7 +68,7 @@ class Test_Fresh_Install_Email_Copy extends Pro_Test_Case {
 
 		$this->assertCount( 1, $this->sent );
 		$this->assertStringNotContainsString( 'Your Account is Ready', $this->sent[0]['message'] );
-		$this->assertStringContainsString( 'pending approval', $this->sent[0]['message'] );
+		$this->assertStringContainsString( 'Waiting for approval', $this->sent[0]['message'] );
 	}
 
 	public function test_approval_email_does_not_offer_funds_the_site_cannot_take(): void {
