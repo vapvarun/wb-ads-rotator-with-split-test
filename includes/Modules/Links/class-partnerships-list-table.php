@@ -155,7 +155,7 @@ class Partnerships_List_Table extends \WP_List_Table {
 		}
 
 		return sprintf(
-			'<strong><a class="row-title" href="%1$s">%2$s</a></strong><br><a href="mailto:%3$s">%4$s</a>%5$s',
+			'<strong><a class="row-title" href="%1$s">%2$s</a></strong><a class="wbam-truncate" href="mailto:%3$s" title="%3$s">%4$s</a>%5$s',
 			esc_url( $view ),
 			esc_html( $item->name ),
 			esc_attr( $item->email ),
@@ -176,7 +176,7 @@ class Partnerships_List_Table extends \WP_List_Table {
 		}
 
 		return sprintf(
-			'<a href="%s" target="_blank" rel="noopener">%s</a>',
+			'<a class="wbam-truncate" href="%1$s" target="_blank" rel="noopener" title="%2$s">%2$s</a>',
 			esc_url( $item->website_url ),
 			esc_html( (string) wp_parse_url( $item->website_url, PHP_URL_HOST ) )
 		);
@@ -219,16 +219,9 @@ class Partnerships_List_Table extends \WP_List_Table {
 	 * @return string
 	 */
 	public function column_date( $item ) {
-		$ago = $item->get_time_ago();
+		$date = wbam_list_date( $item->created_at );
 
-		return sprintf(
-			'<span title="%s">%s</span>',
-			esc_attr( wbam_format_datetime( $item->created_at ) ),
-			'' !== $ago
-				/* translators: %s: human-readable time diff, e.g. "3 hours" */
-				? esc_html( sprintf( __( '%s ago', 'wb-ads-rotator-with-split-test' ), $ago ) )
-				: esc_html( wbam_format_datetime( $item->created_at ) )
-		);
+		return '' === $date ? '&mdash;' : $date;
 	}
 
 	/**

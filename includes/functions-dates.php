@@ -66,6 +66,51 @@ if ( ! function_exists( 'wbam_format_day' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wbam_list_date' ) ) {
+	/**
+	 * A created or submitted date in a list column: "3 hours ago" inside the
+	 * last day, then a short date ("Dec 5, 2026"). The full site-zone date and
+	 * time sit in the title, so a hover gives the exact moment.
+	 *
+	 * @since 3.2.0
+	 * @param string|null $utc A 'Y-m-d H:i:s' UTC value, as stored.
+	 * @return string Escaped <time> markup, or '' for an empty or invalid value.
+	 */
+	function wbam_list_date( $utc ) {
+		$full = wbam_format_datetime( $utc );
+		if ( '' === $full ) {
+			return '';
+		}
+		$timestamp = (int) strtotime( $utc . ' UTC' );
+		$age       = time() - $timestamp;
+		$text      = ( $age >= 0 && $age < DAY_IN_SECONDS )
+			/* translators: %s: a span of time, such as "3 hours". */
+			? sprintf( __( '%s ago', 'wb-ads-rotator-with-split-test' ), human_time_diff( $timestamp ) )
+			: wbam_format_datetime( $utc, _x( 'M j, Y', 'short date in admin lists', 'wb-ads-rotator-with-split-test' ) );
+
+		return sprintf(
+			'<time datetime="%1$s" title="%2$s">%3$s</time>',
+			esc_attr( gmdate( 'c', $timestamp ) ),
+			esc_attr( $full ),
+			esc_html( $text )
+		);
+	}
+}
+
+if ( ! function_exists( 'wbam_format_moment' ) ) {
+	/**
+	 * A money or audit row moment: "Dec 5, 2026, 6:01 pm" in the site zone.
+	 * One format for every ledger, transaction and log row.
+	 *
+	 * @since 3.2.0
+	 * @param string|null $utc A 'Y-m-d H:i:s' UTC value, as stored.
+	 * @return string The formatted moment, or '' for an empty or invalid value.
+	 */
+	function wbam_format_moment( $utc ) {
+		return wbam_format_datetime( $utc, _x( 'M j, Y, g:i a', 'date and time on money and audit rows', 'wb-ads-rotator-with-split-test' ) );
+	}
+}
+
 if ( ! function_exists( 'wbam_site_to_utc' ) ) {
 	/**
 	 * Convert a date or time a person picked (in the site's time zone) to the
