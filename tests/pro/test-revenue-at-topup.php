@@ -48,7 +48,8 @@ class Test_Revenue_At_Topup extends Pro_Test_Case {
 		// The $10 admin debit is a Correction that takes cash back out (matrix C5, owner default 2026-12-06).
 		$this->assertSame( 190.0, $totals['net'], 'Revenue is the $200 received less the $10 correction, not plus the $49 spent from it.' );
 		$this->assertSame( 200.0, $totals['gross'] );
-		$this->assertSame( 10.0, $totals['refunds'], 'Only the correction comes off; complimentary credit is never a refund.' );
+		$this->assertSame( 0.0, $totals['refunds'], 'A correction is not a top-up refund; complimentary credit is never a refund.' );
+		$this->assertSame( 10.0, $totals['corrections'], 'The admin deduction shows as a Correction (matrix C5).' );
 		$this->assertSame( 49.0, $totals['credits_used'] );
 	}
 

@@ -109,4 +109,58 @@ class Test_Member_Money_Journey extends Pro_Test_Case {
 		$this->assertSame( 'Pay Example Bank. Use your reference (WBAM-7-ABCD).', \WBAM_Pro\Modules\Advertisers\Topup_Requests::instructions( 'WBAM-7-ABCD' ) );
 		$this->assertSame( 'Pay Example Bank. Use your reference (WBAM-...).', \WBAM_Pro\Modules\Advertisers\Topup_Requests::instructions() );
 	}
+	/**
+	 * B10: a plan's first period read "Membership plan: Starter" on Balance
+	 * and "Starter, first period" on Membership; old rows read the new words.
+	 */
+	public function test_plan_rows_use_the_membership_words(): void {
+		$this->assertSame( 'Starter, first period', \WBAM_Pro\Core\Ledger_Row::display_note( 'Membership plan: Starter' ) );
+		$this->assertSame( 'Starter, renewal', \WBAM_Pro\Core\Ledger_Row::display_note( 'Membership renewal: Starter' ) );
+		$this->assertSame( 'Switched to Starter', \WBAM_Pro\Core\Ledger_Row::display_note( 'Plan switch charge: Starter' ) );
+		$this->assertSame( 'Unused part of Pro', \WBAM_Pro\Core\Ledger_Row::display_note( 'Plan switch refund: Pro -> Starter' ) );
+	}
+
+	/**
+	 * B23: a receipt for an approved hold still said "Held for review: X".
+	 */
+	public function test_receipt_for_an_approved_hold_reads_paid(): void {
+		global $wpdb;
+		\WBAM_Pro\Core\Credits_Bridge::topup( (int) $this->advertiser->id, 100, 'Seed' );
+		$ad = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad' ) );
+		\WBAM_Pro\Core\Credits_Bridge::charge( (int) $this->advertiser->id, 30, $ad, Ad_Submission_Manager::held_note( 'Winter sale' ), false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+		$rows = \WBAM_Pro\Core\Credits_Bridge::query_ledger( array( 'user_id' => $this->user, 'limit' => 1 ) );
+		$wpdb->insert( $wpdb->prefix . 'wbam_ad_submissions', array( 'advertiser_id' => (int) $this->advertiser->id, 'ad_id' => $ad, 'status' => 'approved' ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$receipt = \WBAM_Pro\Modules\Advertisers\Advertiser_Documents::receipt_data( \WBAM_Pro\Core\Credits_Bridge::get_ledger_entry( (int) $rows[0]->id ) );
+		$this->assertSame( 'Winter sale', $receipt['description'] );
+		$this->assertSame( 'Paid', $receipt['type_label'] );
+		$this->assertSame( 'Paid from your Balance', $receipt['total_label'] );
+	}
+
+	/**
+	 * D4/D12: CSV money is one plain format with the currency's decimals.
+	 */
+	public function test_csv_money_has_two_decimals(): void {
+		$this->assertSame( '40.00', wbam_pro_csv_money( 40 ) );
+		$this->assertSame( '0.01', wbam_pro_csv_money( '0.01' ) );
+		$this->assertSame( '1450.50', wbam_pro_csv_money( 1450.5 ) );
+	}
+	/**
+	 * Membership step 2: the plan-change email names what was paid today, as the dialog did.
+	 */
+	public function test_plan_change_email_states_the_net(): void {
+		$html = \WBAM_Pro\Modules\Notifications\Email_Notifications::get_template(
+			'subscription-switched',
+			array(
+				'user_name'      => 'Jo',
+				'old_plan_name'  => 'Pro',
+				'new_plan_name'  => 'Starter',
+				'charge_display' => wbam_format_price( 9 ),
+				'refund_amount'  => 5,
+				'refund_display' => wbam_format_price( 5 ),
+				'net_amount'     => 4.0,
+				'renewal_date'   => 'January 4, 2027',
+			)
+		);
+		$this->assertMatchesRegularExpression( '#Paid today</th>\s*<td><strong>' . preg_quote( esc_html( wbam_format_price( 4 ) ), '#' ) . '#', $html );
+	}
 }
