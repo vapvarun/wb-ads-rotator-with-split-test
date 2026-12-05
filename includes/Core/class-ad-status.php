@@ -99,7 +99,7 @@ final class Ad_Status {
 			self::NOT_SHOWING => __( 'Not showing', 'wb-ads-rotator-with-split-test' ),
 			self::OFF         => __( 'Off', 'wb-ads-rotator-with-split-test' ),
 			self::DRAFT       => __( 'Draft', 'wb-ads-rotator-with-split-test' ),
-			self::PENDING     => __( 'Pending review', 'wb-ads-rotator-with-split-test' ),
+			self::PENDING     => __( 'Waiting for review', 'wb-ads-rotator-with-split-test' ),
 		);
 
 		return $labels[ $state ] ?? $labels[ self::LIVE ];

@@ -73,7 +73,7 @@ class Test_Status_Labels extends Pro_Test_Case {
 	public function test_advertiser_account_statuses_keep_their_own_words(): void {
 		// Accounts are not "live" either — only the "pending" casing drift
 		// is fixed; Active/Suspended/Banned are unchanged.
-		$this->assertSame( 'Pending review', Status_Labels::get_label( 'advertiser', 'pending' ) );
+		$this->assertSame( 'Waiting for approval', Status_Labels::get_label( 'advertiser', 'pending' ) );
 		$this->assertSame( 'Active', Status_Labels::get_label( 'advertiser', 'active' ) );
 		$this->assertSame( 'Member (no ads)', Status_Labels::get_label( 'advertiser', 'member' ) );
 		$this->assertSame( 'Suspended', Status_Labels::get_label( 'advertiser', 'suspended' ) );
@@ -81,13 +81,13 @@ class Test_Status_Labels extends Pro_Test_Case {
 	}
 
 	public function test_review_statuses_keep_their_own_words(): void {
-		$this->assertSame( 'Pending review', Status_Labels::get_label( 'review', 'pending' ) );
+		$this->assertSame( 'Waiting for review', Status_Labels::get_label( 'review', 'pending' ) );
 		$this->assertSame( 'Approved', Status_Labels::get_label( 'review', 'approved' ) );
 		$this->assertSame( 'Rejected', Status_Labels::get_label( 'review', 'rejected' ) );
 	}
 
 	public function test_report_statuses_keep_their_own_words(): void {
-		$this->assertSame( 'Pending review', Status_Labels::get_label( 'report', 'pending' ) );
+		$this->assertSame( 'Waiting for review', Status_Labels::get_label( 'report', 'pending' ) );
 		$this->assertSame( 'Reviewed', Status_Labels::get_label( 'report', 'reviewed' ) );
 		$this->assertSame( 'Resolved', Status_Labels::get_label( 'report', 'resolved' ) );
 		$this->assertSame( 'Dismissed', Status_Labels::get_label( 'report', 'dismissed' ) );

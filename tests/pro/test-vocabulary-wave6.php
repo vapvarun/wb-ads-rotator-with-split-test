@@ -35,8 +35,9 @@ class Test_Vocabulary_Wave6 extends Pro_Test_Case {
 		$this->assertSame( 0, $code, implode( "\n", $out ) );
 	}
 
-	public function test_partnerships_wait_in_pending_review(): void {
-		$this->assertSame( 'Pending review', Partnership::get_statuses()['pending'] );
+	public function test_partnerships_wait_for_a_reply(): void {
+		// Owner, card 10578497311: the member line is "Waiting for the site owner to reply".
+		$this->assertSame( 'Waiting for a reply', Partnership::get_statuses()['pending'] );
 	}
 
 	public function test_ended_is_one_campaign_tab_covering_both_statuses(): void {

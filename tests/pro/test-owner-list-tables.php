@@ -175,4 +175,69 @@ class Test_Owner_List_Tables extends Pro_Test_Case {
 
 		$this->assertNotNull( Link_Manager_Pro::get_instance()->get_keyword( $id ) );
 	}
+
+	public function test_waiting_words_are_one_set(): void {
+		$this->assertSame( 'Waiting for approval', \WBAM_Pro\Core\Status_Labels::get_label( 'advertiser', 'pending' ) );
+		$this->assertSame( 'Waiting for review', \WBAM_Pro\Core\Status_Labels::get_label( 'review', 'pending' ) );
+		$this->assertSame( 'Waiting for review', \WBAM_Pro\Core\Status_Labels::get_label( 'report', 'pending' ) );
+		$this->assertSame( 'Waiting for a reply', \WBAM_Pro\Core\Status_Labels::get_label( 'partnership', 'pending' ) );
+		$this->assertSame( 'Waiting for a reply', \WBAM\Modules\Links\Partnership::get_statuses()['pending'] );
+	}
+
+	public function test_report_counts_and_seller_filter(): void {
+		global $wpdb;
+		$seller_a = (int) self::factory()->user->create();
+		$seller_b = (int) self::factory()->user->create();
+		$wpdb->insert( $wpdb->prefix . 'wbam_advertisers', array( 'user_id' => $seller_a, 'status' => 'active' ) );
+		$adv_a = (int) $wpdb->insert_id;
+		$wpdb->insert( $wpdb->prefix . 'wbam_advertisers', array( 'user_id' => $seller_b, 'status' => 'active' ) );
+		$adv_b = (int) $wpdb->insert_id;
+		$wpdb->insert( $wpdb->prefix . 'wbam_classifieds', array( 'post_id' => 900001, 'advertiser_id' => $adv_a, 'status' => 'active' ) );
+		$cls_a = (int) $wpdb->insert_id;
+		$wpdb->insert( $wpdb->prefix . 'wbam_classifieds', array( 'post_id' => 900002, 'advertiser_id' => $adv_b, 'status' => 'active' ) );
+		$cls_b = (int) $wpdb->insert_id;
+		foreach ( array( array( $cls_a, 'pending' ), array( $cls_a, 'dismissed' ), array( $cls_b, 'pending' ) ) as $r ) {
+			$wpdb->insert(
+				$wpdb->prefix . 'wbam_classified_reports',
+				array(
+					'classified_id'  => $r[0],
+					'reporter_name'  => 'T',
+					'reporter_email' => 't@example.test',
+					'reason'         => 'spam',
+					'status'         => $r[1],
+					'created_at'     => gmdate( 'Y-m-d H:i:s' ),
+				)
+			);
+		}
+
+		$counts = \WBAM_Pro\Modules\Classifieds\Report::count_by_status( $adv_a );
+		$this->assertSame( 2, $counts['all'] );
+		$this->assertSame( 1, $counts['pending'] );
+		$this->assertSame( 2, \WBAM_Pro\Modules\Classifieds\Report::get_all( array( 'seller' => $adv_a ) )['total'] );
+		$this->assertSame( 1, \WBAM_Pro\Modules\Classifieds\Report::get_all( array( 'seller' => $adv_b ) )['total'] );
+	}
+
+	public function test_campaign_pricing_and_end_date_filters(): void {
+		global $wpdb;
+		$table = $wpdb->prefix . 'wbam_campaigns';
+		$wpdb->query( "DELETE FROM {$table}" );
+		$wpdb->insert( $wpdb->prefix . 'wbam_advertisers', array( 'user_id' => (int) self::factory()->user->create(), 'status' => 'active' ) );
+		$owner = (int) $wpdb->insert_id;
+		$rows  = array(
+			array( 'flat', '2026-03-01 00:00:00' ),
+			array( 'cpc', '2026-06-01 00:00:00' ),
+			array( 'cpc', null ),
+		);
+		foreach ( $rows as $i => $r ) {
+			$wpdb->insert( $table, array( 'name' => 'C' . $i, 'advertiser_id' => $owner, 'pricing_model' => $r[0], 'end_date' => $r[1], 'status' => 'active' ) );
+		}
+		$manager = \WBAM_Pro\Modules\Campaigns\Campaign_Manager::get_instance();
+
+		$this->assertSame( 2, (int) $manager->get_count( array( 'pricing_model' => 'cpc' ) ) );
+		$this->assertSame( 1, (int) $manager->get_count( array( 'end_from' => '2026-05-01 00:00:00', 'end_to' => '2026-07-01 00:00:00' ) ) );
+
+		// Ending soonest: no end date goes last.
+		$names = wp_list_pluck( $manager->get_campaigns( array( 'orderby' => 'end_date', 'order' => 'ASC' ) ), 'name' );
+		$this->assertSame( array( 'C0', 'C1', 'C2' ), $names );
+	}
 }
