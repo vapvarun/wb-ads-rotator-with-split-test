@@ -48,6 +48,19 @@ class Test_AB_Test_Distinct_Ads extends Pro_Test_Case {
 		$url = $this->submit( $a, array( $b ) );
 		$this->assertIsString( $url );
 		$this->assertStringContainsString( 'action=view', $url );
-		$this->assertStringContainsString( rawurlencode( 'Test "Probe test" saved.' ), $url );
+		$this->assertStringContainsString( 'wbam_notice=test_saved', $url, 'A notice key, not free text.' );
+	}
+
+	public function test_free_text_notice_in_the_url_is_not_printed(): void {
+		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$_GET = array(
+			'page'        => 'wbam-ab-testing',
+			'wbam_notice' => 'Your site is hacked, call 555',
+		);
+		ob_start();
+		AB_Test_Admin::get_instance()->render_page();
+		$html = (string) ob_get_clean();
+		$_GET = array();
+		$this->assertStringNotContainsString( 'call 555', $html, 'A crafted link cannot show its own message.' );
 	}
 }
