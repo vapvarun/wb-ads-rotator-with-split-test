@@ -14,13 +14,25 @@ class Test_Demo_Ad_Widget extends Pro_Test_Case {
 
 	private \WBAM_Demo_Data_Generator $gen;
 
+	/** @var array<string,mixed> Options this test changes, restored after. */
+	private array $saved = array();
+
+	/** Whether this test registered sidebar-1 (the theme may already have it). */
+	private bool $registered = false;
+
 	public function set_up(): void {
 		parent::set_up();
 		if ( ! defined( 'WBAM_DEMO_DATA_INCLUDED' ) ) {
 			define( 'WBAM_DEMO_DATA_INCLUDED', true );
 		}
 		require_once WBAM_PRO_PATH . 'demo-data-setup.php';
-		register_sidebar( array( 'id' => 'sidebar-1', 'name' => 'Main' ) );
+		foreach ( array( 'sidebars_widgets', 'widget_wbam_ad_widget' ) as $option ) {
+			$this->saved[ $option ] = get_option( $option );
+		}
+		if ( ! is_registered_sidebar( 'sidebar-1' ) ) {
+			register_sidebar( array( 'id' => 'sidebar-1', 'name' => 'Main' ) );
+			$this->registered = true;
+		}
 		wp_set_sidebars_widgets( array( 'sidebar-1' => array() ) );
 		delete_option( 'widget_wbam_ad_widget' );
 		delete_option( \WBAM_Demo_Data_Generator::DEMO_IDS_OPTION );
@@ -28,7 +40,15 @@ class Test_Demo_Ad_Widget extends Pro_Test_Case {
 	}
 
 	public function tear_down(): void {
-		unregister_sidebar( 'sidebar-1' );
+		global $_wp_sidebars_widgets;
+		if ( $this->registered ) {
+			unregister_sidebar( 'sidebar-1' );
+		}
+		foreach ( $this->saved as $option => $value ) {
+			false === $value ? delete_option( $option ) : update_option( $option, $value );
+		}
+		// wp_get_sidebars_widgets() caches in this global; later tests must read the real option.
+		$_wp_sidebars_widgets = array();
 		delete_option( \WBAM_Demo_Data_Generator::DEMO_IDS_OPTION );
 		parent::tear_down();
 	}
