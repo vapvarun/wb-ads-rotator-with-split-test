@@ -81,7 +81,11 @@ class Frontend {
 		wp_register_style(
 			'wbam-frontend',
 			$frontend_css_url,
-			array( 'dashicons', 'wbam-frontend-tokens' ),
+			// No dashicons dependency: asset optimisers often remove dashicons
+			// on the front end, and a missing dependency drops this whole
+			// stylesheet, unstyling every ad (card 10548699993). Ad markup
+			// uses wbam_icon() (Lucide) and needs no icon font.
+			array( 'wbam-frontend-tokens' ),
 			WBAM_VERSION
 		);
 		// Load the RTL stylesheet (frontend-rtl.css / frontend-rtl.min.css) on RTL locales.

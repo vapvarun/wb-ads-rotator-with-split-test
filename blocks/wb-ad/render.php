@@ -27,7 +27,10 @@ if ( ! $ad_id ) {
 
 $html = \WBAM\Modules\Placements\Placement_Engine::get_instance()->render_ad(
 	$ad_id,
-	array( 'placement' => 'block' )
+	array(
+		'placement' => 'block',
+		'explicit'  => true,
+	)
 );
 
 $wrapper_attributes = get_block_wrapper_attributes( array( 'class' => 'wbam-block-ad' ) );

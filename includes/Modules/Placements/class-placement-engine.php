@@ -65,6 +65,25 @@ class Placement_Engine {
 	private $rendered_ad_ids = array();
 
 	/**
+	 * Ads a placement may repeat this request, keyed by placement then ad ID.
+	 *
+	 * The page cap is for variety, never for leaving a paid slot empty: a
+	 * placement first picks an ad the page has not shown yet, and only when
+	 * every eligible ad already showed does it repeat one (QA + owner,
+	 * card 10469873408).
+	 *
+	 * @var array<string,array<int,bool>>
+	 */
+	private $repeat_allowed = array();
+
+	/**
+	 * True while a placement re-runs its draw allowing repeats.
+	 *
+	 * @var bool
+	 */
+	private $ignore_page_cap = false;
+
+	/**
 	 * Initialize.
 	 */
 	public function init() {
@@ -514,7 +533,18 @@ class Placement_Engine {
 			}
 
 			$filtered = $winners;
+
+			// Every eligible ad already showed on this page: repeat one
+			// rather than leave the slot empty.
+			if ( empty( $filtered ) && ! $this->ignore_page_cap ) {
+				$this->ignore_page_cap = true;
+				$filtered              = $this->get_ads_for_placement( $placement_id );
+				$this->ignore_page_cap = false;
+				return $this->allow_repeats( $placement_id, $filtered );
+			}
 		}
+
+		$filtered = $this->allow_repeats( $placement_id, $filtered );
 
 		/**
 		 * Filter the ads returned for a placement.
@@ -525,6 +555,25 @@ class Placement_Engine {
 		 * @param array  $ad_ids       Original array of ad IDs before targeting.
 		 */
 		return apply_filters( 'wbam_ads_for_placement', $filtered, $placement_id, $ad_ids );
+	}
+
+	/**
+	 * Mark the selected ads that already showed on this page as allowed to
+	 * repeat in this placement. Selection only keeps such an ad when the
+	 * placement has no unshown alternative (the single-candidate case or the
+	 * repeat fallback above), so this never trades variety for a repeat.
+	 *
+	 * @param string $placement_id Placement ID.
+	 * @param int[]  $ad_ids       Selected ad IDs.
+	 * @return int[] The same IDs.
+	 */
+	private function allow_repeats( $placement_id, $ad_ids ) {
+		foreach ( (array) $ad_ids as $ad_id ) {
+			if ( isset( $this->rendered_ad_ids[ (int) $ad_id ] ) ) {
+				$this->repeat_allowed[ (string) $placement_id ][ (int) $ad_id ] = true;
+			}
+		}
+		return $ad_ids;
 	}
 
 	/**
@@ -643,7 +692,15 @@ class Placement_Engine {
 		// Bypass by setting $options['allow_duplicate'] = true (reserved
 		// for surfaces that legitimately need the same ad twice, e.g.
 		// preview screens).
-		$allow_duplicate = ! empty( $options['allow_duplicate'] );
+		//
+		// $options['explicit'] = true marks a render the owner asked for by
+		// id ([wbam_ad id], [wbam_ads ids], the Ad block, a widget with an
+		// ad chosen, wbam_display_ad()). The cap only arbitrates between
+		// automatic placements, so an explicit render always shows; it is
+		// still recorded so automatic placements on the same page pick a
+		// different ad instead of repeating it (card 10469873408).
+		$explicit        = ! empty( $options['explicit'] );
+		$allow_duplicate = ! empty( $options['allow_duplicate'] ) || $explicit;
 
 		/**
 		 * Filter whether the once-per-request page cap is enforced for an ad.
@@ -658,7 +715,8 @@ class Placement_Engine {
 		 */
 		$enforce_cap = apply_filters( 'wbam_enforce_page_cap', ! $allow_duplicate, $ad_id, $options );
 
-		if ( $enforce_cap && isset( $this->rendered_ad_ids[ $ad_id ] ) ) {
+		$placement_key = isset( $options['placement'] ) ? (string) $options['placement'] : '';
+		if ( $enforce_cap && isset( $this->rendered_ad_ids[ $ad_id ] ) && empty( $this->repeat_allowed[ $placement_key ][ $ad_id ] ) ) {
 			return '';
 		}
 
@@ -694,7 +752,7 @@ class Placement_Engine {
 		// Track only renders that actually produced output — an empty
 		// string (disabled handler, missing image URL) should not count
 		// as "shown" and block the ad from appearing elsewhere.
-		if ( $enforce_cap && '' !== $output ) {
+		if ( ( $enforce_cap || $explicit ) && '' !== $output ) {
 			$this->rendered_ad_ids[ $ad_id ] = true;
 		}
 
@@ -840,13 +898,61 @@ class Placement_Engine {
 		// while $placement_id itself (data attrs, get_ads_for_placement()) keeps underscores.
 		$css_suffix = sanitize_html_class( str_replace( '_', '-', $placement_id ) );
 
-		$html = '<div class="wbam-placement wbam-placement-' . esc_attr( $css_suffix ) . '">';
+		$inner = '';
 		foreach ( $ads as $ad_id ) {
-			$html .= $this->render_ad( $ad_id, array( 'placement' => $placement_id ) );
+			$inner .= $this->render_ad( $ad_id, array( 'placement' => $placement_id ) );
 		}
-		$html .= '</div>';
 
-		return $html;
+		// Every candidate can still drop out at render time (page cap,
+		// targeting, a broken creative). No ad, no wrapper: an empty
+		// padded box is a layout gap on the owner's page.
+		if ( '' === $inner ) {
+			return '';
+		}
+
+		return '<div class="wbam-placement wbam-placement-' . esc_attr( $css_suffix ) . '">' . $inner . '</div>';
+	}
+
+	/**
+	 * Inner HTML for an ad widget, shared by every ad widget (WB Ad Manager,
+	 * BuddyPress profile/activity/group, bbPress forum/topic) so they cannot
+	 * drift: an ad chosen in the widget is shown on its own; no ad chosen
+	 * rotates the ads assigned to the Widget placement (card 10371281720).
+	 *
+	 * @since 3.2.0
+	 * @param int $ad_id Ad chosen in the widget, 0 for rotation.
+	 * @return string HTML, or '' when nothing can show.
+	 */
+	public function render_widget_ad( $ad_id ) {
+		$ad_id = absint( $ad_id );
+		if ( $ad_id ) {
+			$ad = $this->render_ad(
+				$ad_id,
+				array(
+					'placement' => 'widget',
+					'explicit'  => true,
+				)
+			);
+			return '' === $ad ? '' : '<div class="wbam-placement wbam-placement-widget">' . $ad . '</div>';
+		}
+		return $this->render_placement( 'widget' );
+	}
+
+	/**
+	 * Why an ad widget is empty, for editors only; visitors get ''.
+	 *
+	 * @since 3.2.0
+	 * @param int $ad_id Ad chosen in the widget, 0 for rotation.
+	 * @return string
+	 */
+	public function widget_editor_hint( $ad_id ) {
+		$ad_id = absint( $ad_id );
+		if ( $ad_id ) {
+			return \WBAM\Core\Ad_Status::editor_hint( $ad_id );
+		}
+		return current_user_can( 'edit_posts' )
+			? \WBAM\Core\Ad_Status::note( __( 'No live ad has the Widget placement ticked.', 'wb-ads-rotator-with-split-test' ) )
+			: '';
 	}
 
 	/**
@@ -910,7 +1016,7 @@ class Placement_Engine {
 			return false;
 		}
 
-		if ( isset( $this->rendered_ad_ids[ $ad_id ] ) ) {
+		if ( ! $this->ignore_page_cap && isset( $this->rendered_ad_ids[ $ad_id ] ) ) {
 			return false;
 		}
 

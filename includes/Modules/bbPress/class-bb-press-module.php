@@ -418,15 +418,16 @@ class bbPress_Forum_Ad_Widget extends \WP_Widget {
 
 		$ad_id = ! empty( $instance['ad_id'] ) ? absint( $instance['ad_id'] ) : 0;
 
-		if ( ! $ad_id ) {
-			return;
-		}
-
+		// No ad chosen rotates the Widget placement, like the WB Ad Manager
+		// widget (one shared renderer, card 10371281720).
 		$engine = Placement_Engine::get_instance();
-		$output = $engine->render_ad( $ad_id, array( 'placement' => 'widget' ) );
+		$output = $engine->render_widget_ad( $ad_id );
 
-		if ( empty( $output ) ) {
-			return;
+		if ( '' === $output ) {
+			$output = $engine->widget_editor_hint( $ad_id );
+			if ( '' === $output ) {
+				return;
+			}
 		}
 
 		echo $args['before_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -468,10 +469,10 @@ class bbPress_Forum_Ad_Widget extends \WP_Widget {
 		</p>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>">
-				<?php esc_html_e( 'Select Ad:', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Ad:', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'ad_id' ) ); ?>">
-				<option value=""><?php esc_html_e( 'Select Ad', 'wb-ads-rotator-with-split-test' ); ?></option>
+				<option value=""><?php esc_html_e( 'Rotate the ads assigned to the Widget placement', 'wb-ads-rotator-with-split-test' ); ?></option>
 				<?php foreach ( $ads as $ad ) : ?>
 					<option value="<?php echo esc_attr( $ad->ID ); ?>" <?php selected( $ad_id, $ad->ID ); ?>>
 						<?php echo esc_html( $ad->post_title ); ?>
@@ -542,15 +543,16 @@ class bbPress_Topic_Ad_Widget extends \WP_Widget {
 
 		$ad_id = ! empty( $instance['ad_id'] ) ? absint( $instance['ad_id'] ) : 0;
 
-		if ( ! $ad_id ) {
-			return;
-		}
-
+		// No ad chosen rotates the Widget placement, like the WB Ad Manager
+		// widget (one shared renderer, card 10371281720).
 		$engine = Placement_Engine::get_instance();
-		$output = $engine->render_ad( $ad_id, array( 'placement' => 'widget' ) );
+		$output = $engine->render_widget_ad( $ad_id );
 
-		if ( empty( $output ) ) {
-			return;
+		if ( '' === $output ) {
+			$output = $engine->widget_editor_hint( $ad_id );
+			if ( '' === $output ) {
+				return;
+			}
 		}
 
 		echo $args['before_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -591,10 +593,10 @@ class bbPress_Topic_Ad_Widget extends \WP_Widget {
 		</p>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>">
-				<?php esc_html_e( 'Select Ad:', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Ad:', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'ad_id' ) ); ?>">
-				<option value=""><?php esc_html_e( 'Select Ad', 'wb-ads-rotator-with-split-test' ); ?></option>
+				<option value=""><?php esc_html_e( 'Rotate the ads assigned to the Widget placement', 'wb-ads-rotator-with-split-test' ); ?></option>
 				<?php foreach ( $ads as $ad ) : ?>
 					<option value="<?php echo esc_attr( $ad->ID ); ?>" <?php selected( $ad_id, $ad->ID ); ?>>
 						<?php echo esc_html( $ad->post_title ); ?>

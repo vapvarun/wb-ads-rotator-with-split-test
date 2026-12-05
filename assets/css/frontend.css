@@ -964,7 +964,7 @@
 	background: var(--wbam-hover-bg-dark, rgba(0, 0, 0, 0.2));
 }
 
-.wbam-email-close .dashicons {
+.wbam-email-close .wbam-icon {
 	font-size: var(--wbam-font-size-lg);
 	width: 18px;
 	height: 18px;
@@ -1088,7 +1088,7 @@
 	margin-bottom: 15px;
 }
 
-.wbam-email-success-icon .dashicons {
+.wbam-email-success-icon .wbam-icon {
 	font-size: 48px;
 	width: 48px;
 	height: 48px;

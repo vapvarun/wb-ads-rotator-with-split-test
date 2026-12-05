@@ -79,6 +79,7 @@ class Shortcode_Placement implements Placement_Interface {
 			array(
 				'placement' => 'shortcode',
 				'class'     => sanitize_html_class( $atts['class'] ),
+				'explicit'  => true,
 			)
 		);
 
@@ -117,6 +118,7 @@ class Shortcode_Placement implements Placement_Interface {
 					array(
 						'placement' => 'shortcode',
 						'class'     => sanitize_html_class( $atts['class'] ),
+						'explicit'  => true,
 					)
 				);
 			}

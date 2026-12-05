@@ -90,18 +90,11 @@ class WBAM_Ad_Widget extends \WP_Widget {
 		// No ad chosen (the default) rotates every ad assigned to the Widget
 		// placement, advertisers' paid ones included, like the placement
 		// block (card 10344381767). A chosen ad is shown on its own.
-		if ( $ad_id ) {
-			$ad     = $engine->render_ad( $ad_id, array( 'placement' => 'widget' ) );
-			$output = '' === $ad ? '' : '<div class="wbam-placement wbam-placement-widget">' . $ad . '</div>';
-		} else {
-			$output = $engine->render_placement( 'widget' );
-		}
+		$output = $engine->render_widget_ad( $ad_id );
 
 		if ( '' === $output ) {
 			// Editors see why the widget is empty; visitors see nothing.
-			$output = $ad_id
-				? \WBAM\Core\Ad_Status::editor_hint( $ad_id )
-				: ( current_user_can( 'edit_posts' ) ? \WBAM\Core\Ad_Status::note( __( 'No live ad has the Widget placement ticked.', 'wb-ads-rotator-with-split-test' ) ) : '' );
+			$output = $engine->widget_editor_hint( $ad_id );
 			if ( '' === $output ) {
 				return;
 			}

@@ -169,7 +169,8 @@ function wbam() {
  * @return string
  */
 function wbam_display_ad( $ad_id, $options = array() ) {
-	return wbam()->placements()->render_ad( $ad_id, $options );
+	// The caller named the ad, so it always shows (see Placement_Engine::render_ad()).
+	return wbam()->placements()->render_ad( $ad_id, array_merge( array( 'explicit' => true ), (array) $options ) );
 }
 
 /**
