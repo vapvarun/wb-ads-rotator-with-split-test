@@ -130,7 +130,10 @@ class Email_Captures_List_Table extends \WP_List_Table {
 		switch ( $column_name ) {
 			case 'ad':
 				$title = $item->ad_id ? get_the_title( (int) $item->ad_id ) : '';
-				return '' !== $title ? esc_html( $title ) : esc_html( '#' . (int) $item->ad_id );
+				$label = '' !== $title ? $title : '#' . (int) $item->ad_id;
+				$edit  = $item->ad_id ? get_edit_post_link( (int) $item->ad_id ) : '';
+				// Opens the ad that collected the address (matrix A26); a deleted ad stays plain text.
+				return $edit ? sprintf( '<a href="%s">%s</a>', esc_url( $edit ), esc_html( $label ) ) : esc_html( $label );
 			case 'created_at':
 				return wbam_list_date( $item->created_at );
 			default:

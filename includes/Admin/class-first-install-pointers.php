@@ -198,18 +198,16 @@ class First_Install_Pointers {
 				'align'   => 'left',
 			),
 			'priority_slider' => array(
-				'target'  => '#wbam_priority',
+				'target'  => '#wbam-ad-status .wbam-priority-field',
 				'title'   => esc_html__( 'Priority controls your win share', 'wb-ads-rotator-with-split-test' ),
 				'content' => esc_html__( 'When multiple ads compete for the same placement, higher priority wins a bigger share. Default is 5. Live hint below shows the exact win percentage in a three-way tie.', 'wb-ads-rotator-with-split-test' ),
-				// E2 fix: this target lives in the narrow sidebar column,
-				// close to the viewport's right edge — the shared 420px
-				// width (needed for the wider content-area pointers below)
-				// pushed its Close button past the edge. 'bottom' opens the
-				// box above the slider instead of below it, so it no longer
-				// covers the Max Views field underneath.
+				// The slider sits in the narrow sidebar: opening above or
+				// below it covered the On/Off options or Max Views (matrix
+				// A18). 'right' opens the box to the left of the priority
+				// row, over the wide main column, so no sidebar field is hidden.
 				'width'   => 260,
-				'edge'    => 'bottom',
-				'align'   => 'left',
+				'edge'    => 'right',
+				'align'   => 'middle',
 			),
 			'placement_cards' => array(
 				'target'      => '.wbam-placement-options',

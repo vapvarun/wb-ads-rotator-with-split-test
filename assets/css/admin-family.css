@@ -98,7 +98,7 @@
 }
 
 /*
- * All Ads, Add New Ad, Ad Tags, Categories and Locations are plain
+ * All Ads, Add New Ad, Edit Ad, Ad Tags, Categories and Locations are plain
  * WordPress list-table/term screens - WordPress core prints its own `<h1>`
  * (+ "Add New" button on the Ads list) before Admin::render_core_screen_header()
  * / Pro_Admin::render_classified_taxonomy_header()'s `.wbam-page-header` gets
@@ -111,6 +111,9 @@ body.edit-php.post-type-wbam-ad .page-title-action,
 body.edit-php.post-type-wbam-ad hr.wp-header-end,
 body.post-new-php.post-type-wbam-ad .wp-heading-inline,
 body.post-new-php.post-type-wbam-ad hr.wp-header-end,
+body.post-php.post-type-wbam-ad .wp-heading-inline,
+body.post-php.post-type-wbam-ad .page-title-action,
+body.post-php.post-type-wbam-ad hr.wp-header-end,
 body.edit-tags-php.taxonomy-wbam_ad_tag .wp-heading-inline,
 body.edit-tags-php.taxonomy-wbam_ad_tag hr.wp-header-end,
 body.edit-tags-php.taxonomy-wbam-classified-cat .wp-heading-inline,
@@ -127,6 +130,7 @@ body.edit-tags-php.taxonomy-wbam-classified-loc hr.wp-header-end {
  */
 body.edit-php.post-type-wbam-ad #wpbody-content > .wrap,
 body.post-new-php.post-type-wbam-ad #wpbody-content > .wrap,
+body.post-php.post-type-wbam-ad #wpbody-content > .wrap,
 body.edit-tags-php.taxonomy-wbam_ad_tag #wpbody-content > .wrap,
 body.edit-tags-php.taxonomy-wbam-classified-cat #wpbody-content > .wrap,
 body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {

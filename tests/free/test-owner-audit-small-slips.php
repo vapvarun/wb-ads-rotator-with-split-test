@@ -15,9 +15,11 @@ use WP_UnitTestCase;
 class Test_Owner_Audit_Small_Slips extends WP_UnitTestCase {
 
 	public function test_an_ad_says_ad_published(): void {
-		$messages = Admin::get_instance()->ad_updated_messages( array() );
-		$this->assertSame( 'Ad published.', $messages['wbam-ad'][6] );
-		$this->assertSame( 'Ad draft updated.', $messages['wbam-ad'][10] );
+		$GLOBALS['post'] = get_post( self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_title' => 'Spring banner' ) ) );
+		$messages        = Admin::get_instance()->ad_updated_messages( array() );
+		$this->assertSame( 'Ad "Spring banner" published.', $messages['wbam-ad'][6], 'The notice names the ad (matrix A20).' );
+		$this->assertSame( 'Ad "Spring banner" draft updated.', $messages['wbam-ad'][10] );
+		unset( $GLOBALS['post'] );
 	}
 
 	public function test_publishing_an_ad_with_nothing_to_show_warns(): void {

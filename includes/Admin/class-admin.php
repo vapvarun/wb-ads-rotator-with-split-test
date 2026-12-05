@@ -617,8 +617,8 @@ class Admin {
 			'wbam_toggle_enabled_' . $post->ID
 		);
 		$label   = $is_on
-			? __( 'Disable', 'wb-ads-rotator-with-split-test' )
-			: __( 'Enable', 'wb-ads-rotator-with-split-test' );
+			? __( 'Turn off', 'wb-ads-rotator-with-split-test' )
+			: __( 'Turn on', 'wb-ads-rotator-with-split-test' );
 		$class   = $is_on ? 'wbam-row-action-disable' : 'wbam-row-action-enable';
 
 		$actions['wbam_toggle'] = sprintf(
@@ -645,12 +645,12 @@ class Admin {
 		$current = isset( $_GET['wbam_enabled_filter'] ) ? sanitize_key( wp_unslash( $_GET['wbam_enabled_filter'] ) ) : '';
 		?>
 		<label for="wbam_enabled_filter" class="screen-reader-text">
-			<?php esc_html_e( 'Filter by enabled status', 'wb-ads-rotator-with-split-test' ); ?>
+			<?php esc_html_e( 'Filter by on or off', 'wb-ads-rotator-with-split-test' ); ?>
 		</label>
 		<select name="wbam_enabled_filter" id="wbam_enabled_filter">
 			<option value=""><?php esc_html_e( 'All statuses', 'wb-ads-rotator-with-split-test' ); ?></option>
-			<option value="enabled" <?php selected( $current, 'enabled' ); ?>><?php esc_html_e( 'Enabled', 'wb-ads-rotator-with-split-test' ); ?></option>
-			<option value="disabled" <?php selected( $current, 'disabled' ); ?>><?php esc_html_e( 'Disabled', 'wb-ads-rotator-with-split-test' ); ?></option>
+			<option value="enabled" <?php selected( $current, 'enabled' ); ?>><?php esc_html_e( 'On', 'wb-ads-rotator-with-split-test' ); ?></option>
+			<option value="disabled" <?php selected( $current, 'disabled' ); ?>><?php esc_html_e( 'Off', 'wb-ads-rotator-with-split-test' ); ?></option>
 		</select>
 		<?php
 		$engine = Placement_Engine::get_instance();
@@ -2247,11 +2247,11 @@ class Admin {
 			<div class="wbam-status-options">
 				<label class="wbam-status-option">
 					<input type="radio" name="wbam_enabled" value="1" <?php checked( $enabled, '1' ); ?> />
-					<span class="wbam-status-enabled"><?php esc_html_e( 'Enabled', 'wb-ads-rotator-with-split-test' ); ?></span>
+					<span class="wbam-status-enabled"><?php esc_html_e( 'On', 'wb-ads-rotator-with-split-test' ); ?></span>
 				</label>
 				<label class="wbam-status-option">
 					<input type="radio" name="wbam_enabled" value="0" <?php checked( $enabled, '0' ); ?> />
-					<span class="wbam-status-disabled"><?php esc_html_e( 'Disabled', 'wb-ads-rotator-with-split-test' ); ?></span>
+					<span class="wbam-status-disabled"><?php esc_html_e( 'Off', 'wb-ads-rotator-with-split-test' ); ?></span>
 				</label>
 			</div>
 
@@ -3077,19 +3077,27 @@ class Admin {
 	 */
 	public function ad_updated_messages( $messages ) {
 		$post = get_post();
+		// Every notice names the ad (matrix A20).
+		$name = $post && '' !== trim( (string) $post->post_title ) ? (string) $post->post_title : __( '(no title)', 'wb-ads-rotator-with-split-test' );
 
 		$messages['wbam-ad'] = array(
 			0  => '',
-			1  => __( 'Ad updated.', 'wb-ads-rotator-with-split-test' ),
-			4  => __( 'Ad updated.', 'wb-ads-rotator-with-split-test' ),
-			6  => __( 'Ad published.', 'wb-ads-rotator-with-split-test' ),
-			7  => __( 'Ad saved.', 'wb-ads-rotator-with-split-test' ),
-			8  => __( 'Ad submitted.', 'wb-ads-rotator-with-split-test' ),
+			/* translators: %s: ad title */
+			1  => sprintf( __( 'Ad "%s" updated.', 'wb-ads-rotator-with-split-test' ), $name ),
+			/* translators: %s: ad title */
+			4  => sprintf( __( 'Ad "%s" updated.', 'wb-ads-rotator-with-split-test' ), $name ),
+			/* translators: %s: ad title */
+			6  => sprintf( __( 'Ad "%s" published.', 'wb-ads-rotator-with-split-test' ), $name ),
+			/* translators: %s: ad title */
+			7  => sprintf( __( 'Ad "%s" saved.', 'wb-ads-rotator-with-split-test' ), $name ),
+			/* translators: %s: ad title */
+			8  => sprintf( __( 'Ad "%s" submitted.', 'wb-ads-rotator-with-split-test' ), $name ),
 			9  => $post
-				/* translators: %s: date and time the ad is scheduled to publish */
-				? sprintf( __( 'Ad scheduled for %s.', 'wb-ads-rotator-with-split-test' ), wbam_format_datetime( $post->post_date_gmt, get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) )
+				/* translators: 1: ad title, 2: date and time the ad is scheduled to publish */
+				? sprintf( __( 'Ad "%1$s" scheduled for %2$s.', 'wb-ads-rotator-with-split-test' ), $name, wbam_format_datetime( $post->post_date_gmt, get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) ) )
 				: __( 'Ad scheduled.', 'wb-ads-rotator-with-split-test' ),
-			10 => __( 'Ad draft updated.', 'wb-ads-rotator-with-split-test' ),
+			/* translators: %s: ad title */
+			10 => sprintf( __( 'Ad "%s" draft updated.', 'wb-ads-rotator-with-split-test' ), $name ),
 		);
 
 		return $messages;
