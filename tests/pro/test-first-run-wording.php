@@ -140,4 +140,43 @@ class Test_First_Run_Wording extends WP_UnitTestCase {
 	public function test_classifieds_mode_says_featured_and_bump(): void {
 		$this->assertStringContainsString( 'Featured and bump upgrades', \WBAM_Pro\Core\Site_Mode::descriptions()[ \WBAM_Pro\Core\Site_Mode::CLASSIFIEDS ] );
 	}
+
+	public function test_off_module_shortcodes_never_print_the_raw_tag(): void {
+		global $shortcode_tags;
+		$saved = $shortcode_tags;
+		$tags = array_merge( \WBAM_Pro\Modules\Classifieds\Classified_Shortcodes::TAGS, \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Shortcodes::TAGS );
+		foreach ( $tags as $tag ) {
+			remove_shortcode( $tag );
+		}
+		\WBAM_Pro\Core\Pro_Plugin::register_off_module_shortcodes( \WBAM_Pro\Modules\Classifieds\Classified_Shortcodes::TAGS, 'classifieds' );
+		\WBAM_Pro\Core\Pro_Plugin::register_off_module_shortcodes( \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Shortcodes::TAGS, 'ad_submissions' );
+
+		foreach ( $tags as $tag ) {
+			$admin = do_shortcode( '[' . $tag . ']' );
+			$this->assertStringNotContainsString( '[' . $tag, $admin, $tag . ' printed raw.' );
+			$this->assertStringContainsString( 'module is turned off', $admin, $tag . ': the site admin is told why.' );
+		}
+
+		wp_set_current_user( 0 );
+		foreach ( $tags as $tag ) {
+			$this->assertSame( '', do_shortcode( '[' . $tag . ']' ), $tag . ': visitors get nothing.' );
+		}
+		$shortcode_tags = $saved; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- restore the real handlers for later tests.
+	}
+
+	public function test_demo_import_plans_no_classifieds_while_the_module_is_off(): void {
+		$modules = (array) \WBAM_Pro\Core\Settings_Helper::get( 'enabled_modules', array() );
+		\WBAM_Pro\Core\Settings_Helper::update( 'enabled_modules', array_merge( $modules, array( 'classifieds' => false ) ) );
+		$off = \WBAM_Demo_Data_Generator::planned_counts();
+		ob_start();
+		( new \WBAM_Pro\Core\Pro_Admin() )->render_tools_page( true );
+		$html = (string) ob_get_clean();
+		\WBAM_Pro\Core\Settings_Helper::update( 'enabled_modules', array_merge( $modules, array( 'classifieds' => true ) ) );
+		$on = \WBAM_Demo_Data_Generator::planned_counts();
+		\WBAM_Pro\Core\Settings_Helper::update( 'enabled_modules', $modules );
+
+		$this->assertSame( 0, $off['classifieds'] );
+		$this->assertGreaterThan( 0, $on['classifieds'] );
+		$this->assertStringNotContainsString( 'with images and category filters', $html, 'The Tools list follows planned_counts().' );
+	}
 }
