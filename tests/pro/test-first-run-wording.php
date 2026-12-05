@@ -100,9 +100,13 @@ class Test_First_Run_Wording extends WP_UnitTestCase {
 		$html = (string) ob_get_clean();
 
 		$planned = \WBAM_Demo_Data_Generator::planned_counts();
-		$this->assertStringContainsString( $planned['ads'] . ' sample ads with images, ' . $planned['pending_ads'] . ' waiting for review', $html );
-		$this->assertStringContainsString( $planned['campaigns'] . ' campaigns and sample transactions', $html );
-		$this->assertStringContainsString( $planned['advertisers'] . ' demo advertisers with balances', $html );
+		$this->assertStringContainsString( $planned['ads'] . ' ads with images (' . $planned['pending_ads'] . ' waiting for review)', $html );
+		$this->assertStringContainsString( $planned['campaigns'] . ' campaigns with sample transactions', $html );
+		$this->assertStringContainsString( $planned['advertisers'] . ' advertisers with balances', $html );
+		// Everything the importer makes is listed (card 10578792825): packages, partnership requests, A/B tests.
+		$this->assertStringContainsString( $planned['packages'] . ' packages', $html );
+		$this->assertStringContainsString( $planned['partnerships'] . ' partnership requests', $html );
+		$this->assertStringContainsString( $planned['ab_tests'] . ' A/B tests', $html );
 		$this->assertSame( 15, $planned['ads'], 'Twelve approved ads plus three waiting for review.' );
 		$this->assertSame( 12, $planned['campaigns'], 'One campaign per approved ad.' );
 		$this->assertStringNotContainsString( 'Sample Ads', $html );

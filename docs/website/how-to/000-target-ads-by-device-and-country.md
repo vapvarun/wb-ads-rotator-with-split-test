@@ -19,7 +19,7 @@ Country targeting needs a location source, which is off until you choose one.
 
 1. Go to **Settings -> Location**.
 2. Turn on **Geolocation** and pick a **Provider**:
-   - **MaxMind Database**: a GeoLite2 Country file you upload. It stays on your server and nothing is sent anywhere.
+   - **MaxMind database**: a GeoLite2 Country file you upload. It stays on your server and nothing is sent anywhere.
    - **ipinfo.io**: needs a free API key.
 3. Save. If the provider has a problem, the screen tells you.
 

@@ -318,6 +318,19 @@ class Placement_Engine {
 	}
 
 	/**
+	 * A placement group's heading in sentence case ("WordPress placements"),
+	 * the one heading for the ad editor and the package form (card 10578792825).
+	 *
+	 * @since 3.2.0
+	 * @param string $group Group slug.
+	 * @return string
+	 */
+	public static function group_heading( $group ) {
+		/* translators: %s: placement group name, e.g. "WordPress" or "BuddyPress" */
+		return sprintf( __( '%s placements', 'wb-ads-rotator-with-split-test' ), self::group_label( $group ) );
+	}
+
+	/**
 	 * get_selectable_placements() grouped by Placement_Interface::get_group().
 	 *
 	 * @since 2.11.0

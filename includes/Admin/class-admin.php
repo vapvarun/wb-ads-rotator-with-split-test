@@ -1840,7 +1840,7 @@ class Admin {
 			?>
 			<?php foreach ( $all_places as $group => $group_placements ) : ?>
 				<div class="wbam-placement-group">
-					<h4><?php echo esc_html( \WBAM\Modules\Placements\Placement_Engine::group_label( $group ) ); ?> <?php esc_html_e( 'Placements', 'wb-ads-rotator-with-split-test' ); ?></h4>
+					<h4><?php echo esc_html( \WBAM\Modules\Placements\Placement_Engine::group_heading( $group ) ); ?></h4>
 					<div class="wbam-placement-options">
 						<?php
 						foreach ( $group_placements as $placement ) :

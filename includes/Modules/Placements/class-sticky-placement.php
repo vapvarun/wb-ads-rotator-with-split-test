@@ -124,10 +124,10 @@ class Sticky_Placement implements Placement_Interface {
 		$position = isset( $data['sticky_position'] ) ? $data['sticky_position'] : 'bottom-right';
 
 		$positions = array(
-			'bottom-right' => __( 'Bottom Right', 'wb-ads-rotator-with-split-test' ),
-			'bottom-left'  => __( 'Bottom Left', 'wb-ads-rotator-with-split-test' ),
-			'bottom-bar'   => __( 'Bottom Bar (Full Width)', 'wb-ads-rotator-with-split-test' ),
-			'top-bar'      => __( 'Top Bar (Full Width)', 'wb-ads-rotator-with-split-test' ),
+			'bottom-right' => __( 'Bottom right', 'wb-ads-rotator-with-split-test' ),
+			'bottom-left'  => __( 'Bottom left', 'wb-ads-rotator-with-split-test' ),
+			'bottom-bar'   => __( 'Bottom bar (full width)', 'wb-ads-rotator-with-split-test' ),
+			'top-bar'      => __( 'Top bar (full width)', 'wb-ads-rotator-with-split-test' ),
 		);
 		?>
 		<div class="wbam-placement-extra">

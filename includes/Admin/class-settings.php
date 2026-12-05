@@ -392,7 +392,7 @@ class Settings {
 
 		add_settings_field(
 			'geo_maxmind_db_path',
-			__( 'MaxMind Database', 'wb-ads-rotator-with-split-test' ),
+			__( 'MaxMind database', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_maxmind_field' ),
 			'wbam-settings',
 			'wbam_geo',
@@ -407,7 +407,7 @@ class Settings {
 
 		add_settings_field(
 			'geo_ipinfo_key',
-			__( 'ipinfo.io API Key', 'wb-ads-rotator-with-split-test' ),
+			__( 'ipinfo.io API key', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_text_field' ),
 			'wbam-settings',
 			'wbam_geo',
@@ -493,7 +493,7 @@ class Settings {
 
 		add_settings_field(
 			'delete_data_on_uninstall',
-			__( 'Delete Data on Uninstall', 'wb-ads-rotator-with-split-test' ),
+			__( 'Delete data on uninstall', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_checkbox_field' ),
 			'wbam-settings',
 			'wbam_advanced',

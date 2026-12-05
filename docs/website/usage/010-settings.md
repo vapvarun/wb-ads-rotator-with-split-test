@@ -64,8 +64,8 @@ Geolocation is off until you turn it on; no visitor IP is looked up or sent anyw
 |---------|--------------|---------|
 | Geolocation | Look up each visitor's country so ads can use country rules | Off |
 | Provider | **MaxMind database (local file)**: nothing leaves your site. **HTTPS API (ipinfo.io)**: the visitor's IP goes to ipinfo.io with your own key. | (none) |
-| MaxMind Database | Upload the GeoLite2 Country `.mmdb` file from your free MaxMind account; the path fills in for you | (empty) |
-| ipinfo.io API Key | Your ipinfo.io key (a password field) | (empty) |
+| MaxMind database | Upload the GeoLite2 Country `.mmdb` file from your free MaxMind account; the path fills in for you | (empty) |
+| ipinfo.io API key | Your ipinfo.io key (a password field) | (empty) |
 
 Sites upgraded from before 3.2.0 keep the provider they used (ip-api.com or ipapi.co) until they switch; the screen recommends switching.
 
@@ -75,7 +75,7 @@ Visitor IP addresses are always stored as a one-way hash, never the raw address.
 
 | Setting | What it does | Default |
 |---------|--------------|---------|
-| Delete Data on Uninstall (Danger Zone) | When the plugin is deleted, remove everything it lists: ads, links, analytics, email captures, tables and settings. Turning it on asks you to confirm. | Off |
+| Delete data on uninstall (Danger zone) | When the plugin is deleted, remove everything it lists: ads, links, analytics, email captures, tables and settings. Turning it on asks you to confirm. | Off |
 
 While it is off, deleting the plugin keeps all your data.
 

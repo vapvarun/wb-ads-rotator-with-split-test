@@ -515,7 +515,7 @@ class Help_Docs {
 				<ul>
 					<li><?php esc_html_e( 'Auto-linking keywords in your content', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Link health checker (broken links, redirects)', 'wb-ads-rotator-with-split-test' ); ?></li>
-					<li><?php esc_html_e( 'Link Scanner. Find monetization opportunities in existing content', 'wb-ads-rotator-with-split-test' ); ?></li>
+					<li><?php esc_html_e( 'Link scanner. Find monetization opportunities in existing content', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'CSV bulk import for links and keywords', 'wb-ads-rotator-with-split-test' ); ?></li>
 				</ul>
 			</div>
@@ -596,7 +596,7 @@ class Help_Docs {
 				<h3><?php esc_html_e( 'Advanced Link Management', 'wb-ads-rotator-with-split-test' ); ?></h3>
 				<ul>
 					<li><?php esc_html_e( 'Keyword auto-linking. Automatically link mentions of your keywords', 'wb-ads-rotator-with-split-test' ); ?></li>
-					<li><?php esc_html_e( 'Link Scanner. Find monetization opportunities in existing posts', 'wb-ads-rotator-with-split-test' ); ?></li>
+					<li><?php esc_html_e( 'Link scanner. Find monetization opportunities in existing posts', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Broken-link detection and redirect management', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'CSV bulk import for links and keywords', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Advanced link analytics (referrer, device, country)', 'wb-ads-rotator-with-split-test' ); ?></li>

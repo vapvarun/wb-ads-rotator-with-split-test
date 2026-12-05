@@ -225,9 +225,9 @@ class Comment_Placement implements Placement_Interface {
 		$repeat      = isset( $data['comment_repeat'] ) ? $data['comment_repeat'] : false;
 
 		$positions = array(
-			'before_form'      => __( 'Before Comment Form', 'wb-ads-rotator-with-split-test' ),
-			'after_form'       => __( 'After Comment Form', 'wb-ads-rotator-with-split-test' ),
-			'between_comments' => __( 'Between Comments', 'wb-ads-rotator-with-split-test' ),
+			'before_form'      => __( 'Before the comment form', 'wb-ads-rotator-with-split-test' ),
+			'after_form'       => __( 'After the comment form', 'wb-ads-rotator-with-split-test' ),
+			'between_comments' => __( 'Between comments', 'wb-ads-rotator-with-split-test' ),
 		);
 		?>
 		<div class="wbam-placement-extra">

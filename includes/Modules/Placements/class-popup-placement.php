@@ -155,9 +155,9 @@ class Popup_Placement implements Placement_Interface {
 		$options = $this->save_options( $ad_id, (array) $data );
 
 		$triggers = array(
-			'delay'  => __( 'Time Delay', 'wb-ads-rotator-with-split-test' ),
-			'scroll' => __( 'Scroll Percentage', 'wb-ads-rotator-with-split-test' ),
-			'exit'   => __( 'Exit Intent', 'wb-ads-rotator-with-split-test' ),
+			'delay'  => __( 'Time delay', 'wb-ads-rotator-with-split-test' ),
+			'scroll' => __( 'Scroll percentage', 'wb-ads-rotator-with-split-test' ),
+			'exit'   => __( 'Exit intent', 'wb-ads-rotator-with-split-test' ),
 		);
 		?>
 		<div class="wbam-placement-extra">
@@ -175,7 +175,7 @@ class Popup_Placement implements Placement_Interface {
 			<input type="number" id="wbam_popup_delay" class="small-text" name="wbam_data[popup_delay]" value="<?php echo esc_attr( $options['popup_delay'] ); ?>" min="1" max="60" />
 		</div>
 		<div class="wbam-placement-extra" data-wbam-show-when="wbam_popup_trigger:scroll"<?php echo 'scroll' !== $options['popup_trigger'] ? ' hidden' : ''; ?>>
-			<label for="wbam_popup_scroll"><?php esc_html_e( 'Scroll Percentage', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_popup_scroll"><?php esc_html_e( 'Scroll percentage', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<input type="number" id="wbam_popup_scroll" class="small-text" name="wbam_data[popup_scroll]" value="<?php echo esc_attr( $options['popup_scroll'] ); ?>" min="10" max="100" />%
 		</div>
 		<?php
