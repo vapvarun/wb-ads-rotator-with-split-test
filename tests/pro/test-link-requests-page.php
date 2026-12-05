@@ -199,4 +199,20 @@ class Test_Link_Requests_Page extends Pro_Test_Case {
 		$this->assertSame( 3, substr_count( $html, 'wbam-link-request--' ) );
 		$this->assertStringContainsString( '21-23 of 23', $html );
 	}
+
+	public function test_a_row_says_the_type_once_and_the_budget_on_its_own_line(): void {
+		$this->request(
+			array(
+				'partnership_type' => 'paid_link',
+				'anchor_text'      => 'home workouts',
+				'budget_min'       => 50,
+				'budget_max'       => 120,
+			)
+		);
+		$html = $this->render();
+
+		$this->assertMatchesRegularExpression( '#<h4 class="wbam-ad-title"[^>]*>mine\.example</h4>#', $html, 'The title is the site (QA, links card round 3).' );
+		$this->assertStringContainsString( '<p class="wbam-ad-row__facts">Paid link &middot; Anchor', $html, 'The type is said once, leading the facts.' );
+		$this->assertMatchesRegularExpression( '#<p class="wbam-ad-row__facts">Budget \$50\.00#', $html, 'The budget is its own line.' );
+	}
 }

@@ -187,7 +187,7 @@ class Partnership_Emails {
 				),
 				array( __CLASS__, 'has_text' )
 			);
-			$parts['next']         = __( 'Accept or decline it from your Partnership Requests screen.', 'wb-ads-rotator-with-split-test' );
+			$parts['next']         = __( 'Accept or reject it from your Partnership Requests screen.', 'wb-ads-rotator-with-split-test' );
 			$parts['button_label'] = __( 'Review the request', 'wb-ads-rotator-with-split-test' );
 			$parts['button_url']   = admin_url( 'admin.php?page=wbam-partnerships&view=' . $partnership->id );
 		} else {
