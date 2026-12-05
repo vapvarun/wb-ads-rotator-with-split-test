@@ -18,7 +18,6 @@ use WBAM\Core\Analytics_Rollup;
 use WBAM_Pro\Core\Settings_Helper;
 use WBAM_Pro\Modules\Advertisers\Advertiser;
 use WBAM_Pro\Modules\Analytics\Analytics_Tracker;
-use WBAM_Pro\Modules\Analytics\Analytics_Window;
 
 class Test_Analytics_Daily_Aggregation extends Pro_Test_Case {
 
@@ -92,10 +91,8 @@ class Test_Analytics_Daily_Aggregation extends Pro_Test_Case {
 	 * Every reader of both tables reports the same lifetime numbers.
 	 */
 	private function assert_totals( int $impressions, int $clicks ): void {
-		global $wpdb;
-
-		$window = Analytics_Window::totals( wp_date( 'Y-m-d', strtotime( '-60 days' ) ), wp_date( 'Y-m-d' ), $wpdb->prepare( ' AND ad_id = %d', $this->ad_id ) );
-		$this->assertSame( array( 'impressions' => $impressions, 'clicks' => $clicks ), $window, 'Analytics_Window::totals' );
+		$totals = Analytics_Rollup::totals( wp_date( 'Y-m-d', strtotime( '-60 days' ) ), wp_date( 'Y-m-d' ), array( 'ad_ids' => array( $this->ad_id ) ) );
+		$this->assertSame( array( $impressions, $clicks ), array( $totals['impressions'], $totals['clicks'] ), 'Analytics_Rollup::totals' );
 
 		$free = Analytics_Rollup::event_totals( array( $this->ad_id ) );
 		$this->assertSame( array( 'impression' => $impressions, 'click' => $clicks ), $free[ $this->ad_id ], 'Analytics_Rollup::event_totals' );

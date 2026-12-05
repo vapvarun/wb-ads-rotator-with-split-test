@@ -2,15 +2,14 @@
 /**
  * Analytics ranges (dates card 10344269919, owner decision 2026-10-03):
  * raw events are filtered by the stored UTC moment against the site days'
- * UTC bounds (index-friendly), and a day the daily table already holds is
- * excluded by its SITE day, not the UTC day.
+ * UTC bounds (index-friendly), so each event counts on its own site day.
  *
  * @package WBAM\Tests
  */
 
 namespace WBAM\Tests\Pro;
 
-use WBAM_Pro\Modules\Analytics\Analytics_Window;
+use WBAM\Core\Analytics_Rollup;
 
 class Test_Analytics_Site_Day_Ranges extends Pro_Test_Case {
 
@@ -20,6 +19,7 @@ class Test_Analytics_Site_Day_Ranges extends Pro_Test_Case {
 		parent::set_up();
 		update_option( 'timezone_string', 'Asia/Kolkata' ); // +05:30: site midnight is 18:30 UTC.
 		update_option( 'gmt_offset', '' );
+		delete_option( Analytics_Rollup::ROLLED_OPTION ); // Every raw row here is unrolled.
 
 		global $wpdb;
 		foreach ( array( '2026-09-27 18:29:00', '2026-09-27 18:31:00' ) as $utc ) {
@@ -35,15 +35,11 @@ class Test_Analytics_Site_Day_Ranges extends Pro_Test_Case {
 	}
 
 	public function test_each_event_counts_on_its_own_site_day(): void {
-		$where = ' AND ad_id = ' . $this->ad_id;
+		$args = array( 'ad_ids' => array( $this->ad_id ) );
 
-		$this->assertSame( 1, Analytics_Window::totals( '2026-09-27', '2026-09-27', $where )['impressions'], '23:59 site time is the 27th.' );
-		$this->assertSame( 1, Analytics_Window::totals( '2026-09-28', '2026-09-28', $where )['impressions'], '00:01 site time is the 28th.' );
-		$this->assertSame( 2, Analytics_Window::totals( '2026-09-27', '2026-09-28', $where )['impressions'] );
-	}
-
-	public function test_a_rolled_up_day_is_excluded_by_site_day(): void {
-		$this->assertStringContainsString( 'INTERVAL 19800 SECOND', Analytics_Window::exclude_dates_sql( array( '2026-09-28' ) ) );
+		$this->assertSame( 1, Analytics_Rollup::totals( '2026-09-27', '2026-09-27', $args )['impressions'], '23:59 site time is the 27th.' );
+		$this->assertSame( 1, Analytics_Rollup::totals( '2026-09-28', '2026-09-28', $args )['impressions'], '00:01 site time is the 28th.' );
+		$this->assertSame( 2, Analytics_Rollup::totals( '2026-09-27', '2026-09-28', $args )['impressions'] );
 	}
 
 	public function test_no_where_clause_wraps_created_at_in_a_function(): void {

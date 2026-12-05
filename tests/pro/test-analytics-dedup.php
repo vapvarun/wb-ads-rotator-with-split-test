@@ -167,6 +167,52 @@ class Test_Analytics_Dedup extends Pro_Test_Case {
 		$this->assertSame( '1', $row->unique_impressions );
 	}
 
+	/**
+	 * Daily rows are per placement since Free DB 1.9.5: a cleanup in one
+	 * placement recomputes that placement's row only.
+	 */
+	public function test_daily_rows_are_recomputed_per_placement(): void {
+		global $wpdb;
+
+		$this->insert_row( 'impression', '2026-01-05 10:00:00', 'visitor-a', 7, 'header' );
+		$this->insert_row( 'impression', '2026-01-05 10:00:00', 'visitor-a', 7, 'header' );
+		$this->insert_row( 'impression', '2026-01-05 10:00:00', 'visitor-a', 7, 'header' );
+		$this->insert_row( 'impression', '2026-01-05 11:00:00', 'visitor-b', 7, 'sidebar' );
+		$this->insert_row( 'impression', '2026-01-05 12:00:00', 'visitor-c', 7, 'sidebar' );
+
+		foreach ( array( 'header' => 3, 'sidebar' => 2 ) as $placement => $impressions ) {
+			$wpdb->insert(
+				$wpdb->prefix . 'wbam_analytics_daily',
+				array(
+					'ad_id'       => $this->ad_id,
+					'campaign_id' => 7,
+					'date'        => '2026-01-05',
+					'placement'   => $placement,
+					'impressions' => $impressions,
+				)
+			);
+		}
+
+		$this->run_dedup();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT placement, impressions FROM {$wpdb->prefix}wbam_analytics_daily WHERE ad_id = %d ORDER BY placement", $this->ad_id ), ARRAY_A );
+
+		$this->assertSame(
+			array(
+				array(
+					'placement'   => 'header',
+					'impressions' => '1',
+				),
+				array(
+					'placement'   => 'sidebar',
+					'impressions' => '2',
+				),
+			),
+			$rows
+		);
+	}
+
 	public function test_billing_tables_are_never_touched(): void {
 		global $wpdb;
 
