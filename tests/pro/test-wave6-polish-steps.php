@@ -33,11 +33,12 @@ class Test_Wave6_Polish_Steps extends Pro_Test_Case {
 	}
 
 	public function test_portal_row_actions_name_the_item(): void {
-		foreach ( array( 'includes/Modules/Advertisers/class-advertiser-shortcodes.php', 'includes/Modules/Classifieds/class-classified-shortcodes.php' ) as $file ) {
+		// The seller's Classifieds rows moved to their template (card 10578491753).
+		foreach ( array( 'templates/portal/tabs/classifieds.php', 'includes/Modules/Classifieds/class-classified-shortcodes.php' ) as $file ) {
 			$php = (string) file_get_contents( WBAM_PRO_PATH . $file );
 			foreach ( array( 'Edit', 'Renew', 'Delete' ) as $action ) {
 				// The label names the listing: its title directly or via $title = $classified->get_title() (shared row, 16cbc7a).
-				$this->assertMatchesRegularExpression( '/__\( \'' . $action . ': %s\', \'wb-ad-manager-pro\' \), \$(classified->get_title\(\)|title\b)/', $php, "{$file}: {$action}" );
+				$this->assertMatchesRegularExpression( '/__\( \'' . $action . ': %s\', \'wb-ad-manager-pro\' \), \$(classified->get_title\(\)|(wbam_)?title\b)/', $php, "{$file}: {$action}" );
 			}
 		}
 	}

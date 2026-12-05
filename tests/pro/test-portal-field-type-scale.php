@@ -32,9 +32,16 @@ class Test_Portal_Field_Type_Scale extends Pro_Test_Case {
 	public function test_field_rules_do_not_override_the_base_size(): void {
 		$css = file_get_contents( WBAM_PRO_PATH . 'assets/css/portal.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 
-		foreach ( array( '.wbam-input {', '.wbam-form-row select,', '.wbam-profile .wbam-form-row input[type="text"],' ) as $selector ) {
+		foreach ( array( '.wbam-input {', '.wbam-form-row select,' ) as $selector ) {
 			$this->assertStringNotContainsString( 'font-size', $this->rule( $css, $selector ), "{$selector} must inherit the base field size." );
 		}
+
+		// Profile fields use the shared field rules: the profile-only input
+		// override is gone from portal.css and dashboard/profile.css sizes no
+		// input or select (card 10578491753).
+		$this->assertStringNotContainsString( '.wbam-profile .wbam-form-row input', $css );
+		$profile = (string) file_get_contents( WBAM_PRO_PATH . 'assets/css/dashboard/profile.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$this->assertDoesNotMatchRegularExpression( '#^[^/*\n{]*\b(input|select)\b[^{\n]*\{[^}]*font-size#m', $profile );
 
 		// Select height: one 44px rule for every field, see test-portal-field-height.php.
 	}
