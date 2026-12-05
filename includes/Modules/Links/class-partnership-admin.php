@@ -37,7 +37,7 @@ class Partnership_Admin {
 	 * 'links_page_wbam-partnerships' broke enqueue_scripts() with Pro active.
 	 *
 	 * @since 3.2.0
-	 * @var string
+	 * @var string|false False when add_submenu_page() refused the page.
 	 */
 	private $page_hook = '';
 
@@ -489,7 +489,7 @@ class Partnership_Admin {
 	 * @param string $status    Active status filter ('' for All).
 	 * @param string $search    Active search term ('' when none).
 	 * @param int    $total_all Total partnerships regardless of filter.
-	 * @return array
+	 * @return array<string, string>
 	 */
 	private function partnerships_empty_state_args( $status, $search, $total_all ) {
 		if ( 0 === $total_all ) {

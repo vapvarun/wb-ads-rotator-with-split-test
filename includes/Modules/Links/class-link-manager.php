@@ -129,8 +129,8 @@ class Link_Manager {
 				'commission_rate'  => $data['commission_rate'],
 				'total_revenue'    => $data['total_revenue'],
 				'created_by'       => $data['created_by'],
-				'created_at' => current_time( 'mysql', true ),
-				'updated_at' => current_time( 'mysql', true ),
+				'created_at'       => current_time( 'mysql', true ),
+				'updated_at'       => current_time( 'mysql', true ),
 			),
 			array( '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%d', '%s', '%s', '%f', '%s', '%s', '%s', '%f', '%f', '%d', '%s', '%s' )
 		);
@@ -715,7 +715,7 @@ class Link_Manager {
 				'slug'        => $data['slug'],
 				'description' => sanitize_textarea_field( $data['description'] ),
 				'parent_id'   => (int) $data['parent_id'],
-				'created_at' => current_time( 'mysql', true ),
+				'created_at'  => current_time( 'mysql', true ),
 			),
 			array( '%s', '%s', '%s', '%d', '%s' )
 		);
@@ -975,7 +975,7 @@ class Link_Manager {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
 		$table_exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $this->clicks_table ) );
 
-		if ( $table_exists ) {
+		if ( $table_exists && $day_keys ) {
 			$day_sql = wbam_sql_site_date( 'clicked_at' ); // Static SQL fragment (int offset).
 			$results = $wpdb->get_results(
 				$wpdb->prepare(

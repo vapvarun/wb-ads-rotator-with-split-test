@@ -203,6 +203,10 @@ class Code_Ad implements Ad_Type_Interface {
 	 */
 	public static function without_sandbox_escape( $sandbox_attrs ) {
 		$tokens = preg_split( '/\s+/', strtolower( trim( (string) $sandbox_attrs ) ), -1, PREG_SPLIT_NO_EMPTY );
+		if ( false === $tokens ) {
+			// A failed split leaves no tokens: the strictest sandbox.
+			return '';
+		}
 
 		if ( in_array( 'allow-scripts', $tokens, true ) ) {
 			$tokens = array_diff( $tokens, array( 'allow-same-origin' ) );

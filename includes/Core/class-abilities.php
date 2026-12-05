@@ -1003,7 +1003,7 @@ class Abilities {
 	 * Output schema for `dropped_placements`, shared by create-ad and update-ad.
 	 *
 	 * @since 3.2.0
-	 * @return array
+	 * @return array<string, mixed>
 	 */
 	private static function dropped_placements_schema() {
 		return array(

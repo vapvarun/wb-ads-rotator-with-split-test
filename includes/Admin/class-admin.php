@@ -77,7 +77,7 @@ class Admin {
 		add_action( 'admin_notices', array( $this, 'render_bulk_action_notice' ) );
 		add_action( 'admin_notices', array( $this, 'render_save_notice' ) );
 		add_filter( 'wp_insert_post_data', array( $this, 'keep_incomplete_ad_draft' ), 10, 2 );
-		add_filter( 'redirect_post_location', array( $this, 'draft_saved_message' ), 10, 2 );
+		add_filter( 'redirect_post_location', array( $this, 'draft_saved_message' ) );
 		add_filter( 'post_updated_messages', array( $this, 'ad_updated_messages' ) );
 		// Free-only surface for the one-time "size matching" opt-in notice
 		// (owner decision 13). Pro ships an equivalent CTA on its own
@@ -196,8 +196,8 @@ class Admin {
 	 * Add a "Settings" link to this plugin's row on the Plugins screen.
 	 *
 	 * @since 3.2.0
-	 * @param array $links Existing links.
-	 * @return array
+	 * @param string[] $links Existing links.
+	 * @return string[]
 	 */
 	public function plugin_action_links( $links ) {
 		$settings_link = sprintf(
@@ -215,6 +215,7 @@ class Admin {
 	 * Redirect a pre-3.2.0 settings URL to its new home on `wbam-settings`.
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public function redirect_legacy_settings_url() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only redirect routing, no state change.
@@ -378,6 +379,8 @@ class Admin {
 	 * next-step banner (class-next-step-banner.php), which already covers
 	 * this exact step ('enable-format-matching') — this notice steps
 	 * aside for it so a Free+Pro site never shows two.
+	 *
+	 * @return void
 	 */
 	public function render_size_matching_notice() {
 		if ( class_exists( '\\WBAM_Pro\\Core\\Next_Step_Banner' ) ) {
@@ -441,6 +444,8 @@ class Admin {
 	 * (`wbam_dismissed_notices` user meta) so the notice never nags again
 	 * for that admin, even after they turn size matching on later some
 	 * other way.
+	 *
+	 * @return void
 	 */
 	public function handle_dismiss_size_matching_notice() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -1362,6 +1367,7 @@ class Admin {
 	 * submenu hook — checking `$_GET['page']` directly here is unambiguous.
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public function enqueue_settings_assets() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only screen gate, no state change.
@@ -1540,6 +1546,8 @@ class Admin {
 	 * this screen via its own toggle, WordPress stores their own choice in
 	 * `closedpostboxes_wbam-ad` user meta and this filter becomes a no-op
 	 * (the `false` check below only matches "never touched it").
+	 *
+	 * @return void
 	 */
 	private function maybe_default_closed_metaboxes() {
 		if ( ! (int) get_option( First_Install_Pointers::OPTION_ENABLED, 0 ) ) {
@@ -2078,7 +2086,7 @@ class Admin {
 	 * enabled ads that share this ad's placements, and the sentence to show.
 	 *
 	 * @param int $post_id Ad ID.
-	 * @return array{others:int,template:string}
+	 * @return array{others:int,template?:string,fixed?:string}
 	 */
 	private static function priority_hint_data( $post_id ) {
 		$placements = array_values( array_filter( (array) get_post_meta( $post_id, '_wbam_placements', true ) ) );
@@ -2202,6 +2210,7 @@ class Admin {
 	 *
 	 * @since 3.2.0
 	 * @param \WP_Post $post Post.
+	 * @return void
 	 */
 	public function render_publish_box_status( $post ) {
 		if ( ! $post instanceof \WP_Post || 'wbam-ad' !== $post->post_type || 'auto-draft' === $post->post_status ) {
@@ -2315,6 +2324,7 @@ class Admin {
 	 * contains it.
 	 *
 	 * @param \WP_Post $post Post.
+	 * @return void
 	 */
 	public function render_sizing_metabox( $post ) {
 		$is_responsive = get_post_meta( $post->ID, '_wbam_is_responsive', true );
@@ -2608,6 +2618,7 @@ class Admin {
 	 * listener via has_action().
 	 *
 	 * @param \WP_Post $post Post object.
+	 * @return void
 	 */
 	public function render_pro_options_metabox( $post ) {
 		echo '<div class="wbam-metabox">';
@@ -3237,8 +3248,8 @@ class Admin {
 	 * Say 'Ad published.' instead of 'Post published.', with no View link
 	 * (an ad has no page of its own).
 	 *
-	 * @param array $messages Messages per post type.
-	 * @return array
+	 * @param array<string, array<int, string>> $messages Messages per post type.
+	 * @return array<string, array<int, string>>
 	 */
 	public function ad_updated_messages( $messages ) {
 		$post = get_post();
@@ -3277,6 +3288,7 @@ class Admin {
 	 * @param int    $post_id Ad ID.
 	 * @param string $type    'warning' or 'error'.
 	 * @param string $message Plain text.
+	 * @return void
 	 */
 	private static function add_save_notice( $post_id, $type, $message ) {
 		$notices   = (array) get_transient( self::save_notice_key( $post_id ) );
@@ -3290,6 +3302,8 @@ class Admin {
 	/**
 	 * Show (once) what the last save of this ad needs the owner to know:
 	 * placements its size does not fit, or why it stayed a draft.
+	 *
+	 * @return void
 	 */
 	public function render_save_notice() {
 		$screen = get_current_screen();
@@ -3320,9 +3334,9 @@ class Admin {
 	 * broken, with a notice saying what to add (owner decision, card
 	 * 10344381767). Runs before the status is written.
 	 *
-	 * @param array $data    Post fields about to be saved.
-	 * @param array $postarr Raw post array (ID).
-	 * @return array
+	 * @param array<string, mixed> $data    Post fields about to be saved.
+	 * @param array<string, mixed> $postarr Raw post array (ID).
+	 * @return array<string, mixed>
 	 */
 	public function keep_incomplete_ad_draft( $data, $postarr ) {
 		if ( 'wbam-ad' !== ( $data['post_type'] ?? '' ) || ! in_array( $data['post_status'] ?? '', array( 'publish', 'future' ), true ) ) {

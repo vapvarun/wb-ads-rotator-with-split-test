@@ -34,6 +34,8 @@ class Block_Registry {
 
 	/**
 	 * Wire hooks.
+	 *
+	 * @return void
 	 */
 	public function init() {
 		add_action( 'init', array( $this, 'register' ), 5 );
@@ -42,6 +44,8 @@ class Block_Registry {
 
 	/**
 	 * Register the editor script/style handles, then the block types.
+	 *
+	 * @return void
 	 */
 	public function register() {
 		wp_register_script(
@@ -75,8 +79,8 @@ class Block_Registry {
 	/**
 	 * Group both blocks under a dedicated "WB Ads" inserter category.
 	 *
-	 * @param array $categories Existing block categories.
-	 * @return array
+	 * @param array<int, array<string, mixed>> $categories Existing block categories.
+	 * @return array<int, array<string, mixed>>
 	 */
 	public function register_category( $categories ) {
 		foreach ( $categories as $category ) {

@@ -165,6 +165,7 @@ class Installer {
 	 * never overwrites an owner's own later choice either way.
 	 *
 	 * @since 1.9.2
+	 * @return void
 	 */
 	private function maybe_set_format_matching_default() {
 		$stored_db_version = get_option( self::DB_VERSION_OPTION, null );

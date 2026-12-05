@@ -154,8 +154,8 @@ class Before_Archive_Placement implements Placement_Interface {
 	 * Block-safe equivalent of display_ads() - prepend the placement's ads
 	 * to the main Query Loop block's rendered content instead of echoing.
 	 *
-	 * @param string $block_content Rendered `core/query` block HTML.
-	 * @param array  $parsed_block  Parsed block, including attrs.
+	 * @param string               $block_content Rendered `core/query` block HTML.
+	 * @param array<string, mixed> $parsed_block  Parsed block, including attrs.
 	 * @return string
 	 */
 	public function inject_before_query_block( $block_content, $parsed_block ) {

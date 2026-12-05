@@ -147,12 +147,6 @@ class Notice_Suppressor {
 	}
 
 	/**
-	 * Does the given callback belong to WB Ad Manager?
-	 *
-	 * @param mixed $cb_callable A WP hook callable: string, array, or Closure.
-	 * @return bool
-	 */
-	/**
 	 * Whether a class / static callback name belongs to this plugin family.
 	 *
 	 * @param string $name Class or "Class::method" name.
@@ -176,6 +170,12 @@ class Notice_Suppressor {
 		return false;
 	}
 
+	/**
+	 * Does the given callback belong to WB Ad Manager?
+	 *
+	 * @param mixed $cb_callable A WP hook callable: string, array, or Closure.
+	 * @return bool
+	 */
 	private function is_our_callback( $cb_callable ) {
 		// [ $object, 'method' ] or [ 'ClassName', 'method' ].
 		if ( is_array( $cb_callable ) && isset( $cb_callable[0] ) ) {

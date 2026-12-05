@@ -44,8 +44,8 @@ final class Privacy {
 	/**
 	 * Add the exporters.
 	 *
-	 * @param array $exporters Registered exporters.
-	 * @return array
+	 * @param array<string, array<string, mixed>> $exporters Registered exporters.
+	 * @return array<string, array<string, mixed>>
 	 */
 	public static function exporters( $exporters ) {
 		$exporters['wbam-email-signups']        = array(
@@ -62,8 +62,8 @@ final class Privacy {
 	/**
 	 * Add the erasers.
 	 *
-	 * @param array $erasers Registered erasers.
-	 * @return array
+	 * @param array<string, array<string, mixed>> $erasers Registered erasers.
+	 * @return array<string, array<string, mixed>>
 	 */
 	public static function erasers( $erasers ) {
 		$erasers['wbam-email-signups']        = array(
@@ -82,7 +82,7 @@ final class Privacy {
 	 *
 	 * @param string $email Email address.
 	 * @param int    $page  1-based page.
-	 * @return array{data: array, done: bool}
+	 * @return array{data: array<int, array{group_id: string, group_label: string, item_id: string, data: array<int, array{name: string, value: string}>}>, done: bool}
 	 */
 	public static function export_signups( $email, $page = 1 ) {
 		global $wpdb;
@@ -124,7 +124,7 @@ final class Privacy {
 	 *
 	 * @param string $email Email address.
 	 * @param int    $page  1-based page.
-	 * @return array{data: array, done: bool}
+	 * @return array{data: array<int, array{group_id: string, group_label: string, item_id: string, data: array<int, array{name: string, value: string}>}>, done: bool}
 	 */
 	public static function export_partnerships( $email, $page = 1 ) {
 		global $wpdb;
@@ -171,7 +171,7 @@ final class Privacy {
 	 *
 	 * @param string $email Email address.
 	 * @param int    $page  Unused: each call deletes the next batch.
-	 * @return array
+	 * @return array{items_removed: bool, items_retained: bool, messages: string[], done: bool}
 	 */
 	public static function erase_signups( $email, $page = 1 ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WordPress eraser signature.
 		global $wpdb;
@@ -188,7 +188,7 @@ final class Privacy {
 	 *
 	 * @param string $email Email address.
 	 * @param int    $page  Unused: each call deletes the next batch.
-	 * @return array
+	 * @return array{items_removed: bool, items_retained: bool, messages: string[], done: bool}
 	 */
 	public static function erase_partnerships( $email, $page = 1 ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.FoundAfterLastUsed -- WordPress eraser signature.
 		global $wpdb;
@@ -223,7 +223,7 @@ final class Privacy {
 	 * Eraser result for one delete batch.
 	 *
 	 * @param int $deleted Rows deleted by this call.
-	 * @return array
+	 * @return array{items_removed: bool, items_retained: bool, messages: string[], done: bool}
 	 */
 	private static function erased( $deleted ) {
 		return array(

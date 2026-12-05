@@ -135,7 +135,7 @@ class Popup_Placement implements Placement_Interface {
 					esc_attr( $options['popup_trigger'] ),
 					esc_attr( $options['popup_delay'] ),
 					esc_attr( $options['popup_scroll'] ),
-					esc_attr( $repeat_days ),
+					esc_attr( (string) $repeat_days ),
 					$skip_first_view ? 0 : 1,
 					esc_attr__( 'Advertisement', 'wb-ads-rotator-with-split-test' ),
 					esc_attr__( 'Close', 'wb-ads-rotator-with-split-test' ),

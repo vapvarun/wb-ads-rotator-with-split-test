@@ -1216,6 +1216,7 @@ class Settings {
 	 * ground once PRO is active, so this never double-renders.
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public function render_general_page() {
 		?>
@@ -1240,6 +1241,7 @@ class Settings {
 	 * here — see render_settings_page_sections().
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public function render_ads_display_page() {
 		$ids = array( 'wbam_general', 'wbam_display', 'wbam_placements', 'wbam_adsense' );
@@ -1275,6 +1277,7 @@ class Settings {
 	 * when active — see `Pro_Admin::map_settings_sections()`.
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public function render_links_page() {
 		?>
@@ -1302,6 +1305,7 @@ class Settings {
 	 * when active — see `Pro_Admin::map_settings_sections()`.
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public function render_location_page() {
 		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- options.php verifies this page's own nonce; PRO's card (hooked below) checks its own $saving-gated fields itself.
@@ -1341,6 +1345,7 @@ class Settings {
 	 * `Pro_Admin::map_settings_sections()`.
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public function render_privacy_page() {
 		// 'wbam_advanced' (Danger Zone: Delete Data on Uninstall) always
@@ -1415,6 +1420,12 @@ class Settings {
 		return $items;
 	}
 
+	/**
+	 * Render the given settings sections, each in its own card.
+	 *
+	 * @param string[] $ids Settings section IDs to render.
+	 * @return void
+	 */
 	private function render_settings_page_sections( array $ids ) {
 		global $wp_settings_sections, $wp_settings_fields;
 
@@ -1458,6 +1469,7 @@ class Settings {
 	 * and card, so nothing nests a card inside a card (card 10343706274).
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public function render_tools_section() {
 		/**
@@ -1661,7 +1673,8 @@ class Settings {
 	 * a file placed on the server by other means.
 	 *
 	 * @since 3.2.0
-	 * @param array $args Field arguments.
+	 * @param array<string, mixed> $args Field arguments.
+	 * @return void
 	 */
 	public function render_maxmind_field( $args ) {
 		$this->render_text_field( $args );
@@ -1679,6 +1692,7 @@ class Settings {
 	 * it, and return its path for the MaxMind Database field.
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public function ajax_upload_geo_db() {
 		if ( ! current_user_can( 'manage_options' ) ) {

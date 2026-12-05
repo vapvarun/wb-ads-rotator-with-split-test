@@ -169,7 +169,7 @@ final class Ad_Status {
 	 * (AdSense without a Slot or Publisher ID today). One check for the
 	 * editor, REST and Abilities.
 	 *
-	 * @param array $data Ad data (stored, or as posted on save).
+	 * @param array<string, mixed> $data Ad data (stored, or as posted on save).
 	 * @return string Sentence for the owner, or ''.
 	 */
 	public static function missing_setting( array $data ) {

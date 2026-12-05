@@ -93,6 +93,8 @@ class Partnership_Form {
 
 	/**
 	 * Enqueue the form's stylesheet and localized script once per request.
+	 *
+	 * @return void
 	 */
 	private function enqueue_form_assets() {
 		if ( wp_script_is( 'wbam-partnership-form', 'enqueued' ) ) {
@@ -445,6 +447,8 @@ class Partnership_Form {
 	 * printed inline. The CSS now ships as partnership-form.css; a site that
 	 * filters it still gets its result: an empty string drops the stylesheet,
 	 * any other change replaces it with the filtered CSS.
+	 *
+	 * @return void
 	 */
 	private function apply_styles_filter() {
 		if ( ! has_filter( 'wbam_partnership_form_styles' ) ) {

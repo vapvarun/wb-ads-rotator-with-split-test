@@ -357,6 +357,7 @@ class Placement_Format_Map {
 	 * to recompute rather than reuse an earlier test's cached result.
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public static function reset_cache() {
 		self::$shapes_cache = null;

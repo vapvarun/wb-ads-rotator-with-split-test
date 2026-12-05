@@ -342,7 +342,7 @@ class UX {
 	 * secondary line (seller, advertiser, …) and an optional status badge.
 	 *
 	 * @since 3.2.0
-	 * @param array $args {
+	 * @param array<string, mixed> $args {
 	 *     @type string[] $items  Bulk mode: selected item titles, in order.
 	 *                             Non-empty triggers bulk mode; single-mode
 	 *                             args are ignored when this is set.
@@ -413,7 +413,8 @@ class UX {
 			<?php
 		}
 
-		return ob_get_clean();
+		$html = ob_get_clean();
+		return false === $html ? '' : $html;
 	}
 
 	/**
@@ -608,7 +609,7 @@ class UX {
 	 * button (primary or danger) plus a Cancel link back to the list.
 	 *
 	 * @since 3.2.0
-	 * @param array $args {
+	 * @param array<string, mixed> $args {
 	 *     @type string $submit_label Required. Button text.
 	 *     @type string $submit_name  Optional. Button `name` attribute.
 	 *     @type string $variant      Optional. 'primary' (default) or 'danger'
@@ -645,6 +646,7 @@ class UX {
 			<?php endif; ?>
 		</div>
 		<?php
-		return ob_get_clean();
+		$html = ob_get_clean();
+		return false === $html ? '' : $html;
 	}
 }

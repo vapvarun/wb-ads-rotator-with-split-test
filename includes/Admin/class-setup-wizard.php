@@ -176,6 +176,8 @@ class Setup_Wizard {
 	/**
 	 * 'Skip Setup': remember the choice (it used to only open the Ads list,
 	 * so the notice came back on every screen), then go to the Ads list.
+	 *
+	 * @return void
 	 */
 	public function skip_setup() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -574,6 +576,7 @@ class Setup_Wizard {
 	 * sidebar. No-op on themes without classic sidebars (block themes).
 	 *
 	 * @param int $ad_id Ad post ID.
+	 * @return void
 	 */
 	private function place_sample_widget( $ad_id ) {
 		global $wp_registered_sidebars;
@@ -615,7 +618,7 @@ class Setup_Wizard {
 	 * both always use the same honest copy.
 	 *
 	 * @since 3.2.0
-	 * @return array<string, array> Sample key => definition.
+	 * @return array<string, array<string, mixed>> Sample key => definition.
 	 */
 	public static function sample_ad_definitions() {
 		// Samples say what they are. They link only to a real place a
@@ -859,19 +862,19 @@ class Setup_Wizard {
 					'title'       => __( 'View Your Site', 'wb-ads-rotator-with-split-test' ),
 					'description' => __( 'See where the sample ads show. Only you can see them.', 'wb-ads-rotator-with-split-test' ),
 				),
-				'view_ads' => array(
+				'view_ads'  => array(
 					'url'         => admin_url( 'edit.php?post_type=wbam-ad' ),
 					'icon'        => 'file-text',
 					'title'       => __( 'View Your Ads', 'wb-ads-rotator-with-split-test' ),
 					'description' => __( 'See and manage all your ads', 'wb-ads-rotator-with-split-test' ),
 				),
-				'create'   => array(
+				'create'    => array(
 					'url'         => admin_url( 'post-new.php?post_type=wbam-ad' ),
 					'icon'        => 'plus-circle',
 					'title'       => __( 'Create New Ad', 'wb-ads-rotator-with-split-test' ),
 					'description' => __( 'Add your own custom ads', 'wb-ads-rotator-with-split-test' ),
 				),
-				'settings' => array(
+				'settings'  => array(
 					'url'         => admin_url( 'edit.php?post_type=wbam-ad&page=wbam-settings' ),
 					'icon'        => 'settings-2',
 					'title'       => __( 'Settings', 'wb-ads-rotator-with-split-test' ),

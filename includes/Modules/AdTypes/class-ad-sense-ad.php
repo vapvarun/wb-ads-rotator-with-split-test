@@ -157,7 +157,7 @@ class AdSense_Ad implements Ad_Type_Interface {
 	 * Without a Slot ID, or a Publisher ID on the ad or in Settings, the
 	 * unit renders nothing (owner decision, card 10344381767).
 	 *
-	 * @param array $data Ad data (stored, or as posted on save).
+	 * @param array<string, mixed> $data Ad data (stored, or as posted on save).
 	 * @return string Sentence for the owner, or ''.
 	 */
 	public function missing_setting( array $data ) {

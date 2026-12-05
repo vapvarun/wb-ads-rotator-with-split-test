@@ -93,6 +93,7 @@ class Demo_Data_Cleaner {
 	 * 10344381767) says so through the filter, and this prints nothing.
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public static function render_clear_button_section() {
 		/**
@@ -125,6 +126,7 @@ class Demo_Data_Cleaner {
 	 * orphan widget behind (card 10344381767).
 	 *
 	 * @param int[] $ad_ids Removed ad IDs.
+	 * @return void
 	 */
 	private static function remove_widgets_for( array $ad_ids ) {
 		$instances = get_option( 'widget_wbam_ad_widget', array() );

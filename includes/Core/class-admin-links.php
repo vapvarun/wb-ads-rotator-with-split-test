@@ -85,7 +85,7 @@ class Admin_Links {
 	 * embedded on the Settings screen's Tools section.
 	 *
 	 * @since 3.2.0
-	 * @param array $args Optional query arguments (e.g. `deleted`, `paged`).
+	 * @param array<string, int> $args Optional query arguments (e.g. `deleted`, `paged`).
 	 * @return string Admin URL.
 	 */
 	public static function email_captures( $args = array() ) {
