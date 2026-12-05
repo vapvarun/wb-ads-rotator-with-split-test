@@ -208,8 +208,40 @@ class Test_Dashboard_Extension_Points extends Pro_Test_Case {
 		$html = (string) Template_Loader::load_template( 'portal/tabs/overview', array( 'advertiser' => $this->advertiser ), true );
 
 		$this->assertSame( 'ads', $mode_seen );
-		$this->assertMatchesRegularExpression( '#<span class="wbam-stat-value">42</span>\s*<span class="wbam-stat-label">Probe points</span>#', $html );
+		$this->assertMatchesRegularExpression( '#<span class="wbam-metric__label">Probe points</span>\s*<span class="wbam-metric__value">42</span>#', $html );
 		$this->assertStringContainsString( '<p>Probe attention line.</p>', $html );
+	}
+
+	/**
+	 * Metric card (card 10578491753): a trend says its direction in words and
+	 * screen readers hear one sentence; no delta means no comparison line.
+	 */
+	public function test_overview_metric_card_trend_words(): void {
+		update_user_meta( (int) $this->advertiser->user_id, '_wbam_dismiss_getting_started', 1 );
+		add_filter(
+			'wbam_pro_overview_stats',
+			static function ( $stats ) {
+				$stats['probe_up']  = array(
+					'value'   => '1,000',
+					'label'   => 'Probe up',
+					'delta'   => 12,
+					'trend'   => 'up',
+					'context' => 'vs the previous 30 days',
+				);
+				$stats['probe_new'] = array(
+					'value' => '5',
+					'label' => 'Probe new',
+					'delta' => null,
+					'trend' => '',
+				);
+				return $stats;
+			}
+		);
+		$html = (string) Template_Loader::load_template( 'portal/tabs/overview', array( 'advertiser' => $this->advertiser ), true );
+
+		$this->assertStringContainsString( 'wbam-metric__trend--up">Up 12%</span>', $html );
+		$this->assertStringContainsString( 'aria-label="Probe up 1,000, up 12%, vs the previous 30 days"', $html );
+		$this->assertMatchesRegularExpression( '#<span class="wbam-metric__value">5</span>\s*</div>#', $html );
 	}
 
 	public function test_status_label_filter_reaches_every_reader(): void {

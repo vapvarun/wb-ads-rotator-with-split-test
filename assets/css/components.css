@@ -269,6 +269,142 @@
 }
 
 /* ==========================================================================
+   Metric card: label, big value, one context line (card 10578491753).
+   4 across on desktop, 2 by 2 on tablets and phones. A trend says its
+   direction in words (Up 12%) with an arrow; colour is never the only cue.
+   ========================================================================== */
+
+.wbam-metric-row {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: var(--wbam-space-3);
+	margin: 0 0 var(--wbam-space-3);
+}
+
+.wbam-metric {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: 2px;
+	min-width: 0;
+	padding: 14px var(--wbam-space-4);
+	background: var(--wbam-card-bg);
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-lg);
+	color: var(--wbam-text);
+	text-decoration: none;
+}
+
+a.wbam-metric:hover,
+a.wbam-metric:focus-visible {
+	border-color: var(--wbam-accent-border);
+	color: var(--wbam-text);
+	text-decoration: none;
+}
+
+a.wbam-metric:focus-visible {
+	outline: none;
+	box-shadow: 0 0 0 3px var(--wbam-focus-ring);
+}
+
+.wbam-metric__label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 13px;
+	font-weight: 500;
+	line-height: 1.4;
+	color: var(--wbam-text-muted);
+}
+
+.wbam-metric__label .wbam-icon {
+	--wbam-icon-size: 16px;
+	display: block;
+}
+
+.wbam-metric__value {
+	font-size: 28px;
+	font-weight: 700;
+	line-height: 1.2;
+	font-variant-numeric: tabular-nums;
+	color: var(--wbam-text);
+	white-space: nowrap;
+}
+
+.wbam-metric__context {
+	font-size: 12px;
+	font-weight: 500;
+	line-height: 1.4;
+	color: var(--wbam-text-muted);
+}
+
+.wbam-metric__trend {
+	font-weight: 600;
+	margin-inline-end: 4px;
+}
+
+.wbam-metric__trend--up {
+	color: var(--wbam-success-text);
+}
+
+.wbam-metric__trend--down {
+	color: var(--wbam-danger-text);
+}
+
+.wbam-metric__trend--up::before {
+	content: "\25B2\00A0";
+}
+
+.wbam-metric__trend--down::before {
+	content: "\25BC\00A0";
+}
+
+/* Loading: placeholders that hold the card's height. */
+.wbam-metric--loading .wbam-metric__label,
+.wbam-metric--loading .wbam-metric__value,
+.wbam-metric--loading .wbam-metric__context {
+	color: transparent;
+	background: var(--wbam-surface-alt);
+	border-radius: var(--wbam-r-sm, 4px);
+}
+
+.wbam-metric-period {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: flex-end;
+	gap: var(--wbam-space-2);
+	margin: 0 0 var(--wbam-space-4);
+	font-size: 13px;
+	color: var(--wbam-text-muted);
+}
+
+.wbam-metric-period select {
+	width: auto;
+	min-height: 40px;
+}
+
+@media (max-width: 1024px) {
+	.wbam-metric-row {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 480px) {
+	.wbam-metric-row {
+		gap: var(--wbam-space-2);
+	}
+
+	.wbam-metric {
+		padding: var(--wbam-space-3);
+	}
+
+	.wbam-metric__value {
+		font-size: 22px;
+	}
+}
+
+/* ==========================================================================
    Icon-plus-text row: the icon's middle sits on the text's middle
    ========================================================================== */
 
