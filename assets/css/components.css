@@ -385,7 +385,11 @@
 }
 
 .wbam-list-bar__tools input[type="search"] {
-	width: 220px;
+	/* Sized in the field's own font, so the placeholder fits whatever text
+	   size the theme gives fields (cut to "Search ad or referer" on BuddyX). */
+	flex: 1 1 16em;
+	width: auto;
+	min-width: min(16em, 100%);
 }
 
 .wbam-list-bar__tools select {
@@ -530,6 +534,9 @@ a.wbam-metric:focus-visible {
 
 .wbam-metric__main {
 	display: flex;
+	/* The trend line drops under the number when a narrow card has no room
+	   for both, instead of running past the card's edge (card 10578926921). */
+	flex-wrap: wrap;
 	align-items: flex-end;
 	justify-content: space-between;
 	gap: var(--wbam-space-2);
@@ -1108,8 +1115,14 @@ a.wbam-metric:focus-visible {
 		box-sizing: border-box;
 	}
 
+	/* No theme cell borders on the stacked rows: only the row divider (card 10578926921). */
+	.wbam-table--stack {
+		border: 0;
+	}
+
 	.wbam-table--stack tr {
 		padding: var(--wbam-space-3) 0;
+		border: 0;
 		border-bottom: 1px solid var(--wbam-border);
 	}
 
@@ -1119,7 +1132,7 @@ a.wbam-metric:focus-visible {
 
 	.wbam-table--stack td {
 		padding: 2px 0;
-		border-bottom: 0;
+		border: 0;
 	}
 
 	.wbam-table--stack td[data-label]:not(:first-child)::before {

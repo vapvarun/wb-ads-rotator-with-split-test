@@ -453,7 +453,7 @@ class Help_Docs {
 				<h3><?php esc_html_e( 'Advertiser Portal', 'wb-ads-rotator-with-split-test' ); ?></h3>
 				<p><?php esc_html_e( 'A self-service dashboard for advertisers with 14 tabs.', 'wb-ads-rotator-with-split-test' ); ?></p>
 				<ul>
-					<li><?php printf( /* translators: %s: the site's plural item label, e.g. "Classifieds" */ esc_html__( 'Overview, My Ads, Campaigns, %s, Inquiries', 'wb-ads-rotator-with-split-test' ), esc_html( $this->item( 'plural', false ) ) ); ?></li>
+					<li><?php printf( /* translators: %s: the site's plural item label, e.g. "Classifieds" */ esc_html__( 'Overview, My ads, Campaigns, %s, Inquiries', 'wb-ads-rotator-with-split-test' ), esc_html( $this->item( 'plural', false ) ) ); ?></li>
 					<li><?php esc_html_e( 'Favorites, Following, Messages, Link Partnerships', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Balance (running total and transaction history)', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Membership plans, Analytics, Share of Voice, Profile', 'wb-ads-rotator-with-split-test' ); ?></li>
@@ -543,7 +543,7 @@ class Help_Docs {
 				<h3><?php esc_html_e( 'Advertiser Portal', 'wb-ads-rotator-with-split-test' ); ?></h3>
 				<p><?php esc_html_e( 'Let advertisers sign up, submit, and manage their own ads. You review & approve.', 'wb-ads-rotator-with-split-test' ); ?></p>
 				<ul>
-					<li><?php esc_html_e( 'Advertiser registration and dedicated dashboard (14 tabs: Overview, My Ads, Campaigns, Classifieds, Inquiries, Favorites, Following, Messages, Link Partnerships, Balance, Membership, Analytics, Share of Voice, Profile)', 'wb-ads-rotator-with-split-test' ); ?></li>
+					<li><?php esc_html_e( 'Advertiser registration and dedicated dashboard (14 tabs: Overview, My ads, Campaigns, Classifieds, Inquiries, Favorites, Following, Messages, Link Partnerships, Balance, Membership, Analytics, Share of Voice, Profile)', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Self-service ad submission with admin review queue', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Per-advertiser caps and share-of-voice reporting', 'wb-ads-rotator-with-split-test' ); ?></li>
 				</ul>
