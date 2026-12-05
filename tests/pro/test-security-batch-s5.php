@@ -48,6 +48,14 @@ class Test_Security_Batch_S5 extends Pro_Test_Case {
 		$result     = $manager->subscribe( $advertiser->id, $plan_id );
 		$this->assertWPError( $result );
 		$this->assertSame( 'invalid_plan', $result->get_error_code() );
+		$this->assertStringStartsWith( 'This plan is no longer available', $result->get_error_message() );
+	}
+
+	public function test_internal_addresses_are_refused_before_any_request(): void {
+		foreach ( array( 'http://169.254.169.254/latest/meta-data/', 'http://127.0.0.1/', 'http://10.0.0.5/', 'http://[::1]/', 'http://[fe80::1]/', 'http://[fd00::1]/' ) as $url ) {
+			$this->assertTrue( \WBAM_Pro\Modules\Links\Link_Health_Checker::is_internal_address( $url ), $url );
+		}
+		$this->assertFalse( \WBAM_Pro\Modules\Links\Link_Health_Checker::is_internal_address( 'http://8.8.8.8/' ), 'Negative case: a public address is checked.' );
 	}
 
 	public function test_link_checks_use_the_safe_http_api(): void {

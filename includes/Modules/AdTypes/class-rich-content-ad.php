@@ -116,7 +116,7 @@ class Rich_Content_Ad implements Ad_Type_Interface {
 			<label for="wbam_rich_content"><?php esc_html_e( 'Ad Content', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<p class="description"><?php esc_html_e( 'Enter HTML content for your ad. Basic HTML tags are supported.', 'wb-ads-rotator-with-split-test' ); ?></p>
-				<textarea id="wbam_rich_content" name="wbam_data[content]" rows="10" class="large-text"><?php echo esc_textarea( $content ); ?></textarea>
+				<textarea id="wbam_rich_content" name="wbam_data[content]" rows="10" class="large-text"><?php echo wbam_esc_kses_textarea( $content ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- escaped by esc_textarea() inside. ?></textarea>
 			</div>
 		</div>
 
