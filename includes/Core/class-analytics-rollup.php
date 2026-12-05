@@ -341,41 +341,164 @@ class Analytics_Rollup {
 	}
 
 	/**
+	 * Impressions and clicks per site day per ad, newest day first, merging
+	 * the daily rows with the raw events not yet summed into them, so today
+	 * is included. Paged in SQL for exports.
+	 *
+	 * @since 3.2.0
+	 *
+	 * @param string $start  First site day (Y-m-d), or ''.
+	 * @param string $end    Last site day (Y-m-d), or ''.
+	 * @param array  $args   Scope, see totals().
+	 * @param int    $limit  Rows to return (1-5000).
+	 * @param int    $offset Rows to skip.
+	 * @return array<int, array{date:string, ad_id:int, impressions:int, clicks:int, unique_impressions:int}>
+	 */
+	public static function ad_day_grid( $start = '', $end = '', array $args = array(), $limit = 1000, $offset = 0 ) {
+		global $wpdb;
+
+		$page = $wpdb->prepare( ' LIMIT %d OFFSET %d', min( 5000, max( 1, (int) $limit ) ), max( 0, (int) $offset ) );
+
+		$list = array();
+		foreach ( self::merged( 'day_ad', $start, $end, $args, 'k DESC, k2 ASC', $page ) as $row ) {
+			$list[] = array(
+				'date'               => (string) $row->k,
+				'ad_id'              => (int) $row->k2,
+				'impressions'        => (int) $row->impressions,
+				'clicks'             => (int) $row->clicks,
+				'unique_impressions' => (int) $row->unique_impressions,
+			);
+		}
+
+		return $list;
+	}
+
+	/**
+	 * Row-level events, newest first: the delivery evidence behind a
+	 * campaign's bill and the owner's impression audit. Raw rows only, so
+	 * this covers the days raw rows are kept (retention_days()).
+	 *
+	 * @since 3.2.0
+	 *
+	 * @param string $start  First site day (Y-m-d), or ''.
+	 * @param string $end    Last site day (Y-m-d), or ''.
+	 * @param array  $args   Scope, see totals(), plus `event_types` (string[] of impression | click).
+	 * @param int    $limit  Rows to return (1-500).
+	 * @param int    $offset Rows to skip.
+	 * @return array<int, array{ad_id:int, campaign_id:int, event_type:string, placement:string, created_at:string, visitor_hash:string, invalid:bool}>
+	 */
+	public static function raw_events( $start = '', $end = '', array $args = array(), $limit = 100, $offset = 0 ) {
+		global $wpdb;
+
+		$where = self::raw_where( $start, $end, $args );
+		$types = array_values( array_intersect( array( 'impression', 'click' ), (array) ( $args['event_types'] ?? array() ) ) );
+		if ( $types ) {
+			$where .= " AND event_type IN ('" . implode( "','", $types ) . "')";
+		}
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- plugin table; WHERE prepared by raw_where(), event types allow-listed above.
+		$rows = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT ad_id, campaign_id, event_type, COALESCE( placement, '' ) AS placement, created_at,
+					COALESCE( NULLIF( visitor_hash, '' ), ip_hash, '' ) AS visitor_hash, invalid
+				FROM {$wpdb->prefix}wbam_analytics WHERE {$where} ORDER BY created_at DESC, id DESC LIMIT %d OFFSET %d",
+				min( 500, max( 1, (int) $limit ) ),
+				max( 0, (int) $offset )
+			)
+		);
+		// phpcs:enable
+
+		$list = array();
+		foreach ( (array) $rows as $row ) {
+			$list[] = array(
+				'ad_id'        => (int) $row->ad_id,
+				'campaign_id'  => (int) $row->campaign_id,
+				'event_type'   => (string) $row->event_type,
+				'placement'    => (string) $row->placement,
+				'created_at'   => (string) $row->created_at,
+				'visitor_hash' => (string) $row->visitor_hash,
+				'invalid'      => (bool) $row->invalid,
+			);
+		}
+
+		return $list;
+	}
+
+	/**
+	 * Distinct visitors who saw any ad in scope. Raw rows only: the daily
+	 * table is per ad and cannot give a cross-ad distinct count.
+	 *
+	 * @since 3.2.0
+	 *
+	 * @param string $start First site day (Y-m-d), or ''.
+	 * @param string $end   Last site day (Y-m-d), or ''.
+	 * @param array  $args  Scope, see totals().
+	 * @return array{visitors:int|null, ad_visitor_pairs:int, period_visitors:int|null}
+	 *     visitors: distinct daily visitor hashes, null when the range has no raw rows;
+	 *     ad_visitor_pairs: distinct (ad, visitor) pairs, for "ads per visitor";
+	 *     period_visitors: distinct monthly visitor ids, null when no row carries one.
+	 */
+	public static function unique_visitors( $start = '', $end = '', array $args = array() ) {
+		global $wpdb;
+
+		$where   = self::raw_where( $start, $end, $args );
+		$visitor = "CASE WHEN event_type = 'impression' THEN COALESCE( NULLIF( ip_hash, '' ), NULLIF( visitor_hash, '' ) ) END";
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- plugin table; WHERE prepared by raw_where().
+		$row = $wpdb->get_row(
+			"SELECT COUNT(*) AS n, COUNT( DISTINCT {$visitor} ) AS visitors,
+				COUNT( DISTINCT CONCAT( ad_id, '|', {$visitor} ) ) AS pairs,
+				COUNT( DISTINCT CASE WHEN event_type = 'impression' THEN NULLIF( visitor_id_hash, '' ) END ) AS period
+			FROM {$wpdb->prefix}wbam_analytics WHERE {$where}"
+		);
+		// phpcs:enable
+
+		$rows = $row ? (int) $row->n : 0;
+
+		return array(
+			'visitors'         => $rows ? (int) $row->visitors : null,
+			'ad_visitor_pairs' => $rows ? (int) $row->pairs : 0,
+			'period_visitors'  => $rows && (int) $row->period > 0 ? (int) $row->period : null,
+		);
+	}
+
+	/**
 	 * The one merge of wbam_analytics_daily and the raw events after the
 	 * watermark, grouped by one key, in a single query.
 	 *
-	 * @param string $group '' (one row), 'ad', 'day' or 'placement'.
+	 * @param string $group '' (one row), 'ad', 'day', 'placement' or 'day_ad' (k = day, k2 = ad).
 	 * @param string $start First site day (Y-m-d), or ''.
 	 * @param string $end   Last site day (Y-m-d), or ''.
 	 * @param array  $args  Scope, see totals().
 	 * @param string $order ORDER BY clause from code, or ''.
 	 * @param string $page  Prepared LIMIT clause, or ''.
-	 * @return array<int, object> Rows of k, impressions, clicks, unique_impressions.
+	 * @return array<int, object> Rows of k, k2, impressions, clicks, unique_impressions.
 	 */
 	private static function merged( $group, $start, $end, array $args, $order = '', $page = '' ) {
 		global $wpdb;
 
-		$keys                        = array(
-			''          => array( '0', '0' ),
-			'ad'        => array( 'ad_id', 'ad_id' ),
-			'day'       => array( 'date', wbam_sql_site_date( 'created_at' ) ),
-			'placement' => array( 'placement', "COALESCE( placement, '' )" ),
+		$keys = array(
+			''          => array( '0', '0', '0', '0' ),
+			'ad'        => array( 'ad_id', 'ad_id', '0', '0' ),
+			'day'       => array( 'date', wbam_sql_site_date( 'created_at' ), '0', '0' ),
+			'placement' => array( 'placement', "COALESCE( placement, '' )", '0', '0' ),
+			'day_ad'    => array( 'date', wbam_sql_site_date( 'created_at' ), 'ad_id', 'ad_id' ),
 		);
-		list( $daily_key, $raw_key ) = $keys[ $group ];
+		list( $daily_key, $raw_key, $daily_k2, $raw_k2 ) = $keys[ $group ];
 
 		$daily_where = self::daily_where( $start, $end, $args );
 		$raw_where   = self::raw_where( $start, $end, $args ) . self::unrolled_sql();
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- plugin tables; keys and order come from code; both WHERE clauses and the LIMIT are prepared.
 		$rows = $wpdb->get_results(
-			"SELECT k, SUM( impressions ) AS impressions, SUM( clicks ) AS clicks, SUM( uniq ) AS unique_impressions FROM (
-				SELECT {$daily_key} AS k, SUM( impressions ) AS impressions, SUM( clicks ) AS clicks, SUM( unique_impressions ) AS uniq
-				FROM {$wpdb->prefix}wbam_analytics_daily WHERE {$daily_where} GROUP BY k
+			"SELECT k, k2, SUM( impressions ) AS impressions, SUM( clicks ) AS clicks, SUM( uniq ) AS unique_impressions FROM (
+				SELECT {$daily_key} AS k, {$daily_k2} AS k2, SUM( impressions ) AS impressions, SUM( clicks ) AS clicks, SUM( unique_impressions ) AS uniq
+				FROM {$wpdb->prefix}wbam_analytics_daily WHERE {$daily_where} GROUP BY k, k2
 				UNION ALL
-				SELECT {$raw_key} AS k, SUM( event_type = 'impression' ), SUM( event_type = 'click' ),
+				SELECT {$raw_key} AS k, {$raw_k2} AS k2, SUM( event_type = 'impression' ), SUM( event_type = 'click' ),
 					COUNT( DISTINCT CASE WHEN event_type = 'impression' THEN COALESCE( NULLIF( visitor_hash, '' ), ip_hash ) END )
-				FROM {$wpdb->prefix}wbam_analytics WHERE {$raw_where} GROUP BY k
-			) merged GROUP BY k HAVING SUM( impressions ) > 0 OR SUM( clicks ) > 0"
+				FROM {$wpdb->prefix}wbam_analytics WHERE {$raw_where} GROUP BY k, k2
+			) merged GROUP BY k, k2 HAVING SUM( impressions ) > 0 OR SUM( clicks ) > 0"
 			. ( $order ? " ORDER BY {$order}" : '' ) . $page
 		);
 		// phpcs:enable

@@ -13,7 +13,6 @@
 
 namespace WBAM\Tests\Pro;
 
-use WBAM\Modules\Placements\Placement_Engine;
 use WBAM_Pro\Core\Settings_Helper;
 use WBAM_Pro\Modules\Campaigns\Campaign;
 use WBAM_Pro\Modules\Targeting\Campaign_Pacing;
@@ -36,6 +35,8 @@ class Test_Campaign_Pacing_Own_Spend extends Pro_Test_Case {
 
 	public function set_up(): void {
 		parent::set_up();
+		// View claims and caps live in wbam_rate_limits; a commit elsewhere in the run keeps them.
+		$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->prefix}wbam_rate_limits" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		$this->user_agent           = $_SERVER['HTTP_USER_AGENT'] ?? null;
 		$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15';
@@ -46,9 +47,7 @@ class Test_Campaign_Pacing_Own_Spend extends Pro_Test_Case {
 
 		Settings_Helper::update( 'enable_analytics', false );
 		Settings_Helper::update( 'track_logged_in', true );
-		Settings_Helper::update( 'enable_bot_filtering', false );
 		Settings_Helper::update( 'gdpr_require_consent', false );
-		Settings_Helper::update( 'enable_pixel_tracking', false );
 
 		// Smooth pacing (card 10342512361 step, owner decision 2026-09-26)
 		// allows one billable event over the daily target before throttling,
@@ -198,22 +197,6 @@ class Test_Campaign_Pacing_Own_Spend extends Pro_Test_Case {
 		return (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}wbam_analytics WHERE ad_id = %d AND event_type = %s", $this->ad_id, $type ) );
 	}
 
-	/** A new visitor: clear the per-session dedup cookies. */
-	private function new_visitor(): void {
-		unset( $_COOKIE['wbam_camp_imp'], $_COOKIE['wbam_camp_clk'] );
-	}
-
-	private function render(): void {
-		Placement_Engine::get_instance()->render_ad(
-			$this->ad_id,
-			array(
-				'placement'       => 'header',
-				'allow_duplicate' => true,
-				'skip_targeting'  => true,
-			)
-		);
-	}
-
 	public function test_analytics_off_throttles_once_daily_budget_is_spent(): void {
 		$this->make_campaign( 'cpc', 200 );
 
@@ -228,7 +211,6 @@ class Test_Campaign_Pacing_Own_Spend extends Pro_Test_Case {
 			'One click over the ~100/day target is the one allowed overspend event - the campaign must not go dark.'
 		);
 
-		$this->new_visitor(); // A second visitor: the click dedup cookie is per-visitor, spend is per-campaign.
 		do_action( 'wbam_ad_clicked', $this->ad_id, 'header' );
 
 		$this->assertEqualsWithDelta( 400.0, (float) $this->row()->spent, 0.0001, 'The second click was billed too, still without an analytics row.' );
@@ -277,8 +259,7 @@ class Test_Campaign_Pacing_Own_Spend extends Pro_Test_Case {
 		$this->make_campaign( 'cpm', 5 );
 
 		for ( $i = 0; $i < 3; $i++ ) {
-			$this->new_visitor();
-			$this->render();
+			\WBAM\Frontend\Frontend::get_instance()->record_event( $this->ad_id, 'impression', 'header', 'pacing-view-' . $i . '-x' );
 		}
 
 		$imps = $this->rows( 'impression' );

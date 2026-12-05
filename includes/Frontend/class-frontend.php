@@ -41,14 +41,13 @@ class Frontend {
 		// printed by WP core's default wp_print_styles pass. Print it once
 		// more, late, if render_ad() turned it on this request.
 		add_action( 'wp_footer', array( $this, 'print_late_style' ), 1 );
+		add_action( 'wp_ajax_wbam_viewed', array( $this, 'handle_viewed' ) );
+		add_action( 'wp_ajax_nopriv_wbam_viewed', array( $this, 'handle_viewed' ) );
 		add_action( 'wp_ajax_wbam_track_click', array( $this, 'handle_click_tracking' ) );
 		add_action( 'wp_ajax_nopriv_wbam_track_click', array( $this, 'handle_click_tracking' ) );
 		add_action( 'wp_ajax_wbam_email_capture', array( $this, 'handle_email_capture' ) );
 		add_action( 'wp_ajax_nopriv_wbam_email_capture', array( $this, 'handle_email_capture' ) );
 		add_action( 'wp_head', array( $this, 'maybe_add_adsense_auto_ads' ) );
-
-		// Track impressions when ads are rendered.
-		add_filter( 'wbam_ad_output', array( $this, 'maybe_track_impression' ), 10, 3 );
 	}
 
 	/**
@@ -113,9 +112,10 @@ class Frontend {
 		wp_localize_script(
 			'wbam-frontend',
 			'wbamFrontend',
+			// No nonce: this goes into cached HTML. Counting is keyed by the
+			// slot key on each ad (see slot_key()).
 			array(
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'nonce'   => wp_create_nonce( 'wbam_frontend' ),
 			)
 		);
 
@@ -333,264 +333,624 @@ class Frontend {
 	}
 
 	/**
-	 * Handle click tracking AJAX request.
+	 * Option holding the secret the slot keys are signed with. Created on
+	 * install and upgrade, never shown; rotated only by Pro's Tools > Repair.
 	 */
-	public function handle_click_tracking() {
-		// Rate limiting: 30 requests per minute per IP.
-		if ( ! $this->check_rate_limit( 'click_tracking', 30, 60 ) ) {
-			wp_send_json_error( array( 'message' => __( 'Too many requests. Please try again later.', 'wb-ads-rotator-with-split-test' ) ), 429 );
+	const SLOT_KEY_OPTION = 'wbam_slot_key_secret';
+
+	/**
+	 * Option holding when ads last rendered and when the endpoint last
+	 * counted, for the "ads are not being counted" check.
+	 */
+	const COUNTING_OPTION = 'wbam_view_counting';
+
+	/**
+	 * Most events one counting request may carry.
+	 */
+	const MAX_EVENTS = 20;
+
+	/**
+	 * Event types the counting endpoint accepts.
+	 */
+	const EVENT_TYPES = array( 'impression', 'click' );
+
+	/**
+	 * Counting endpoint: admin-ajax.php?action=wbam_viewed, sent by
+	 * frontend.js (one beacon per page view) and by amp-analytics.
+	 *
+	 * Public and cache-safe, so there is no nonce: a nonce baked into a
+	 * cached page dies after a day. Each event instead carries the slot key
+	 * the page was rendered with, and every field is validated here. The
+	 * answer carries nothing about the visitor.
+	 *
+	 * Body (POST, or the query string for AMP): `pv` page-view token and
+	 * `events`, a JSON list of at most MAX_EVENTS { ad, placement, k, type }.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public function handle_viewed() {
+		// phpcs:disable WordPress.Security.NonceVerification.Missing, WordPress.Security.NonceVerification.Recommended -- public counting endpoint for cached pages; each event is proven by its HMAC slot key and every field is validated below.
+
+		// Pro before 3.2.0 still counts at render; counting here as well
+		// would record every view twice.
+		if ( defined( 'WBAM_PRO_VERSION' ) && version_compare( WBAM_PRO_VERSION, '3.2.0', '<' ) ) {
+			wp_send_json_success();
 		}
 
-		// Verify nonce.
-		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wbam_frontend' ) ) {
-			wp_die( 'Invalid nonce', '', array( 'response' => 403 ) );
+		if ( ! $this->check_rate_limit( 'viewed', 120, MINUTE_IN_SECONDS ) ) {
+			wp_send_json_error( null, 429 );
 		}
 
-		$ad_id     = isset( $_POST['ad_id'] ) ? absint( wp_unslash( $_POST['ad_id'] ) ) : 0;
-		$placement = isset( $_POST['placement'] ) ? sanitize_text_field( wp_unslash( $_POST['placement'] ) ) : '';
+		// amp-analytics sends its parameters in the URL.
+		$source = isset( $_POST['events'] ) ? $_POST : $_GET;
+		$pv     = isset( $source['pv'] ) ? sanitize_text_field( wp_unslash( $source['pv'] ) ) : '';
+		$events = isset( $source['events'] ) && is_string( $source['events'] ) ? json_decode( wp_unslash( $source['events'] ), true ) : null; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- JSON decoded, then every field is validated by valid_event().
+		// phpcs:enable
 
-		if ( $ad_id > 0 ) {
-			// Record click in analytics table.
-			//
-			// Skipped when PRO is active: PRO's Analytics_Tracker writes its own
-			// row in response to the `wbam_ad_clicked` action fired below, so
-			// recording here too counts every click twice and inflates CTR 2x.
-			// This mirrors the guard maybe_track_impression() already applies,
-			// which is why impressions were unaffected while clicks doubled.
-			if ( ! defined( 'WBAM_PRO_VERSION' ) ) {
-				$result = $this->record_analytics( $ad_id, 'click', $placement );
+		if ( ! preg_match( '/^[A-Za-z0-9_-]{8,64}$/', $pv ) || ! is_array( $events ) || ! $events || count( $events ) > self::MAX_EVENTS || array_values( $events ) !== $events ) {
+			wp_send_json_error( null, 400 );
+		}
 
-				// Log if analytics recording failed (table missing or insert error).
-				if ( false === $result && defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-					// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-					error_log( sprintf( '[WBAM] Click tracking failed for ad %d on placement %s', $ad_id, $placement ) );
-				}
+		foreach ( $events as $event ) {
+			$event = self::valid_event( $event );
+			if ( $event ) {
+				$this->record_event( $event['ad'], $event['type'], $event['placement'], $pv );
 			}
-
-			/**
-			 * Action fired when an ad is clicked.
-			 *
-			 * @since 1.0.0
-			 * @param int    $ad_id     Ad ID.
-			 * @param string $placement Placement ID.
-			 */
-			do_action( 'wbam_ad_clicked', $ad_id, $placement );
 		}
 
-		// Always return success to not block user experience, even if analytics failed.
 		wp_send_json_success();
 	}
 
 	/**
-	 * Record an analytics event.
+	 * One event from the counting endpoint, validated, or null.
+	 *
+	 * @param mixed $event Decoded event.
+	 * @return array{ad:int, placement:string, type:string}|null
+	 */
+	private static function valid_event( $event ) {
+		if ( ! is_array( $event ) || ! isset( $event['ad'], $event['type'], $event['k'] ) || ! is_string( $event['k'] ) || ! is_string( $event['type'] ) ) {
+			return null;
+		}
+
+		$ad_id     = absint( $event['ad'] );
+		$placement = isset( $event['placement'] ) && is_string( $event['placement'] ) ? $event['placement'] : '';
+
+		if ( ! $ad_id || ! in_array( $event['type'], self::EVENT_TYPES, true ) || ! self::is_known_placement( $placement ) || ! self::valid_slot_key( $ad_id, $placement, $event['k'] ) ) {
+			return null;
+		}
+
+		return array(
+			'ad'        => $ad_id,
+			'placement' => $placement,
+			'type'      => $event['type'],
+		);
+	}
+
+	/**
+	 * Whether a placement id is one this site renders ads into: a registered
+	 * placement, 'block' (the WB Ad block) or '' (a direct template call).
+	 *
+	 * @since 3.2.0
+	 * @param string $placement Placement ID.
+	 * @return bool
+	 */
+	public static function is_known_placement( $placement ) {
+		return in_array( $placement, array( '', 'block' ), true ) || ( is_string( $placement ) && null !== Placement_Engine::get_instance()->get_placement( $placement ) );
+	}
+
+	/**
+	 * The secret slot keys are signed with, created on first use.
+	 *
+	 * @since 3.2.0
+	 * @return string
+	 */
+	public static function slot_key_secret() {
+		$secret = (string) get_option( self::SLOT_KEY_OPTION, '' );
+		if ( strlen( $secret ) < 32 ) {
+			$secret = wp_generate_password( 64, true, true );
+			update_option( self::SLOT_KEY_OPTION, $secret, true );
+		}
+
+		return $secret;
+	}
+
+	/**
+	 * Replace the slot key secret. Every page cached before this stops
+	 * counting until the cache is purged.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public static function rotate_slot_key_secret() {
+		update_option( self::SLOT_KEY_OPTION, wp_generate_password( 64, true, true ), true );
+	}
+
+	/**
+	 * The slot key printed on an ad as data-wbam-k: proof that this site
+	 * rendered this ad in this placement. It never expires, so a page
+	 * cached for weeks still counts.
+	 *
+	 * @since 3.2.0
+	 * @param int    $ad_id     Ad ID.
+	 * @param string $placement Placement ID.
+	 * @return string 16 hex characters.
+	 */
+	public static function slot_key( $ad_id, $placement ) {
+		return substr( hash_hmac( 'sha256', (int) $ad_id . '|' . (string) $placement, self::slot_key_secret() ), 0, 16 );
+	}
+
+	/**
+	 * Whether $key is the slot key for this ad and placement.
+	 *
+	 * @since 3.2.0
+	 * @param int    $ad_id     Ad ID.
+	 * @param string $placement Placement ID.
+	 * @param mixed  $key       Key sent by the browser.
+	 * @return bool
+	 */
+	public static function valid_slot_key( $ad_id, $placement, $key ) {
+		return is_string( $key ) && hash_equals( self::slot_key( $ad_id, $placement ), $key );
+	}
+
+	/**
+	 * Count one impression or click: the one writer for every entry point
+	 * (the counting endpoint, AMP, the REST track routes and Pro's video
+	 * breaks).
+	 *
+	 * 1. Bots are never counted, anywhere.
+	 * 2. `wbam_count_ad_event`: admins (and, with Pro, the ad's own
+	 *    advertiser) are not counted anywhere either.
+	 * 3. Claim (page view, ad, type): a repeat is a no-op, so an ad counts
+	 *    once per page view.
+	 * 4. Over the billable cap for this visitor and ad this hour, the event
+	 *    is kept but marked invalid: never billed, never delivery.
+	 * 5. The analytics row, only when `wbam_analytics_allowed` says so.
+	 * 6. Always `wbam_ad_impression` / `wbam_ad_clicked`, which Pro's
+	 *    billing, Share of Voice and A/B listen to.
+	 *
+	 * @since 3.2.0
 	 *
 	 * @param int    $ad_id     Ad ID.
-	 * @param string $event_type Event type (impression, click).
-	 * @param string $placement  Placement ID.
-	 * @return bool|int False on failure, number of rows inserted on success.
+	 * @param string $type      impression | click.
+	 * @param string $placement Placement ID.
+	 * @param string $pv        Page-view token (a video break's own token).
+	 * @return bool True when the event was counted (steps 1 to 3 passed).
 	 */
-	public function record_analytics( $ad_id, $event_type, $placement = '' ) {
-		global $wpdb;
+	public function record_event( $ad_id, $type, $placement, $pv ) {
+		$ad_id     = absint( $ad_id );
+		$placement = (string) $placement;
 
-		// Bots and the site's own admins are not visitors, so their views and
-		// clicks are not counted (card 10344382999). One writer for every
-		// entry point: render, beacon, REST and click.
-		$counts = ! Privacy_Helper::is_bot() && ! current_user_can( 'manage_options' );
-
-		/**
-		 * Filter whether this analytics event is counted.
-		 *
-		 * @since 3.2.0
-		 * @param bool   $counts     False for bots and logged-in admins.
-		 * @param int    $ad_id      Ad ID.
-		 * @param string $event_type impression or click.
-		 * @param string $placement  Placement ID.
-		 */
-		if ( ! apply_filters( 'wbam_count_analytics_event', $counts, $ad_id, $event_type, $placement ) ) {
+		if ( ! $ad_id || ! in_array( $type, self::EVENT_TYPES, true ) || '' === (string) $pv || Privacy_Helper::is_bot() ) {
 			return false;
 		}
+
+		/**
+		 * Whether this visitor's view or click counts at all. An event that
+		 * is not counted is written nowhere (analytics, billing, Share of
+		 * Voice, A/B), so the records cannot disagree.
+		 *
+		 * @since 3.2.0
+		 * @param bool   $counts    False for logged-in admins.
+		 * @param int    $ad_id     Ad ID.
+		 * @param string $type      impression | click.
+		 * @param string $placement Placement ID.
+		 */
+		if ( ! apply_filters( 'wbam_count_ad_event', ! current_user_can( 'manage_options' ), $ad_id, $type, $placement ) ) {
+			return false;
+		}
+
+		if ( 1 !== $this->claim_count( 'pv_' . md5( $pv . '|' . $ad_id . '|' . $type ), 30 * MINUTE_IN_SECONDS ) ) {
+			return false;
+		}
+
+		$user_agent = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
+		$seen       = $this->claim_count( 'cap_' . md5( Privacy_Helper::visitor_ip() . '|' . $user_agent . '|' . $ad_id . '|' . $type ), HOUR_IN_SECONDS );
+		$invalid    = $seen > self::billable_cap( $type, $ad_id );
+
+		self::note_counting( 'counted' );
+
+		/**
+		 * Whether this event gets an analytics row. Pro holds the analytics
+		 * toggle, the logged-in setting and tracking consent here. Billing
+		 * does not depend on it.
+		 *
+		 * @since 3.2.0
+		 * @param bool   $allowed Default true.
+		 * @param int    $ad_id   Ad ID.
+		 * @param string $type    impression | click.
+		 */
+		if ( apply_filters( 'wbam_analytics_allowed', true, $ad_id, $type ) ) {
+			$this->write_analytics_row( $ad_id, $type, $placement, $invalid );
+		}
+
+		$context = array(
+			'invalid'   => $invalid,
+			'page_view' => (string) $pv,
+		);
+
+		if ( 'impression' === $type ) {
+			/**
+			 * An ad was on screen: at least half of it for one second, once
+			 * per page view (a video break when it starts playing).
+			 *
+			 * @since 2.3.0
+			 * @since 3.2.0 Fired from record_event() only, with $context.
+			 * @param int    $ad_id     Ad ID.
+			 * @param string $placement Placement ID.
+			 * @param array  $context   { invalid: bool over the billable cap, page_view: string }.
+			 */
+			do_action( 'wbam_ad_impression', $ad_id, $placement, $context );
+		} else {
+			/**
+			 * An ad was clicked, counted once per ad per page view.
+			 *
+			 * @since 1.0.0
+			 * @since 3.2.0 Fired from record_event() only, with $context.
+			 * @param int    $ad_id     Ad ID.
+			 * @param string $placement Placement ID.
+			 * @param array  $context   { invalid: bool over the billable cap, page_view: string }.
+			 */
+			do_action( 'wbam_ad_clicked', $ad_id, $placement, $context );
+		}
+
+		return true;
+	}
+
+	/**
+	 * Billable events one visitor may send for one ad in an hour; more are
+	 * recorded as invalid and never billed (QA, card 10342761510).
+	 *
+	 * @since 3.2.0
+	 * @param string $type  impression | click.
+	 * @param int    $ad_id Ad ID.
+	 * @return int
+	 */
+	public static function billable_cap( $type, $ad_id ) {
+		/**
+		 * Filter how many impressions or clicks of one ad one visitor
+		 * (IP and browser) may be billed in an hour.
+		 *
+		 * @since 3.2.0
+		 * @param int    $cap   Default 10 impressions, 2 clicks.
+		 * @param string $type  impression | click.
+		 * @param int    $ad_id Ad ID.
+		 */
+		return max( 1, (int) apply_filters( 'wbam_billable_event_cap', 'click' === $type ? 2 : 10, $type, (int) $ad_id ) );
+	}
+
+	/**
+	 * Count of $key in its window, after adding this call: 1 on the first
+	 * call. Atomic: the object cache when it persists, otherwise one upsert
+	 * in wbam_rate_limits (pruned without cron, see prune_rate_limits()).
+	 *
+	 * @param string $key    Key, at most 200 characters.
+	 * @param int    $window Seconds the count lives.
+	 * @return int
+	 */
+	private function claim_count( $key, $window ) {
+		if ( wp_using_ext_object_cache() ) {
+			wp_cache_add( $key, 0, 'wbam_claims', $window );
+			$count = wp_cache_incr( $key, 1, 'wbam_claims' );
+			if ( false !== $count ) {
+				return (int) $count;
+			}
+		}
+
+		return $this->rate_count( 'wbam_' . $key, $window );
+	}
+
+	/**
+	 * Record when ads last rendered or were last counted, at most once an
+	 * hour each, for counting_stalled().
+	 *
+	 * @since 3.2.0
+	 * @param string $what rendered | counted.
+	 * @return void
+	 */
+	public static function note_counting( $what ) {
+		$state = self::counting_state();
+		$now   = time();
+		if ( $state[ $what ] > $now - HOUR_IN_SECONDS ) {
+			return;
+		}
+		$state[ $what ] = $now;
+		if ( 'rendered' === $what && ! $state['since'] ) {
+			$state['since'] = $now;
+		}
+		update_option( self::COUNTING_OPTION, $state, true );
+	}
+
+	/**
+	 * Whether ads have been rendering for a day while the counting endpoint
+	 * received nothing: usually a page cache serving HTML from before the
+	 * update, or a script blocker.
+	 *
+	 * @since 3.2.0
+	 * @return bool
+	 */
+	public static function counting_stalled() {
+		$state = self::counting_state();
+		$day   = time() - DAY_IN_SECONDS;
+
+		return $state['rendered'] > $day && $state['since'] && $state['since'] < $day && $state['counted'] < $day;
+	}
+
+	/**
+	 * Stored counting state.
+	 *
+	 * @return array{rendered:int, counted:int, since:int}
+	 */
+	private static function counting_state() {
+		$state = get_option( self::COUNTING_OPTION, array() );
+		$state = is_array( $state ) ? $state : array();
+
+		return array(
+			'rendered' => (int) ( $state['rendered'] ?? 0 ),
+			'counted'  => (int) ( $state['counted'] ?? 0 ),
+			'since'    => (int) ( $state['since'] ?? 0 ),
+		);
+	}
+
+	/**
+	 * Handle the legacy click request (wbam_track_click).
+	 *
+	 * frontend.js sends clicks to wbam_viewed since 3.2.0. This stays one
+	 * release for a browser still running a cached copy of the old script:
+	 * it counts through record_event(), once per ad per visitor per half
+	 * hour. Removed in 3.3.0.
+	 *
+	 * @return void
+	 */
+	public function handle_click_tracking() {
+		if ( ! $this->check_rate_limit( 'click_tracking', 30, 60 ) ) {
+			wp_send_json_error( null, 429 );
+		}
+
+		if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wbam_frontend' ) ) {
+			wp_send_json_error( null, 403 );
+		}
+
+		$ad_id     = isset( $_POST['ad_id'] ) ? absint( wp_unslash( $_POST['ad_id'] ) ) : 0;
+		$placement = isset( $_POST['placement'] ) ? sanitize_key( wp_unslash( $_POST['placement'] ) ) : '';
+
+		if ( $ad_id && self::is_known_placement( $placement ) ) {
+			$this->record_event( $ad_id, 'click', $placement, 'legacy-' . md5( Privacy_Helper::get_visitor_hash() . '|' . (int) floor( time() / 1800 ) ) );
+		}
+
+		wp_send_json_success();
+	}
+
+	/**
+	 * Write the wbam_analytics row for a counted event.
+	 *
+	 * @param int    $ad_id     Ad ID.
+	 * @param string $type      impression | click.
+	 * @param string $placement Placement ID.
+	 * @param bool   $invalid   Over the billable cap.
+	 * @return bool
+	 */
+	private function write_analytics_row( $ad_id, $type, $placement, $invalid ) {
+		global $wpdb;
 
 		$table_name = $wpdb->prefix . 'wbam_analytics';
 
-		// Check if table exists (cached to avoid repeated queries).
 		if ( ! $this->table_exists( $table_name ) ) {
-			// Log once per request when table is missing to help debugging.
-			static $table_missing_logged = false;
-			if ( ! $table_missing_logged && defined( 'WP_DEBUG' ) && WP_DEBUG ) {
-				// phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_error_log
-				error_log( sprintf( '[WBAM] Analytics table "%s" does not exist. Re-activate the plugin to create it.', $table_name ) );
-				$table_missing_logged = true;
-			}
 			return false;
 		}
 
-		// Generate visitor hash for GDPR-compliant anonymized tracking.
-		// Uses daily rotating salt to prevent long-term tracking while still detecting unique visitors.
-		$visitor_hash = '';
-		if ( isset( $_SERVER['REMOTE_ADDR'] ) ) {
-			$ip_address     = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
-			$user_agent_raw = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
-			$daily_salt     = wp_hash( gmdate( 'Y-m-d' ) );
-			$visitor_hash   = hash( 'sha256', $ip_address . $user_agent_raw . $daily_salt );
-		}
-
-		$user_agent  = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
-		$referer     = isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '';
-		$device_type = \WBAM\Core\Device::type();
-
-		// GDPR: Store empty string for IP address - use visitor_hash for unique visitor detection.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-		$inserted = $wpdb->insert(
-			$table_name,
-			array(
-				'ad_id'        => $ad_id,
-				'event_type'   => $event_type,
-				'placement'    => $placement,
-				'visitor_hash' => $visitor_hash,
-				'ip_address'   => '', // GDPR: Never store raw IP addresses.
-				'user_agent'   => $user_agent,
-				'referer'      => $referer,
-				'device_type'  => $device_type,
-				'created_at'   => current_time( 'mysql', true ),
-			),
-			array( '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%s' )
+		$row = array(
+			'ad_id'        => $ad_id,
+			'event_type'   => $type,
+			'placement'    => $placement,
+			// Salted with the day, so a visitor is unique per day and never
+			// tracked longer. No raw IP is stored.
+			'visitor_hash' => Privacy_Helper::get_visitor_hash(),
+			'ip_address'   => '',
+			'user_agent'   => isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '',
+			// The counting request comes from the page, so its referer is
+			// the page the ad was seen on.
+			'referer'      => isset( $_SERVER['HTTP_REFERER'] ) ? esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ) : '',
+			'device_type'  => \WBAM\Core\Device::type(),
+			'invalid'      => $invalid ? 1 : 0,
+			'created_at'   => current_time( 'mysql', true ),
 		);
 
+		/**
+		 * Filter the analytics row before it is written. Pro adds its
+		 * columns (campaign, hashed IP, country, browser, page URL) here.
+		 *
+		 * @since 3.2.0
+		 * @param array  $row       Column => value.
+		 * @param int    $ad_id     Ad ID.
+		 * @param string $type      impression | click.
+		 * @param string $placement Placement ID.
+		 */
+		$row = (array) apply_filters( 'wbam_analytics_row', $row, $ad_id, $type, $placement );
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the one writer of this plugin table.
+		$inserted = $wpdb->insert( $table_name, $row );
+
 		// The ads list table caches its totals for an hour; drop them so the
-		// column reflects this event instead of sitting stale behind a
-		// persistent object cache.
+		// column reflects this event.
 		\WBAM\Admin\Admin::flush_event_totals( $ad_id );
 
 		\WBAM\Core\Analytics_Rollup::schedule();
 
-		return $inserted;
-	}
-
-
-	/**
-	 * Record an impression for an ad.
-	 *
-	 * @param int    $ad_id     Ad ID.
-	 * @param string $placement Placement ID.
-	 */
-	public function record_impression( $ad_id, $placement = '' ) {
-		$this->record_analytics( $ad_id, 'impression', $placement );
-
-		/**
-		 * Action fired when an ad impression is recorded.
-		 *
-		 * @since 2.3.0
-		 * @param int    $ad_id     Ad ID.
-		 * @param string $placement Placement ID.
-		 */
-		do_action( 'wbam_ad_impression', $ad_id, $placement );
+		return false !== $inserted;
 	}
 
 	/**
-	 * Track impression via wbam_ad_output filter.
-	 *
-	 * Only tracks if PRO plugin is not active (PRO handles its own tracking).
-	 *
-	 * @since 2.3.1
-	 *
-	 * @param string $output    Ad output HTML.
-	 * @param int    $ad_id     Ad ID.
-	 * @param string $placement Placement ID.
-	 * @return string Unmodified output.
-	 */
-	public function maybe_track_impression( $output, $ad_id, $placement ) {
-		// Skip if PRO plugin is handling analytics.
-		if ( defined( 'WBAM_PRO_VERSION' ) ) {
-			return $output;
-		}
-
-		// Skip if output is empty (no ad rendered), or if the viewability
-		// beacon will count it once it is seen.
-		if ( empty( $output ) || self::defers_impression( $ad_id, $placement ) ) {
-			return $output;
-		}
-
-		$this->record_impression( $ad_id, $placement );
-
-		return $output;
-	}
-
-	/**
-	 * Whether this ad's impression waits for the viewability beacon instead
-	 * of counting at render.
-	 *
-	 * With the owner's "Count Impressions When Seen" setting on, a popup that
-	 * never opens, a closed sticky bar or an empty network unit must not
-	 * count. Those ads carry a beacon URL (see viewable_beacon_url()), and
-	 * frontend.js sends it once at least half the ad has been on screen for
-	 * one second. Every render-time writer (this plugin, and Pro's) skips
-	 * the impression when this returns true.
+	 * REST track routes (POST /wbam/v1/ads/track and /analytics/track):
+	 * one event through record_event(). Each call needs the ad's slot key
+	 * (`k`, the data-wbam-k of the rendered ad); a call without one is
+	 * refused unless `wbam_allow_keyless_track` allows it.
 	 *
 	 * @since 3.2.0
-	 *
-	 * @param int    $ad_id     Ad ID.
-	 * @param string $placement Placement ID.
-	 * @return bool
+	 * @param \WP_REST_Request $request Request with ad_id, event_type, placement, k, pv.
+	 * @return \WP_REST_Response|\WP_Error
 	 */
-	public static function defers_impression( $ad_id, $placement ) {
+	public function rest_track( $request ) {
+		$ad_id     = absint( $request['ad_id'] );
+		$type      = (string) $request['event_type'];
+		$placement = (string) $request['placement'];
+		$key       = (string) $request['k'];
+
+		if ( ! $this->check_rate_limit( 'rest_track', 60, MINUTE_IN_SECONDS ) ) {
+			return new \WP_Error( 'rate_limited', __( 'Too many requests. Please try again later.', 'wb-ads-rotator-with-split-test' ), array( 'status' => 429 ) );
+		}
+
+		$post = get_post( $ad_id );
+		if ( ! $post || 'wbam-ad' !== $post->post_type || ! in_array( $type, self::EVENT_TYPES, true ) || ! self::is_known_placement( $placement ) ) {
+			return new \WP_Error( 'ad_not_found', __( 'Ad not found.', 'wb-ads-rotator-with-split-test' ), array( 'status' => 404 ) );
+		}
+
 		/**
-		 * Whether "viewable" impressions (popup/sticky/code/AdSense ads count
-		 * only once actually seen) are counted this way.
-		 *
-		 * Plug and play (owner decision, card 10343706274): this used to be a
-		 * Settings UI checkbox; the field is gone, but a site that already had
-		 * it on keeps counting this way — the current stored value is this
-		 * filter's default, so nothing changes silently. A developer who
-		 * wants a different default uses this filter.
+		 * Whether the REST track routes accept a call without the ad's view
+		 * key, for a headless client built before 3.2.0. Keyless calls can
+		 * be sent for any ad by anyone, so leave this off unless such a
+		 * client exists. Removed in a later release.
 		 *
 		 * @since 3.2.0
-		 * @param bool $enabled Whether to defer viewable-only ad types.
+		 * @param bool             $allow   Default false.
+		 * @param \WP_REST_Request $request The request.
 		 */
-		if ( ! apply_filters( 'wbam_viewable_impressions', Settings_Helper::is_enabled( 'viewable_impressions' ) ) ) {
-			return false;
+		if ( ! self::valid_slot_key( $ad_id, $placement, $key ) && ! ( '' === $key && apply_filters( 'wbam_allow_keyless_track', false, $request ) ) ) {
+			return new \WP_Error( 'wbam_slot_key', __( 'Send the ad\'s view key (its data-wbam-k attribute) as k.', 'wb-ads-rotator-with-split-test' ), array( 'status' => 403 ) );
 		}
 
-		if ( in_array( $placement, array( 'popup', 'sticky' ), true ) ) {
-			return true;
-		}
+		$pv      = (string) $request['pv'];
+		$pv      = preg_match( '/^[A-Za-z0-9_-]{8,64}$/', $pv ) ? $pv : wp_generate_uuid4();
+		$tracked = $this->record_event( $ad_id, $type, $placement, $pv );
 
-		$data = get_post_meta( (int) $ad_id, '_wbam_ad_data', true );
+		/**
+		 * Fires after a REST-tracked impression/click is handled.
+		 *
+		 * @since 2.7.0
+		 * @param int    $ad_id      Ad post ID.
+		 * @param string $event_type Event type ('impression' or 'click').
+		 * @param string $placement  Placement slug the event was recorded for.
+		 */
+		do_action( 'wbam_rest_event_tracked', $ad_id, $type, $placement );
 
-		return is_array( $data ) && in_array( $data['type'] ?? '', array( 'code', 'adsense' ), true );
+		return rest_ensure_response( array( 'tracked' => $tracked ) );
 	}
 
 	/**
-	 * URL the viewability beacon posts to for one ad.
-	 *
-	 * Defaults to the public POST /wbam/v1/ads/track endpoint (IP rate
-	 * limited). Pro points it at its tracking pixel, which bills and dedups.
+	 * Arguments of the REST track routes.
 	 *
 	 * @since 3.2.0
+	 * @return array<string, array<string, mixed>>
+	 */
+	public static function rest_track_args() {
+		return array(
+			'ad_id'      => array(
+				'type'              => 'integer',
+				'required'          => true,
+				'sanitize_callback' => 'absint',
+			),
+			'event_type' => array(
+				'type'     => 'string',
+				'required' => true,
+				'enum'     => self::EVENT_TYPES,
+			),
+			'placement'  => array(
+				'type'              => 'string',
+				'default'           => '',
+				'sanitize_callback' => 'sanitize_key',
+			),
+			'k'          => array(
+				'type'              => 'string',
+				'default'           => '',
+				'description'       => __( 'The view key of the rendered ad (its data-wbam-k attribute).', 'wb-ads-rotator-with-split-test' ),
+				'sanitize_callback' => 'sanitize_text_field',
+			),
+			'pv'         => array(
+				'type'              => 'string',
+				'default'           => '',
+				'description'       => __( 'Page-view token: an event counts once per ad per token.', 'wb-ads-rotator-with-split-test' ),
+				'sanitize_callback' => 'sanitize_text_field',
+			),
+		);
+	}
+
+	/**
+	 * amp-analytics for one ad: counts it when at least half of it is in
+	 * view for one second, through the same endpoint and slot key.
 	 *
-	 * @param int    $ad_id     Ad ID.
-	 * @param string $placement Placement ID.
+	 * @since 3.2.0
+	 * @param string $element_id Ad wrapper element ID.
+	 * @param int    $ad_id      Ad ID.
+	 * @param string $placement  Placement ID.
 	 * @return string
 	 */
-	public static function viewable_beacon_url( $ad_id, $placement ) {
-		$url = add_query_arg(
+	public static function amp_analytics( $element_id, $ad_id, $placement ) {
+		$events = wp_json_encode(
 			array(
-				'ad_id'      => (int) $ad_id,
-				'event_type' => 'impression',
-				'placement'  => rawurlencode( (string) $placement ),
+				array(
+					'ad'        => (int) $ad_id,
+					'placement' => (string) $placement,
+					'k'         => self::slot_key( $ad_id, $placement ),
+					'type'      => 'impression',
+				),
+			)
+		);
+		$url    = add_query_arg(
+			array(
+				'action' => 'wbam_viewed',
+				'events' => rawurlencode( (string) $events ),
 			),
-			rest_url( 'wbam/v1/ads/track' )
+			admin_url( 'admin-ajax.php' )
+		) . '&pv=${pageViewId64}';
+		$config = array(
+			'requests'  => array( 'view' => $url ),
+			'triggers'  => array(
+				'view' => array(
+					'on'             => 'visible',
+					'request'        => 'view',
+					'visibilitySpec' => array(
+						'selector'             => '#' . $element_id,
+						'visiblePercentageMin' => 50,
+						'totalTimeMin'         => 1000,
+					),
+				),
+			),
+			'transport' => array(
+				'beacon'  => true,
+				'xhrpost' => true,
+				'image'   => false,
+			),
 		);
 
+		return '<amp-analytics><script type="application/json">' . wp_json_encode( $config, JSON_UNESCAPED_SLASHES ) . '</script></amp-analytics>';
+	}
+
+	/**
+	 * Whether this request renders AMP: 'amp' when a supported AMP plugin
+	 * says so, 'unknown' when the URL asks for AMP but no supported plugin
+	 * answers (paid ads are then not served, see Placement_Engine), '' for
+	 * a normal page.
+	 *
+	 * @since 3.2.0
+	 * @return string
+	 */
+	public static function amp_state() {
+		if ( ( function_exists( 'amp_is_request' ) && amp_is_request() ) || ( function_exists( 'ampforwp_is_amp_endpoint' ) && ampforwp_is_amp_endpoint() ) ) {
+			return 'amp';
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only check of the URL.
+		$asks_amp = isset( $_GET['amp'] ) || ( isset( $_SERVER['REQUEST_URI'] ) && preg_match( '#/amp/?(\?|$)#', sanitize_text_field( wp_unslash( $_SERVER['REQUEST_URI'] ) ) ) );
+
 		/**
-		 * Filters the URL the viewability beacon sends for an ad.
+		 * Filter the AMP state of the request, for an AMP plugin this one
+		 * does not detect. 'amp' adds amp-analytics counting to each ad;
+		 * 'unknown' serves house ads only.
 		 *
 		 * @since 3.2.0
-		 *
-		 * @param string $url       Beacon URL (sent as a POST with no body).
-		 * @param int    $ad_id     Ad ID.
-		 * @param string $placement Placement ID.
+		 * @param string $state 'amp', 'unknown' or ''.
 		 */
-		return (string) apply_filters( 'wbam_viewable_beacon_url', $url, (int) $ad_id, (string) $placement );
+		return (string) apply_filters( 'wbam_amp_state', $asks_amp ? 'unknown' : '' );
 	}
 
 	/**
@@ -775,7 +1135,7 @@ class Frontend {
 		}
 
 		// Check IP-based rate limit.
-		$ip = isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
+		$ip = Privacy_Helper::visitor_ip();
 		if ( empty( $ip ) ) {
 			return true; // Can't rate limit by IP without IP.
 		}
@@ -785,15 +1145,7 @@ class Frontend {
 	}
 
 	/**
-	 * Atomically increment rate limit counter using database locking.
-	 *
-	 * Prevents TOCTOU race conditions by using MySQL INSERT ... ON DUPLICATE KEY UPDATE
-	 * with LAST_INSERT_ID() to get the new count atomically in a single operation.
-	 *
-	 * MySQL rows_affected behavior for ON DUPLICATE KEY UPDATE:
-	 * - INSERT (new row): 1 row affected
-	 * - UPDATE (value changed): 2 rows affected
-	 * - UPDATE (no change): 0 rows affected
+	 * Atomically increment a rate-limit counter; true while within $limit.
 	 *
 	 * @since 2.3.2
 	 *
@@ -803,14 +1155,31 @@ class Frontend {
 	 * @return bool True if within limit, false if exceeded.
 	 */
 	private function increment_rate_limit_atomic( $key, $limit, $window ) {
+		return $this->rate_count( $key, $window ) <= $limit;
+	}
+
+	/**
+	 * Add one to a counter in wbam_rate_limits and return the new count,
+	 * restarting it once its window has passed. One statement
+	 * (INSERT ... ON DUPLICATE KEY UPDATE with LAST_INSERT_ID()), so two
+	 * requests at once never read the same count.
+	 *
+	 * MySQL rows_affected for ON DUPLICATE KEY UPDATE: 1 = inserted,
+	 * 2 = updated, 0 = unchanged.
+	 *
+	 * @since 3.2.0
+	 *
+	 * @param string $key    Counter key.
+	 * @param int    $window Seconds the count lives.
+	 * @return int
+	 */
+	private function rate_count( $key, $window ) {
 		global $wpdb;
 
 		$table_name = $wpdb->prefix . 'wbam_rate_limits';
 
-		// Check if rate limits table exists.
 		if ( ! $this->table_exists( $table_name ) ) {
-			// Fallback to transient-based rate limiting (non-atomic).
-			return $this->increment_rate_limit_transient( $key, $limit, $window );
+			return $this->increment_rate_limit_transient( $key, $window );
 		}
 
 		$expiration = time() + $window;
@@ -821,8 +1190,6 @@ class Frontend {
 			self::prune_rate_limits();
 		}
 
-		// Atomic increment using INSERT ... ON DUPLICATE KEY UPDATE with LAST_INSERT_ID.
-		// LAST_INSERT_ID(expr) sets the return value to expr, allowing us to retrieve the new count atomically.
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name validated by table_exists(); WBAM custom table name from $wpdb->prefix, not user input.
 		$wpdb->query(
 			$wpdb->prepare(
@@ -838,35 +1205,18 @@ class Frontend {
 				$expiration
 			)
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
-		// Determine count based on operation type.
-		// rows_affected: 1 = INSERT (new row), 2 = UPDATE, 0 = UPDATE (no change).
-		$rows_affected = (int) $wpdb->rows_affected;
-
-		if ( 1 === $rows_affected ) {
-			// INSERT case: this is the first request, count is 1.
-			$count = 1;
-		} else {
-			// UPDATE case: get the new count from LAST_INSERT_ID().
-			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching -- Atomic counter read on a WBAM custom table; no caching applicable.
-			$count = (int) $wpdb->get_var( 'SELECT LAST_INSERT_ID()' );
-			// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
-
-			// Safeguard: if LAST_INSERT_ID returns 0, fall back to SELECT (shouldn't happen).
-			if ( 0 === $count ) {
-				// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name validated by table_exists(); WBAM custom table name from $wpdb->prefix, not user input.
-				$count = (int) $wpdb->get_var(
-					$wpdb->prepare(
-						"SELECT rate_count FROM {$table_name} WHERE rate_key = %s",
-						$key
-					)
-				);
-				// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-			}
+		if ( 1 === (int) $wpdb->rows_affected ) {
+			return 1;
 		}
 
-		return $count <= $limit;
+		$count = (int) $wpdb->get_var( 'SELECT LAST_INSERT_ID()' );
+		if ( 0 === $count ) {
+			$count = (int) $wpdb->get_var( $wpdb->prepare( "SELECT rate_count FROM {$table_name} WHERE rate_key = %s", $key ) );
+		}
+		// phpcs:enable
+
+		return $count;
 	}
 
 	/**
@@ -888,31 +1238,19 @@ class Frontend {
 	}
 
 	/**
-	 * Fallback non-atomic rate limit increment using transients.
-	 *
-	 * Used when rate limits table doesn't exist.
+	 * Counter fallback for a site whose rate-limits table is missing (not
+	 * atomic).
 	 *
 	 * @since 2.3.2
 	 *
-	 * @param string $key    Rate limit key.
-	 * @param int    $limit  Maximum requests allowed.
-	 * @param int    $window Time window in seconds.
-	 * @return bool True if within limit, false if exceeded.
+	 * @param string $key    Counter key.
+	 * @param int    $window Seconds the count lives.
+	 * @return int The new count.
 	 */
-	private function increment_rate_limit_transient( $key, $limit, $window ) {
-		$count = get_transient( $key );
-
-		if ( false === $count ) {
-			set_transient( $key, 1, $window );
-			return true;
-		}
-
-		if ( $count >= $limit ) {
-			return false;
-		}
-
-		set_transient( $key, $count + 1, $window );
-		return true;
+	private function increment_rate_limit_transient( $key, $window ) {
+		$count = (int) get_transient( $key ) + 1;
+		set_transient( $key, $count, $window );
+		return $count;
 	}
 
 	/**

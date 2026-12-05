@@ -470,6 +470,18 @@ class Placement_Engine {
 			$tiers[ $ad_id ] = $this->get_delivery_tier( $ad_id, $placement_id );
 		}
 
+		// An AMP page this plugin cannot detect cannot count views, so a paid
+		// ad would be delivered unbilled: serve house ads only there.
+		if ( 'unknown' === \WBAM\Frontend\Frontend::amp_state() ) {
+			$tiers    = array_filter(
+				$tiers,
+				static function ( $tier ) {
+					return $tier < self::TIER_PAID;
+				}
+			);
+			$filtered = array_keys( $tiers );
+		}
+
 		usort(
 			$filtered,
 			function ( $a, $b ) use ( $tiers ) {
@@ -879,20 +891,29 @@ class Placement_Engine {
 				? $output . $label_html
 				: $label_html . $output;
 
-			// Viewable impressions: the beacon frontend.js sends once the ad
-			// has been seen, in place of the render-time count.
-			$viewable = \WBAM\Frontend\Frontend::defers_impression( $ad_id, $placement )
-				? ' data-wbam-viewable="' . esc_url( \WBAM\Frontend\Frontend::viewable_beacon_url( $ad_id, $placement ) ) . '"'
-				: '';
+			// Counting: frontend.js (or amp-analytics on AMP) sends the slot
+			// key once the ad has been on screen. Nothing per request goes in
+			// the markup, so a cached page keeps counting.
+			$slot_key = \WBAM\Frontend\Frontend::slot_key( $ad_id, $placement );
+			$amp      = 'amp' === \WBAM\Frontend\Frontend::amp_state();
+			$dom_id   = $amp ? wp_unique_id( 'wbam-ad-' . $ad_id . '-' ) : '';
 
 			$output = sprintf(
 				'<div class="%1$s" data-ad-id="%2$d" data-responsive="%3$s"%4$s>%5$s</div>',
 				esc_attr( $classes ),
 				$ad_id,
 				$is_responsive ? '1' : '0',
-				( $placement ? ' data-placement="' . esc_attr( $placement ) . '"' : '' ) . $viewable . $sized_style,
+				( $placement ? ' data-placement="' . esc_attr( $placement ) . '"' : '' ) . ' data-wbam-k="' . esc_attr( $slot_key ) . '"' . ( $dom_id ? ' id="' . esc_attr( $dom_id ) . '"' : '' ) . $sized_style,
 				$inner // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ad rendered upstream by ad type handler; label escaped above.
 			);
+
+			if ( $amp ) {
+				$output .= \WBAM\Frontend\Frontend::amp_analytics( $dom_id, $ad_id, $placement ); // JSON from wp_json_encode() of code-built values.
+			}
+
+			if ( ! is_admin() ) {
+				\WBAM\Frontend\Frontend::note_counting( 'rendered' );
+			}
 		}
 
 		/**

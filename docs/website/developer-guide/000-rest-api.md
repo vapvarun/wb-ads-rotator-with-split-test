@@ -1,6 +1,8 @@
 # REST API
 
-WB Ad Manager exposes a REST API under the namespace `wbam/v1`. Admin routes require the `manage_options` capability (they return a 403 `WP_Error` otherwise). Public routes are open; tracking routes are IP rate-limited.
+WB Ad Manager exposes a REST API under the namespace `wbam/v1`. Admin routes require the `manage_options` capability (they return a 403 `WP_Error` otherwise). Public routes are open; tracking routes are IP rate-limited and need the ad's view key.
+
+Since 3.2.0 the tracking routes refuse a call without `k`. A headless client built before 3.2.0 can be allowed for the 3.2.x releases with `add_filter( 'wbam_allow_keyless_track', '__return_true' );`, but keyless calls can be sent by anyone for any ad, so read `data-wbam-k` from the ad markup (or the `/ads/serve` HTML) instead.
 
 Base URL: `/wp-json/wbam/v1`
 
@@ -13,7 +15,7 @@ Base URL: `/wp-json/wbam/v1`
 | GET | `/ads/serve` | Public | Rendered ad HTML for a placement (`placement` required, `post_id`, `page_url`) |
 | GET | `/ads/placements` | Public | Selectable placement types (respects the site gate) |
 | GET | `/ads/types` | Public | Available ad types |
-| POST | `/ads/track` | Public (60/min per IP) | Record `impression`/`click` (`ad_id`, `event_type` required, `placement`) |
+| POST | `/ads/track` | Public (60/min per IP) | Record `impression`/`click` (`ad_id`, `event_type` and `k` required, `placement`, `pv`). `k` is the rendered ad's view key, its `data-wbam-k` attribute; a call without it gets a 403. An event counts once per ad per `pv` (page-view token) |
 | GET | `/ads/{id}` | `manage_options` | Get one ad with full meta |
 | PUT/PATCH | `/ads/{id}` | `manage_options` | Update an ad |
 | DELETE | `/ads/{id}` | `manage_options` | Delete an ad |
@@ -27,7 +29,7 @@ Base URL: `/wp-json/wbam/v1`
 | GET | `/analytics/overview` | `manage_options` | Totals plus top ads (`limit` 1-50 default 10, optional dates) |
 | GET | `/analytics/ads/{id}` | `manage_options` | Per-ad stats with by-placement breakdown |
 | GET | `/analytics/daily` | `manage_options` | Daily time-series (`start_date` + `end_date` required, optional `ad_id`) |
-| POST | `/analytics/track` | Public (60/min per IP) | Alternate event-tracking path |
+| POST | `/analytics/track` | Public (60/min per IP) | Alternate event-tracking path, same parameters and rules as `/ads/track` |
 
 ## Links
 

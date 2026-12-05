@@ -153,9 +153,9 @@ inventory in `audit/manifest.json`.
 | Hook | Arguments | Fires when |
 |---|---|---|
 | `wbam_ad_cap_reached` | $ad_id, $delivered | Fired the moment an ad reaches its total impression cap. |
-| `wbam_ad_clicked` | $ad_id, $placement | Action fired when an ad is clicked. |
+| `wbam_ad_clicked` | $ad_id, $placement, $context | An ad was clicked, counted once per ad per page view. |
 | `wbam_ad_duplicated` | $new_id, $id | Fires after an ad has been duplicated. |
-| `wbam_ad_impression` | $ad_id, $placement | Action fired when an ad impression is recorded. |
+| `wbam_ad_impression` | $ad_id, $placement, $context | An ad was on screen: at least half of it for one second, once per page view (a video break when it starts playing). |
 | `wbam_ad_metabox_options` | $post | Action for adding additional metabox options. |
 | `wbam_ad_status_prime` | $ad_ids | Batch-load anything a `wbam_ad_status` callback reads per ad. |
 | `wbam_before_link_delete` | $id, $link | Fires before a partnership link is deleted, while the link and its click records still exist. |
@@ -218,7 +218,7 @@ inventory in `audit/manifest.json`.
 | `wbam_placements_init` | $engine | Fires once the placement engine has registered its built-in ad types and placements and is ready to serve ads. |
 | `wbam_register_ad_types` | $engine | Fires after the built-in ad types are registered. Call `$engine->register_ad_type( new My_Ad_Type() )` here to add a custom ad type; `My_Ad_Type` must implement `Ad_Type_Interface`. |
 | `wbam_register_placements` | $engine | Fires after the built-in placements are registered. Call `$engine->register_placement( new My_Placement() )` here to add a custom placement; `My_Placement` must implement `Placement_Interface`. Placements registered after `init` (id est after `wbam_placements_init` has fired) still register immediately — see `register_placement()`. |
-| `wbam_rest_event_tracked` | $ad_id, $event_type, $placement | Fires after a REST-tracked impression/click is recorded. |
+| `wbam_rest_event_tracked` | $ad_id, $event_type, $placement | Fires after a REST-tracked impression/click is handled. |
 | `wbam_save_ad_meta` | $post_id | Action fired after ad meta is saved. |
 | `wbam_settings_ads_display_content` | - | Fires inside the Ads & Display section's one `<form>`, after FREE's own cards and before the single Save button (card 10343706274: one form, one Save per section) - PRO hooks its Ad Rotation card here (when the rotation module is active). PRO's fields post through this same `options.php` submission because `wbam_pro_settings` is also registered under this page's `wbam_settings_group` (see Pro_Admin::register_settings()) - its own sanitizer runs unchanged, only the physical form is shared. |
 | `wbam_settings_links_content` | - | Fires inside the Links section's one `<form>`, after cloaking settings and before the single Save button (card 10343706274: one form, one Save per section). |
@@ -261,14 +261,20 @@ inventory in `audit/manifest.json`.
 | `wbam_ads_eligible_for_placement` | $filtered, $placement_id | Filter the ads eligible for a placement, before a winner is picked. Eligibility rules that depend on the placement belong here, not on `wbam_ads_for_placement`: dropping the winner after the draw blanks the slot instead of letting the next eligible ad fill it. |
 | `wbam_ads_for_placement` | $filtered, $placement_id, $ad_ids | Filter the ads returned for a placement. |
 | `wbam_advertiser_placements` | $ids | Filter the placements sellable to advertisers. |
+| `wbam_allow_keyless_track` | $allow, $request | Whether the REST track routes accept a call without the ad's view key, for a headless client built before 3.2.0. Keyless calls can be sent for any ad by anyone, so leave this off unless such a client exists. Removed in a later release. |
+| `wbam_amp_state` | $state | Filter the AMP state of the request, for an AMP plugin this one does not detect. 'amp' adds amp-analytics counting to each ad; 'unknown' serves house ads only. |
+| `wbam_analytics_allowed` | $allowed, $ad_id, $type | Whether this event gets an analytics row. Pro holds the analytics toggle, the logged-in setting and tracking consent here. Billing does not depend on it. |
 | `wbam_analytics_raw_retention_days` | $days | Filters how many days raw analytics events are kept. Older events are summed into wbam_analytics_daily and deleted, so lifetime totals are unchanged. |
+| `wbam_analytics_row` | $row, $ad_id, $type, $placement | Filter the analytics row before it is written. Pro adds its columns (campaign, hashed IP, country, browser, page URL) here. |
 | `wbam_asset_suffix` | $suffix, $relative_path | Filter the minification suffix an asset URL resolves to. Exists so the test suite can drive the SCRIPT_DEBUG-on (source file) path without defining the SCRIPT_DEBUG constant globally, which would leak into every other test in the run. |
+| `wbam_billable_event_cap` | $cap, $type, $ad_id | Filter how many impressions or clicks of one ad one visitor (IP and browser) may be billed in an hour. |
 | `wbam_bot_patterns` | $bot_patterns | Filter the user-agent fragments treated as bots. |
 | `wbam_classifieds_label` | $label, $form | Filters the site's name for a classified item on Free screens. |
+| `wbam_cloudflare_ip_ranges` | $ranges | Filter the Cloudflare edge ranges trusted for CF-Connecting-IP. |
 | `wbam_code_ad_content` | $code, $ad_id, $options | Filter code ad content before rendering. Allows developers to apply custom sanitization or processing to code ads for additional security measures. |
 | `wbam_code_ad_sandbox_attrs` | $sandbox_attrs, $ad_id | Filter the sandbox attributes for code ad iframes. allow-same-origin is dropped whenever allow-scripts is present. |
 | `wbam_code_ad_use_sandbox` | $use_sandbox, $ad_id, $code | Filter whether to use iframe sandbox for this code ad. When enabled, the ad code will be rendered in a sandboxed iframe for additional security isolation. |
-| `wbam_count_analytics_event` | $counts, $ad_id, $event_type, $placement | Filter whether this analytics event is counted. |
+| `wbam_count_ad_event` | $counts, $ad_id, $type, $placement | Whether this visitor's view or click counts at all. An event that is not counted is written nowhere (analytics, billing, Share of Voice, A/B), so the records cannot disagree. |
 | `wbam_count_visitor_views` | $counts, $ad_id | Filters whether visitor views of an ad are counted. Return true when a cap outside the ad's own daily limit reads get_ad_views() for this ad. |
 | `wbam_currency_code` | $currency | Filter the site's currency code. |
 | `wbam_currency_symbol` | $symbol, $currency | Filter the currency symbol. |
@@ -352,8 +358,7 @@ inventory in `audit/manifest.json`.
 | `wbam_show_ad_label` | $show, $ad_id, $ad_type | Whether this ad carries the disclosure label. The site's own signup form is not an advertisement, so Email Capture ads go without it unless this filter says otherwise. |
 | `wbam_skip_content_injection` | $skip, $content | Filter whether to skip in-content ad injection (before/after content and after-paragraph) on the current page. Application pages - an account dashboard, a posting form, a message thread - render their UI through the_content, and ads injected there land inside forms. |
 | `wbam_uninstall_data_items` | $items | Filter the list of data 'Delete Data on Uninstall' removes. |
-| `wbam_viewable_beacon_url` | $url, $ad_id, $placement | Filters the URL the viewability beacon sends for an ad. |
-| `wbam_viewable_impressions` | $enabled | Whether "viewable" impressions (popup/sticky/code/AdSense ads count only once actually seen) are counted this way. Plug and play (owner decision, card 10343706274): this used to be a Settings UI checkbox; the field is gone, but a site that already had it on keeps counting this way — the current stored value is this filter's default, so nothing changes silently. A developer who wants a different default uses this filter. |
+| `wbam_visitor_ip` | $ip, $remote_addr | Filter the visitor IP, for a proxy this plugin does not trust on its own (a load balancer with a public address, a CDN other than Cloudflare). Return a valid IP; anything else falls back to the address worked out above. |
 
 ### Not yet documented
 

@@ -122,26 +122,10 @@ class Analytics_API {
 			'/analytics/track',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => array( $this, 'track_event' ),
+				// public: rate-limited tracking endpoint (Frontend::rest_track(): per-IP limit, slot key required).
+				'callback'            => array( \WBAM\Frontend\Frontend::get_instance(), 'rest_track' ),
 				'permission_callback' => '__return_true',
-				'args'                => array(
-					'ad_id'      => array(
-						'type'              => 'integer',
-						'required'          => true,
-						'sanitize_callback' => 'absint',
-					),
-					'event_type' => array(
-						'type'              => 'string',
-						'required'          => true,
-						'enum'              => array( 'impression', 'click' ),
-						'sanitize_callback' => 'sanitize_text_field',
-					),
-					'placement'  => array(
-						'type'              => 'string',
-						'default'           => '',
-						'sanitize_callback' => 'sanitize_text_field',
-					),
-				),
+				'args'                => \WBAM\Frontend\Frontend::rest_track_args(),
 			)
 		);
 	}
@@ -237,91 +221,5 @@ class Analytics_API {
 				'daily'      => $daily,
 			)
 		);
-	}
-
-	/**
-	 * POST /analytics/track — Track event (public).
-	 *
-	 * Alternative path to /ads/track for clarity in analytics contexts.
-	 *
-	 * @param \WP_REST_Request $request Request object.
-	 * @return \WP_REST_Response|\WP_Error
-	 */
-	public function track_event( $request ) {
-		$ad_id      = absint( $request['ad_id'] );
-		$event_type = sanitize_text_field( $request['event_type'] );
-		$placement  = sanitize_text_field( $request['placement'] );
-
-		// IP-based rate limiting: max 60 events per minute per IP.
-		$ip = $this->get_client_ip();
-		if ( ! $this->check_rate_limit( 'rest_analytics_' . md5( $ip ), 60, 60 ) ) {
-			return new \WP_Error(
-				'rate_limited',
-				__( 'Too many requests. Please try again later.', 'wb-ads-rotator-with-split-test' ),
-				array( 'status' => 429 )
-			);
-		}
-
-		$post = get_post( $ad_id );
-		if ( ! $post || 'wbam-ad' !== $post->post_type ) {
-			return new \WP_Error(
-				'ad_not_found',
-				__( 'Ad not found.', 'wb-ads-rotator-with-split-test' ),
-				array( 'status' => 404 )
-			);
-		}
-
-		$frontend = \WBAM\Frontend\Frontend::get_instance();
-		$frontend->record_analytics( $ad_id, $event_type, $placement );
-
-		do_action( 'wbam_rest_event_tracked', $ad_id, $event_type, $placement );
-
-		return rest_ensure_response( array( 'tracked' => true ) );
-	}
-
-	/**
-	 * Check rate limit using transients.
-	 *
-	 * @param string $key    Unique rate limit key.
-	 * @param int    $limit  Maximum number of requests allowed.
-	 * @param int    $window Time window in seconds.
-	 * @return bool True if under limit, false if limit exceeded.
-	 */
-	private function check_rate_limit( $key, $limit, $window ) {
-		$transient_key = 'wbam_rl_' . md5( $key );
-		$current       = (int) get_transient( $transient_key );
-
-		if ( $current >= $limit ) {
-			return false;
-		}
-
-		if ( 0 === $current ) {
-			set_transient( $transient_key, 1, $window );
-		} else {
-			set_transient( $transient_key, $current + 1, $window );
-		}
-
-		return true;
-	}
-
-	/**
-	 * Get the client IP address.
-	 *
-	 * @return string
-	 */
-	private function get_client_ip() {
-		$ip = '';
-
-		if ( ! empty( $_SERVER['HTTP_CLIENT_IP'] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) );
-		} elseif ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
-			$ip    = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) );
-			$parts = explode( ',', $ip );
-			$ip    = trim( $parts[0] );
-		} elseif ( ! empty( $_SERVER['REMOTE_ADDR'] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
-		}
-
-		return $ip;
 	}
 }

@@ -24,11 +24,12 @@ class Test_Analytics_Single_Writer extends Pro_Test_Case {
 
 	public function set_up(): void {
 		parent::set_up();
+		// View claims and caps live in wbam_rate_limits; a commit elsewhere in the run keeps them.
+		$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->prefix}wbam_rate_limits" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		Settings_Helper::update( 'enable_analytics', true );
-		Settings_Helper::update( 'enable_bot_filtering', false );
 		Settings_Helper::update( 'gdpr_require_consent', false );
-		Settings_Helper::update( 'enable_pixel_tracking', false );
+		$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15';
 
 		$this->ad_id = (int) self::factory()->post->create(
 			array(
@@ -104,21 +105,35 @@ class Test_Analytics_Single_Writer extends Pro_Test_Case {
 		wp_deregister_script( 'wbam-pro-tracking-data' );
 	}
 
-	public function test_render_and_click_write_one_row_each(): void {
+	public function test_one_event_writes_one_row_with_pros_columns(): void {
 		$this->render();
-		do_action( 'wbam_ad_clicked', $this->ad_id, 'header' );
+		$this->assertSame( 0, $this->rows( 'impression' ), 'Rendering writes nothing; the browser counts the ad once seen.' );
+
+		$frontend = \WBAM\Frontend\Frontend::get_instance();
+		$frontend->record_event( $this->ad_id, 'impression', 'header', 'writer-view-0001' );
+		$frontend->record_event( $this->ad_id, 'click', 'header', 'writer-view-0001' );
 
 		$this->assertSame( 1, $this->rows( 'impression' ) );
 		$this->assertSame( 1, $this->rows( 'click' ) );
+
+		global $wpdb;
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT * FROM {$wpdb->prefix}wbam_analytics WHERE ad_id = %d AND event_type = 'impression'", $this->ad_id ) );
+		$this->assertSame( 'header', $row->placement );
+		$this->assertNotEmpty( $row->visitor_hash, 'Free writes the daily visitor hash.' );
+		$this->assertNotEmpty( $row->ip_hash, 'Pro adds its columns through wbam_analytics_row.' );
+		$this->assertSame( '0', (string) $row->invalid );
 	}
 
-	public function test_pixel_mode_leaves_the_impression_to_the_beacon(): void {
-		Settings_Helper::update( 'enable_pixel_tracking', true );
-
-		$output = $this->render();
-
-		$this->assertStringContainsString( 'wbam_track=1', $output, 'The beacon writes the impression in pixel mode.' );
-		$this->assertStringContainsString( 'placement=header', $output );
-		$this->assertSame( 0, $this->rows( 'impression' ), 'Render-time and beacon writes together counted it twice.' );
+	/** Nothing in Pro inserts into Free's table any more (contract "Known gap" closed). */
+	public function test_pro_has_no_writer_and_no_render_time_counting(): void {
+		$tracker = Pro_Plugin::get_instance()->get_module( 'analytics' );
+		foreach ( array( 'track_event', 'record_analytics_row', 'claim_pixel_impression', 'track_impression', 'track_click' ) as $gone ) {
+			$this->assertFalse( method_exists( $tracker, $gone ), $gone . '() is deleted.' );
+		}
+		foreach ( array( 'track_impression', 'get_tracking_beacon', 'get_pixel_url', 'viewable_beacon_url' ) as $gone ) {
+			$this->assertFalse( method_exists( Pro_Plugin::get_instance(), $gone ), 'Pro_Plugin::' . $gone . '() is deleted.' );
+		}
+		$this->assertStringNotContainsString( 'wbam_track=1', $this->render(), 'No tracking pixel.' );
+		$this->assertFalse( method_exists( Settings_Helper::class, 'tracking_options' ), 'Pixel tracking and bot filtering settings are gone.' );
 	}
 }

@@ -129,7 +129,7 @@ class Privacy_Helper {
 	 */
 	public static function get_anonymized_ip( $ip = '' ) {
 		if ( empty( $ip ) ) {
-			$ip = self::get_raw_ip();
+			$ip = self::visitor_ip();
 		}
 
 		if ( empty( $ip ) ) {
@@ -143,40 +143,156 @@ class Privacy_Helper {
 	}
 
 	/**
-	 * Get the raw client IP address.
-	 *
-	 * Note: This should only be used for rate limiting or security purposes.
-	 * For storage, always use get_anonymized_ip() instead.
-	 *
-	 * @return string IP address or empty string.
+	 * Cloudflare's published edge ranges (https://www.cloudflare.com/ips/).
 	 */
-	public static function get_raw_ip() {
-		// Check proxy headers (in order of trust).
-		$headers = array(
-			'HTTP_CF_CONNECTING_IP', // Cloudflare.
-			'HTTP_X_FORWARDED_FOR',  // Standard proxy header.
-			'HTTP_X_REAL_IP',        // Nginx.
-			'REMOTE_ADDR',           // Direct connection.
-		);
+	const CLOUDFLARE_RANGES = array(
+		'173.245.48.0/20',
+		'103.21.244.0/22',
+		'103.22.200.0/22',
+		'103.31.4.0/22',
+		'141.101.64.0/18',
+		'108.162.192.0/18',
+		'190.93.240.0/20',
+		'188.114.96.0/20',
+		'197.234.240.0/22',
+		'198.41.128.0/17',
+		'162.158.0.0/15',
+		'104.16.0.0/13',
+		'104.24.0.0/14',
+		'172.64.0.0/13',
+		'131.0.72.0/22',
+		'2400:cb00::/32',
+		'2606:4700::/32',
+		'2803:f800::/32',
+		'2405:b500::/32',
+		'2405:8100::/32',
+		'2a06:98c0::/29',
+		'2c0f:f248::/32',
+	);
 
-		foreach ( $headers as $header ) {
-			if ( ! empty( $_SERVER[ $header ] ) ) {
-				$ip = sanitize_text_field( wp_unslash( $_SERVER[ $header ] ) );
+	/**
+	 * The visitor's IP address: the one getter for rate limits, hashes and
+	 * the audit log in both plugins (card 10578423149).
+	 *
+	 * A forwarding header is trusted only when the request came from a
+	 * proxy that sets it: CF-Connecting-IP when REMOTE_ADDR is one of
+	 * Cloudflare's ranges, X-Forwarded-For when REMOTE_ADDR is a loopback
+	 * or private address (a proxy on the same host or network). Anything
+	 * else is REMOTE_ADDR, so a visitor cannot pick their own address by
+	 * sending a header.
+	 *
+	 * @since 3.2.0
+	 * @return string Valid IP, or '' when none is available.
+	 */
+	public static function visitor_ip() {
+		$remote = isset( $_SERVER['REMOTE_ADDR'] ) ? trim( sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) ) : '';
+		$remote = filter_var( $remote, FILTER_VALIDATE_IP ) ? $remote : '';
+		$ip     = $remote;
 
-				// X-Forwarded-For may contain multiple IPs, take the first.
-				if ( 'HTTP_X_FORWARDED_FOR' === $header && strpos( $ip, ',' ) !== false ) {
-					$ips = explode( ',', $ip );
-					$ip  = trim( $ips[0] );
-				}
-
-				// Validate IP format.
-				if ( filter_var( $ip, FILTER_VALIDATE_IP ) ) {
-					return $ip;
-				}
+		if ( '' !== $remote ) {
+			if ( ! empty( $_SERVER['HTTP_CF_CONNECTING_IP'] ) && self::ip_in_ranges( $remote, self::cloudflare_ranges() ) ) {
+				$cf = trim( sanitize_text_field( wp_unslash( $_SERVER['HTTP_CF_CONNECTING_IP'] ) ) );
+				$ip = filter_var( $cf, FILTER_VALIDATE_IP ) ? $cf : $remote;
+			} elseif ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) && self::is_private_ip( $remote ) ) {
+				$ip = self::client_from_forwarded( sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ), $remote );
 			}
 		}
 
-		return '';
+		/**
+		 * Filter the visitor IP, for a proxy this plugin does not trust on
+		 * its own (a load balancer with a public address, a CDN other than
+		 * Cloudflare). Return a valid IP; anything else falls back to the
+		 * address worked out above.
+		 *
+		 * @since 3.2.0
+		 * @param string $ip          Visitor IP worked out from REMOTE_ADDR and trusted headers.
+		 * @param string $remote_addr REMOTE_ADDR as received.
+		 */
+		$filtered = apply_filters( 'wbam_visitor_ip', $ip, $remote );
+
+		return is_string( $filtered ) && filter_var( $filtered, FILTER_VALIDATE_IP ) ? $filtered : $ip;
+	}
+
+	/**
+	 * Cloudflare's ranges, filterable for a list newer than this release.
+	 *
+	 * @return string[] CIDR ranges.
+	 */
+	private static function cloudflare_ranges() {
+		/**
+		 * Filter the Cloudflare edge ranges trusted for CF-Connecting-IP.
+		 *
+		 * @since 3.2.0
+		 * @param string[] $ranges CIDR ranges (IPv4 and IPv6).
+		 */
+		return (array) apply_filters( 'wbam_cloudflare_ip_ranges', self::CLOUDFLARE_RANGES );
+	}
+
+	/**
+	 * The client in an X-Forwarded-For chain: the last address that is not
+	 * a private proxy, reading from the proxy nearest to us.
+	 *
+	 * @param string $header   Header value.
+	 * @param string $fallback Address to use when the header has no valid entry.
+	 * @return string
+	 */
+	private static function client_from_forwarded( $header, $fallback ) {
+		$valid = array_values( array_filter( array_map( 'trim', explode( ',', $header ) ), static fn( $candidate ) => (bool) filter_var( $candidate, FILTER_VALIDATE_IP ) ) );
+
+		foreach ( array_reverse( $valid ) as $candidate ) {
+			if ( ! self::is_private_ip( $candidate ) ) {
+				return $candidate;
+			}
+		}
+
+		return $valid ? $valid[0] : $fallback;
+	}
+
+	/**
+	 * Whether an address is loopback, private or otherwise reserved.
+	 *
+	 * @param string $ip IP address.
+	 * @return bool
+	 */
+	private static function is_private_ip( $ip ) {
+		return false === filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE );
+	}
+
+	/**
+	 * Whether an IP falls in any of the CIDR ranges (IPv4 or IPv6).
+	 *
+	 * @param string   $ip     IP address.
+	 * @param string[] $ranges CIDR ranges.
+	 * @return bool
+	 */
+	public static function ip_in_ranges( $ip, array $ranges ) {
+		$packed = @inet_pton( $ip ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- invalid input returns false.
+		if ( false === $packed ) {
+			return false;
+		}
+
+		foreach ( $ranges as $range ) {
+			$parts = explode( '/', (string) $range, 2 );
+			$net   = @inet_pton( $parts[0] ); // phpcs:ignore WordPress.PHP.NoSilencedErrors.Discouraged -- invalid input returns false.
+			if ( false === $net || strlen( $net ) !== strlen( $packed ) ) {
+				continue;
+			}
+			$bits  = isset( $parts[1] ) ? (int) $parts[1] : strlen( $net ) * 8;
+			$bytes = intdiv( $bits, 8 );
+			$rest  = $bits % 8;
+			if ( substr( $packed, 0, $bytes ) !== substr( $net, 0, $bytes ) ) {
+				continue;
+			}
+			if ( 0 === $rest ) {
+				return true;
+			}
+			$mask = ( 0xFF << ( 8 - $rest ) ) & 0xFF;
+			if ( ( ord( $packed[ $bytes ] ) & $mask ) === ( ord( $net[ $bytes ] ) & $mask ) ) {
+				return true;
+			}
+		}
+
+		return false;
 	}
 
 	/**
@@ -187,7 +303,7 @@ class Privacy_Helper {
 	 * @return string 64 character hex hash.
 	 */
 	public static function get_visitor_hash() {
-		$ip             = self::get_raw_ip();
+		$ip             = self::visitor_ip();
 		$user_agent_raw = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
 		$daily_salt     = wp_hash( gmdate( 'Y-m-d' ) );
 

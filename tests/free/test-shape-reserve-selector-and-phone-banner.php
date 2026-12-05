@@ -20,6 +20,12 @@ use WP_UnitTestCase;
 
 class Test_Shape_Reserve_Selector_And_Phone_Banner extends WP_UnitTestCase {
 
+	public function set_up(): void {
+		parent::set_up();
+		// Earlier renders in the run count toward this "page"'s ad cap.
+		\WBAM\Tests\Helpers\Factory::reset_page_ads();
+	}
+
 	private function css(): string {
 		return (string) file_get_contents( WBAM_PATH . 'assets/css/frontend.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 	}

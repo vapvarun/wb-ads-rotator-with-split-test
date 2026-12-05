@@ -26,7 +26,7 @@ class Installer {
 	 *
 	 * @var string
 	 */
-	const DB_VERSION = '1.9.5';
+	const DB_VERSION = '1.9.6';
 
 	/**
 	 * Option name for database version.
@@ -60,6 +60,8 @@ class Installer {
 		$this->maybe_set_onboarding_pointers_default();
 		$this->maybe_set_geo_enabled_default();
 		$this->maybe_set_format_matching_default();
+
+		\WBAM\Frontend\Frontend::slot_key_secret();
 
 		if ( $is_fresh_install ) {
 			$this->create_tables();
@@ -319,6 +321,15 @@ class Installer {
 		// and its unique key becomes (ad_id, date, placement). Done by
 		// migrate_daily_placement_key(), which create_tables() above runs
 		// before dbDelta, because dbDelta never drops the old key.
+
+		// Migration to 1.9.6: wbam_analytics gains `invalid` (an event over
+		// the per-visitor billable cap) and Pro's visitor_id_hash, both added
+		// by dbDelta in create_tables(). Ads are now counted in the browser,
+		// so the owner is told once to purge the page cache (old cached HTML
+		// carries no slot key and is not counted).
+		if ( version_compare( $current_version, '1.9.6', '<' ) ) {
+			update_option( 'wbam_purge_cache_notice', 1, false );
+		}
 	}
 
 	/**
@@ -744,6 +755,7 @@ class Installer {
 			event_type varchar(20) NOT NULL,
 			user_id bigint(20) UNSIGNED DEFAULT NULL,
 			ip_hash varchar(64) DEFAULT NULL,
+			visitor_id_hash varchar(64) DEFAULT NULL,
 			country varchar(2) DEFAULT NULL,
 			device_type varchar(20) DEFAULT NULL,
 			browser varchar(50) DEFAULT NULL,
@@ -754,10 +766,12 @@ class Installer {
 			ip_address varchar(64) DEFAULT NULL,
 			user_agent text,
 			referer varchar(2000) DEFAULT NULL,
+			invalid tinyint(1) unsigned NOT NULL DEFAULT 0,
 			created_at datetime DEFAULT CURRENT_TIMESTAMP,
 			PRIMARY KEY  (id),
 			KEY ad_id (ad_id),
 			KEY campaign_id (campaign_id),
+			KEY visitor_id_hash (visitor_id_hash),
 			KEY event_type (event_type),
 			KEY created_at (created_at),
 			KEY ad_event (ad_id, event_type),

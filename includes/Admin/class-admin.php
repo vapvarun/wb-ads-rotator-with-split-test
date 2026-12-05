@@ -87,6 +87,8 @@ class Admin {
 		// (see render_size_matching_notice()).
 		add_action( 'admin_notices', array( $this, 'render_size_matching_notice' ) );
 		add_action( 'admin_post_wbam_dismiss_size_matching', array( $this, 'handle_dismiss_size_matching_notice' ) );
+		add_action( 'admin_notices', array( $this, 'render_purge_cache_notice' ) );
+		add_action( 'admin_post_wbam_dismiss_purge_cache', array( $this, 'handle_dismiss_purge_cache_notice' ) );
 
 		// Inline row-action link so a single "Disable" or "Enable"
 		// click on a row does not require opening the edit screen.
@@ -452,6 +454,56 @@ class Admin {
 			$dismissed[] = 'wbam_size_matching';
 			update_user_meta( $user_id, 'wbam_dismissed_notices', $dismissed );
 		}
+
+		$referer = wp_get_referer();
+		wp_safe_redirect( $referer ? $referer : admin_url( 'edit.php?post_type=wbam-ad' ) );
+		exit;
+	}
+
+	/**
+	 * One-time notice after the 3.2.0 update: ads are now counted in the
+	 * browser with a slot key, so pages cached before the update are not
+	 * counted until the page cache is purged (QA change 5, card
+	 * 10342761510). Shown to admins on WB Ad Manager screens until one
+	 * dismisses it.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public function render_purge_cache_notice() {
+		if ( ! current_user_can( 'manage_options' ) || ! get_option( 'wbam_purge_cache_notice' ) ) {
+			return;
+		}
+
+		$screen = get_current_screen();
+		if ( ! $screen || ( 'wbam-ad' !== $screen->post_type && false === strpos( (string) $screen->id, 'wbam' ) ) ) {
+			return;
+		}
+
+		$dismiss_url = wp_nonce_url( admin_url( 'admin-post.php?action=wbam_dismiss_purge_cache' ), 'wbam_dismiss_purge_cache' );
+		?>
+		<div class="notice notice-warning">
+			<p><strong><?php esc_html_e( 'Purge your page cache so ad views count', 'wb-ads-rotator-with-split-test' ); ?></strong></p>
+			<p><?php esc_html_e( 'Ad views are now counted when at least half of the ad is on screen for one second, once per page view. Pages your cache plugin or host saved before this update are not counted until they are refreshed, so purge the page cache once now.', 'wb-ads-rotator-with-split-test' ); ?></p>
+			<p><a class="button" href="<?php echo esc_url( $dismiss_url ); ?>"><?php esc_html_e( 'Done, I purged it', 'wb-ads-rotator-with-split-test' ); ?></a></p>
+		</div>
+		<?php
+	}
+
+	/**
+	 * Dismiss the purge-cache notice for every admin (it is about the site,
+	 * not the person).
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public function handle_dismiss_purge_cache_notice() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'wb-ads-rotator-with-split-test' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( 'wbam_dismiss_purge_cache' );
+
+		delete_option( 'wbam_purge_cache_notice' );
 
 		$referer = wp_get_referer();
 		wp_safe_redirect( $referer ? $referer : admin_url( 'edit.php?post_type=wbam-ad' ) );

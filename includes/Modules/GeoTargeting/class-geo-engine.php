@@ -112,7 +112,7 @@ class Geo_Engine {
 		}
 
 		// Geolocation is on - look up the visitor's IP with the chosen provider.
-		$ip       = $this->get_visitor_ip();
+		$ip       = \WBAM\Core\Privacy_Helper::visitor_ip();
 		$location = $this->get_location_by_ip( $ip );
 
 		$this->current_location = $location;
@@ -177,38 +177,6 @@ class Geo_Engine {
 		}
 
 		return $location;
-	}
-
-	/**
-	 * Get visitor IP address.
-	 *
-	 * @return string
-	 */
-	private function get_visitor_ip() {
-		$ip_keys = array(
-			'HTTP_CF_CONNECTING_IP', // Cloudflare.
-			'HTTP_X_FORWARDED_FOR',
-			'HTTP_X_FORWARDED',
-			'HTTP_X_CLUSTER_CLIENT_IP',
-			'HTTP_FORWARDED_FOR',
-			'HTTP_FORWARDED',
-			'REMOTE_ADDR',
-		);
-
-		foreach ( $ip_keys as $key ) {
-			if ( ! empty( $_SERVER[ $key ] ) ) {
-				$ip = sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) );
-				// Handle comma-separated IPs.
-				if ( strpos( $ip, ',' ) !== false ) {
-					$ip = trim( explode( ',', $ip )[0] );
-				}
-				if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
-					return $ip;
-				}
-			}
-		}
-
-		return isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 	}
 
 	/**
@@ -777,7 +745,7 @@ class Geo_Engine {
 	 */
 	public function clear_cache( $ip = '' ) {
 		if ( empty( $ip ) ) {
-			$ip = $this->get_visitor_ip();
+			$ip = \WBAM\Core\Privacy_Helper::visitor_ip();
 		}
 
 		$cache_key = self::CACHE_PREFIX . md5( $ip );

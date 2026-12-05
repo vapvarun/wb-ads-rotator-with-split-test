@@ -569,8 +569,8 @@ class Links_API {
 		}
 
 		// Rate limiting: 30 requests per minute per IP.
-		$ip = $this->get_client_ip();
-		if ( ! $this->check_rate_limit( 'rest_link_track_' . md5( $ip ), 30, 60 ) ) {
+		$ip = \WBAM\Core\Privacy_Helper::visitor_ip();
+		if ( ! \WBAM\Frontend\Frontend::get_instance()->check_rate_limit( 'rest_link_track', 30, 60 ) ) {
 			return new \WP_Error(
 				'rate_limited',
 				__( 'Too many requests. Please try again later.', 'wb-ads-rotator-with-split-test' ),
@@ -900,51 +900,5 @@ class Links_API {
 				'maximum' => 100,
 			),
 		);
-	}
-
-	/**
-	 * Check rate limit using transients.
-	 *
-	 * @param string $key    Unique rate limit key.
-	 * @param int    $limit  Maximum number of requests allowed.
-	 * @param int    $window Time window in seconds.
-	 * @return bool True if under limit, false if limit exceeded.
-	 */
-	private function check_rate_limit( $key, $limit, $window ) {
-		$transient_key = 'wbam_rl_' . md5( $key );
-		$current       = (int) get_transient( $transient_key );
-
-		if ( $current >= $limit ) {
-			return false;
-		}
-
-		if ( 0 === $current ) {
-			set_transient( $transient_key, 1, $window );
-		} else {
-			set_transient( $transient_key, $current + 1, $window );
-		}
-
-		return true;
-	}
-
-	/**
-	 * Get the client IP address.
-	 *
-	 * @return string
-	 */
-	private function get_client_ip() {
-		$ip = '';
-
-		if ( ! empty( $_SERVER['HTTP_CLIENT_IP'] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) );
-		} elseif ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
-			$ip    = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) );
-			$parts = explode( ',', $ip );
-			$ip    = trim( $parts[0] );
-		} elseif ( ! empty( $_SERVER['REMOTE_ADDR'] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
-		}
-
-		return $ip;
 	}
 }

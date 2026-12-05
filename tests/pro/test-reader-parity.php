@@ -296,6 +296,69 @@ class Test_Reader_Parity extends Pro_Test_Case {
 		return self::pair( array_sum( array_column( $rows, 'impressions' ) ), $this->truth()[1] );
 	}
 
+	/** REST /analytics/export, every page, rows of ad A summed. */
+	private function read_analytics_rest_export(): array {
+		$sum = array( 0, 0 );
+		for ( $page = 1; $page < 10; $page++ ) {
+			$data = $this->rest( 'analytics/export', $this->range() + array( 'format' => 'json', 'ad_id' => $this->ad, 'per_page' => 1, 'page' => $page ) );
+			foreach ( $data['data'] as $row ) {
+				$sum[0] += $row['impressions'];
+				$sum[1] += $row['clicks'];
+			}
+			if ( ! $data['has_more'] ) {
+				break;
+			}
+		}
+		return $sum;
+	}
+
+	/** Portal CSV: the advertiser's scope through the per-day grid. */
+	private function read_portal_csv_export(): array {
+		$shortcodes = ( new \ReflectionClass( \WBAM_Pro\Modules\Advertisers\Advertiser_Shortcodes::class ) )->newInstanceWithoutConstructor();
+		$scope      = $this->private_call( $shortcodes, 'advertiser_export_scope', array( $this->advertiser ) );
+		$sum        = array( 0, 0 );
+		foreach ( Analytics_Rollup::ad_day_grid( $this->start, $this->end, $scope, 1000 ) as $row ) {
+			$sum[0] += $row['impressions'];
+			$sum[1] += $row['clicks'];
+		}
+		return $sum;
+	}
+
+	/**
+	 * Row-level readers (raw events, so today and kept days only): the
+	 * owner's audit ledger and the campaign billing proof read the same rows
+	 * as the reader, scoped the same way.
+	 */
+	public function test_event_ledgers_and_visitors_read_free_raw_rows(): void {
+		$this->seed( 'today' );
+		$this->assertSame( 4, count( Analytics_Rollup::raw_events( $this->start, $this->end, array( 'ad_ids' => array( $this->ad ) ) ) ) );
+
+		$audit = \WBAM_Pro\Modules\Analytics\Inventory_Dashboard::get_audit_ledger( array( 'advertiser_id' => $this->advertiser ), 100, 30 );
+		$this->assertCount( 7, $audit, 'Both linked ads of the advertiser\'s campaign: 5 impressions and 2 clicks.' );
+		$this->assertSame( $this->campaign, $audit[0]['campaign_id'] );
+
+		$clicks = \WBAM_Pro\Modules\Analytics\Inventory_Dashboard::get_audit_ledger( array( 'event_type' => 'click' ), 100, 30 );
+		$this->assertCount( 4, $clicks );
+
+		$visitors = Analytics_Rollup::unique_visitors( $this->start, $this->end, array( 'ad_ids' => array( $this->ad ) ) );
+		$this->assertSame( 2, $visitors['visitors'], 'Ad A: three impressions from two visitor hashes (the sidebar one repeats a header visitor).' );
+		$this->assertSame( 2, $visitors['ad_visitor_pairs'] );
+		$this->assertNull( Analytics_Rollup::unique_visitors( '2001-01-01', '2001-01-02' )['visitors'], 'No raw rows reads null, shown as a dash.' );
+
+		wp_set_current_user( $this->admin );
+		$this->assertSame( 9, $this->rest( 'analytics/overview', $this->range() )['visitors_reached'], 'Distinct across ads: 2 + 2 + 5.' );
+	}
+
+	public function test_billing_proof_lists_only_billed_valid_events(): void {
+		global $wpdb;
+		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'pricing_model' => 'cpc' ), array( 'id' => $this->campaign ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$this->seed( 'today' );
+		$this->assertCount( 2, \WBAM_Pro\Modules\Analytics\Inventory_Dashboard::get_campaign_ledger( $this->campaign ) );
+
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}wbam_analytics SET invalid = 1 WHERE ad_id = %d AND event_type = 'click'", $this->ad ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$this->assertCount( 1, \WBAM_Pro\Modules\Analytics\Inventory_Dashboard::get_campaign_ledger( $this->campaign ), 'An invalid click was never billed.' );
+	}
+
 	/**
 	 * Readers of one ad, keyed by name.
 	 *
@@ -318,6 +381,8 @@ class Test_Reader_Parity extends Pro_Test_Case {
 			'dashboard_chart',
 			'ability_overview',
 			'inventory_slot_breakdown',
+			'analytics_rest_export',
+			'portal_csv_export',
 		);
 
 		$cases = array();

@@ -540,27 +540,80 @@
 		},
 
 		/**
-		 * Viewable impressions.
+		 * Counting: one queue and one endpoint for impressions and clicks.
 		 *
-		 * With the owner's "Count Impressions When Seen" setting on, popup,
-		 * sticky and code/network ads carry data-wbam-viewable (the beacon
-		 * URL) and are not counted at render. The impression is sent once
-		 * at least half the ad has been on screen for one second (IAB) and
-		 * the ad has a creative: an empty network unit never counts.
+		 * An ad counts once at least half of it has been on screen for one
+		 * second, with the tab visible and a creative showing, once per page
+		 * view. An ad that is never on screen (a sidebar the theme hides on
+		 * phones, a popup that never opens, an unfilled network unit) never
+		 * counts. Each ad carries its slot key (data-wbam-k); the queue goes
+		 * out in one beacon per page view.
 		 */
-		viewable: {
+		count: {
+			pv: '',
+			queue: [],
+			sent: {},
+			timer: null,
+
 			/**
-			 * Observe every ad waiting for a viewable impression.
+			 * Outermost ad containers that carry a slot key.
+			 *
+			 * @return {Element[]} Ads.
+			 */
+			ads: function() {
+				var selector = '.wbam-ad[data-ad-id][data-wbam-k]';
+
+				return Array.prototype.filter.call( document.querySelectorAll( selector ), function( ad ) {
+					// Some ad types nest their own .wbam-ad inside the wrapper;
+					// only the outermost one counts.
+					return ! ( ad.parentElement && ad.parentElement.closest( selector ) );
+				} );
+			},
+
+			/**
+			 * Page-view token, made once per page load.
+			 *
+			 * @return {string} Token.
+			 */
+			token: function() {
+				if ( ! this.pv ) {
+					this.pv = window.crypto && window.crypto.randomUUID
+						? window.crypto.randomUUID()
+						: Date.now().toString( 36 ) + '-' + Math.random().toString( 36 ).slice( 2 ) + Math.random().toString( 36 ).slice( 2 );
+				}
+				return this.pv;
+			},
+
+			/**
+			 * Start observing every ad and listening for clicks.
 			 */
 			init: function() {
-				var ads = document.querySelectorAll( '[data-wbam-viewable]' );
+				var self = WBAM.count;
+				var ads  = self.ads();
 
-				if ( ! ads.length ) {
+				if ( ! ads.length || ! window.wbamFrontend ) {
 					return;
 				}
 
+				ads.forEach( function( ad ) {
+					ad.querySelectorAll( 'a' ).forEach( function( link ) {
+						link.addEventListener( 'click', function() {
+							self.add( ad, 'click' );
+							self.flush();
+						} );
+					} );
+				} );
+
+				document.addEventListener( 'visibilitychange', function() {
+					if ( document.hidden ) {
+						self.flush();
+					}
+				} );
+				window.addEventListener( 'pagehide', self.flush );
+
+				// No IntersectionObserver (very old browser): nothing is
+				// counted rather than counting ads nobody saw.
 				if ( ! ( 'IntersectionObserver' in window ) ) {
-					ads.forEach( WBAM.viewable.send );
 					return;
 				}
 
@@ -576,13 +629,15 @@
 							// unit that fills late counts about a second after it
 							// fills rather than after exactly one continuous second.
 							var check = function() {
-								if ( document.hidden || ! WBAM.viewable.hasCreative( ad ) ) {
+								if ( document.hidden || ! self.hasCreative( ad ) ) {
 									ad.wbamViewTimer = setTimeout( check, 1000 );
 									return;
 								}
 								ad.wbamViewTimer = null;
 								observer.unobserve( ad );
-								WBAM.viewable.send( ad );
+								self.add( ad, 'impression' );
+								clearTimeout( self.timer );
+								self.timer = setTimeout( self.flush, 2000 );
 							};
 							ad.wbamViewTimer = setTimeout( check, 1000 );
 						} else if ( ad.wbamViewTimer ) {
@@ -622,79 +677,47 @@
 			},
 
 			/**
-			 * Send the impression beacon once.
+			 * Queue one event, once per ad and type per page view.
 			 *
-			 * @param {Element} ad Ad container element.
+			 * @param {Element} ad   Ad container element.
+			 * @param {string}  type impression | click.
 			 */
-			send: function( ad ) {
-				var url = ad.getAttribute( 'data-wbam-viewable' );
+			add: function( ad, type ) {
+				var id  = ad.getAttribute( 'data-ad-id' );
+				var key = type + ':' + id + ':' + ( ad.getAttribute( 'data-placement' ) || '' );
 
-				if ( ! url || ( navigator.sendBeacon && navigator.sendBeacon( url ) ) ) {
+				if ( this.sent[ key ] ) {
 					return;
 				}
-
-				var xhr = new XMLHttpRequest();
-				xhr.open( 'POST', url, true );
-				xhr.send();
-			}
-		},
-
-		/**
-		 * Click tracking handler.
-		 */
-		clicks: {
-			/**
-			 * Initialize click tracking.
-			 */
-			init: function() {
-				// Match both the canonical .wbam-ad class and the
-				// .wbam-ad-slot wrapper emitted by the placement engine,
-				// so tracking still attaches if a filter strips one class.
-				var selector = '.wbam-ad[data-ad-id], .wbam-ad-slot[data-ad-id]';
-				var ads      = document.querySelectorAll( selector );
-
-				ads.forEach( function( ad ) {
-					// Skip nested containers. Some ad-type handlers emit their
-					// own .wbam-ad[data-ad-id] inside the placement wrapper, so
-					// the same <a> sat inside TWO matched elements and received
-					// two listeners - one click reported two clicks and every
-					// click stat was doubled. Only the outermost container binds.
-					if ( ad.parentElement && ad.parentElement.closest( selector ) ) {
-						return;
-					}
-
-					var links = ad.querySelectorAll( 'a' );
-					links.forEach( function( link ) {
-						link.addEventListener( 'click', function() {
-							WBAM.clicks.track( ad );
-						} );
-					} );
+				this.sent[ key ] = true;
+				this.queue.push( {
+					ad: parseInt( id, 10 ),
+					placement: ad.getAttribute( 'data-placement' ) || '',
+					k: ad.getAttribute( 'data-wbam-k' ),
+					type: type
 				} );
 			},
 
 			/**
-			 * Track ad click.
-			 *
-			 * @param {Element} ad Ad container element.
+			 * Send the queue in one request (at most 20 events each).
 			 */
-			track: function( ad ) {
-				var adId      = ad.getAttribute( 'data-ad-id' );
-				var placement = ad.getAttribute( 'data-placement' ) || '';
+			flush: function() {
+				var self = WBAM.count;
 
-				if ( ! adId || ! window.wbamFrontend ) {
-					return;
+				clearTimeout( self.timer );
+
+				while ( self.queue.length ) {
+					var body = new URLSearchParams( {
+						action: 'wbam_viewed',
+						pv: self.token(),
+						events: JSON.stringify( self.queue.splice( 0, 20 ) )
+					} );
+					var url  = window.wbamFrontend.ajaxUrl;
+
+					if ( ! ( navigator.sendBeacon && navigator.sendBeacon( url, body ) ) && window.fetch ) {
+						window.fetch( url, { method: 'POST', body: body, keepalive: true, credentials: 'same-origin' } );
+					}
 				}
-
-				// Send AJAX request to track click.
-				var xhr = new XMLHttpRequest();
-				xhr.open( 'POST', window.wbamFrontend.ajaxUrl, true );
-				xhr.setRequestHeader( 'Content-Type', 'application/x-www-form-urlencoded' );
-				xhr.send(
-					'action=wbam_track_click' +
-					'&ad_id=' + encodeURIComponent( adId ) +
-					'&placement=' + encodeURIComponent( placement ) +
-					'&nonce=' + encodeURIComponent( window.wbamFrontend.nonce )
-				);
 			}
 		},
 
@@ -705,8 +728,7 @@
 			this.sticky.init();
 			this.popup.init();
 			this.lazy.init();
-			this.clicks.init();
-			this.viewable.init();
+			this.count.init();
 			this.emailCapture.init();
 		}
 	};

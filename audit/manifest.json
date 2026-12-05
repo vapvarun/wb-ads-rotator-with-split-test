@@ -69,8 +69,8 @@
         "methods": [
           "POST"
         ],
-        "handler": "WBAM\\API\\Ads_API::track_event",
-        "permission": "__return_true (rate-limited 60/min/IP)",
+        "handler": "WBAM\\Frontend\\Frontend::rest_track",
+        "permission": "__return_true; requires the ad's view key k (filter wbam_allow_keyless_track re-allows keyless calls in 3.2.x), rate-limited 60/min/IP",
         "where": "includes/API/class-ads-api.php:125",
         "purpose": "Track impression or click event"
       },
@@ -141,8 +141,8 @@
         "methods": [
           "POST"
         ],
-        "handler": "WBAM\\API\\Analytics_API::track_event",
-        "permission": "__return_true (rate-limited 60/min/IP)",
+        "handler": "WBAM\\Frontend\\Frontend::rest_track",
+        "permission": "__return_true; requires the ad's view key k (filter wbam_allow_keyless_track re-allows keyless calls in 3.2.x), rate-limited 60/min/IP",
         "where": "includes/API/class-analytics-api.php:119",
         "purpose": "Alternative tracking endpoint"
       },
@@ -270,7 +270,16 @@
       "nonce": "wbam_frontend",
       "capability": null,
       "where": "includes/Frontend/class-frontend.php:38",
-      "purpose": "Track ad click event from frontend JS"
+      "purpose": "Legacy click request from a cached copy of the pre-3.2.0 frontend.js; counts through Frontend::record_event(). Removed in 3.3.0"
+    },
+    {
+      "action": "wbam_viewed",
+      "nopriv": true,
+      "handler": "WBAM\\Frontend\\Frontend::handle_viewed",
+      "nonce": null,
+      "capability": null,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "Counting endpoint (3.2.0): one beacon per page view from frontend.js or amp-analytics; pv token + up to 20 events, each proven by its HMAC view key (data-wbam-k), every field validated, per-IP rate limit, no nonce so cached pages count"
     },
     {
       "action": "wbam_email_capture",
@@ -809,9 +818,9 @@
     {
       "name": "wbam_ad_clicked",
       "type": "action",
-      "args": 2,
+      "args": 3,
       "where": "includes/Frontend/class-frontend.php",
-      "purpose": "Fired when ad click is tracked"
+      "purpose": "An ad was clicked, counted once per ad per page view by Frontend::record_event(); context { invalid, page_view }. Pro bills, Share of Voice and A/B listen"
     },
     {
       "name": "wbam_ad_container_class",
@@ -872,9 +881,9 @@
     {
       "name": "wbam_ad_impression",
       "type": "action",
-      "args": 2,
+      "args": 3,
       "where": "includes/Frontend/class-frontend.php",
-      "purpose": "Fired when ad impression is recorded"
+      "purpose": "An ad was on screen (half of it for one second, once per page view), from Frontend::record_event(); context { invalid, page_view }. Pro bills, Share of Voice and A/B listen"
     },
     {
       "name": "wbam_ad_link_rel",
@@ -982,11 +991,39 @@
       "purpose": "Filter the placements sellable to advertisers."
     },
     {
+      "name": "wbam_allow_keyless_track",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "3.2.x only: let the public REST track routes accept a call without the ad's view key (headless clients)"
+    },
+    {
+      "name": "wbam_amp_state",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "AMP state of the request: 'amp' adds amp-analytics counting, 'unknown' serves house ads only"
+    },
+    {
+      "name": "wbam_analytics_allowed",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "Whether a counted event gets an analytics row; Pro holds the analytics toggle, logged-in setting and consent. Billing ignores it"
+    },
+    {
       "name": "wbam_analytics_raw_retention_days",
       "type": "filter",
       "args": 1,
       "where": "includes/Core/class-analytics-rollup.php",
       "purpose": "Days raw analytics events are kept before roll-up (default 90)"
+    },
+    {
+      "name": "wbam_analytics_row",
+      "type": "filter",
+      "args": 4,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "The analytics row before insert; Pro adds campaign, hashed IP, country, browser and page URL"
     },
     {
       "name": "wbam_asset_suffix",
@@ -1017,6 +1054,13 @@
       "purpose": "Fired before partnership deletion"
     },
     {
+      "name": "wbam_billable_event_cap",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "Billable impressions/clicks per visitor per ad per hour (default 10 / 2); more are recorded invalid and never billed"
+    },
+    {
       "name": "wbam_bot_patterns",
       "type": "filter",
       "args": 1,
@@ -1029,6 +1073,13 @@
       "args": 2,
       "where": "includes/Admin/class-help-docs.php",
       "purpose": "The site's name for a classified item on Free screens (Help & Docs); Pro returns the owner's classifieds label. Default 'Classified'/'Classifieds' (card 10343726476)"
+    },
+    {
+      "name": "wbam_cloudflare_ip_ranges",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-privacy-helper.php",
+      "purpose": "Cloudflare edge ranges trusted for CF-Connecting-IP (bundled list)"
     },
     {
       "name": "wbam_code_ad_content",
@@ -1052,11 +1103,11 @@
       "purpose": "Whether to render code ad in sandboxed iframe"
     },
     {
-      "name": "wbam_count_analytics_event",
+      "name": "wbam_count_ad_event",
       "type": "filter",
       "args": 4,
       "where": "includes/Frontend/class-frontend.php",
-      "purpose": "Whether a Free impression/click is counted; false for bots and logged-in admins by default"
+      "purpose": "Whether an impression/click counts at all (analytics, billing, Share of Voice, A/B); false for admins, Pro adds the ad's own advertiser"
     },
     {
       "name": "wbam_count_visitor_views",
@@ -1930,7 +1981,7 @@
       "name": "wbam_rest_event_tracked",
       "type": "action",
       "args": 3,
-      "where": "includes/API/class-ads-api.php:524",
+      "where": "includes/Frontend/class-frontend.php",
       "purpose": "Fired after REST tracking event recorded"
     },
     {
@@ -2165,18 +2216,11 @@
       "purpose": "Plain-language list shown under Delete Data on Uninstall; Pro adds its own data"
     },
     {
-      "name": "wbam_viewable_beacon_url",
+      "name": "wbam_visitor_ip",
       "type": "filter",
-      "args": 3,
-      "where": "includes/Frontend/class-frontend.php",
-      "purpose": "URL the viewability beacon sends for a popup/sticky/code ad when Count Impressions When Seen is on (Pro points it at its billing pixel)"
-    },
-    {
-      "name": "wbam_viewable_impressions",
-      "type": "filter",
-      "args": 1,
-      "where": "includes/Frontend/class-frontend.php:384",
-      "purpose": "Whether an impression counts only once it scrolls into view (card 10343726590, replaces the removed 'Count Impressions When Seen' Settings field; default = stored viewable_impressions setting)"
+      "args": 2,
+      "where": "includes/Core/class-privacy-helper.php",
+      "purpose": "The visitor IP for a proxy the plugin does not trust on its own (CF-Connecting-IP from Cloudflare ranges and X-Forwarded-For from private proxies are built in)"
     }
   ],
   "buddypress_integration": {
@@ -2323,7 +2367,7 @@
     "uploads_gate": "n/a — plugin does not handle direct file uploads",
     "signing_entry_points": [],
     "always_sign_filter": null,
-    "rate_limit_middleware": "Per-IP transient (md5(IP)) — 60/min for /ads/track and /analytics/track, 30/min for /links/{id}/track",
+    "rate_limit_middleware": "Frontend::check_rate_limit() (atomic wbam_rate_limits upsert, Privacy_Helper::visitor_ip()): 120/min wbam_viewed, 60/min /ads/track and /analytics/track, 30/min /links/{id}/track",
     "nonce_actions": [
       "wbam_dismiss_notice",
       "wbam_frontend",
@@ -2398,7 +2442,8 @@
         "wbam_email_capture",
         "wbam_submit_partnership",
         "wbam_track_click",
-        "wbam_track_link_click"
+        "wbam_track_link_click",
+        "wbam_viewed"
       ],
       "admin_page_slugs": [
         "wbam-settings",

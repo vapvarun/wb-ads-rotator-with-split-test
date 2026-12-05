@@ -47,6 +47,12 @@ class Test_Classified_Listing_Page_R2 extends Pro_Test_Case {
 			)
 		);
 		$this->assertNotWPError( $this->classified );
+
+		// A page request registers these on wp_enqueue_scripts; a unit test
+		// only has them when an earlier test happened to register them.
+		wp_deregister_style( 'wbam-pro-tokens' );
+		\WBAM_Pro\Core\Pro_Plugin::register_frontend_styles();
+		\WBAM_Pro\Core\Pro_Plugin::register_chartjs_script();
 	}
 
 	public function tear_down(): void {

@@ -3,8 +3,11 @@
  * QA gate "copies removed" (plan B step 3): Pro reads impressions and
  * clicks only through Free's WBAM\Core\Analytics_Rollup. A table name of
  * wbam_analytics or wbam_analytics_daily in Pro code is allowed only in
- * the writer, the rollup/retention jobs, the dedup migration, privacy
- * export/erase and the schema.
+ * the rollup/retention jobs, the dedup migration, privacy export/erase and
+ * the schema. Pro has no writer: Free's Frontend::record_event() writes
+ * every row (Pro adds columns through wbam_analytics_row), and the row
+ * logs, export grid and distinct visitors come from Free's raw_events(),
+ * ad_day_grid() and unique_visitors().
  *
  * bin/architecture-checks.sh runs the same rule at commit time.
  *
@@ -26,19 +29,7 @@ class Test_No_Raw_Analytics_Sql extends Pro_Test_Case {
 		'includes/Core/class-analytics-dedup.php'                => array( '*' ),
 		'includes/Core/class-privacy.php'                        => array( '*' ),
 		'includes/Core/class-installer.php'                      => array( '*' ),
-		'includes/Modules/Analytics/class-analytics-tracker.php' => array( 'record_analytics_row', 'delete_rolled_batch', 'cleanup_old_data' ),
-	);
-
-	/**
-	 * Readers Free's reader API cannot serve yet. Each one is a reported gap
-	 * (row-level event logs, the per-day-per-ad export grid, cross-ad
-	 * distinct visitors); remove the entry when Free gains the reader.
-	 */
-	const PENDING_FREE_API = array(
-		'includes/Modules/Analytics/class-analytics-dashboard.php'     => array( 'get_period_unique_visitors', 'get_visitors_reached_with_unique' ),
-		'includes/Modules/Analytics/class-analytics-api.php'           => array( 'compute_visitors_reached', 'export_data' ),
-		'includes/Modules/Advertisers/class-advertiser-shortcodes.php' => array( 'get_advertiser_export_rows' ),
-		'includes/Modules/Analytics/class-inventory-dashboard.php'     => array( 'get_audit_ledger', 'get_campaign_ledger' ),
+		'includes/Modules/Analytics/class-analytics-tracker.php' => array( 'delete_rolled_batch', 'cleanup_old_data' ),
 	);
 
 	public function test_pro_names_the_analytics_tables_only_where_allowed(): void {
@@ -50,7 +41,7 @@ class Test_No_Raw_Analytics_Sql extends Pro_Test_Case {
 					continue;
 				}
 				$relative = $dir . substr( $file->getPathname(), strlen( WBAM_PRO_PATH . $dir ) );
-				$allowed  = array_merge( self::ALLOWED[ $relative ] ?? array(), self::PENDING_FREE_API[ $relative ] ?? array() );
+				$allowed  = self::ALLOWED[ $relative ] ?? array();
 				if ( in_array( '*', $allowed, true ) ) {
 					continue;
 				}

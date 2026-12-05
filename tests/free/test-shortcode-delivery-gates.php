@@ -16,6 +16,12 @@ namespace WBAM\Tests\Free;
 
 class Test_Shortcode_Delivery_Gates extends \WP_UnitTestCase {
 
+	public function set_up(): void {
+		parent::set_up();
+		// Earlier renders in the run count toward this "page"'s ad cap.
+		\WBAM\Tests\Helpers\Factory::reset_page_ads();
+	}
+
 	private function make_ad( string $title, array $meta = array() ): int {
 		$ad_id = (int) self::factory()->post->create(
 			array(

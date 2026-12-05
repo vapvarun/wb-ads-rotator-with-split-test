@@ -8,6 +8,11 @@
  * CPM/CPC campaign free. Ownership is in plan/free-pro-architecture-contract.md
  * (Analytics event ownership).
  *
+ * 3.2.0 (plan B step 4): one event, two records. Free's
+ * Frontend::record_event() writes the analytics row (when analytics is
+ * allowed) and always fires wbam_ad_impression / wbam_ad_clicked, which
+ * Pro's billing listens to. Nothing is counted at render.
+ *
  * @package WBAM\Tests
  */
 
@@ -34,16 +39,16 @@ class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 
 	public function set_up(): void {
 		parent::set_up();
+		// View claims and caps live in wbam_rate_limits; a commit elsewhere in the run keeps them.
+		$GLOBALS['wpdb']->query( "DELETE FROM {$GLOBALS['wpdb']->prefix}wbam_rate_limits" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 
 		$this->user_agent           = $_SERVER['HTTP_USER_AGENT'] ?? null;
 		$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15';
-		unset( $_COOKIE['wbam_camp_imp'], $_COOKIE['wbam_camp_clk'] );
+		$_SERVER['REMOTE_ADDR']     = '203.0.113.' . wp_rand( 1, 250 );
 
 		Settings_Helper::update( 'enable_analytics', false );
 		Settings_Helper::update( 'track_logged_in', true );
-		Settings_Helper::update( 'enable_bot_filtering', false );
 		Settings_Helper::update( 'gdpr_require_consent', false );
-		Settings_Helper::update( 'enable_pixel_tracking', false );
 
 		$this->ad_id = (int) self::factory()->post->create(
 			array(
@@ -65,9 +70,8 @@ class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 	}
 
 	/**
-	 * Campaign::record_impression() runs its own START TRANSACTION/COMMIT,
-	 * which commits the test's wrapping transaction, so the fixtures would
-	 * outlive the rollback and leak into later tests. Delete them and commit.
+	 * Clean up explicitly: the fixtures are written with $wpdb directly and a
+	 * committed transaction elsewhere would leave them behind.
 	 */
 	public function tear_down(): void {
 		global $wpdb;
@@ -84,7 +88,7 @@ class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 		$wpdb->query( 'COMMIT' );
 		// phpcs:enable
 
-		unset( $_COOKIE['wbam_camp_imp'], $_COOKIE['wbam_camp_clk'] );
+		$_SERVER['REMOTE_ADDR'] = '127.0.0.1';
 		if ( null === $this->user_agent ) {
 			unset( $_SERVER['HTTP_USER_AGENT'] );
 		} else {
@@ -170,10 +174,11 @@ class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 		);
 	}
 
-	/** Render-time impression plus a click, through the real entry points. */
-	private function view_and_click(): void {
-		$this->render();
-		do_action( 'wbam_ad_clicked', $this->ad_id, 'header' );
+	/** One page view: the ad is seen, then clicked (Free's one writer). */
+	private function view_and_click( string $pv = 'billing-page-view-1' ): void {
+		$frontend = \WBAM\Frontend\Frontend::get_instance();
+		$frontend->record_event( $this->ad_id, 'impression', 'header', $pv );
+		$frontend->record_event( $this->ad_id, 'click', 'header', $pv );
 	}
 
 	private function assert_billed_once(): void {
@@ -254,74 +259,82 @@ class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 		$this->assert_not_billed();
 	}
 
-	/**
-	 * Pixel mode: render leaves the impression to the beacon, and the beacon
-	 * request (handle_pixel_tracking() -> track_event(), which then exits)
-	 * bills it once.
-	 */
-	public function test_pixel_mode_bills_once(): void {
-		Settings_Helper::update( 'enable_pixel_tracking', true );
+	public function test_render_bills_nothing(): void {
+		$this->render();
 
-		$output = $this->render();
-		$this->assertStringContainsString( 'wbam_track=1', $output );
-		$this->assertSame( 0, $this->billed()['impressions'], 'Render must not bill when the beacon will.' );
-
-		Pro_Plugin::get_instance()->get_module( 'analytics' )->track_event( $this->ad_id, 'impression', 'header' );
-
-		$this->assertSame( 1, $this->billed()['impressions'] );
+		$this->assert_not_billed();
+		$this->assertSame( 0, $this->rows(), 'Counted when seen, not when rendered.' );
 	}
 
-	/**
-	 * Viewable impressions (FREE setting, card 10343188140): a code/network
-	 * ad bills when the viewability beacon arrives, not at render. The beacon
-	 * is the pixel URL, so it goes through the pixel dedup and track_event().
-	 */
-	public function test_viewable_mode_bills_the_beacon_not_the_render(): void {
-		Settings_Helper::update( 'enable_analytics', true );
-		Settings_Helper::update( 'enable_pixel_tracking', true );
-		\WBAM\Core\Settings_Helper::update( 'viewable_impressions', true );
-		update_post_meta(
-			$this->ad_id,
-			'_wbam_ad_data',
-			array(
-				'type' => 'code',
-				'code' => '<span>network unit</span>',
-			)
-		);
-
-		$output = $this->render();
-		\WBAM\Core\Settings_Helper::delete( 'viewable_impressions' );
-
-		$this->assertMatchesRegularExpression( '/data-wbam-viewable="[^"]*wbam_track=1[^"]*nonce=/', $output, 'The viewability beacon is the pixel URL.' );
-		$this->assertStringNotContainsString( '<img', $output, 'No load-time pixel: the beacon waits until the ad is seen.' );
-		$this->assertSame( 0, $this->billed()['impressions'], 'Render must not bill a viewable-mode ad.' );
-		$this->assertSame( 0, $this->rows() );
-
-		Pro_Plugin::get_instance()->get_module( 'analytics' )->track_event( $this->ad_id, 'impression', 'header' );
-
-		$this->assertSame( 1, $this->billed()['impressions'] );
-		$this->assertSame( 1, $this->rows() );
-	}
-
-	public function test_repeat_within_session_is_deduped(): void {
+	public function test_repeat_within_a_page_view_bills_once_and_a_reload_bills_again(): void {
 		$this->view_and_click();
 		$this->view_and_click();
 
 		$this->assert_billed_once();
+
+		$this->view_and_click( 'billing-page-view-2' );
+		$this->assertSame( 2, $this->billed()['clicks'], 'A reload is a new page view.' );
 	}
 
 	/**
-	 * An ad whose handler rendered nothing (missing image, empty code) was
-	 * never seen, so it must not be billed or get a tracking pixel.
+	 * QA change 1: one visitor may bill an ad at most 10 impressions and 2
+	 * clicks an hour. More are recorded as invalid, never billed and never
+	 * delivery, and the campaign shows how many.
 	 */
-	public function test_empty_render_is_not_billed(): void {
+	public function test_over_the_hourly_cap_is_invalid_not_billed(): void {
 		Settings_Helper::update( 'enable_analytics', true );
+		for ( $i = 1; $i <= 4; $i++ ) {
+			$this->view_and_click( 'cap-page-view-' . $i );
+		}
 
-		$out = \WBAM_Pro\Core\Pro_Plugin::get_instance()->track_impression( '', $this->ad_id, 'header' );
+		$billed = $this->billed();
+		$this->assertSame( 2, $billed['clicks'], 'Two clicks an hour are billed.' );
+		$this->assertSame( 10.0, $billed['spent'] );
+		$this->assertSame( 4, $billed['impressions'] );
 
-		$this->assertSame( '', $out, 'No pixel is appended to an empty render.' );
-		$this->assert_not_billed();
-		$this->assertSame( 0, $this->rows() );
+		global $wpdb;
+		$this->assertSame( 2, (int) $wpdb->get_var( $wpdb->prepare( "SELECT invalid_events FROM {$wpdb->prefix}wbam_campaigns WHERE id = %d", $this->campaign_id ) ) );
+		$this->assertSame( 2, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}wbam_analytics WHERE ad_id = %d AND invalid = 1", $this->ad_id ) ), 'Recorded, marked invalid.' );
+		$this->assertSame( 2, \WBAM_Pro\Modules\Campaigns\Campaign_Manager::get_instance()->get( $this->campaign_id )->invalid_events );
+	}
+
+	public function test_impression_cap_is_ten_an_hour(): void {
+		$frontend = \WBAM\Frontend\Frontend::get_instance();
+		for ( $i = 1; $i <= 12; $i++ ) {
+			$frontend->record_event( $this->ad_id, 'impression', 'header', 'imp-cap-' . $i . '-view' );
+		}
+
+		$this->assertSame( 10, $this->billed()['impressions'], 'Never counted toward delivery past the cap.' );
+	}
+
+	/**
+	 * An A/B variant shown in a paid slot bills the slot's campaign (the
+	 * running test's original ad), and its analytics row carries it.
+	 */
+	public function test_ab_variant_bills_the_original_ads_campaign(): void {
+		global $wpdb;
+		Settings_Helper::update( 'enable_analytics', true );
+		$variant = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_status' => 'publish' ) );
+		$wpdb->insert(
+			$wpdb->prefix . 'wbam_ab_tests',
+			array(
+				'name'           => 'Variant billing',
+				'original_ad_id' => $this->ad_id,
+				'variant_ad_ids' => (string) $variant,
+				'status'         => 'running',
+			)
+		);
+		$test_id = (int) $wpdb->insert_id;
+
+		try {
+			\WBAM\Frontend\Frontend::get_instance()->record_event( $variant, 'click', 'header', 'variant-view-0001' );
+		} finally {
+			// A committed transaction elsewhere would keep this row for later tests.
+			$wpdb->delete( $wpdb->prefix . 'wbam_ab_tests', array( 'id' => $test_id ) );
+		}
+		$this->assertSame( 1, $this->billed()['clicks'] );
+		$this->assertSame( $this->campaign_id, (int) $wpdb->get_var( $wpdb->prepare( "SELECT campaign_id FROM {$wpdb->prefix}wbam_analytics WHERE ad_id = %d", $variant ) ) );
+		$wpdb->delete( $wpdb->prefix . 'wbam_analytics', array( 'ad_id' => $variant ) );
 	}
 
 	public function test_analytics_on_writes_one_row_and_bills_once(): void {
@@ -331,38 +344,5 @@ class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 
 		$this->assert_billed_once();
 		$this->assertSame( 2, $this->rows(), 'One impression row and one click row.' );
-	}
-
-	/**
-	 * Render-time billing runs after output has started, so setcookie() can
-	 * no longer reach the browser. The dedup marker must still arrive, or a
-	 * reload bills the CPM impression again (Basecamp card 10342397427).
-	 */
-	public function test_render_dedup_survives_a_reload_after_output_started(): void {
-		$this->assertTrue( headers_sent(), 'Precondition: like a real page, output has started before the ad renders.' );
-
-		$this->render();
-
-		// The next request carries only what this response could still hand
-		// the browser: headers are gone, so whatever the footer sets.
-		remove_action( 'wp_footer', 'the_block_template_skip_link' ); // Core deprecation noise.
-		ob_start();
-		do_action( 'wp_footer' );
-		$footer  = (string) ob_get_clean();
-		$_COOKIE = array();
-		if ( preg_match( '/wbam_camp_imp=([^;"]+)/', $footer, $match ) ) {
-			$_COOKIE['wbam_camp_imp'] = rawurldecode( $match[1] );
-		}
-
-		$this->render();
-
-		$this->assertSame( 1, $this->billed()['impressions'] );
-	}
-
-	/** A pixel URL can only record an impression; type=click must not bill. */
-	public function test_pixel_accepts_impressions_only(): void {
-		$this->assertSame( 'impression', \WBAM_Pro\Modules\Analytics\Analytics_Tracker::pixel_event_type( 'impression' ) );
-		$this->assertSame( '', \WBAM_Pro\Modules\Analytics\Analytics_Tracker::pixel_event_type( 'click' ) );
-		$this->assertSame( '', \WBAM_Pro\Modules\Analytics\Analytics_Tracker::pixel_event_type( '' ) );
 	}
 }
