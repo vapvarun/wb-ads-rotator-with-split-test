@@ -1047,12 +1047,15 @@ class Admin {
 				// First group is header-less: its items sit directly under the
 				// menu title and are self-evidently the ads, so a header there
 				// only adds height. The rest are labelled.
+				// Groups are split by a thin divider, not a label row (owner,
+				// card 10578521932); a site can add labels back through
+				// wbam_admin_menu_sections.
 				'ads'       => '',
-				'delivery'  => __( 'Delivery', 'wb-ads-rotator-with-split-test' ),
-				'campaigns' => __( 'Campaigns', 'wb-ads-rotator-with-split-test' ),
-				'links'     => __( 'Links', 'wb-ads-rotator-with-split-test' ),
-				'reports'   => __( 'Reports', 'wb-ads-rotator-with-split-test' ),
-				'settings'  => __( 'Settings', 'wb-ads-rotator-with-split-test' ),
+				'delivery'  => '',
+				'campaigns' => '',
+				'links'     => '',
+				'reports'   => '',
+				'settings'  => '',
 				'other'     => '',
 			)
 		);
@@ -1135,19 +1138,26 @@ class Admin {
 			$buckets[ $bucket_key ] = $bucket_items;
 		}
 
-		// Rebuild in section order, emitting a header before each labelled,
-		// non-empty section. Empty-label sections render flush.
+		// Rebuild in section order. A labelled section gets a header row; an
+		// unlabelled one after the first gets a divider above its first item
+		// (a class on that item, so an empty section, e.g. a module that is
+		// off, leaves no extra line and no row is added).
 		$rebuilt = array();
 		foreach ( $group_order as $group => $label ) {
 			if ( empty( $buckets[ $group ] ) ) {
 				continue;
 			}
+			$items = $buckets[ $group ];
 			if ( '' !== (string) $label ) {
 				// Anchor namespaced by parent so headers in different menus
 				// never collide.
 				$rebuilt[] = $this->build_section_header( sanitize_key( $parent_slug ) . '-' . $group, (string) $label );
+			} elseif ( $rebuilt ) {
+				// [3] page title must exist for WordPress to read [4], the li class.
+				$items[0][3] = $items[0][3] ?? $items[0][0];
+				$items[0][4] = trim( ( $items[0][4] ?? '' ) . ' wbam-menu-group-start' );
 			}
-			$rebuilt = array_merge( $rebuilt, $buckets[ $group ] );
+			$rebuilt = array_merge( $rebuilt, $items );
 		}
 
 		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Intentional presentational reorder of our own menu's submenu; items are unchanged, only regrouped.
@@ -1217,6 +1227,12 @@ class Admin {
 				cursor: default;
 				background: transparent !important;
 				color: rgba(240, 246, 252, 0.45) !important;
+			}
+			/* A thin divider above the first item of each group after the first. */
+			#adminmenu .wp-submenu li.wbam-menu-group-start {
+				margin-top: 5px;
+				padding-top: 5px;
+				border-top: 1px solid rgba(240, 246, 252, 0.15);
 			}
 		</style>
 		<?php
