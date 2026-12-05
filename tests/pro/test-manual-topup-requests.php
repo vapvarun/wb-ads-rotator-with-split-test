@@ -255,6 +255,11 @@ class Test_Manual_Topup_Requests extends Pro_Test_Case {
 		remove_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
 		$this->assertWPError( $gateway );
 		$this->assertSame( 'insufficient_credits', $gateway->get_error_code(), 'Gateway mode keeps Add funds, no unfunded submit.' );
+		// The ad is kept as an unsent draft, never lost (QA Y3): no campaign, no submission.
+		$draft = (int) ( $gateway->get_error_data()['draft_id'] ?? 0 );
+		$this->assertGreaterThan( 0, $draft );
+		$this->assertTrue( Ad_Submission_Manager::is_unsent_draft( $draft, (int) $this->advertiser->id ) );
+		$this->assertSame( '', (string) get_post_meta( $draft, '_wbam_campaign_id', true ) );
 		$this->assertNull( Topup_Requests::get( $this->user ) );
 	}
 }
