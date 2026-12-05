@@ -225,17 +225,13 @@ class Partnership_Admin {
 				wp_die( esc_html__( 'Security check failed.', 'wb-ads-rotator-with-split-test' ) );
 			}
 
-			$id          = isset( $_POST['partnership_id'] ) ? absint( $_POST['partnership_id'] ) : 0;
-			$admin_notes = isset( $_POST['admin_notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['admin_notes'] ) ) : '';
-			$new_status  = isset( $_POST['status'] ) ? sanitize_text_field( wp_unslash( $_POST['status'] ) ) : '';
+			$id         = isset( $_POST['partnership_id'] ) ? absint( $_POST['partnership_id'] ) : 0;
+			$notes      = isset( $_POST['admin_notes'] ) ? sanitize_textarea_field( wp_unslash( $_POST['admin_notes'] ) ) : null;
+			$new_status = isset( $_POST['status'] ) ? sanitize_key( wp_unslash( $_POST['status'] ) ) : '';
 
+			// Same path as the Accept/Reject links: email once on a real change, Responded date only then.
 			if ( $id ) {
-				$update_data = array( 'admin_notes' => $admin_notes );
-				if ( $new_status ) {
-					$update_data['status']       = $new_status;
-					$update_data['responded_at'] = current_time( 'mysql', true );
-				}
-				$this->manager->update( $id, $update_data );
+				$this->manager->set_status( $id, $new_status, $notes );
 			}
 
 			wp_safe_redirect( admin_url( 'admin.php?page=wbam-partnerships&message=updated' ) );

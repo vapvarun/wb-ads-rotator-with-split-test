@@ -753,29 +753,10 @@ class Links_API {
 		}
 
 		$status = sanitize_text_field( $request['status'] );
-		$notes  = isset( $request['admin_notes'] ) ? sanitize_textarea_field( $request['admin_notes'] ) : '';
+		$notes  = isset( $request['admin_notes'] ) ? sanitize_textarea_field( $request['admin_notes'] ) : null;
 
-		// Route status transitions through the same methods the admin workflow
-		// uses so their side effects (accept/reject emails, spam handling) fire.
-		// A bare update() would set the column but skip all of that.
-		switch ( $status ) {
-			case 'accepted':
-				$result = $manager->accept( $id, $notes );
-				break;
-			case 'rejected':
-				$result = $manager->reject( $id, $notes );
-				break;
-			case 'spam':
-				$result = $manager->mark_as_spam( $id );
-				break;
-			default:
-				$data = array( 'status' => $status );
-				if ( '' !== $notes ) {
-					$data['admin_notes'] = $notes;
-				}
-				$result = $manager->update( $id, $data );
-				break;
-		}
+		// The same status-change path the admin screen uses: requester email once on a real change, notes kept unless sent.
+		$result = $manager->set_status( $id, $status, $notes );
 
 		if ( ! $result ) {
 			return new \WP_Error(

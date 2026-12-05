@@ -377,67 +377,93 @@ class Partnership_Manager {
 	}
 
 	/**
-	 * Accept a partnership.
+	 * Change a partnership's status: the one path every screen and route uses.
 	 *
-	 * @param int    $id    Partnership ID.
-	 * @param string $notes Admin notes (optional).
-	 * @return bool
+	 * Writes the status and responded_at only when the status really changes,
+	 * so the requester is emailed (via the accepted/rejected hooks) exactly once
+	 * per change. Notes are written only when passed; null leaves them as saved.
+	 *
+	 * @since 3.2.0
+	 * @param int         $id     Partnership ID.
+	 * @param string      $status New status (a Partnership::get_statuses() key), or '' to keep the current one.
+	 * @param string|null $notes  Admin notes to save, or null to leave them untouched.
+	 * @return bool False when the partnership is missing, the status is unknown or the write failed.
 	 */
-	public function accept( $id, $notes = '' ) {
-		$result = $this->update(
-			$id,
-			array(
-				'status'       => 'accepted',
-				'admin_notes'  => $notes,
-				'responded_at' => current_time( 'mysql', true ),
-			)
-		);
-
-		if ( $result ) {
-			$partnership = $this->get( $id );
-			/**
-			 * Fires after a partnership inquiry is accepted. Notifies the
-			 * requester by default (see Partnership_Emails::notify_requester_accepted()).
-			 *
-			 * @since 2.0.0
-			 * @param Partnership $partnership Partnership object, now accepted.
-			 */
-			do_action( 'wbam_partnership_accepted', $partnership );
+	public function set_status( $id, $status, $notes = null ) {
+		$existing = $this->get( $id );
+		if ( ! $existing ) {
+			return false;
 		}
 
-		return $result;
+		$status = '' === $status ? $existing->status : $status;
+		if ( ! array_key_exists( $status, Partnership::get_statuses() ) ) {
+			return false;
+		}
+
+		$data = array();
+		if ( null !== $notes ) {
+			$data['admin_notes'] = $notes;
+		}
+
+		$changed = $status !== $existing->status;
+		if ( $changed ) {
+			$data['status'] = $status;
+			if ( 'pending' !== $status ) {
+				$data['responded_at'] = current_time( 'mysql', true );
+			}
+		}
+
+		// shortcut: two admins changing the same inquiry in the same second can both email; add a status-guarded UPDATE if that ever shows up.
+		if ( ! $this->update( $id, $data ) ) {
+			return false;
+		}
+
+		if ( $changed && in_array( $status, array( 'accepted', 'rejected' ), true ) ) {
+			$partnership = $this->get( $id );
+			if ( 'accepted' === $status ) {
+				/**
+				 * Fires after a partnership inquiry is accepted. Notifies the
+				 * requester by default (see Partnership_Emails::notify_requester_accepted()).
+				 *
+				 * @since 2.0.0
+				 * @param Partnership $partnership Partnership object, now accepted.
+				 */
+				do_action( 'wbam_partnership_accepted', $partnership );
+			} else {
+				/**
+				 * Fires after a partnership inquiry is rejected. Notifies the
+				 * requester by default (see Partnership_Emails::notify_requester_rejected()).
+				 *
+				 * @since 2.0.0
+				 * @param Partnership $partnership Partnership object, now rejected.
+				 */
+				do_action( 'wbam_partnership_rejected', $partnership );
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Accept a partnership.
+	 *
+	 * @param int         $id    Partnership ID.
+	 * @param string|null $notes Admin notes, or null to keep the saved ones.
+	 * @return bool
+	 */
+	public function accept( $id, $notes = null ) {
+		return $this->set_status( $id, 'accepted', $notes );
 	}
 
 	/**
 	 * Reject a partnership.
 	 *
-	 * @param int    $id    Partnership ID.
-	 * @param string $notes Admin notes (optional).
+	 * @param int         $id    Partnership ID.
+	 * @param string|null $notes Admin notes, or null to keep the saved ones.
 	 * @return bool
 	 */
-	public function reject( $id, $notes = '' ) {
-		$result = $this->update(
-			$id,
-			array(
-				'status'       => 'rejected',
-				'admin_notes'  => $notes,
-				'responded_at' => current_time( 'mysql', true ),
-			)
-		);
-
-		if ( $result ) {
-			$partnership = $this->get( $id );
-			/**
-			 * Fires after a partnership inquiry is rejected. Notifies the
-			 * requester by default (see Partnership_Emails::notify_requester_rejected()).
-			 *
-			 * @since 2.0.0
-			 * @param Partnership $partnership Partnership object, now rejected.
-			 */
-			do_action( 'wbam_partnership_rejected', $partnership );
-		}
-
-		return $result;
+	public function reject( $id, $notes = null ) {
+		return $this->set_status( $id, 'rejected', $notes );
 	}
 
 	/**
@@ -447,13 +473,7 @@ class Partnership_Manager {
 	 * @return bool
 	 */
 	public function mark_as_spam( $id ) {
-		return $this->update(
-			$id,
-			array(
-				'status'       => 'spam',
-				'responded_at' => current_time( 'mysql', true ),
-			)
-		);
+		return $this->set_status( $id, 'spam' );
 	}
 
 	/**
