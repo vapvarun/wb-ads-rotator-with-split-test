@@ -197,4 +197,29 @@ class Test_First_Run_Wording extends WP_UnitTestCase {
 
 		$this->assertSame( $before - 1, \WBAM_Demo_Data_Generator::planned_counts()['packages'], 'The import reuses that package, so the promise drops it too.' );
 	}
+
+	public function test_planned_ads_skip_only_ads_an_earlier_import_created(): void {
+		if ( ! defined( 'WBAM_DEMO_DATA_INCLUDED' ) ) {
+			define( 'WBAM_DEMO_DATA_INCLUDED', true );
+		}
+		require_once WBAM_PRO_PATH . 'demo-data-setup.php';
+		$generator = new \WBAM_Demo_Data_Generator( false );
+		$title     = ( new ReflectionProperty( \WBAM_Demo_Data_Generator::class, 'ads' ) )->getValue( $generator )[0]['title'];
+		$before    = \WBAM_Demo_Data_Generator::planned_counts();
+
+		$ad_id = self::factory()->post->create(
+			array(
+				'post_type'   => 'wbam-ad',
+				'post_title'  => $title,
+				'post_status' => 'publish',
+			)
+		);
+		$this->assertSame( $before['ads'], \WBAM_Demo_Data_Generator::planned_counts()['ads'], 'A same-titled ad of the site is not reused, so it is still added.' );
+
+		( new ReflectionMethod( \WBAM_Demo_Data_Generator::class, 'register_demo_id' ) )->invoke( $generator, 'ads', $ad_id );
+		update_post_meta( $ad_id, '_wbam_campaign_id', 1 );
+		$after = \WBAM_Demo_Data_Generator::planned_counts();
+		$this->assertSame( $before['ads'] - 1, $after['ads'], 'An ad the last import created is reused, not added.' );
+		$this->assertSame( $before['campaigns'] - 1, $after['campaigns'], 'Its campaign is reused too.' );
+	}
 }
