@@ -37,4 +37,19 @@ class Test_Responsive_Known_Size extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'wbam-ad-slot--responsive', $html, 'Negative case.' );
 		$this->assertStringNotContainsString( 'wbam-ad-slot--sized', $html );
 	}
+
+	public function test_responsive_format_uses_the_uploaded_image_size(): void {
+		$file = get_temp_dir() . 'wbam-banner-728x90.png';
+		$im   = imagecreatetruecolor( 728, 90 );
+		imagepng( $im, $file );
+		$att = self::factory()->attachment->create_upload_object( $file );
+		$id  = $this->ad( 'image', array( 'image_url' => wp_get_attachment_url( $att ), 'image_id' => $att ) );
+		update_post_meta( $id, '_wbam_ad_format', 'responsive' );
+		delete_post_meta( $id, '_wbam_ad_width' );
+		delete_post_meta( $id, '_wbam_ad_height' );
+
+		$html = Placement_Engine::get_instance()->render_ad( $id, array( 'placement' => 'between_posts', 'explicit' => true ) );
+		$this->assertStringContainsString( 'wbam-ad-slot--sized', $html, 'The "responsive" format has no size; the image does (QA bounce, 10469873337).' );
+		$this->assertStringContainsString( '--wbam-ad-ar:728 / 90', $html );
+	}
 }

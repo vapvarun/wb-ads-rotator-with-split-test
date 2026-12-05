@@ -603,6 +603,37 @@ class Placement_Engine {
 	}
 
 	/**
+	 * The real pixel size of a responsive ad whose size is known: a format
+	 * with fixed dimensions, the width and height stored when the image was
+	 * uploaded, or the uploaded image's own size. A responsive ad stores
+	 * the "responsive" format, which has no dimensions, so without this the
+	 * slot reserved the placement's tallest shape (QA bounce, card
+	 * 10469873337).
+	 *
+	 * @param int    $ad_id Ad ID.
+	 * @param string $type  Ad type.
+	 * @return array{width:int, height:int} Zeros when unknown.
+	 */
+	private function known_size( $ad_id, $type ) {
+		$dims = \WBAM\Core\Ad_Formats::get_resolved_dimensions( $ad_id );
+		if ( ! $dims['width'] || ! $dims['height'] ) {
+			$dims = \WBAM\Core\Ad_Formats::get_ad_dimensions( $ad_id );
+		}
+		if ( ( ! $dims['width'] || ! $dims['height'] ) && 'image' === $type ) {
+			$data     = (array) get_post_meta( $ad_id, '_wbam_ad_data', true );
+			$image_id = ! empty( $data['image_id'] ) ? (int) $data['image_id'] : ( ! empty( $data['image_url'] ) ? attachment_url_to_postid( (string) $data['image_url'] ) : 0 );
+			$meta     = $image_id ? wp_get_attachment_metadata( $image_id ) : array();
+			if ( ! empty( $meta['width'] ) && ! empty( $meta['height'] ) ) {
+				$dims = array(
+					'width'  => (int) $meta['width'],
+					'height' => (int) $meta['height'],
+				);
+			}
+		}
+		return $dims;
+	}
+
+	/**
 	 * Delivery tier of an ad in a placement.
 	 *
 	 * Plugin sample ads never outrank the owner's own ads; everything else
@@ -813,7 +844,7 @@ class Placement_Engine {
 				// placement accepts (~110px bands around a banner, card
 				// 10578442434).
 				$type = (string) get_post_meta( $ad_id, '_wbam_ad_type', true );
-				$dims = in_array( $type, array( 'code', 'adsense' ), true ) ? array( 'width' => 0, 'height' => 0 ) : \WBAM\Core\Ad_Formats::get_resolved_dimensions( $ad_id );
+				$dims = in_array( $type, array( 'code', 'adsense' ), true ) ? array( 'width' => 0, 'height' => 0 ) : $this->known_size( $ad_id, $type );
 				if ( $dims['width'] > 0 && $dims['height'] > 0 ) {
 					$classes    .= ' wbam-ad-slot--sized';
 					$sized_style = sprintf( ' style="--wbam-ad-ar:%1$d / %2$d;--wbam-ad-w:%1$dpx;--wbam-ad-h:%2$dpx"', $dims['width'], $dims['height'] );
