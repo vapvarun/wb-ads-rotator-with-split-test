@@ -124,7 +124,7 @@ class Popup_Placement implements Placement_Interface {
 			if ( ! empty( $output ) ) {
 				printf(
 					'<div class="wbam-popup-overlay" data-ad-id="%d" data-trigger="%s" data-delay="%d" data-scroll="%d" data-repeat-days="%d" data-mobile-first-view="%d" hidden>
-						<div class="wbam-popup-modal" role="dialog" aria-modal="true" aria-label="%s">
+						<div class="wbam-placement wbam-placement-popup wbam-popup-modal" role="dialog" aria-modal="true" aria-label="%s">
 							<button type="button" class="wbam-popup-close" aria-label="%s">&times;</button>
 							<div class="wbam-popup-content">
 								%s

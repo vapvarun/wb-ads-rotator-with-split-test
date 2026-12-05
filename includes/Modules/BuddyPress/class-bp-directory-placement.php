@@ -148,7 +148,7 @@ class BP_Directory_Position implements Placement_Interface {
 				continue;
 			}
 
-			echo '<div class="wbam-bp-directory-ad wbam-bp-' . esc_attr( $this->get_id() ) . '">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<div class="wbam-placement wbam-placement-' . esc_attr( sanitize_html_class( str_replace( '_', '-', $this->get_id() ) ) ) . ' wbam-bp-directory-ad wbam-bp-' . esc_attr( $this->get_id() ) . '">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_ad() escapes the ad.
 		}
 	}
 

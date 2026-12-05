@@ -101,7 +101,7 @@ class Sticky_Placement implements Placement_Interface {
 
 			if ( ! empty( $output ) ) {
 				printf(
-					'<div class="wbam-sticky-ad wbam-sticky-%s" data-ad-id="%d">
+					'<div class="wbam-placement wbam-placement-sticky wbam-sticky-ad wbam-sticky-%s" data-ad-id="%d">
 						<button type="button" class="wbam-sticky-close" aria-label="%s">&times;</button>
 						%s
 					</div>',

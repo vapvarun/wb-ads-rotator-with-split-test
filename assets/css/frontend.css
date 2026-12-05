@@ -21,7 +21,10 @@
 	box-sizing: border-box;
 }
 
-.wbam-placement {
+/* Every placement wrapper carries .wbam-placement .wbam-placement-{id}, so a
+   theme styles all ads one way. The in-flow spacing is not for the overlay
+   ones (sticky bar, popup), which position themselves. */
+.wbam-placement:not(.wbam-placement-sticky):not(.wbam-placement-popup) {
 	margin: var(--wbam-spacing) 0;
 	clear: both;
 	position: relative;

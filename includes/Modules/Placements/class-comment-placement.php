@@ -162,7 +162,7 @@ class Comment_Placement implements Placement_Interface {
 
 			if ( ! empty( $output ) ) {
 				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Ad types escape their own output. Code ads require unfiltered_html capability.
-				echo '<div class="wbam-comment-ad wbam-comment-' . esc_attr( $position ) . '">' . $output . '</div>';
+				echo '<div class="wbam-placement wbam-placement-comments wbam-comment-ad wbam-comment-' . esc_attr( $position ) . '">' . $output . '</div>';
 			}
 		}
 	}
@@ -206,7 +206,7 @@ class Comment_Placement implements Placement_Interface {
 			$ad_output = $engine->render_ad( $ad_id, array( 'placement' => $this->get_id() ) );
 
 			if ( ! empty( $ad_output ) ) {
-				$output .= '<div class="wbam-comment-ad wbam-comment-between">' . $ad_output . '</div>';
+				$output .= '<div class="wbam-placement wbam-placement-comments wbam-comment-ad wbam-comment-between">' . $ad_output . '</div>';
 			}
 		}
 
