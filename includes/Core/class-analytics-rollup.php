@@ -15,7 +15,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 /**
  * Rolls raw `wbam_analytics` events older than the retention window into
- * `wbam_analytics_daily` (one row per ad per day) and deletes them.
+ * `wbam_analytics_daily` (one row per ad, site day and placement) and
+ * deletes them, and is the one reader of both tables: totals(),
+ * event_totals(), series(), by_placement(), top_ads(), ad_stats() and
+ * raw_breakdown().
  *
  * Lazy: the first analytics write of the day arms a single run a day out.
  * A run handles one batch and queues the next only while old rows remain,
@@ -85,56 +88,148 @@ class Analytics_Rollup {
 	}
 
 	/**
-	 * Impressions and clicks per ad: raw events plus the rolled-up daily
-	 * totals, so a range past the raw retention still counts.
+	 * Impressions, clicks, CTR and unique impressions for a date range.
 	 *
-	 * The one reader of both tables for per-ad totals: the ads list, the
-	 * comparison box, the stats REST endpoints and the analytics abilities
-	 * all go through it.
+	 * Every reader below merges the daily totals with the raw events not yet
+	 * summed into them (see unrolled_sql()), in SQL, so a range that is
+	 * partly rolled up, fully rolled up (raw pruned) or not rolled up at all
+	 * gives the same number.
+	 *
+	 * @since 3.2.0
+	 *
+	 * @param string $start First site day (Y-m-d), or '' for no lower bound.
+	 * @param string $end   Last site day (Y-m-d), or '' for no upper bound.
+	 * @param array  $args  {
+	 *     Optional scope.
+	 *
+	 *     @type int[]  $ad_ids    Only these ads.
+	 *     @type string $scope_sql Prepared fragment starting " AND " that names
+	 *                             only ad_id / campaign_id, e.g. an author or
+	 *                             campaign scope built by Pro.
+	 *     @type string $placement Only this placement ('' rows are pre-3.2.0 history).
+	 * }
+	 * @return array{impressions:int, clicks:int, ctr:float, unique_impressions:int}
+	 */
+	public static function totals( $start = '', $end = '', array $args = array() ) {
+		$rows = self::merged( '', $start, $end, $args );
+		$row  = $rows ? $rows[0] : null;
+
+		$impressions = $row ? (int) $row->impressions : 0;
+		$clicks      = $row ? (int) $row->clicks : 0;
+
+		return array(
+			'impressions'        => $impressions,
+			'clicks'             => $clicks,
+			'ctr'                => self::ctr( $impressions, $clicks ),
+			// Summed across days and slots, so an upper bound ("approx.").
+			'unique_impressions' => $row ? (int) $row->unique_impressions : 0,
+		);
+	}
+
+	/**
+	 * Impressions and clicks per ad for a date range.
+	 *
+	 * Lists call it once with the ids of the current page, never per row.
 	 *
 	 * @since 3.2.0
 	 *
 	 * @param int[]  $ad_ids Ad IDs; empty for every ad.
-	 * @param string $start  First day (Y-m-d), or '' for no lower bound.
-	 * @param string $end    Last day (Y-m-d), or '' for no upper bound.
-	 * @return array<int, array<string, int>> Keyed by ad ID (impression, click); ads with no events are absent.
+	 * @param string $start  First site day (Y-m-d), or ''.
+	 * @param string $end    Last site day (Y-m-d), or ''.
+	 * @param array  $args   Scope, see totals().
+	 * @return array<int, array{impression:int, click:int}> Keyed by ad ID; ads with no events are absent.
 	 */
-	public static function event_totals( array $ad_ids = array(), $start = '', $end = '' ) {
-		global $wpdb;
+	public static function event_totals( array $ad_ids = array(), $start = '', $end = '', array $args = array() ) {
+		$args['ad_ids'] = $ad_ids;
 
-		list( $raw_where, $raw_args )     = self::range_where( $ad_ids, 'created_at', $start ? $start . ' 00:00:00' : '', $end ? $end . ' 23:59:59' : '' );
-		list( $daily_where, $daily_args ) = self::range_where( $ad_ids, 'date', $start, $end );
-
-		$raw_sql   = "SELECT ad_id, event_type, COUNT(*) AS total FROM {$wpdb->prefix}wbam_analytics WHERE event_type IN ('impression','click'){$raw_where}" . self::unrolled_sql() . ' GROUP BY ad_id, event_type';
-		$daily_sql = "SELECT ad_id, SUM(impressions) AS impression, SUM(clicks) AS click FROM {$wpdb->prefix}wbam_analytics_daily WHERE 1=1{$daily_where} GROUP BY ad_id";
-
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- plugin tables; every value bound through prepare(); callers cache.
-		$raw   = $wpdb->get_results( $raw_args ? $wpdb->prepare( $raw_sql, $raw_args ) : $raw_sql );
-		$daily = $wpdb->get_results( $daily_args ? $wpdb->prepare( $daily_sql, $daily_args ) : $daily_sql );
-		// phpcs:enable
-
-		$zero   = array(
-			'impression' => 0,
-			'click'      => 0,
-		);
 		$totals = array();
-		foreach ( (array) $raw as $row ) {
-			$id = (int) $row->ad_id;
-			if ( ! isset( $totals[ $id ] ) ) {
-				$totals[ $id ] = $zero;
-			}
-			$totals[ $id ][ $row->event_type ] += (int) $row->total;
-		}
-		foreach ( (array) $daily as $row ) {
-			$id = (int) $row->ad_id;
-			if ( ! isset( $totals[ $id ] ) ) {
-				$totals[ $id ] = $zero;
-			}
-			$totals[ $id ]['impression'] += (int) $row->impression;
-			$totals[ $id ]['click']      += (int) $row->click;
+		foreach ( self::merged( 'ad', $start, $end, $args ) as $row ) {
+			$totals[ (int) $row->k ] = array(
+				'impression' => (int) $row->impressions,
+				'click'      => (int) $row->clicks,
+			);
 		}
 
 		return $totals;
+	}
+
+	/**
+	 * Impressions and clicks per site day, oldest first. Days without
+	 * events are absent.
+	 *
+	 * @since 3.2.0
+	 *
+	 * @param string $start First site day (Y-m-d), or ''.
+	 * @param string $end   Last site day (Y-m-d), or ''.
+	 * @param array  $args  Scope, see totals().
+	 * @return array<string, array{impressions:int, clicks:int}> Keyed by Y-m-d.
+	 */
+	public static function series( $start = '', $end = '', array $args = array() ) {
+		$series = array();
+		foreach ( self::merged( 'day', $start, $end, $args, 'k ASC' ) as $row ) {
+			$series[ (string) $row->k ] = array(
+				'impressions' => (int) $row->impressions,
+				'clicks'      => (int) $row->clicks,
+			);
+		}
+
+		return $series;
+	}
+
+	/**
+	 * Impressions, clicks and CTR per placement, most impressions first.
+	 * Placement '' holds days rolled up before 3.2.0 (not split by slot)
+	 * and raw events stored without a placement.
+	 *
+	 * @since 3.2.0
+	 *
+	 * @param string $start First site day (Y-m-d), or ''.
+	 * @param string $end   Last site day (Y-m-d), or ''.
+	 * @param array  $args  Scope, see totals().
+	 * @return array<int, array{placement:string, impressions:int, clicks:int, ctr:float}>
+	 */
+	public static function by_placement( $start = '', $end = '', array $args = array() ) {
+		$list = array();
+		foreach ( self::merged( 'placement', $start, $end, $args, 'impressions DESC, k ASC' ) as $row ) {
+			$list[] = array(
+				'placement'   => (string) $row->k,
+				'impressions' => (int) $row->impressions,
+				'clicks'      => (int) $row->clicks,
+				'ctr'         => self::ctr( (int) $row->impressions, (int) $row->clicks ),
+			);
+		}
+
+		return $list;
+	}
+
+	/**
+	 * Ads with the most impressions in a range, sorted and paged in SQL.
+	 *
+	 * @since 3.2.0
+	 *
+	 * @param string $start  First site day (Y-m-d), or ''.
+	 * @param string $end    Last site day (Y-m-d), or ''.
+	 * @param int    $limit  Rows to return (1-500).
+	 * @param int    $offset Rows to skip.
+	 * @param array  $args   Scope, see totals().
+	 * @return array<int, array{ad_id:int, impressions:int, clicks:int, ctr:float}>
+	 */
+	public static function top_ads( $start = '', $end = '', $limit = 10, $offset = 0, array $args = array() ) {
+		global $wpdb;
+
+		$page = $wpdb->prepare( ' LIMIT %d OFFSET %d', min( 500, max( 1, (int) $limit ) ), max( 0, (int) $offset ) );
+
+		$list = array();
+		foreach ( self::merged( 'ad', $start, $end, $args, 'impressions DESC, k ASC', $page ) as $row ) {
+			$list[] = array(
+				'ad_id'       => (int) $row->k,
+				'impressions' => (int) $row->impressions,
+				'clicks'      => (int) $row->clicks,
+				'ctr'         => self::ctr( (int) $row->impressions, (int) $row->clicks ),
+			);
+		}
+
+		return $list;
 	}
 
 	/**
@@ -142,32 +237,35 @@ class Analytics_Rollup {
 	 *
 	 * @since 3.2.0
 	 *
-	 * @param string $start First day (Y-m-d), or ''.
-	 * @param string $end   Last day (Y-m-d), or ''.
+	 * @param string $start First site day (Y-m-d), or ''.
+	 * @param string $end   Last site day (Y-m-d), or ''.
 	 * @param int    $limit Top ads to return.
 	 * @return array{impressions:int, clicks:int, ctr:float, top_ads:array<int, array{ad_id:int, title:string, impressions:int}>}
 	 */
 	public static function overview( $start = '', $end = '', $limit = 10 ) {
-		$totals = self::event_totals( array(), $start, $end );
-		$views  = wp_list_pluck( $totals, 'impression' );
-		$clicks = array_sum( wp_list_pluck( $totals, 'click' ) );
-
-		arsort( $views );
-		$top_ads = array();
-		foreach ( array_slice( $views, 0, max( 1, (int) $limit ), true ) as $ad_id => $impressions ) {
-			if ( $impressions > 0 ) {
-				$top_ads[] = array(
-					'ad_id'       => (int) $ad_id,
-					'title'       => get_the_title( (int) $ad_id ),
-					'impressions' => (int) $impressions,
-				);
+		$totals = self::totals( $start, $end );
+		$top    = array_filter(
+			self::top_ads( $start, $end, max( 1, (int) $limit ) ),
+			static function ( $ad ) {
+				return $ad['impressions'] > 0;
 			}
+		);
+
+		_prime_post_caches( wp_list_pluck( $top, 'ad_id' ), false, false );
+
+		$top_ads = array();
+		foreach ( $top as $ad ) {
+			$top_ads[] = array(
+				'ad_id'       => $ad['ad_id'],
+				'title'       => get_the_title( $ad['ad_id'] ),
+				'impressions' => $ad['impressions'],
+			);
 		}
 
 		return array(
-			'impressions' => (int) array_sum( $views ),
-			'clicks'      => (int) $clicks,
-			'ctr'         => self::ctr( (int) array_sum( $views ), (int) $clicks ),
+			'impressions' => $totals['impressions'],
+			'clicks'      => $totals['clicks'],
+			'ctr'         => $totals['ctr'],
 			'top_ads'     => $top_ads,
 		);
 	}
@@ -175,94 +273,217 @@ class Analytics_Rollup {
 	/**
 	 * One ad's totals for a date range, with the placement breakdown.
 	 *
-	 * The breakdown reads raw events only: rolled-up days keep no placement,
-	 * so on a range past the raw retention it covers the recent days alone.
-	 *
 	 * @since 3.2.0
 	 *
 	 * @param int    $ad_id Ad ID.
-	 * @param string $start First day (Y-m-d), or ''.
-	 * @param string $end   Last day (Y-m-d), or ''.
+	 * @param string $start First site day (Y-m-d), or ''.
+	 * @param string $end   Last site day (Y-m-d), or ''.
 	 * @return array{impressions:int, clicks:int, ctr:float, by_placement:array<int, array{placement:string, impressions:int, clicks:int, ctr:float}>}
 	 */
 	public static function ad_stats( $ad_id, $start = '', $end = '' ) {
-		global $wpdb;
-
-		$ad_id  = (int) $ad_id;
-		$totals = self::event_totals( array( $ad_id ), $start, $end );
-		$totals = $totals[ $ad_id ] ?? array(
-			'impression' => 0,
-			'click'      => 0,
-		);
-
-		list( $where, $args ) = self::range_where( array( $ad_id ), 'created_at', $start ? $start . ' 00:00:00' : '', $end ? $end . ' 23:59:59' : '' );
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- plugin table; every value bound through prepare().
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT placement, event_type, COUNT(*) AS total FROM {$wpdb->prefix}wbam_analytics WHERE event_type IN ('impression','click'){$where} GROUP BY placement, event_type", $args ) );
-		// phpcs:enable
+		$args   = array( 'ad_ids' => array( (int) $ad_id ) );
+		$totals = self::totals( $start, $end, $args );
 
 		$placements = array();
-		foreach ( (array) $rows as $row ) {
-			$key = ! empty( $row->placement ) ? (string) $row->placement : 'unknown';
-			if ( ! isset( $placements[ $key ] ) ) {
-				$placements[ $key ] = array(
-					'placement'   => $key,
-					'impressions' => 0,
-					'clicks'      => 0,
-					'ctr'         => 0.0,
-				);
-			}
-			$placements[ $key ][ 'click' === $row->event_type ? 'clicks' : 'impressions' ] += (int) $row->total;
-			$placements[ $key ]['ctr'] = self::ctr( $placements[ $key ]['impressions'], $placements[ $key ]['clicks'] );
+		foreach ( self::by_placement( $start, $end, $args ) as $row ) {
+			// REST shape since 3.2.0: a row with no slot reads 'unknown'.
+			$row['placement'] = '' !== $row['placement'] ? $row['placement'] : 'unknown';
+			$placements[]     = $row;
 		}
 
 		return array(
-			'impressions'  => $totals['impression'],
-			'clicks'       => $totals['click'],
-			'ctr'          => self::ctr( $totals['impression'], $totals['click'] ),
-			'by_placement' => array_values( $placements ),
+			'impressions'  => $totals['impressions'],
+			'clicks'       => $totals['clicks'],
+			'ctr'          => $totals['ctr'],
+			'by_placement' => $placements,
 		);
+	}
+
+	/**
+	 * Impressions and clicks per device type, country or browser. Raw
+	 * events only: the daily table keeps no such detail, so this covers the
+	 * days raw rows are kept (retention_days()).
+	 *
+	 * @since 3.2.0
+	 *
+	 * @param string $column device_type | country | browser.
+	 * @param string $start  First site day (Y-m-d), or ''.
+	 * @param string $end    Last site day (Y-m-d), or ''.
+	 * @param array  $args   Scope, see totals().
+	 * @return array<int, array{value:string, impressions:int, clicks:int}> Most impressions first; empty for an unknown column.
+	 */
+	public static function raw_breakdown( $column, $start = '', $end = '', array $args = array() ) {
+		global $wpdb;
+
+		if ( ! in_array( $column, array( 'device_type', 'country', 'browser' ), true ) ) {
+			return array();
+		}
+
+		$where = self::raw_where( $start, $end, $args );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- plugin table; $column allow-listed above; WHERE prepared by raw_where().
+		$rows = $wpdb->get_results(
+			"SELECT COALESCE( {$column}, '' ) AS k, SUM( event_type = 'impression' ) AS impressions, SUM( event_type = 'click' ) AS clicks
+			FROM {$wpdb->prefix}wbam_analytics WHERE {$where} GROUP BY k ORDER BY impressions DESC, k ASC"
+		);
+		// phpcs:enable
+
+		$list = array();
+		foreach ( (array) $rows as $row ) {
+			$list[] = array(
+				'value'       => (string) $row->k,
+				'impressions' => (int) $row->impressions,
+				'clicks'      => (int) $row->clicks,
+			);
+		}
+
+		return $list;
+	}
+
+	/**
+	 * The one merge of wbam_analytics_daily and the raw events after the
+	 * watermark, grouped by one key, in a single query.
+	 *
+	 * @param string $group '' (one row), 'ad', 'day' or 'placement'.
+	 * @param string $start First site day (Y-m-d), or ''.
+	 * @param string $end   Last site day (Y-m-d), or ''.
+	 * @param array  $args  Scope, see totals().
+	 * @param string $order ORDER BY clause from code, or ''.
+	 * @param string $page  Prepared LIMIT clause, or ''.
+	 * @return array<int, object> Rows of k, impressions, clicks, unique_impressions.
+	 */
+	private static function merged( $group, $start, $end, array $args, $order = '', $page = '' ) {
+		global $wpdb;
+
+		$keys                        = array(
+			''          => array( '0', '0' ),
+			'ad'        => array( 'ad_id', 'ad_id' ),
+			'day'       => array( 'date', wbam_sql_site_date( 'created_at' ) ),
+			'placement' => array( 'placement', "COALESCE( placement, '' )" ),
+		);
+		list( $daily_key, $raw_key ) = $keys[ $group ];
+
+		$daily_where = self::daily_where( $start, $end, $args );
+		$raw_where   = self::raw_where( $start, $end, $args ) . self::unrolled_sql();
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- plugin tables; keys and order come from code; both WHERE clauses and the LIMIT are prepared.
+		$rows = $wpdb->get_results(
+			"SELECT k, SUM( impressions ) AS impressions, SUM( clicks ) AS clicks, SUM( uniq ) AS unique_impressions FROM (
+				SELECT {$daily_key} AS k, SUM( impressions ) AS impressions, SUM( clicks ) AS clicks, SUM( unique_impressions ) AS uniq
+				FROM {$wpdb->prefix}wbam_analytics_daily WHERE {$daily_where} GROUP BY k
+				UNION ALL
+				SELECT {$raw_key} AS k, SUM( event_type = 'impression' ), SUM( event_type = 'click' ),
+					COUNT( DISTINCT CASE WHEN event_type = 'impression' THEN COALESCE( NULLIF( visitor_hash, '' ), ip_hash ) END )
+				FROM {$wpdb->prefix}wbam_analytics WHERE {$raw_where} GROUP BY k
+			) merged GROUP BY k HAVING SUM( impressions ) > 0 OR SUM( clicks ) > 0"
+			. ( $order ? " ORDER BY {$order}" : '' ) . $page
+		);
+		// phpcs:enable
+
+		return (array) $rows;
+	}
+
+	/**
+	 * Prepared WHERE clause (without "WHERE") for daily rows between two
+	 * site days, plus the scope.
+	 *
+	 * @param string $start First site day (Y-m-d), or ''.
+	 * @param string $end   Last site day (Y-m-d), or ''.
+	 * @param array  $args  Scope, see totals().
+	 * @return string
+	 */
+	private static function daily_where( $start, $end, array $args ) {
+		global $wpdb;
+
+		$start = self::day( $start );
+		$end   = self::day( $end );
+		$where = '1=1';
+		if ( '' !== $start ) {
+			$where .= $wpdb->prepare( ' AND date >= %s', $start );
+		}
+		if ( '' !== $end ) {
+			$where .= $wpdb->prepare( ' AND date <= %s', $end );
+		}
+
+		return $where . self::scope_where( $args, 'placement' );
+	}
+
+	/**
+	 * Prepared WHERE clause (without "WHERE") for raw impression/click
+	 * events between two site days, plus the scope. created_at is UTC, so
+	 * the site days are converted to their UTC bounds.
+	 *
+	 * @param string $start First site day (Y-m-d), or ''.
+	 * @param string $end   Last site day (Y-m-d), or ''.
+	 * @param array  $args  Scope, see totals().
+	 * @return string
+	 */
+	private static function raw_where( $start, $end, array $args ) {
+		global $wpdb;
+
+		$start = self::day( $start );
+		$end   = self::day( $end );
+		$where = "event_type IN ('impression','click')";
+		if ( '' !== $start ) {
+			$where .= $wpdb->prepare( ' AND created_at >= %s', wbam_site_day_utc_bounds( $start, $start )[0] );
+		}
+		if ( '' !== $end ) {
+			$where .= $wpdb->prepare( ' AND created_at <= %s', wbam_site_day_utc_bounds( $end, $end )[1] );
+		}
+
+		return $where . self::scope_where( $args, "COALESCE( placement, '' )" );
+	}
+
+	/**
+	 * Ad, placement and caller scope as a prepared fragment starting
+	 * " AND ", or ''.
+	 *
+	 * @param array  $args             Scope, see totals().
+	 * @param string $placement_column Placement expression of the table, from code.
+	 * @return string
+	 */
+	private static function scope_where( array $args, $placement_column ) {
+		global $wpdb;
+
+		$sql = '';
+
+		if ( ! empty( $args['ad_ids'] ) ) {
+			$ad_ids = array_values( array_unique( array_filter( array_map( 'absint', (array) $args['ad_ids'] ) ) ) );
+			// Ids that are all invalid scope to nothing, not to every ad.
+			$sql .= $ad_ids ? ' AND ad_id IN (' . implode( ',', $ad_ids ) . ')' : ' AND 1=0';
+		}
+		if ( isset( $args['placement'] ) && is_string( $args['placement'] ) ) {
+			$sql .= $wpdb->prepare( " AND {$placement_column} = %s", $args['placement'] ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- column expression from code.
+		}
+		if ( ! empty( $args['scope_sql'] ) && is_string( $args['scope_sql'] ) && 0 === strpos( $args['scope_sql'], ' AND ' ) ) {
+			// Prepared by the caller (Pro's author or campaign scope); it may
+			// name only ad_id and campaign_id, which both tables share.
+			$sql .= $args['scope_sql'];
+		}
+
+		return $sql;
+	}
+
+	/**
+	 * A site day as Y-m-d, or '' for anything else.
+	 *
+	 * @param mixed $day Candidate.
+	 * @return string
+	 */
+	private static function day( $day ) {
+		return is_string( $day ) && preg_match( '/^\d{4}-\d{2}-\d{2}$/', $day ) ? $day : '';
 	}
 
 	/**
 	 * Click-through rate as a percentage, two decimals.
 	 *
+	 * @since 3.2.0
 	 * @param int $impressions Impressions.
 	 * @param int $clicks      Clicks.
 	 * @return float
 	 */
-	private static function ctr( $impressions, $clicks ) {
+	public static function ctr( $impressions, $clicks ) {
 		return $impressions > 0 ? round( $clicks / $impressions * 100, 2 ) : 0.0;
-	}
-
-	/**
-	 * WHERE fragment (starting " AND ") and its bound values for an ad set
-	 * and an inclusive range on one column.
-	 *
-	 * @param int[]  $ad_ids Ad IDs; empty for every ad.
-	 * @param string $column Date column.
-	 * @param string $from   Lower bound, or ''.
-	 * @param string $to     Upper bound, or ''.
-	 * @return array{0:string, 1:array<int, int|string>}
-	 */
-	private static function range_where( array $ad_ids, $column, $from, $to ) {
-		$sql  = '';
-		$args = array();
-
-		$ad_ids = array_values( array_filter( array_map( 'absint', $ad_ids ) ) );
-		if ( $ad_ids ) {
-			$sql .= ' AND ad_id IN (' . implode( ',', array_fill( 0, count( $ad_ids ), '%d' ) ) . ')';
-			$args = $ad_ids;
-		}
-		if ( '' !== $from ) {
-			$sql   .= " AND {$column} >= %s";
-			$args[] = $from;
-		}
-		if ( '' !== $to ) {
-			$sql   .= " AND {$column} <= %s";
-			$args[] = $to;
-		}
-
-		return array( $sql, $args );
 	}
 
 	/**
@@ -355,7 +576,8 @@ class Analytics_Rollup {
 
 	/**
 	 * Add raw rows before $before (and not already summed, see
-	 * rolled_before()) into wbam_analytics_daily, one row per ad per day.
+	 * rolled_before()) into wbam_analytics_daily, one row per ad, site day
+	 * and placement (a raw row without one goes to placement '').
 	 * Adds to an existing row rather than replacing it. Unique counts take
 	 * the larger of the two, so they are a lower bound when a day is summed
 	 * in parts.
@@ -376,14 +598,14 @@ class Analytics_Rollup {
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- plugin tables from $wpdb->prefix; $where is prepared above.
 		$result = $wpdb->query(
-			"INSERT INTO {$daily} ( ad_id, campaign_id, date, impressions, clicks, unique_impressions, unique_clicks )
-			SELECT ad_id, MAX(campaign_id), " . wbam_sql_site_date( 'created_at' ) . ",
+			"INSERT INTO {$daily} ( ad_id, campaign_id, date, placement, impressions, clicks, unique_impressions, unique_clicks )
+			SELECT ad_id, MAX(campaign_id), " . wbam_sql_site_date( 'created_at' ) . ", COALESCE( placement, '' ),
 				SUM( event_type = 'impression' ), SUM( event_type = 'click' ),
 				COUNT( DISTINCT CASE WHEN event_type = 'impression' THEN COALESCE( NULLIF( visitor_hash, '' ), ip_hash ) END ),
 				COUNT( DISTINCT CASE WHEN event_type = 'click' THEN COALESCE( NULLIF( visitor_hash, '' ), ip_hash ) END )
 			FROM {$raw}
 			WHERE {$where}
-			GROUP BY ad_id, " . wbam_sql_site_date( 'created_at' ) . "
+			GROUP BY ad_id, " . wbam_sql_site_date( 'created_at' ) . ", COALESCE( placement, '' )
 			ON DUPLICATE KEY UPDATE
 				impressions = impressions + VALUES(impressions),
 				clicks = clicks + VALUES(clicks),
@@ -401,6 +623,9 @@ class Analytics_Rollup {
 	 * @return void
 	 */
 	public static function run() {
+		// Expired rate-limit and claim rows, whoever wrote them.
+		\WBAM\Frontend\Frontend::prune_rate_limits();
+
 		if ( defined( 'WBAM_PRO_VERSION' ) ) {
 			return;
 		}

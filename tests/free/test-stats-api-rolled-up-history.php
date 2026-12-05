@@ -112,9 +112,20 @@ class Test_Stats_Api_Rolled_Up_History extends WP_UnitTestCase {
 		$this->assertSame( 12, $result['impressions'] );
 		$this->assertSame( 4, $result['clicks'] );
 		$this->assertEqualsWithDelta( 33.33, $result['ctr'], 0.001 );
-		$this->assertSame( 'header', $result['by_placement'][0]['placement'] );
-		$this->assertSame( 2, $result['by_placement'][0]['impressions'] );
-		$this->assertSame( 1, $result['by_placement'][0]['clicks'] );
+		// Days rolled up before 3.2.0 have no slot; they read as one row,
+		// so the breakdown adds up to the totals.
+		$this->assertSame(
+			array(
+				array( 'unknown', 10, 3 ),
+				array( 'header', 2, 1 ),
+			),
+			array_map(
+				static function ( $row ) {
+					return array( $row['placement'], $row['impressions'], $row['clicks'] );
+				},
+				$result['by_placement']
+			)
+		);
 	}
 
 	public function test_analytics_overview_ability_sums_raw_and_rolled_up_days(): void {

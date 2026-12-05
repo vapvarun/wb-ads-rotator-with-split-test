@@ -26,7 +26,7 @@ class Installer {
 	 *
 	 * @var string
 	 */
-	const DB_VERSION = '1.9.4';
+	const DB_VERSION = '1.9.5';
 
 	/**
 	 * Option name for database version.
@@ -314,6 +314,48 @@ class Installer {
 		if ( version_compare( $current_version, '1.9.4', '<' ) ) {
 			self::rewrite_untouched_sample_ads();
 		}
+
+		// Migration to 1.9.5: wbam_analytics_daily gains a placement column
+		// and its unique key becomes (ad_id, date, placement). Done by
+		// migrate_daily_placement_key(), which create_tables() above runs
+		// before dbDelta, because dbDelta never drops the old key.
+	}
+
+	/**
+	 * Give an existing wbam_analytics_daily the placement column and the
+	 * (ad_id, date, placement) unique key, in one ALTER so there is no
+	 * moment with the wrong key. Existing rows keep placement '' (history
+	 * is not split by slot). Guarded on the old ad_date key, so it runs
+	 * once; a missing table (fresh install) is left to dbDelta.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public static function migrate_daily_placement_key() {
+		global $wpdb;
+
+		$table = $wpdb->prefix . 'wbam_analytics_daily';
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- schema migration on the plugin's own table; name from $wpdb->prefix.
+		$state = $wpdb->get_row(
+			$wpdb->prepare(
+				'SELECT
+					( SELECT COUNT(*) FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND INDEX_NAME = %s ) AS old_key,
+					( SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = %s AND COLUMN_NAME = %s ) AS has_column',
+				$table,
+				'ad_date',
+				$table,
+				'placement'
+			)
+		);
+
+		if ( ! $state || ! (int) $state->old_key ) {
+			return;
+		}
+
+		$add_column = (int) $state->has_column ? '' : "ADD COLUMN placement varchar(100) NOT NULL DEFAULT '', ";
+		$wpdb->query( "ALTER TABLE {$table} {$add_column}DROP INDEX ad_date, ADD UNIQUE KEY ad_date_placement (ad_id,date,placement)" );
+		// phpcs:enable
 	}
 
 	/**
@@ -718,16 +760,19 @@ class Installer {
 			KEY campaign_id (campaign_id),
 			KEY event_type (event_type),
 			KEY created_at (created_at),
-			KEY ad_event (ad_id, event_type)
+			KEY ad_event (ad_id, event_type),
+			KEY ad_event_date (ad_id,event_type,created_at)
 		) {$charset_collate};";
 
 		dbDelta( $sql_analytics );
 
-		// Daily totals of raw events past retention (Analytics_Rollup). Pro
-		// reads and writes the same table; keep this definition identical to
-		// Pro's so neither plugin's dbDelta alters the other's.
+		// Daily totals per ad, site day and placement (Analytics_Rollup). Free
+		// alone defines this table; Pro writes it only through
+		// Analytics_Rollup::roll_up_before(). Rows from before 3.2.0 keep
+		// placement ''.
 		$table_daily = $wpdb->prefix . 'wbam_analytics_daily';
-		$sql_daily   = "CREATE TABLE {$table_daily} (
+		self::migrate_daily_placement_key();
+		$sql_daily = "CREATE TABLE {$table_daily} (
 			id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
 			ad_id bigint(20) unsigned NOT NULL,
 			campaign_id bigint(20) unsigned DEFAULT NULL,
@@ -738,8 +783,9 @@ class Installer {
 			unique_clicks int(11) unsigned NOT NULL DEFAULT 0,
 			conversions int(11) unsigned NOT NULL DEFAULT 0,
 			revenue decimal(10,4) NOT NULL DEFAULT 0.0000,
+			placement varchar(100) NOT NULL DEFAULT '',
 			PRIMARY KEY  (id),
-			UNIQUE KEY ad_date (ad_id,date),
+			UNIQUE KEY ad_date_placement (ad_id,date,placement),
 			KEY campaign_id (campaign_id),
 			KEY date (date)
 		) {$charset_collate};";

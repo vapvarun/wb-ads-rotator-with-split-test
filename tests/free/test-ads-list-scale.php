@@ -85,8 +85,9 @@ class Test_Ads_List_Scale extends WP_UnitTestCase {
 		};
 
 		$measure( 1 ); // Warm the one-time table check.
-		$this->assertSame( 2, $measure( 2 ) );
-		$this->assertSame( 2, $measure( 12 ), 'Impressions and clicks must be totalled per page, not per row.' );
+		// One merged query (daily + raw) per page, whatever its size.
+		$this->assertSame( 1, $measure( 2 ) );
+		$this->assertSame( 1, $measure( 12 ), 'Impressions and clicks must be totalled per page, not per row.' );
 	}
 
 	public function test_type_and_placement_filters_narrow_the_list(): void {

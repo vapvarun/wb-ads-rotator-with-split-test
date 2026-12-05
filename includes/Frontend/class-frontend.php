@@ -815,6 +815,12 @@ class Frontend {
 
 		$expiration = time() + $window;
 
+		// Rows are never read after they expire; clear a bounded batch on
+		// about 1 in 100 writes so the table stays small without cron.
+		if ( 1 === wp_rand( 1, 100 ) ) {
+			self::prune_rate_limits();
+		}
+
 		// Atomic increment using INSERT ... ON DUPLICATE KEY UPDATE with LAST_INSERT_ID.
 		// LAST_INSERT_ID(expr) sets the return value to expr, allowing us to retrieve the new count atomically.
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name validated by table_exists(); WBAM custom table name from $wpdb->prefix, not user input.
@@ -861,6 +867,24 @@ class Frontend {
 		}
 
 		return $count <= $limit;
+	}
+
+	/**
+	 * Delete up to $limit expired rows from wbam_rate_limits. Runs from the
+	 * analytics roll-up and from about 1 in 100 rate-limit writes, so the
+	 * table never depends on cron alone. Uses the `expires` index.
+	 *
+	 * @since 3.2.0
+	 * @param int $limit Rows per call.
+	 * @return int Rows deleted.
+	 */
+	public static function prune_rate_limits( $limit = 1000 ) {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- plugin table from $wpdb->prefix; values bound.
+		$deleted = $wpdb->query( $wpdb->prepare( "DELETE FROM {$wpdb->prefix}wbam_rate_limits WHERE expires < %d LIMIT %d", time(), max( 1, (int) $limit ) ) );
+
+		return (int) $deleted;
 	}
 
 	/**

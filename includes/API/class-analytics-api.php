@@ -2,7 +2,8 @@
 /**
  * Analytics REST API
  *
- * Handles REST API routes for analytics data from the wbam_analytics table.
+ * Handles REST API routes for analytics data. Every read goes through
+ * Analytics_Rollup, which merges the raw events and the daily totals.
  *
  * @package WB_Ad_Manager
  * @since   2.8.0
@@ -214,63 +215,26 @@ class Analytics_API {
 	 * @return \WP_REST_Response
 	 */
 	public function get_daily_stats( $request ) {
-		global $wpdb;
-		$table = $wpdb->prefix . 'wbam_analytics';
-
-		$start_date = sanitize_text_field( $request['start_date'] );
-		$end_date   = sanitize_text_field( $request['end_date'] );
-		$ad_id      = absint( $request['ad_id'] );
-
-		$where  = array( 'created_at >= %s', 'created_at <= %s' );
-		$values = array( $start_date . ' 00:00:00', $end_date . ' 23:59:59' );
-
-		if ( $ad_id > 0 ) {
-			$where[]  = 'ad_id = %d';
-			$values[] = $ad_id;
-		}
-
-		$where_sql = implode( ' AND ', $where );
-
-		$day_sql = wbam_sql_site_date( 'created_at' ); // Static SQL fragment (int offset).
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-				"SELECT {$day_sql} as day, event_type, COUNT(*) as count FROM {$table} WHERE {$where_sql} GROUP BY day, event_type ORDER BY day ASC",
-				$values
-			)
-		);
+		$start_date = (string) $request['start_date'];
+		$end_date   = (string) $request['end_date'];
+		$ad_id      = (int) $request['ad_id'];
 
 		$daily = array();
-		foreach ( $rows as $row ) {
-			$day = $row->day;
-			if ( ! isset( $daily[ $day ] ) ) {
-				$daily[ $day ] = array(
-					'date'        => $day,
-					'impressions' => 0,
-					'clicks'      => 0,
-					'ctr'         => 0,
-				);
-			}
-			if ( 'impression' === $row->event_type ) {
-				$daily[ $day ]['impressions'] = (int) $row->count;
-			} elseif ( 'click' === $row->event_type ) {
-				$daily[ $day ]['clicks'] = (int) $row->count;
-			}
+		foreach ( \WBAM\Core\Analytics_Rollup::series( $start_date, $end_date, $ad_id > 0 ? array( 'ad_ids' => array( $ad_id ) ) : array() ) as $day => $row ) {
+			$daily[] = array(
+				'date'        => $day,
+				'impressions' => $row['impressions'],
+				'clicks'      => $row['clicks'],
+				'ctr'         => \WBAM\Core\Analytics_Rollup::ctr( $row['impressions'], $row['clicks'] ),
+			);
 		}
-
-		// Calculate daily CTR.
-		foreach ( $daily as &$d ) {
-			$d['ctr'] = $d['impressions'] > 0 ? round( ( $d['clicks'] / $d['impressions'] ) * 100, 2 ) : 0;
-		}
-		unset( $d );
 
 		return rest_ensure_response(
 			array(
 				'start_date' => $start_date,
 				'end_date'   => $end_date,
-				'ad_id'      => ! empty( $ad_id ) ? $ad_id : null,
-				'daily'      => array_values( $daily ),
+				'ad_id'      => $ad_id > 0 ? $ad_id : null,
+				'daily'      => $daily,
 			)
 		);
 	}

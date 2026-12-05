@@ -532,8 +532,14 @@
     },
     {
       "name": "{prefix}wbam_analytics_daily",
-      "purpose": "Daily per-ad totals of raw analytics past retention (shared with Pro, same definition)",
+      "purpose": "Daily totals per ad, site day and placement (UNIQUE ad_id,date,placement since DB 1.9.5; pre-3.2.0 rows keep placement ''). Free alone defines it; Pro writes only through Analytics_Rollup::roll_up_before()",
       "where": "includes/Core/class-installer.php"
+    },
+    {
+      "key": "Analytics_Rollup",
+      "class": "WBAM\\Core\\Analytics_Rollup",
+      "where": "includes/Core/class-analytics-rollup.php",
+      "purpose": "Roll-up job and the one reader of wbam_analytics + wbam_analytics_daily: totals, event_totals, series, by_placement, top_ads, overview, ad_stats, raw_breakdown. Args: ad_ids, placement, scope_sql (caller-prepared ' AND ...' on ad_id/campaign_id). Site days converted with wbam_site_day_utc_bounds()"
     },
     {
       "name": "{prefix}wbam_email_submissions",
@@ -547,7 +553,7 @@
     },
     {
       "name": "{prefix}wbam_rate_limits",
-      "purpose": "REST/AJAX rate limit transient store",
+      "purpose": "REST/AJAX rate limit counters; expired rows pruned in bounded batches by Frontend::prune_rate_limits() from the rollup run and ~1 in 100 writes (KEY expires)",
       "where": "includes/Core/class-installer.php:499"
     }
   ],
@@ -2288,7 +2294,7 @@
       "type": "single, self-rescheduling (Action Scheduler when loaded, WP-Cron otherwise)",
       "callback": "WBAM\\Core\\Analytics_Rollup::run",
       "where": "includes/Core/class-analytics-rollup.php",
-      "purpose": "Roll raw analytics past retention into wbam_analytics_daily; idle while Pro is active"
+      "purpose": "Prune expired wbam_rate_limits rows, then roll raw analytics past retention into wbam_analytics_daily (roll-up idle while Pro is active)"
     }
   ],
   "wp_cli": [],
