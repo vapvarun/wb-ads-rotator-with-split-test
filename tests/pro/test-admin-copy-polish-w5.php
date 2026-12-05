@@ -55,6 +55,12 @@ class Test_Admin_Copy_Polish_W5 extends Pro_Test_Case {
 	public function test_samples_retired_step_does_not_link_to_the_screen_it_shows_on(): void {
 		update_option( Pro_Plugin::SAMPLES_RETIRED_OPTION, 2 );
 		delete_option( 'wbam_pro_demo_data_ids' );
+		// The step follows the real state (E3): a live paid ad, a sample off.
+		$paid = self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_status' => 'publish' ) );
+		update_post_meta( $paid, '_wbam_advertiser_id', 7 );
+		$sample = self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_status' => 'publish' ) );
+		update_post_meta( $sample, '_wbam_sample_ad', 1 );
+		update_post_meta( $sample, '_wbam_enabled', '0' );
 
 		$step = Next_Step_Banner::resolve_next_step();
 
