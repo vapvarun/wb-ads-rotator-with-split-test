@@ -536,12 +536,6 @@
       "where": "includes/Core/class-installer.php"
     },
     {
-      "key": "Analytics_Rollup",
-      "class": "WBAM\\Core\\Analytics_Rollup",
-      "where": "includes/Core/class-analytics-rollup.php",
-      "purpose": "Roll-up job and the one reader of wbam_analytics + wbam_analytics_daily: totals, event_totals, series, by_placement, top_ads, overview, ad_stats, raw_breakdown. Args: ad_ids, placement, scope_sql (caller-prepared ' AND ...' on ad_id/campaign_id). Site days converted with wbam_site_day_utc_bounds()"
-    },
-    {
       "name": "{prefix}wbam_email_submissions",
       "purpose": "Email capture form submissions",
       "where": "includes/Core/class-installer.php:455"
@@ -637,6 +631,12 @@
       "key": "Installer",
       "class": "WBAM\\Core\\Installer",
       "where": "includes/Core/class-installer.php"
+    },
+    {
+      "key": "Analytics_Rollup",
+      "class": "WBAM\\Core\\Analytics_Rollup",
+      "where": "includes/Core/class-analytics-rollup.php",
+      "purpose": "Roll-up job and the one reader of wbam_analytics + wbam_analytics_daily: totals, event_totals, series, by_placement, top_ads, overview, ad_stats, raw_breakdown. Args: ad_ids, placement, scope_sql (caller-prepared ' AND ...' on ad_id/campaign_id). Site days converted with wbam_site_day_utc_bounds()"
     },
     {
       "key": "Settings_Helper",
@@ -1821,6 +1821,13 @@
       "args": 1,
       "where": "includes/Core/class-placement-format-map.php",
       "purpose": "Filter placement→format compatibility map"
+    },
+    {
+      "name": "wbam_placement_is_placed",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/functions-ad-formats.php",
+      "purpose": "Whether a slot that only shows where the owner puts it (Widget) is placed: any WB ad widget, or the WB Ad Placement block in a widget area, template, pattern, page or post"
     },
     {
       "name": "wbam_placement_matrix_cell",

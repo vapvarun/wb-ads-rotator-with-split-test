@@ -556,3 +556,106 @@ if ( ! function_exists( 'wbam_sidebars_widgets' ) ) {
 		return $sidebars;
 	}
 }
+
+if ( ! function_exists( 'wbam_placement_is_placed' ) ) {
+	/**
+	 * Whether a slot that only shows where the owner puts it (the Widget
+	 * placement) is placed on the site, so an ad bought for it can serve.
+	 *
+	 * One answer for every reader (ad status, the advertiser placement gate,
+	 * the package list, the inventory screen, the sales blockers). Counts:
+	 * any of the six WB ad widgets in an active widget area with no single ad
+	 * chosen (one with an ad chosen shows that ad, not the slot's pool), and
+	 * the WB Ad Placement block set to the slot, in a widget area or in a
+	 * published template, template part, pattern, page or post.
+	 *
+	 * @since 3.2.0
+	 * @param string $placement_id Placement id. Default 'widget'.
+	 * @return bool
+	 */
+	function wbam_placement_is_placed( $placement_id = 'widget' ) {
+		$placement_id = (string) $placement_id;
+		$placed       = wbam_placement_placed_in_widget_areas( $placement_id ) || wbam_placement_placed_in_content( $placement_id );
+
+		/**
+		 * Filter whether a placement is placed on the site. Lets a theme or
+		 * builder that renders the slot its own way (e.g. a page builder
+		 * module calling render_widget_ad()) say so.
+		 *
+		 * @since 3.2.0
+		 * @param bool   $placed       Whether the slot is placed.
+		 * @param string $placement_id Placement id.
+		 */
+		return (bool) apply_filters( 'wbam_placement_is_placed', $placed, $placement_id );
+	}
+
+	/**
+	 * Widget-area half of wbam_placement_is_placed(). Reads the autoloaded
+	 * sidebars and widget options only.
+	 *
+	 * @param string $placement_id Placement id.
+	 * @return bool
+	 */
+	function wbam_placement_placed_in_widget_areas( $placement_id ) {
+		$ad_widgets = 'widget' === $placement_id
+			? array( 'wbam_ad_widget', 'wbam_bp_activity_ad', 'wbam_bp_profile_ad', 'wbam_bp_group_ad', 'wbam_bbpress_forum_ad', 'wbam_bbpress_topic_ad' )
+			: array();
+		$needle     = '"placementId":"' . $placement_id . '"';
+
+		foreach ( wbam_sidebars_widgets() as $sidebar => $widget_ids ) {
+			if ( 'wp_inactive_widgets' === $sidebar || 0 === strpos( (string) $sidebar, 'orphaned_widgets' ) ) {
+				continue;
+			}
+			foreach ( (array) $widget_ids as $widget_id ) {
+				if ( ! preg_match( '/^(.+)-(\d+)$/', (string) $widget_id, $m ) ) {
+					continue;
+				}
+				$instances = get_option( 'widget_' . $m[1], array() );
+				$instance  = is_array( $instances ) && isset( $instances[ (int) $m[2] ] ) && is_array( $instances[ (int) $m[2] ] ) ? $instances[ (int) $m[2] ] : array();
+				if ( in_array( $m[1], $ad_widgets, true ) && empty( $instance['ad_id'] ) ) {
+					return true;
+				}
+				if ( 'block' === $m[1] && false !== strpos( (string) ( $instance['content'] ?? '' ), 'wp:wb-ads/placement' ) && false !== strpos( (string) $instance['content'], $needle ) ) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * Content half of wbam_placement_is_placed(): the placement block in a
+	 * published block-theme template, template part, synced pattern, page
+	 * or post. One LIMIT 1 query, cached until any post changes.
+	 *
+	 * shortcut: LIKE scan of post_content (no index can serve it); cached per
+	 * posts last_changed, and only owner/advertiser screens ask. Move to a
+	 * flag kept on save_post if a site with very many posts shows it slow.
+	 *
+	 * @param string $placement_id Placement id.
+	 * @return bool
+	 */
+	function wbam_placement_placed_in_content( $placement_id ) {
+		$key    = 'placed_' . md5( $placement_id ) . ':' . wp_cache_get_last_changed( 'posts' );
+		$cached = wp_cache_get( $key, 'wbam_placements' );
+		if ( false !== $cached ) {
+			return 'yes' === $cached;
+		}
+
+		global $wpdb;
+		$found = (bool) $wpdb->get_var( // phpcs:ignore WordPress.DB.DirectDatabaseQuery -- cached above.
+			$wpdb->prepare(
+				"SELECT ID FROM {$wpdb->posts}
+				WHERE post_type IN ( 'wp_template', 'wp_template_part', 'wp_block', 'page', 'post' )
+				AND post_status = 'publish'
+				AND post_content LIKE %s
+				AND post_content LIKE %s
+				LIMIT 1",
+				'%' . $wpdb->esc_like( 'wp:wb-ads/placement' ) . '%',
+				'%' . $wpdb->esc_like( '"placementId":"' . $placement_id . '"' ) . '%'
+			)
+		);
+		wp_cache_set( $key, $found ? 'yes' : 'no', 'wbam_placements' );
+		return $found;
+	}
+}
