@@ -351,4 +351,22 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$this->assertStringContainsString( 'reviews new advertiser accounts by hand', $html );
 		$this->assertStringNotContainsString( 'Post your first', $html );
 	}
+
+	/**
+	 * QA round 7: a paid flat package whose campaign has not started is
+	 * held, not spent, so Analytics Spent and cost per click leave it out.
+	 */
+	public function test_unstarted_paid_flat_campaign_is_held_not_spent(): void {
+		$ad       = $this->ad( 'publish' );
+		$campaign = $this->campaign( $ad, 'active', array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() + 2 * DAY_IN_SECONDS ) ) );
+		update_post_meta( $ad, '_wbam_campaign_id', $campaign );
+		\WBAM_Pro\Core\Credits_Bridge::topup( (int) $this->advertiser->id, 100, 'Funds' );
+		\WBAM_Pro\Core\Credits_Bridge::charge( (int) $this->advertiser->id, 49, $ad, 'Package purchase: Probe', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+
+		$money = \WBAM_Pro\Modules\Campaigns\Campaign_Manager::get_instance()->money( array( \WBAM_Pro\Modules\Campaigns\Campaign_Manager::get_instance()->get( $campaign ) ) )[ $campaign ];
+		$this->assertSame( 0.0, $money['spent'] );
+		$this->assertEqualsWithDelta( 49.0, $money['reserved'], 0.001 );
+		$this->assertEqualsWithDelta( 49.0, \WBAM_Pro\Core\Credits_Bridge::get_held_until_start( (int) $this->advertiser->id ), 0.001 );
+		$this->assertEqualsWithDelta( 0.0, \WBAM_Pro\Core\Credits_Bridge::member_period_totals( (int) $this->advertiser->id, gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) )['spent'], 0.001 );
+	}
 }

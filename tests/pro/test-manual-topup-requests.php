@@ -263,4 +263,34 @@ class Test_Manual_Topup_Requests extends Pro_Test_Case {
 		$this->assertSame( '', (string) get_post_meta( $draft, '_wbam_campaign_id', true ) );
 		$this->assertNull( Topup_Requests::get( $this->user ) );
 	}
+
+	/**
+	 * QA round 7: a short submit keeps a draft; after a top-up, sending it
+	 * again with that draft's id finishes the same post, never a copy.
+	 */
+	public function test_resubmit_after_top_up_sends_the_draft_not_a_copy(): void {
+		$this->fund( 1000 );
+		update_option( 'wbam_credits_payment_method', 'manual' );
+		add_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
+		$short = $this->submit( 'One ad only' );
+		$this->assertWPError( $short );
+		$draft = (int) ( $short->get_error_data()['draft_id'] ?? 0 );
+
+		$this->fund( 100000 );
+		$sent = Ad_Submission_Manager::get_instance()->submit_ad(
+			$this->advertiser->id,
+			array(
+				'title'     => 'One ad only',
+				'ad_type'   => 'image',
+				'image_url' => 'https://example.com/x.png',
+				'link_url'  => 'https://example.com',
+				'draft_id'  => $draft,
+			),
+			$this->package_id
+		);
+		remove_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
+		$this->assertNotWPError( $sent );
+		$this->assertSame( $draft, (int) $sent->ad_id, 'The draft itself is sent.' );
+		$this->assertCount( 1, get_posts( array( 'post_type' => 'wbam-ad', 'title' => 'One ad only', 'post_status' => 'any', 'fields' => 'ids' ) ) );
+	}
 }
