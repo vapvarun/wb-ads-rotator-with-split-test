@@ -77,7 +77,7 @@ class Test_Asset_Suffix_Registered_Handles extends Pro_Test_Case {
 		\WBAM\Core\Plugin::get_instance()->register_shared_assets();
 		wbam_register_lucide();
 
-		// Frontend: the advertiser portal, classifieds and share-of-voice
+		// Frontend: the advertiser portal and classifieds
 		// register on shortcode init, not unconditionally on wp_enqueue_scripts;
 		// call the shared registrars directly, exactly as every real caller does.
 		set_current_screen( 'front' );
