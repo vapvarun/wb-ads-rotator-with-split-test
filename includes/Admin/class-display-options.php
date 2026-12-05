@@ -587,7 +587,19 @@ class Display_Options {
 					</p>
 				</div>
 			<?php endif; ?>
-			<?php if ( ! $geo_active ) : ?>
+			<div class="wbam-geo-toggle">
+				<label class="wbam-toggle-label">
+					<input type="checkbox" name="wbam_geo_targeting[enabled]" value="1" <?php checked( $enabled ); ?> class="wbam-geo-enable" />
+					<span><?php esc_html_e( 'Enable geo targeting for this ad', 'wb-ads-rotator-with-split-test' ); ?></span>
+				</label>
+			</div>
+
+			<div class="wbam-geo-options" <?php echo ! $enabled ? 'style="display:none;"' : ''; ?>>
+				<?php
+				// Only where the owner sets location rules for this ad: an ad
+				// without them never needs it (card 10578437019).
+				if ( ! $geo_active ) :
+					?>
 				<div class="notice notice-warning inline">
 					<p>
 						<?php
@@ -600,14 +612,6 @@ class Display_Options {
 					</p>
 				</div>
 			<?php endif; ?>
-			<div class="wbam-geo-toggle">
-				<label class="wbam-toggle-label">
-					<input type="checkbox" name="wbam_geo_targeting[enabled]" value="1" <?php checked( $enabled ); ?> class="wbam-geo-enable" />
-					<span><?php esc_html_e( 'Enable geo targeting for this ad', 'wb-ads-rotator-with-split-test' ); ?></span>
-				</label>
-			</div>
-
-			<div class="wbam-geo-options" <?php echo ! $enabled ? 'style="display:none;"' : ''; ?>>
 				<div class="wbam-geo-row">
 					<label class="wbam-section-label"><?php esc_html_e( 'Targeting Mode', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<div class="wbam-geo-mode-selector" style="margin-bottom: 12px;">

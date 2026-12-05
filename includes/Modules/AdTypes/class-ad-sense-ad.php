@@ -377,8 +377,14 @@ class AdSense_Ad implements Ad_Type_Interface {
 		});
 		</script>
 
-		<?php if ( empty( $global_publisher_id ) ) : ?>
-		<div class="notice notice-warning inline" style="margin-top: 15px;">
+		<?php
+		// Only on an AdSense ad (or a new one still choosing its type): the
+		// script that hides other types' fields left it showing on image ads
+		// whenever it ran late (card 10578437019).
+		$saved_type = (string) get_post_meta( (int) $ad_id, '_wbam_ad_type', true );
+		if ( empty( $global_publisher_id ) && in_array( $saved_type, array( '', 'adsense' ), true ) ) :
+			?>
+		<div class="notice notice-warning inline wbam-adsense-publisher-notice">
 			<p>
 				<?php
 				printf(

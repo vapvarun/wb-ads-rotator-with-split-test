@@ -1828,3 +1828,8 @@
 	color: var(--wbam-text-muted);
 	font-style: italic;
 }
+
+/* AdSense ad: no global Publisher ID yet (card 10578437019). */
+.wbam-adsense-publisher-notice {
+	margin-block-start: var(--wbam-space-4, 15px);
+}
