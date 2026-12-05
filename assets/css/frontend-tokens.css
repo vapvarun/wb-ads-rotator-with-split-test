@@ -141,7 +141,7 @@
 
 /* Triggered by the host theme's actual dark switch (BuddyX .buddyx-dark-mode,
  * BuddyBoss .bb-dark-mode, generic [data-theme="dark"] / html.dark /
- * body.dark-*). Values are EXPLICIT dark hex — NOT chained through the
+ * body.dark-*, Twenty Twenty-One's .is-dark-theme). Values are EXPLICIT dark hex — NOT chained through the
  * --bx-color-* / --reign-* tokens, because those vars stay light unless the theme itself is
  * in dark mode, so chaining here would resolve to light on a generic
  * [data-theme="dark"] toggle. BuddyX 5.1+/Reign signal their runtime dark
@@ -158,7 +158,8 @@ body.dark-scheme,
 html.dark,
 [data-theme="dark"],
 .buddyx-dark-mode,
-.bb-dark-mode {
+.bb-dark-mode,
+.is-dark-theme {
 	/* Native control parts (the date picker's calendar icon, select arrows)
 	   draw for a dark field. Applied to our own controls only. */
 	--wbam-color-scheme:  dark;
@@ -215,7 +216,8 @@ body.dark-scheme,
 html.dark,
 [data-theme="dark"],
 .buddyx-dark-mode,
-.bb-dark-mode {
+.bb-dark-mode,
+.is-dark-theme {
 	/* ── Scale ── */
 	--wbam-r-xl: 16px;
 	--wbam-r-pill: 999px;
@@ -305,6 +307,7 @@ html.dark,
 	[data-theme="dark"],
 	.buddyx-dark-mode,
 	.bb-dark-mode,
+	.is-dark-theme,
 	.wbam-ad-email-capture {
 		--wbam-accent-fg: oklch(from var(--wbam-accent) clamp(0, (0.585 - l) * 1000, 1) 0 0);
 	}
