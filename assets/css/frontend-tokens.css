@@ -229,6 +229,8 @@ body.buddyx-dark-theme {
 	--wbam-border-color:  var(--bx-color-border, #3a4253);
 	--wbam-border-subtle: var(--bx-color-border, #2f3645);
 	--wbam-input-border:  color-mix(in srgb, var(--bx-color-fg, #e4e4e7) 45%, var(--bx-color-bg-elevated, #1f2430));
+	/* Outline buttons' edge: the same 3:1 edge as fields, not #4a5263 (2.3:1). */
+	--wbam-border-strong: var(--wbam-input-border);
 	--wbam-text:          var(--bx-color-fg, #e4e4e7);
 	--wbam-text-body:     var(--bx-color-fg, #e4e4e7);
 	--wbam-text-dark:     var(--bx-color-fg, #e4e4e7);
