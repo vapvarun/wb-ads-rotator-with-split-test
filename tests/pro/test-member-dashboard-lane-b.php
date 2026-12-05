@@ -22,6 +22,9 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 	private int $user;
 	private object $advertiser;
 
+	/** @var mixed */
+	private $analytics_was;
+
 	public function set_up(): void {
 		parent::set_up();
 
@@ -30,12 +33,17 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 		Advertiser_Manager::get_instance()->update_status( (int) $this->advertiser->id, 'active' );
 		$this->advertiser = Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id );
 		wp_set_current_user( $this->user );
+
+		// The Analytics tab (and its Share of Voice section) shows only with analytics on.
+		$this->analytics_was = \WBAM_Pro\Core\Settings_Helper::get( 'enable_analytics', null );
+		\WBAM_Pro\Core\Settings_Helper::update( 'enable_analytics', true );
 	}
 
 	public function tear_down(): void {
 		unset( $_GET['tab'], $_GET['balance_page'], $_GET['fav_page'], $_GET['follow_page'], $_GET['paged'], $_GET['listing_status'], $_GET['listing_q'] );
 		remove_all_filters( 'wbam_pro_show_share_of_voice_tab' );
 		\WBAM_Pro\Core\Settings_Helper::update( 'advertiser_hide_share_of_voice', false );
+		\WBAM_Pro\Core\Settings_Helper::update( 'enable_analytics', $this->analytics_was );
 		parent::tear_down();
 	}
 
@@ -220,6 +228,35 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 		$html             = $this->render_tab( 'render_tab_favorites' );
 		$this->assertStringContainsString( '21-23 of 23', $html );
 		$this->assertStringNotContainsString( 'Sold one', $html );
+		$this->assertStringContainsString( 'Remove from favorites', $html, 'Remove sits in the row\'s More menu.' );
+		$this->assertStringContainsString( 'name="fav_q"', $html, 'Search past 20 favourites.' );
+
+		// The standalone shortcode is the same paged list.
+		$this->assertStringContainsString( '21-23 of 23', do_shortcode( '[wbam_my_favorites]' ) );
+	}
+
+	public function test_share_of_voice_log_downloads_for_this_advertiser_only(): void {
+		global $wpdb;
+		$this->assertStringContainsString( 'wbam-sov-export', $this->render_tab( 'render_tab_analytics' ) );
+
+		$table = $wpdb->prefix . 'wbam_rotation_stats';
+		$mine  = self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_title' => 'Mine' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$other = self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_title' => 'Theirs' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$today = wp_date( 'Y-m-d' );
+		$slot  = 'laneb_' . wp_generate_password( 6, false ); // Unique: rows here can outlive a test's rollback.
+		$wpdb->insert( $table, array( 'placement' => $slot, 'ad_id' => $mine, 'advertiser_id' => (int) $this->advertiser->id, 'date' => $today, 'impressions' => 5 ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$wpdb->insert( $table, array( 'placement' => $slot, 'ad_id' => $other, 'advertiser_id' => (int) $this->advertiser->id + 999, 'date' => $today, 'impressions' => 7 ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+
+		wp_cache_flush(); // Rows inserted directly; no stale advertiser-by-user lookup.
+		$request = new \WP_REST_Request( 'GET', '/wbam-pro/v1/rotation/export' );
+		$request->set_param( 'date_range', '30' );
+		$data = rest_do_request( $request )->get_data();
+		$csv  = wp_json_encode( $data['csv_data'] ?? array() );
+		$this->assertStringContainsString( 'Mine', $csv );
+		$this->assertStringNotContainsString( 'Theirs', $csv, 'Another advertiser\'s rows never export.' );
+
+		\WBAM_Pro\Core\Settings_Helper::update( 'advertiser_hide_share_of_voice', true );
+		$this->assertStringNotContainsString( 'wbam-sov-export', $this->render_tab( 'render_tab_analytics' ), 'Hidden with the section.' );
 	}
 
 	public function test_following_pages_twenty_at_a_time(): void {
@@ -240,11 +277,15 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 		update_user_meta( $this->user, '_wbam_following_sellers', $sellers );
 
 		$html = $this->render_tab( 'render_tab_following' );
-		$this->assertSame( 20, substr_count( $html, 'class="wbam-following-card"' ) );
+		$this->assertSame( 20, substr_count( $html, 'class="wbam-ad-card wbam-ad-row"' ) );
 		$this->assertStringContainsString( '1-20 of 21', $html );
 
 		$_GET['follow_page'] = '2';
-		$this->assertSame( 1, substr_count( $this->render_tab( 'render_tab_following' ), 'class="wbam-following-card"' ) );
+		$this->assertSame( 1, substr_count( $this->render_tab( 'render_tab_following' ), 'class="wbam-ad-card wbam-ad-row"' ) );
+
+		// The standalone shortcode is the same paged list.
+		$_GET['follow_page'] = '1';
+		$this->assertStringContainsString( '1-20 of 21', do_shortcode( '[wbam_my_following]' ) );
 	}
 
 	public function test_classifieds_tab_has_status_pills_pages_of_twenty_and_search_past_twenty(): void {
@@ -264,12 +305,12 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 
 		$_GET['listing_status'] = 'sold';
 		$html                   = $this->render_tab( 'render_tab_classifieds' );
-		$this->assertSame( 1, substr_count( $html, 'wbam-manage-card wbam-manage-card--' ) );
+		$this->assertSame( 1, substr_count( $html, 'wbam-ad-card wbam-ad-row wbam-ad-row--' ) );
 
 		unset( $_GET['listing_status'] );
 		$_GET['listing_q'] = 'Chair';
 		$html              = $this->render_tab( 'render_tab_classifieds' );
-		$this->assertSame( 1, substr_count( $html, 'wbam-manage-card wbam-manage-card--' ) );
+		$this->assertSame( 1, substr_count( $html, 'wbam-ad-card wbam-ad-row wbam-ad-row--' ) );
 		$this->assertStringContainsString( 'Chair', $html );
 	}
 }
