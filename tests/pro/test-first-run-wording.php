@@ -183,4 +183,18 @@ class Test_First_Run_Wording extends WP_UnitTestCase {
 		$this->assertGreaterThan( 0, $on['classifieds'] );
 		$this->assertStringNotContainsString( 'with images and category filters', $html, 'The Tools list follows planned_counts().' );
 	}
+
+	public function test_planned_packages_skip_names_already_on_the_site(): void {
+		global $wpdb;
+		if ( ! defined( 'WBAM_DEMO_DATA_INCLUDED' ) ) {
+			define( 'WBAM_DEMO_DATA_INCLUDED', true );
+		}
+		require_once WBAM_PRO_PATH . 'demo-data-setup.php';
+		$before = \WBAM_Demo_Data_Generator::planned_counts()['packages'];
+		$prop   = new ReflectionProperty( \WBAM_Demo_Data_Generator::class, 'packages' );
+		$first = $prop->getValue( new \WBAM_Demo_Data_Generator( false ) )[0]['name'];
+		$wpdb->insert( $wpdb->prefix . 'wbam_packages', array( 'name' => $first, 'status' => 'active' ) );
+
+		$this->assertSame( $before - 1, \WBAM_Demo_Data_Generator::planned_counts()['packages'], 'The import reuses that package, so the promise drops it too.' );
+	}
 }

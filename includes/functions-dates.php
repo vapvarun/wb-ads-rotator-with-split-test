@@ -118,6 +118,30 @@ if ( ! function_exists( 'wbam_short_day' ) ) {
 	}
 }
 
+if ( ! function_exists( 'wbam_posted_day' ) ) {
+	/**
+	 * When a listing was posted, the one rule on every surface (archive,
+	 * single, My classifieds, Favorites): "5 hours ago" within a day, then
+	 * the short day, "Dec 5" (card 10578792825).
+	 *
+	 * @since 3.2.0
+	 * @param string|null $utc A 'Y-m-d H:i:s' UTC value, as stored.
+	 * @return string '' for an empty or invalid value.
+	 */
+	function wbam_posted_day( $utc ) {
+		$time = $utc ? strtotime( $utc . ' UTC' ) : false;
+		if ( ! $time ) {
+			return '';
+		}
+		$age = time() - $time;
+		if ( $age >= 0 && $age < DAY_IN_SECONDS ) {
+			/* translators: %s: how long ago, e.g. "5 hours" */
+			return sprintf( __( '%s ago', 'wb-ads-rotator-with-split-test' ), human_time_diff( $time ) );
+		}
+		return wbam_short_day( $utc );
+	}
+}
+
 if ( ! function_exists( 'wbam_format_moment' ) ) {
 	/**
 	 * A money or audit row moment: "Dec 5, 2026, 6:01 pm" in the site zone.

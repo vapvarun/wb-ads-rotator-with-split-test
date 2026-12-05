@@ -73,4 +73,16 @@ class Test_Polish_Pass extends WP_UnitTestCase {
 		$this->assertStringContainsString( 'A/B tests', $items );
 		$this->assertDoesNotMatchRegularExpression( '/\b1 (packages|ads|links|campaigns|advertisers)\b/', $items, 'Singular for one.' );
 	}
+
+	public function test_listing_post_dates_use_one_rule_on_every_surface(): void {
+		$this->assertSame( '5 hours ago', wbam_posted_day( gmdate( 'Y-m-d H:i:s', time() - 5 * HOUR_IN_SECONDS ) ) );
+		$old = gmdate( 'Y-m-d H:i:s', time() - 3 * DAY_IN_SECONDS );
+		$this->assertSame( wbam_short_day( $old ), wbam_posted_day( $old ) );
+		$this->assertSame( '', wbam_posted_day( '' ) );
+
+		$pro = WBAM_PRO_PATH . 'templates/';
+		foreach ( array( 'classifieds/content.php', 'classifieds/single.php', 'portal/tabs/classifieds.php', 'portal/tabs/favorites.php' ) as $file ) {
+			$this->assertStringContainsString( 'wbam_posted_day( $classified->created_at )', (string) file_get_contents( $pro . $file ), $file );
+		}
+	}
 }
