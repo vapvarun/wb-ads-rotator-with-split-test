@@ -45,7 +45,7 @@ trait Trait_Single_Row_Toggle {
 	/**
 	 * Core's toggle for the primary column, unless that column already has one.
 	 *
-	 * @param object|array $item        Row item.
+	 * @param object|array<string, mixed> $item        Row item.
 	 * @param string       $column_name Column.
 	 * @param string       $primary     Primary column.
 	 * @return string

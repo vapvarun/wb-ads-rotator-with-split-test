@@ -102,6 +102,12 @@
 			img.src = url;
 		}
 
+		// "Auto-detect from image" only on image ads (matrix A8).
+		$(document).on('change', '.wbam-adtype-radio', function() {
+			var $opt = $('#wbam_ad_format option[value=""]');
+			$opt.text($opt.data('image' === this.value ? 'image-label' : 'other-label'));
+		});
+
 		// The owner's own format choice ends auto-detection (a trigger() from
 		// detection has no originalEvent).
 		$(document).on('change', '#wbam_ad_format', function(e) {

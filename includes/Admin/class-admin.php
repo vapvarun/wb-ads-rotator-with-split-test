@@ -151,7 +151,7 @@ class Admin {
 					'title'       => __( 'Ads', 'wb-ads-rotator-with-split-test' ),
 					'desc'        => __( 'Every ad on your site, and whether it is showing.', 'wb-ads-rotator-with-split-test' ),
 					'core_screen' => true,
-					'actions'     => '<a href="' . esc_url( \WBAM\Core\Admin_Links::ads_new() ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add new', 'wb-ads-rotator-with-split-test' ) . '</a>',
+					'actions'     => '<a href="' . esc_url( \WBAM\Core\Admin_Links::ads_new() ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add New Ad', 'wb-ads-rotator-with-split-test' ) . '</a>',
 				)
 			);
 			return;
@@ -1571,7 +1571,7 @@ class Admin {
 		</p>
 		<?php if ( ! wp_is_block_theme() ) : ?>
 			<p class="description">
-				<?php esc_html_e( 'Or add the WB Ad Manager widget to a sidebar under Appearance, Widgets and pick this ad.', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Or add the WB Ad widget to a sidebar under Appearance, Widgets and pick this ad.', 'wb-ads-rotator-with-split-test' ); ?>
 			</p>
 		<?php endif; ?>
 		<?php
@@ -2101,7 +2101,13 @@ class Admin {
 		$engine     = Placement_Engine::get_instance();
 		$tier       = $engine->get_delivery_tier( $post_id, '' );
 
-		if ( ! $placements ) {
+		if ( ! wbam_ad_uses_placements( $post_id ) ) {
+			// Video ads skip placements, so there is no share to show (matrix A6).
+			$hint = array(
+				'others' => 0,
+				'fixed'  => __( 'Video ads are not shown through placements, so there is no placement share to show.', 'wb-ads-rotator-with-split-test' ),
+			);
+		} elseif ( ! $placements ) {
 			$hint = array(
 				'others' => 0,
 				'fixed'  => __( 'Tick a placement to see how often this ad would show there.', 'wb-ads-rotator-with-split-test' ),
@@ -2349,6 +2355,9 @@ class Admin {
 		$ad_width      = (int) get_post_meta( $post->ID, '_wbam_ad_width', true );
 		$ad_height     = (int) get_post_meta( $post->ID, '_wbam_ad_height', true );
 		$format_labels = \WBAM\Core\Ad_Formats::all();
+		// A new ad starts on the Image type, as the type picker does.
+		$ad_type = (string) get_post_meta( $post->ID, '_wbam_ad_type', true );
+		$ad_type = '' !== $ad_type ? $ad_type : 'image';
 
 		// An AdSense ad saved before 3.2.0 kept its size on the ad itself.
 		// Show that size here, so the next Update stores it in this box.
@@ -2430,7 +2439,8 @@ class Admin {
 				<div class="wbam-sizing-fixed-fields" <?php echo '1' === (string) $is_responsive ? 'hidden' : ''; ?>>
 					<label for="wbam_ad_format" class="wbam-inline-label"><?php esc_html_e( 'Format', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<select id="wbam_ad_format" name="wbam_ad_format" class="wbam-sizing-fixed-fields__select">
-						<option value=""><?php esc_html_e( 'Auto-detect from image', 'wb-ads-rotator-with-split-test' ); ?></option>
+						<?php // Only an image ad can read its size from the file (matrix A8); the type picker swaps the label. ?>
+						<option value="" data-image-label="<?php esc_attr_e( 'Auto-detect from image', 'wb-ads-rotator-with-split-test' ); ?>" data-other-label="<?php esc_attr_e( 'Choose a format', 'wb-ads-rotator-with-split-test' ); ?>"><?php echo 'image' === $ad_type ? esc_html__( 'Auto-detect from image', 'wb-ads-rotator-with-split-test' ) : esc_html__( 'Choose a format', 'wb-ads-rotator-with-split-test' ); ?></option>
 						<?php foreach ( $format_labels as $slug => $meta ) : ?>
 							<?php
 							if ( 'responsive' === $slug ) {
@@ -2714,7 +2724,11 @@ class Admin {
 				break;
 			default:
 				// No type slug on screen (matrix A7).
-				echo '<p>' . esc_html__( 'This type of ad has no preview here. Open a page where it is placed to see it.', 'wb-ads-rotator-with-split-test' ) . '</p>';
+				echo '<p>' . esc_html(
+					wbam_ad_uses_placements( (int) $post->ID )
+						? __( 'This type of ad has no preview here. Open a page where it is placed to see it.', 'wb-ads-rotator-with-split-test' )
+						: __( 'This type of ad has no preview here. Open a page where its shortcode or block is used to see it.', 'wb-ads-rotator-with-split-test' )
+				) . '</p>';
 		}
 
 		echo '</div>';
