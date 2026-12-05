@@ -4,7 +4,7 @@ A placement is a location where an ad can render. Each ad carries a **Placements
 
 ## Built-in placements
 
-These eleven placements are always available.
+These twelve placements are always available.
 
 | Placement | Where it renders |
 |-----------|------------------|
@@ -14,6 +14,7 @@ These eleven placements are always available.
 | After Paragraph | After a chosen paragraph, with an optional repeat |
 | Before Posts Archive | Before the first post on archive/blog pages (`loop_start`) |
 | After Posts Archive | After the last post on archive/blog pages (`loop_end`) |
+| Between Posts | Between posts on the blog, archive and search result lists: after every 3 posts by default, up to 3 per page |
 | Widget | Any widget area, via a WB ad widget set to rotate Widget (the default) |
 | Sticky/Floating | Fixed bar or corner (`wp_footer`) |
 | Popup/Modal | Overlay with trigger conditions (`wp_footer`) |
@@ -24,7 +25,25 @@ The **Shortcode** placement is used only through shortcodes, so it does not appe
 
 ## Choosing which placements are open
 
-Under **Settings -> Ads & Display -> Placements**, the **On** column decides which placements may show ads on your site (a site-wide allowlist). By default every placement is open. This is a site owner gate, not a Free/Pro gate - all eleven placements above are in the free plugin, including sticky and popup.
+Under **Settings -> Ads & Display -> Placements**, the **On** column decides which placements may show ads on your site (a site-wide allowlist). By default every placement is open. This is a site owner gate, not a Free/Pro gate - all twelve placements above are in the free plugin, including sticky and popup.
+
+## Between Posts
+
+Between Posts shows an ad inside the list of posts on your blog page, category, tag, author and date archives, and search results.
+
+Where it goes is set once for the whole site, on its row in **Settings -> Ads & Display -> Placements**:
+
+- **After every** - how many posts come before each ad (default 3, so after post 3, 6 and 9).
+- **Up to** - how many ads one page shows (1, 2 or 3; default 3). Pick 1 for a single ad after the first group of posts.
+
+Because the position belongs to the placement and not to each ad, every ad that runs there shows in the same spot, so you can sell it as "after post 3". When several ads share it, each position on the page shows a different ad while there are unshown ones left.
+
+How it fits your theme:
+
+- The ad takes a full row of the list. In a grid or masonry layout it spans every column, lined up with the cards.
+- In a grid, choose a number that fills whole rows (for example 2 or 4 in a two-column grid), or the row holding the last post before the ad has an empty cell. Some grids move a later post into that cell, so the ad shows one post further down.
+- It shows only in the page's own post list: not on single posts and pages, not in "Related posts" or "Latest posts" blocks, not in sidebars or feeds.
+- A list with fewer posts than the number you set shows no ad and leaves no gap. Each page of an archive starts counting again, and so does each batch a "load more" button adds.
 
 ## Your own placements
 

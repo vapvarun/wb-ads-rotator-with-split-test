@@ -148,6 +148,7 @@ class Placement_Engine {
 		$this->register_placement( new Widget_Placement() );
 		$this->register_placement( new Before_Archive_Placement() );
 		$this->register_placement( new After_Archive_Placement() );
+		$this->register_placement( new Between_Posts_Placement() );
 		$this->register_placement( new Sticky_Placement() );
 		$this->register_placement( new Popup_Placement() );
 		$this->register_placement( new Comment_Placement() );
@@ -916,9 +917,10 @@ class Placement_Engine {
 	 *
 	 * @since 3.2.0
 	 * @param string $placement_id Placement ID.
+	 * @param string $tag          Wrapper element: 'div', or 'li' when the slot sits in a list.
 	 * @return string HTML, or '' if the placement has nothing to show.
 	 */
-	public function render_placement( $placement_id ) {
+	public function render_placement( $placement_id, $tag = 'div' ) {
 		$ads = $this->get_ads_for_placement( $placement_id );
 
 		if ( empty( $ads ) ) {
@@ -942,7 +944,9 @@ class Placement_Engine {
 			return '';
 		}
 
-		return '<div class="wbam-placement wbam-placement-' . esc_attr( $css_suffix ) . '">' . $inner . '</div>';
+		$tag = 'li' === $tag ? 'li' : 'div';
+
+		return '<' . $tag . ' class="wbam-placement wbam-placement-' . esc_attr( $css_suffix ) . '">' . $inner . '</' . $tag . '>';
 	}
 
 	/**

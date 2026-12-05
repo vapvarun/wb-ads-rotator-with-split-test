@@ -174,8 +174,8 @@ class Frontend {
 			}
 		}
 
-		if ( is_archive() || is_home() ) {
-			foreach ( array( 'before_archive', 'after_archive' ) as $placement_id ) {
+		if ( is_archive() || is_home() || is_search() ) {
+			foreach ( array( 'before_archive', 'after_archive', 'between_posts' ) as $placement_id ) {
 				if ( ! empty( $engine->get_ads_for_placement( $placement_id ) ) ) {
 					return true;
 				}

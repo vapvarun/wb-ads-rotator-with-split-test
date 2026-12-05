@@ -216,6 +216,8 @@ class Placement_Settings {
 							<?php
 							if ( \WBAM\Modules\Placements\Slot_Placement::is_slot_id( $id ) ) {
 								self::render_own_row_tools( (string) $id, $placement->get_name(), $uses[ $id ] ?? array() );
+							} elseif ( 'between_posts' === $id ) {
+								self::render_between_posts_fields();
 							}
 							?>
 						</td>
@@ -352,6 +354,38 @@ class Placement_Settings {
 				<?php endif; ?>
 			</div>
 		</details>
+		<?php
+	}
+
+	/**
+	 * Where the Between Posts slot sits, set once for the whole site so it
+	 * is the same sellable position on every page (owner decision 7, card
+	 * 10342761510). Both fields always post a value.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	private static function render_between_posts_fields() {
+		$option = \WBAM\Admin\Settings::OPTION_NAME;
+		$every  = \WBAM\Modules\Placements\Between_Posts_Placement::every();
+		$max    = \WBAM\Modules\Placements\Between_Posts_Placement::per_page();
+		?>
+		<span class="wbam-placement-position">
+			<span class="wbam-placement-position__field">
+				<label for="wbam-between-posts-every"><?php esc_html_e( 'After every', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<input type="number" id="wbam-between-posts-every" name="<?php echo esc_attr( $option . '[between_posts_every]' ); ?>" value="<?php echo esc_attr( (string) $every ); ?>" min="1" max="20" step="1" />
+				<span><?php esc_html_e( 'posts', 'wb-ads-rotator-with-split-test' ); ?></span>
+			</span>
+			<span class="wbam-placement-position__field">
+				<label for="wbam-between-posts-max"><?php esc_html_e( 'Up to', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<select id="wbam-between-posts-max" name="<?php echo esc_attr( $option . '[between_posts_max]' ); ?>">
+					<?php for ( $i = 1; $i <= \WBAM\Modules\Placements\Between_Posts_Placement::MAX_PER_PAGE; $i++ ) : ?>
+						<option value="<?php echo esc_attr( (string) $i ); ?>" <?php selected( $max, $i ); ?>><?php echo esc_html( (string) $i ); ?></option>
+					<?php endfor; ?>
+				</select>
+				<span><?php esc_html_e( 'per page', 'wb-ads-rotator-with-split-test' ); ?></span>
+			</span>
+		</span>
 		<?php
 	}
 

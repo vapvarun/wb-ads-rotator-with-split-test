@@ -296,6 +296,7 @@ class Placement_Format_Map {
 			// (Box/Billboard) - same acceptance as 'content'.
 			'after_paragraph'              => $banner_box_billboard,
 			'widget'                       => $box_tower, // Sidebar: Box or Tower.
+			'between_posts'                => $banner_box_billboard, // Between content, like after_paragraph.
 			'before_archive'               => $banner,
 			'after_archive'                => $banner,
 			'sticky'                       => $banner,

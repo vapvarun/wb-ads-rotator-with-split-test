@@ -1018,6 +1018,29 @@
 	}
 }
 
+/* Between Posts position fields on its matrix row. */
+.wbam-placement-position {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wbam-space-2) var(--wbam-space-4);
+	margin-block-start: var(--wbam-space-2);
+}
+
+.wbam-placement-position__field {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wbam-space-2);
+}
+
+.wbam-placement-position__field input[type="number"] {
+	inline-size: 4.5em;
+}
+
+.wbam-placement-position__field input,
+.wbam-placement-position__field select {
+	min-height: 40px;
+}
+
 /* The owner's own placements (card 10371281720): Rename / Remove tools on
    their matrix rows and the "Add a placement" fields under the matrix. The
    fields belong to forms printed outside the settings form (form="..."). */

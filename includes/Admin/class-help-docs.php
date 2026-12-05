@@ -356,7 +356,7 @@ class Help_Docs {
 				<h3><?php esc_html_e( 'Placements. 16+ positions', 'wb-ads-rotator-with-split-test' ); ?></h3>
 				<p><?php esc_html_e( 'Each ad can be assigned to as many placements as you want, across standard WordPress and three community plugins.', 'wb-ads-rotator-with-split-test' ); ?></p>
 				<ul>
-					<li><strong><?php esc_html_e( 'Page positions:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Header, footer, before / after content, after paragraph X, before / after archive loop.', 'wb-ads-rotator-with-split-test' ); ?></li>
+					<li><strong><?php esc_html_e( 'Page positions:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Header, footer, before / after content, after paragraph X, before / after archive loop, between posts in blog, archive and search lists.', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><strong><?php esc_html_e( 'Overlays:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Popup / modal (delay, scroll %, or exit-intent triggers) and sticky bar (4 positions: top-bar, bottom-bar, bottom-right, bottom-left).', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><strong><?php esc_html_e( 'Widgets & shortcode:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Sidebar widget plus a [wbam_ad id="123"] shortcode for exact placement control.', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><strong><?php esc_html_e( 'BuddyPress:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Activity stream + 4 directory positions (before / after members and groups).', 'wb-ads-rotator-with-split-test' ); ?></li>

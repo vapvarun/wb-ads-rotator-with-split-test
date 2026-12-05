@@ -74,19 +74,22 @@ active, Pro's General section replaces it (listed in Pro's catalog).
 ## F-PLACE - Automatic placements
 
 - **Promise:** I tick where an ad goes (header, footer, in content, after paragraph N,
-  before or after archives, between comments, sticky bar, popup) and it appears there
+  before or after archives, between posts in blog, archive and search lists, between comments, sticky bar, popup) and it appears there
   on my theme, on desktop and phone, without editing templates.
 - **Roles:** admin; anon.
 - **Where:** ad editor > Placements; Settings > placement defaults.
 - **Surfaces:** `placement:Header_Placement` `placement:Footer_Placement`
   `placement:Content_Placement` `placement:Paragraph_Placement`
   `placement:Before_Archive_Placement` `placement:After_Archive_Placement`
+  `placement:Between_Posts_Placement`
   `placement:Comment_Placement` `placement:Sticky_Placement`
   `placement:Popup_Placement` `rest:/wbam/v1/ads/placements`
   `metabox:wbam-ad/wbam-ad-placements` `ability:wbam/list-placements`
 - **Expected behaviour:** `docs/website/features/010-placements.md`
 - **Core:** 2
 - **Also check:** block themes (ads inside the FSE header/footer and on block archives);
+  Between Posts after every N posts (Settings matrix row, default 3, up to 3 per page) on a
+  classic list, a CSS grid, an Isotope/Masonry grid and a block-theme Query Loop, full row, at 390;
   format matching (a placement only takes sizes that fit, and says so); sticky and popup
   close by keyboard, stay closed for the repeat period, and have restrained defaults.
 

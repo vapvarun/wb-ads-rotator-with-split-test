@@ -72,6 +72,11 @@ class Settings {
 		// See Settings_Helper::enabled_placements().
 		'enabled_placements'       => array(),
 		'advertiser_placements'    => array(),
+		// Between Posts slot: after every N posts, at most M per page. Set
+		// once per site so the slot is a fixed, sellable position (owner
+		// decision 7, card 10342761510).
+		'between_posts_every'      => 3,
+		'between_posts_max'        => 3,
 	);
 
 	/**
@@ -727,6 +732,10 @@ class Settings {
 		}
 
 		$sanitized['format_matching'] = ! empty( $input['format_matching'] );
+
+		// Between Posts slot position (placement matrix row).
+		$sanitized['between_posts_every'] = min( 20, max( 1, absint( $input['between_posts_every'] ?? 3 ) ) );
+		$sanitized['between_posts_max']   = min( \WBAM\Modules\Placements\Between_Posts_Placement::MAX_PER_PAGE, max( 1, absint( $input['between_posts_max'] ?? 3 ) ) );
 
 		// Privacy settings.
 		$sanitized['require_consent_adsense'] = ! empty( $input['require_consent_adsense'] );

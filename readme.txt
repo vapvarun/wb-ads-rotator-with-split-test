@@ -50,6 +50,7 @@ WB Ad Manager is a powerful and easy-to-use ad management plugin for WordPress. 
 * Before/After Post Content
 * After Paragraph X (with repeat option)
 * Before/After Archive Pages (above or below the post list)
+* Between Posts on blog, archive and search pages (after every N posts, up to 3 per page)
 * Sticky/Floating Ads (corners, bars)
 * Popup/Modal Ads (time delay, scroll, exit intent)
 * Comment Areas

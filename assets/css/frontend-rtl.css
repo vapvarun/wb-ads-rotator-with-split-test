@@ -102,6 +102,7 @@
 .wbam-placement-before-content .wbam-ad-image,
 .wbam-placement-after-content .wbam-ad-image,
 .wbam-placement-paragraph .wbam-ad-image,
+.wbam-placement-between-posts .wbam-ad-image,
 .wbam-placement-shortcode .wbam-ad-image {
 	max-width: 970px;
 }
@@ -262,7 +263,8 @@
 
 .wbam-placement-before-content .wbam-ad-slot > .wbam-ad,
 .wbam-placement-after-content .wbam-ad-slot > .wbam-ad,
-.wbam-placement-paragraph .wbam-ad-slot > .wbam-ad {
+.wbam-placement-paragraph .wbam-ad-slot > .wbam-ad,
+.wbam-placement-between-posts .wbam-ad-slot > .wbam-ad {
 	min-height: var(--wbam-shape-box-h);
 	display: flex;
 	align-items: center;
@@ -278,13 +280,15 @@
    aspect-ratio rule below instead. */
 .wbam-placement-before-content .wbam-ad-slot--shape-banner > .wbam-ad,
 .wbam-placement-after-content .wbam-ad-slot--shape-banner > .wbam-ad,
-.wbam-placement-paragraph .wbam-ad-slot--shape-banner > .wbam-ad {
+.wbam-placement-paragraph .wbam-ad-slot--shape-banner > .wbam-ad,
+.wbam-placement-between-posts .wbam-ad-slot--shape-banner > .wbam-ad {
 	min-height: var(--wbam-shape-banner-h);
 }
 
 .wbam-placement-before-content .wbam-ad-slot--shape-billboard > .wbam-ad,
 .wbam-placement-after-content .wbam-ad-slot--shape-billboard > .wbam-ad,
-.wbam-placement-paragraph .wbam-ad-slot--shape-billboard > .wbam-ad {
+.wbam-placement-paragraph .wbam-ad-slot--shape-billboard > .wbam-ad,
+.wbam-placement-between-posts .wbam-ad-slot--shape-billboard > .wbam-ad {
 	min-height: var(--wbam-shape-billboard-h);
 }
 
@@ -308,6 +312,7 @@
 .wbam-placement-before-content .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
 .wbam-placement-after-content .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
 .wbam-placement-paragraph .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
+.wbam-placement-between-posts .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
 .wbam-placement-header .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
 .wbam-placement-footer .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
 .wbam-placement-before-archive .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
@@ -322,9 +327,11 @@
 .wbam-placement-before-content .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
 .wbam-placement-after-content .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
 .wbam-placement-paragraph .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
+.wbam-placement-between-posts .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
 .wbam-placement-before-content .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-adsense,
 .wbam-placement-after-content .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-adsense,
 .wbam-placement-paragraph .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-adsense,
+.wbam-placement-between-posts .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-adsense,
 .wbam-placement-header .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
 .wbam-placement-footer .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
 .wbam-placement-before-archive .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
@@ -370,7 +377,8 @@
 
 	.wbam-placement-before-content .wbam-ad-slot > .wbam-ad,
 	.wbam-placement-after-content .wbam-ad-slot > .wbam-ad,
-	.wbam-placement-paragraph .wbam-ad-slot > .wbam-ad {
+	.wbam-placement-paragraph .wbam-ad-slot > .wbam-ad,
+	.wbam-placement-between-posts .wbam-ad-slot > .wbam-ad {
 		min-height: var(--wbam-shape-banner-h-mobile);
 	}
 }
@@ -411,6 +419,27 @@
 .wbam-placement-after-archive {
 	inline-size: 100%;
 	flex-basis: 100%;
+}
+
+/* Between posts takes a full row of the post list in every layout the
+   theme uses: CSS grid (grid-column), flex rows (flex-basis), plain block
+   flow, a Query Loop <ul> (list-style), and Isotope/Masonry grids, where
+   between-posts.js makes it a full-width grid item. */
+.wbam-placement-between-posts {
+	grid-column: 1 / -1;
+	flex-basis: 100%;
+	inline-size: 100%;
+	box-sizing: border-box;
+	margin-block: var(--wbam-spacing);
+	margin-inline: 0;
+	padding-inline: var(--wbam-between-posts-inset-start, 0) var(--wbam-between-posts-inset-end, 0);
+	list-style: none;
+}
+
+/* A full-width Query Loop (Twenty Twenty-Five) pads each post's content by
+   the site's root padding; the ad keeps the same edges. */
+.wp-block-post-template.alignfull > .wbam-placement-between-posts {
+	padding-inline: var(--wp--style--root--padding-left, 0) var(--wp--style--root--padding-right, 0);
 }
 
 /* Stacked creatives in a multi-ad shortcode need separation - flush

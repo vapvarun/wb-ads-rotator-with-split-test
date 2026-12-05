@@ -664,6 +664,12 @@
       "where": "includes/Modules/Placements/class-placement-engine.php"
     },
     {
+      "key": "Between_Posts_Placement",
+      "class": "WBAM\\Modules\\Placements\\Between_Posts_Placement",
+      "where": "includes/Modules/Placements/class-between-posts-placement.php",
+      "purpose": "Placement 'between_posts': after every N posts of the main blog/archive/search list, at most 3 per page (wbam_settings between_posts_every / between_posts_max, set on the Placements matrix row and through REST /wbam/v1/settings). Classic themes: the_post of the main query; block themes: render_block_core/post-template when the Query Loop inherits the query. Renders through Placement_Engine::render_placement( id, 'li' ) inside a Query Loop list; assets/js/between-posts.js joins Isotope/Masonry grids and matches card gutters."
+    },
+    {
       "key": "Targeting_Engine",
       "class": "WBAM\\Modules\\Targeting\\Targeting_Engine",
       "where": "includes/Modules/Targeting/class-targeting-engine.php"
