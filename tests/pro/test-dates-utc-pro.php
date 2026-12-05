@@ -98,7 +98,7 @@ class Test_Dates_Utc_Pro extends Pro_Test_Case {
 	public function test_a_campaign_label_reads_scheduled_until_it_starts(): void {
 		$campaign             = $this->campaign( array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ) ) );
 		$campaign->status     = 'active';
-		$this->assertSame( 'Scheduled', $campaign->get_status_label() );
+		$this->assertStringStartsWith( 'Scheduled (starts ', $campaign->get_status_label(), 'The date it starts is part of the label (card 10578412372).' );
 
 		$campaign->start_date = gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS );
 		$this->assertSame( 'Live', $campaign->get_status_label() );
