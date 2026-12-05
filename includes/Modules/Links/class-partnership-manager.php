@@ -158,6 +158,7 @@ class Partnership_Manager {
 			'status'           => '',
 			'partnership_type' => '',
 			'search'           => '',
+			'email'            => '',
 			'orderby'          => 'created_at',
 			'order'            => 'DESC',
 			'limit'            => 20,
@@ -177,6 +178,13 @@ class Partnership_Manager {
 		if ( ! empty( $args['partnership_type'] ) ) {
 			$where[]  = 'partnership_type = %s';
 			$values[] = $args['partnership_type'];
+		}
+
+		// Exact address: one requester's own inquiries (Pro's advertiser
+		// dashboard lists them). Indexed column.
+		if ( ! empty( $args['email'] ) ) {
+			$where[]  = 'email = %s';
+			$values[] = $args['email'];
 		}
 
 		if ( ! empty( $args['search'] ) ) {
@@ -222,6 +230,7 @@ class Partnership_Manager {
 			'status'           => '',
 			'partnership_type' => '',
 			'search'           => '',
+			'email'            => '',
 		);
 
 		$args = wp_parse_args( $args, $defaults );
@@ -237,6 +246,13 @@ class Partnership_Manager {
 		if ( ! empty( $args['partnership_type'] ) ) {
 			$where[]  = 'partnership_type = %s';
 			$values[] = $args['partnership_type'];
+		}
+
+		// Exact address: one requester's own inquiries (Pro's advertiser
+		// dashboard lists them). Indexed column.
+		if ( ! empty( $args['email'] ) ) {
+			$where[]  = 'email = %s';
+			$values[] = $args['email'];
 		}
 
 		if ( ! empty( $args['search'] ) ) {
