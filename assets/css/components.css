@@ -465,8 +465,10 @@
 
 /* Inverted pill: accent on accent-fg keeps the small count at AA. */
 .wbam-filter-tab.active .count {
+	/* An inverted pill on the accent fill: its number is the fill colour, not
+	   the lightened accent text (#ff6b6b on white is 2.8:1 in BuddyX dark). */
 	background: var(--wbam-accent-fg);
-	color: var(--wbam-accent-text);
+	color: var(--wbam-accent);
 }
 
 /* ==========================================================================
@@ -1128,13 +1130,26 @@ a.wbam-metric:focus-visible {
 		clip: rect(0 0 0 0);
 	}
 
+	/* Row headers and footer rows stack too: a <th scope="row"> left as a
+	   table cell took half the width beside its total (Balance at 390). */
 	.wbam-table--stack,
 	.wbam-table--stack tbody,
+	.wbam-table--stack tfoot,
 	.wbam-table--stack tr,
+	.wbam-table--stack th,
 	.wbam-table--stack td {
 		display: block;
 		width: 100%;
 		box-sizing: border-box;
+	}
+
+	.wbam-table--stack th,
+	.wbam-table--stack td {
+		text-align: start;
+	}
+
+	.wbam-table--stack td:empty {
+		display: none;
 	}
 
 	/* No theme cell borders on the stacked rows: only the row divider (card 10578926921). */
