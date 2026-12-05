@@ -272,7 +272,7 @@ inventory in `audit/manifest.json`.
 | `wbam_count_visitor_views` | $counts, $ad_id | Filters whether visitor views of an ad are counted. Return true when a cap outside the ad's own daily limit reads get_ad_views() for this ad. |
 | `wbam_currency_code` | $currency | Filter the site's currency code. |
 | `wbam_currency_symbol` | $symbol, $currency | Filter the currency symbol. |
-| `wbam_detected_device` | $device, $user_agent | Filter the detected device type. Allows themes/plugins to override device detection for custom logic. |
+| `wbam_detected_device` | $device, $user_agent | Filter the detected device type. |
 | `wbam_email_capture_cookie_days` | $days, $ad_id | Filter how many days a dismissed email sign-up ad stays hidden. Plug and play (owner decision, card 10343726590): no Settings UI field any more. This ad's already-stored `cookie_days` is this filter's default, so nothing changes silently. |
 | `wbam_email_capture_success_message` | $success_message, $email, $ad_id | Filter the success message for email capture. |
 | `wbam_email_form_button_text` | $button_text, $ad_id, $data | Filter the button text. |
@@ -285,9 +285,10 @@ inventory in `audit/manifest.json`.
 | `wbam_email_form_validation` | $valid, $email, $name, $ad_id, $form_data | Custom validation filter for email capture. Return a WP_Error to fail validation with a custom message. |
 | `wbam_enable_setup_wizard` | $enabled | Filter whether the first-run setup wizard is available at all. init hook and notice. Default true. |
 | `wbam_enabled_placements` | $ids | Filter the placements usable on this site. |
-| `wbam_enforce_format_matching` | $enforce, $post_id | Filter whether the ad editor greys out placements the ad's resolved size doesn't fit, instead of letting every placement stay tickable regardless of shape. to the site's format_matching setting. |
+| `wbam_enforce_format_matching` | $enforce, $context | Filter whether ad format matching is enforced. Owner decision 13: matching is all-or-nothing per placement, but only once a site has opted in (or is a fresh 3.2.0+ install). to the site's format_matching setting. |
 | `wbam_enforce_page_cap` | $enforce_cap, $ad_id, $options | Filter whether the once-per-request page cap is enforced for an ad. Lets a site owner opt out per placement (e.g. a sticky bar that must always show, even if the same ad already rendered elsewhere). the inverse of $options['allow_duplicate']. |
 | `wbam_format_fit_tolerance` | $tolerance | Filter the pixel tolerance when matching dimensions to the taxonomy. 0 = exact match required (default). |
+| `wbam_geo_db_dir` | $dir | Folder for the uploaded MaxMind database. Return a path outside the web root to choose it yourself. |
 | `wbam_get_placements` | $registry | Filter the placement registry: slug => { name, description, group, accepted_formats }. This is the single source of truth for "which placements exist and what do they accept" across admin, REST, WP-CLI and the frontend. Free seeds it from its own Placement_Engine at priority 5; Placement_Format_Map attaches accepted_formats at priority 20; Pro and third-party placements add their own entries at the default priority 10. |
 | `wbam_has_consent` | $has_consent, $consent_type | Filter the consent check result before the plugin's own logic runs, e.g. to bridge a third-party consent-management plugin. null (default) to defer to the plugin's own `require_consent_adsense` setting. |
 | `wbam_is_admin_screen` | $is_ours, $hook | Filter whether the shared admin token palette should load here. Lets an extension opt a custom screen into the WB Ad Manager admin styling foundation. |
@@ -324,10 +325,13 @@ inventory in `audit/manifest.json`.
 | `wbam_partnership_form_wrapper_class` | $wrapper_classes, $atts | Filter the wrapper CSS classes. |
 | `wbam_partnership_pre_send_email` | $sent, $to, $subject, $message | Short-circuit sending a partnership email, e.g. to route it through another mailer or email layout. |
 | `wbam_partnership_rejected_notification_message` | $message, $partnership | Filter the plain-text body of the requester's "rejected" notification email. |
+| `wbam_pending_ad_row_actions` | $actions, $post | Row actions for an ad waiting for review on All Ads. Pro adds "Review in Submissions" for advertiser-submitted ads. |
 | `wbam_placement_ad_count` | $count, $placement_id | Filter how many ads a rotating placement shows per page load. Pro's "Ads shown" column on the Placements matrix sets it. |
 | `wbam_placement_format_map` | $map | Filter the placement -> accepted-formats map. Third-party placement authors should hook this filter to register their slug. Unregistered placements are treated as permissive (empty accepted_formats = accept anything). |
+| `wbam_placement_is_placed` | $placed, $placement_id | Filter whether a placement is placed on the site. Lets a theme or builder that renders the slot its own way (e.g. a page builder module calling render_widget_ad()) say so. |
 | `wbam_placement_render_mode` | $render_mode, $placement_id | Filter the render mode for a placement. Slot policy: a rotating placement shows `wbam_placement_ad_count` ads per load (one by default), never every creative that targets it. Placements that legitimately render every eligible ad can opt out per-placement by returning 'stack' for their slug. |
 | `wbam_placement_shapes` | $shapes | Filter the shape -> format-slugs map. |
+| `wbam_placement_uses` | $uses, $placement_ids | Filter what keeps each placement sold. Add one line per use (e.g. Pro adds each active package that sells the placement). A placement with any use cannot be removed. |
 | `wbam_popup_repeat_days` | $days, $ad_id | Days before a visitor sees this popup again; 0 shows it on every page until they close it. Ads saved while this was a field start from their stored value. |
 | `wbam_popup_skip_mobile_first_view` | $skip, $ad_id | Whether to hold this popup back on a phone visitor's first page view. Ads saved while this was a field start from their stored value. |
 | `wbam_preload_frontend_assets` | $preload | Whether this request should preload the frontend ad CSS/JS in the head even though none of the built-in signals matched - e.g. a theme template that calls `do_shortcode('[wbam_ad id="1"]')` outside post_content, where has_shortcode() cannot see it. |

@@ -144,6 +144,19 @@ class Placement_Settings {
 		// install draws no empty column.
 		$show_extra = has_action( 'wbam_placement_matrix_cell' );
 
+		// The owner's own placements: what keeps each one sold (one query),
+		// and the forms their buttons submit, printed outside the settings
+		// <form> (forms cannot nest).
+		$own  = \WBAM\Modules\Placements\Slot_Placement::stored();
+		$uses = \WBAM\Modules\Placements\Slot_Placement::uses( array_map( array( '\WBAM\Modules\Placements\Slot_Placement', 'id_for' ), array_keys( $own ) ) );
+		add_action(
+			'admin_footer',
+			static function () use ( $own ) {
+				self::render_forms( array_keys( $own ) );
+			}
+		);
+		self::render_notice();
+
 		// Column header text is reused as the mobile card's row label (via
 		// the `data-label` attribute + a CSS `content: attr()` rule below
 		// 782px — see .wbam-placement-matrix in assets/css/admin.css).
@@ -200,6 +213,11 @@ class Placement_Settings {
 							<?php if ( $unavailable ) : ?>
 								<em><?php esc_html_e( 'Integration inactive', 'wb-ads-rotator-with-split-test' ); ?></em>
 							<?php endif; ?>
+							<?php
+							if ( \WBAM\Modules\Placements\Slot_Placement::is_slot_id( $id ) ) {
+								self::render_own_row_tools( (string) $id, $placement->get_name(), $uses[ $id ] ?? array() );
+							}
+							?>
 						</td>
 						<td role="cell" data-label="<?php echo esc_attr( $label_site ); ?>">
 							<label>
@@ -271,6 +289,7 @@ class Placement_Settings {
 				?>
 			</p>
 		<?php endif; ?>
+		<?php self::render_add_fields(); ?>
 		<input type="hidden" name="<?php echo esc_attr( $option . '[placement_gates_submitted]' ); ?>" value="1" />
 		<input type="hidden" name="<?php echo esc_attr( $option . '[placement_gates_offered]' ); ?>" value="<?php echo esc_attr( implode( ',', $offered ) ); ?>" />
 		<?php if ( $show_adv ) : ?>
@@ -278,5 +297,277 @@ class Placement_Settings {
 			<input type="hidden" name="<?php echo esc_attr( $option . '[placement_gates_adv_submitted]' ); ?>" value="1" />
 		<?php endif; ?>
 		<?php
+	}
+
+	/**
+	 * Where the owner adds a placement (the field under the matrix).
+	 *
+	 * @since 3.2.0
+	 * @return string
+	 */
+	public static function add_url() {
+		return \WBAM\Core\Admin_Links::settings( 'ads-display' ) . '#wbam-add-placement';
+	}
+
+	/**
+	 * Rename / remove tools on an own placement's matrix row. A placement in
+	 * use has no Remove button: the row says what uses it.
+	 *
+	 * @since 3.2.0
+	 * @param string   $id   Placement id.
+	 * @param string   $name Current name.
+	 * @param string[] $uses What keeps it sold.
+	 * @return void
+	 */
+	private static function render_own_row_tools( $id, $name, array $uses ) {
+		$field = 'wbam-placement-name-' . $id;
+		?>
+		<span class="description"><?php esc_html_e( 'Shows where a WB ad widget (Rotate ads from) or the WB Ad Placement block is set to it.', 'wb-ads-rotator-with-split-test' ); ?></span>
+		<details class="wbam-own-placement">
+			<summary><?php esc_html_e( 'Rename or remove', 'wb-ads-rotator-with-split-test' ); ?></summary>
+			<div class="wbam-own-placement__body">
+				<div class="wbam-own-placement__field">
+					<label for="<?php echo esc_attr( $field ); ?>"><?php esc_html_e( 'Name', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<input type="text" id="<?php echo esc_attr( $field ); ?>" name="name" maxlength="60" value="<?php echo esc_attr( $name ); ?>" form="<?php echo esc_attr( 'wbam-rename-' . $id ); ?>" />
+					<button type="submit" class="button" form="<?php echo esc_attr( 'wbam-rename-' . $id ); ?>">
+						<?php echo wbam_icon( 'pencil', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wbam_icon() escapes its own markup. ?>
+						<?php esc_html_e( 'Rename', 'wb-ads-rotator-with-split-test' ); ?>
+					</button>
+				</div>
+				<?php if ( $uses ) : ?>
+					<p class="wbam-own-placement__in-use"><?php esc_html_e( 'Sold, so it cannot be removed. Take it off these first:', 'wb-ads-rotator-with-split-test' ); ?></p>
+					<ul class="wbam-own-placement__uses">
+						<?php foreach ( $uses as $use ) : ?>
+							<li><?php echo esc_html( $use ); ?></li>
+						<?php endforeach; ?>
+					</ul>
+				<?php else : ?>
+					<button type="submit" class="button wbam-own-placement__remove" form="<?php echo esc_attr( 'wbam-remove-' . $id ); ?>">
+						<?php echo wbam_icon( 'trash-2', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wbam_icon() escapes its own markup. ?>
+						<?php
+						/* translators: %s: placement name. */
+						echo esc_html( sprintf( __( 'Remove %s', 'wb-ads-rotator-with-split-test' ), $name ) );
+						?>
+					</button>
+				<?php endif; ?>
+			</div>
+		</details>
+		<?php
+	}
+
+	/**
+	 * "Add a placement": name and size, under the matrix.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	private static function render_add_fields() {
+		?>
+		<div class="wbam-own-placements" id="wbam-add-placement">
+			<h3><?php esc_html_e( 'Add a placement', 'wb-ads-rotator-with-split-test' ); ?></h3>
+			<p class="description"><?php esc_html_e( 'Name a spot you sell on its own, like "Top Sidebar" and "Bottom Sidebar". Then set a WB ad widget (Rotate ads from) or the WB Ad Placement block to it.', 'wb-ads-rotator-with-split-test' ); ?></p>
+			<div class="wbam-own-placements__form">
+				<div class="wbam-own-placements__field">
+					<label for="wbam-new-placement-name"><?php esc_html_e( 'Name', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<input type="text" id="wbam-new-placement-name" name="name" maxlength="60" form="wbam-add-placement-form" />
+				</div>
+				<div class="wbam-own-placements__field">
+					<label for="wbam-new-placement-shape"><?php esc_html_e( 'Size', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<select id="wbam-new-placement-shape" name="shape" form="wbam-add-placement-form">
+						<?php foreach ( \WBAM\Core\Placement_Format_Map::shape_labels() as $shape => $label ) : ?>
+							<option value="<?php echo esc_attr( $shape ); ?>" <?php selected( 'box', $shape ); ?>><?php echo esc_html( $label ); ?></option>
+						<?php endforeach; ?>
+					</select>
+				</div>
+				<button type="submit" class="button" form="wbam-add-placement-form">
+					<?php echo wbam_icon( 'plus', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- wbam_icon() escapes its own markup. ?>
+					<?php esc_html_e( 'Add placement', 'wb-ads-rotator-with-split-test' ); ?>
+				</button>
+			</div>
+		</div>
+		<?php
+	}
+
+	/**
+	 * The forms the add / rename / remove buttons submit, outside the
+	 * settings form. Fields join them through their `form` attribute.
+	 *
+	 * @since 3.2.0
+	 * @param string[] $slugs Stored slugs.
+	 * @return void
+	 */
+	private static function render_forms( array $slugs ) {
+		$url = admin_url( 'admin-post.php' );
+		?>
+		<form id="wbam-add-placement-form" method="post" action="<?php echo esc_url( $url ); ?>" hidden>
+			<input type="hidden" name="action" value="wbam_add_placement" />
+			<?php wp_nonce_field( 'wbam_add_placement', '_wpnonce', false ); ?>
+		</form>
+		<?php foreach ( $slugs as $slug ) : ?>
+			<?php $id = \WBAM\Modules\Placements\Slot_Placement::id_for( $slug ); ?>
+			<?php foreach ( array( 'rename', 'remove' ) as $op ) : ?>
+				<form id="<?php echo esc_attr( 'wbam-' . $op . '-' . $id ); ?>" method="post" action="<?php echo esc_url( $url ); ?>" hidden>
+					<input type="hidden" name="action" value="<?php echo esc_attr( 'wbam_' . $op . '_placement' ); ?>" />
+					<input type="hidden" name="placement" value="<?php echo esc_attr( $id ); ?>" />
+					<?php wp_nonce_field( 'wbam_' . $op . '_placement_' . $id, '_wpnonce', false ); ?>
+				</form>
+			<?php endforeach; ?>
+		<?php endforeach; ?>
+		<?php
+	}
+
+	/**
+	 * Result of the last add / rename / remove.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	private static function render_notice() {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only message key mapped to fixed strings.
+		$code     = isset( $_GET['wbam_placement'] ) ? sanitize_key( wp_unslash( $_GET['wbam_placement'] ) ) : '';
+		$messages = array(
+			'added'   => array( 'success', __( 'Placement added. Set a WB ad widget or the WB Ad Placement block to it to start showing ads there.', 'wb-ads-rotator-with-split-test' ) ),
+			'renamed' => array( 'success', __( 'Placement renamed. Ads, packages and widgets using it keep working.', 'wb-ads-rotator-with-split-test' ) ),
+			'removed' => array( 'success', __( 'Placement removed.', 'wb-ads-rotator-with-split-test' ) ),
+			'in_use'  => array( 'error', __( 'That placement is sold, so it was not removed. Take it off the ads and packages listed under it first.', 'wb-ads-rotator-with-split-test' ) ),
+			'taken'   => array( 'error', __( 'A placement with that name already exists. Pick another name.', 'wb-ads-rotator-with-split-test' ) ),
+			'invalid' => array( 'error', __( 'Enter a name and pick a size.', 'wb-ads-rotator-with-split-test' ) ),
+		);
+		// A later settings save returns to the same URL: its own notice wins.
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only flag.
+		if ( ! isset( $messages[ $code ] ) || isset( $_GET['settings-updated'] ) ) {
+			return;
+		}
+		printf( '<div class="notice notice-%1$s inline"><p>%2$s</p></div>', esc_attr( $messages[ $code ][0] ), esc_html( $messages[ $code ][1] ) );
+	}
+
+	/**
+	 * Add an own placement.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public static function handle_add() {
+		self::guard( 'wbam_add_placement' );
+		// phpcs:disable WordPress.Security.NonceVerification.Missing -- verified in guard().
+		$name  = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+		$shape = isset( $_POST['shape'] ) ? sanitize_key( wp_unslash( $_POST['shape'] ) ) : '';
+		// phpcs:enable WordPress.Security.NonceVerification.Missing
+		$slots = \WBAM\Modules\Placements\Slot_Placement::stored();
+
+		if ( '' === $name || ! isset( \WBAM\Core\Placement_Format_Map::shape_labels()[ $shape ] ) ) {
+			self::done( 'invalid' );
+		}
+		if ( self::name_taken( $name, '' ) ) {
+			self::done( 'taken' );
+		}
+		$slots[ \WBAM\Modules\Placements\Slot_Placement::new_slug( $name, $slots ) ] = array(
+			'name'  => $name,
+			'shape' => $shape,
+		);
+		\WBAM\Core\Settings_Helper::update( \WBAM\Modules\Placements\Slot_Placement::SETTING, $slots );
+		self::done( 'added' );
+	}
+
+	/**
+	 * Rename an own placement. The id stays, so nothing using it breaks.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public static function handle_rename() {
+		$slug  = self::posted_slug( 'rename' );
+		$slots = \WBAM\Modules\Placements\Slot_Placement::stored();
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- verified in posted_slug().
+		$name = isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '';
+
+		if ( '' === $name ) {
+			self::done( 'invalid' );
+		}
+		if ( self::name_taken( $name, \WBAM\Modules\Placements\Slot_Placement::id_for( $slug ) ) ) {
+			self::done( 'taken' );
+		}
+		$slots[ $slug ]['name'] = $name;
+		\WBAM\Core\Settings_Helper::update( \WBAM\Modules\Placements\Slot_Placement::SETTING, $slots );
+		self::done( 'renamed' );
+	}
+
+	/**
+	 * Remove an own placement, refused while anything uses it.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public static function handle_remove() {
+		$slug  = self::posted_slug( 'remove' );
+		$id    = \WBAM\Modules\Placements\Slot_Placement::id_for( $slug );
+		$slots = \WBAM\Modules\Placements\Slot_Placement::stored();
+
+		if ( \WBAM\Modules\Placements\Slot_Placement::uses( array( $id ) )[ $id ] ) {
+			self::done( 'in_use' );
+		}
+		unset( $slots[ $slug ] );
+		\WBAM\Core\Settings_Helper::update( \WBAM\Modules\Placements\Slot_Placement::SETTING, $slots );
+		self::done( 'removed' );
+	}
+
+	/**
+	 * Capability and nonce check for the three handlers.
+	 *
+	 * @param string $action Nonce action.
+	 * @return void
+	 */
+	private static function guard( $action ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'Not allowed.', 'wb-ads-rotator-with-split-test' ), '', array( 'response' => 403 ) );
+		}
+		check_admin_referer( $action );
+	}
+
+	/**
+	 * The stored slug a rename/remove request is for, after its checks.
+	 *
+	 * @param string $op 'rename' or 'remove'.
+	 * @return string
+	 */
+	private static function posted_slug( $op ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- nonce checked below, bound to this id.
+		$id = isset( $_POST['placement'] ) ? sanitize_key( wp_unslash( $_POST['placement'] ) ) : '';
+		self::guard( 'wbam_' . $op . '_placement_' . $id );
+		$slug = substr( $id, strlen( \WBAM\Modules\Placements\Slot_Placement::PREFIX ) );
+		if ( ! \WBAM\Modules\Placements\Slot_Placement::is_slot_id( $id ) || ! isset( \WBAM\Modules\Placements\Slot_Placement::stored()[ $slug ] ) ) {
+			// Already removed in another tab: nothing left to do.
+			self::done( 'removed' );
+		}
+
+		return $slug;
+	}
+
+	/**
+	 * Whether another placement already has this name (built-in or own).
+	 *
+	 * @param string $name    Name to check.
+	 * @param string $exclude Placement id being renamed, '' when adding.
+	 * @return bool
+	 */
+	private static function name_taken( $name, $exclude ) {
+		foreach ( \WBAM\Modules\Placements\Placement_Engine::get_instance()->get_placements() as $id => $placement ) {
+			if ( $id !== $exclude && 0 === strcasecmp( $placement->get_name(), $name ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Back to the placements matrix with a message.
+	 *
+	 * @param string $code Message key (see render_notice()).
+	 * @return void
+	 */
+	private static function done( $code ) {
+		wp_safe_redirect( add_query_arg( 'wbam_placement', $code, \WBAM\Core\Admin_Links::settings( 'ads-display' ) ) . '#wbam-jump-wbam_placements' );
+		exit;
 	}
 }

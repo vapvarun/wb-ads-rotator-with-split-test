@@ -1018,6 +1018,122 @@
 	}
 }
 
+/* The owner's own placements (card 10371281720): Rename / Remove tools on
+   their matrix rows and the "Add a placement" fields under the matrix. The
+   fields belong to forms printed outside the settings form (form="..."). */
+.wbam-own-placement {
+	margin-block-start: var(--wbam-space-2);
+}
+
+.wbam-own-placement summary {
+	display: inline-flex;
+	align-items: center;
+	min-height: 40px;
+	cursor: pointer;
+	color: var(--wbam-accent);
+	font-size: var(--wbam-font-size-sm);
+}
+
+.wbam-own-placement__body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wbam-space-2);
+	padding-block-start: var(--wbam-space-2);
+}
+
+.wbam-own-placement__field,
+.wbam-own-placements__form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--wbam-space-2) var(--wbam-space-3);
+}
+
+.wbam-own-placement__field label {
+	flex-basis: 100%;
+	font-weight: var(--wbam-weight-semibold);
+}
+
+.wbam-own-placements__field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wbam-space-1);
+}
+
+.wbam-own-placements__field label {
+	font-weight: var(--wbam-weight-semibold);
+}
+
+.wbam-own-placement input[type="text"],
+.wbam-own-placements input[type="text"],
+.wbam-own-placements select,
+.wbam-own-placement .button,
+.wbam-own-placements .button {
+	min-height: 40px;
+}
+
+.wbam-own-placement .button,
+.wbam-own-placements .button {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wbam-space-1);
+}
+
+.wbam-own-placement__remove.button {
+	align-self: flex-start;
+	color: var(--wbam-danger-text);
+	border-color: var(--wbam-danger);
+}
+
+.wbam-own-placement__remove.button:hover,
+.wbam-own-placement__remove.button:focus {
+	color: var(--wbam-danger-hover);
+	border-color: var(--wbam-danger-hover);
+	background: var(--wbam-danger-bg);
+}
+
+.wbam-own-placement__in-use {
+	margin: 0;
+	color: var(--wbam-warning-text);
+	font-size: var(--wbam-font-size-sm);
+}
+
+.wbam-own-placement__uses {
+	margin: 0;
+	padding-inline-start: var(--wbam-space-4);
+	list-style: disc;
+	font-size: var(--wbam-font-size-sm);
+}
+
+.wbam-own-placements {
+	margin-block-start: var(--wbam-space-6);
+	padding-block-start: var(--wbam-space-4);
+	border-block-start: 1px solid var(--wbam-border);
+}
+
+.wbam-own-placements h3 {
+	margin-block: 0 var(--wbam-space-1);
+}
+
+/* Phone: name, size and button stack full width. */
+@media screen and (max-width: 600px) {
+	.wbam-own-placement__field,
+	.wbam-own-placements__form {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.wbam-own-placements__field input[type="text"],
+	.wbam-own-placements__field select,
+	.wbam-own-placement__field input[type="text"],
+	.wbam-own-placement .button,
+	.wbam-own-placements .button {
+		width: 100%;
+		max-width: none;
+		justify-content: center;
+	}
+}
+
 /* ==========================================================================
    Display Rules Metabox
    ========================================================================== */

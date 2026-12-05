@@ -152,6 +152,11 @@ class Placement_Engine {
 		$this->register_placement( new Popup_Placement() );
 		$this->register_placement( new Comment_Placement() );
 
+		// The owner's own placements ("Top Sidebar"), stored in wbam_settings.
+		foreach ( Slot_Placement::stored() as $slug => $slot ) {
+			$this->register_placement( new Slot_Placement( $slug, $slot['name'], $slot['shape'] ) );
+		}
+
 		/**
 		 * Fires after the built-in placements are registered. Call
 		 * `$engine->register_placement( new My_Placement() )` here to add a
@@ -917,42 +922,118 @@ class Placement_Engine {
 	 * Inner HTML for an ad widget, shared by every ad widget (WB Ad Manager,
 	 * BuddyPress profile/activity/group, bbPress forum/topic) so they cannot
 	 * drift: an ad chosen in the widget is shown on its own; no ad chosen
-	 * rotates the ads assigned to the Widget placement (card 10371281720).
+	 * rotates the placement the widget is set to, Widget by default or one of
+	 * the owner's own placements (card 10371281720).
 	 *
 	 * @since 3.2.0
-	 * @param int $ad_id Ad chosen in the widget, 0 for rotation.
+	 * @param int    $ad_id        Ad chosen in the widget, 0 for rotation.
+	 * @param string $placement_id Placement the widget rotates. Unknown ids fall back to 'widget'.
 	 * @return string HTML, or '' when nothing can show.
 	 */
-	public function render_widget_ad( $ad_id ) {
-		$ad_id = absint( $ad_id );
+	public function render_widget_ad( $ad_id, $placement_id = 'widget' ) {
+		$ad_id        = absint( $ad_id );
+		$placement_id = $this->widget_placement_id( $placement_id );
 		if ( $ad_id ) {
 			$ad = $this->render_ad(
 				$ad_id,
 				array(
-					'placement' => 'widget',
+					'placement' => $placement_id,
 					'explicit'  => true,
 				)
 			);
-			return '' === $ad ? '' : '<div class="wbam-placement wbam-placement-widget">' . $ad . '</div>';
+			return '' === $ad ? '' : '<div class="wbam-placement wbam-placement-' . esc_attr( sanitize_html_class( str_replace( '_', '-', $placement_id ) ) ) . '">' . $ad . '</div>';
 		}
-		return $this->render_placement( 'widget' );
+		return $this->render_placement( $placement_id );
+	}
+
+	/**
+	 * The placement an ad widget rotates: 'widget', or one of the owner's
+	 * own placements while it exists. A removed one falls back to 'widget'.
+	 *
+	 * @since 3.2.0
+	 * @param mixed $placement_id Saved widget value.
+	 * @return string
+	 */
+	public function widget_placement_id( $placement_id ) {
+		$placement_id = sanitize_key( (string) $placement_id );
+
+		return Slot_Placement::is_slot_id( $placement_id ) && isset( $this->placements[ $placement_id ] ) ? $placement_id : 'widget';
+	}
+
+	/**
+	 * Whether a placement shows only where the owner puts it (a WB ad widget
+	 * or the WB Ad Placement block): Widget and the owner's own placements.
+	 * Every other placement shows by itself through its theme hook.
+	 *
+	 * @since 3.2.0
+	 * @param string $placement_id Placement id.
+	 * @return bool
+	 */
+	public static function is_placed_by_owner( $placement_id ) {
+		return 'widget' === (string) $placement_id || Slot_Placement::is_slot_id( $placement_id );
+	}
+
+	/**
+	 * The "Rotate ads from" field every ad widget form shows: Widget plus the
+	 * owner's own placements, with a link to add one.
+	 *
+	 * @since 3.2.0
+	 * @param \WP_Widget           $widget   Widget whose form is drawn.
+	 * @param array<string, mixed> $instance Saved widget settings.
+	 * @return void
+	 */
+	public function widget_placement_field( \WP_Widget $widget, $instance ) {
+		$saved   = sanitize_key( (string) ( $instance['placement'] ?? 'widget' ) );
+		$current = $this->widget_placement_id( $saved );
+		$field   = $widget->get_field_id( 'placement' );
+		?>
+		<p>
+			<label for="<?php echo esc_attr( $field ); ?>"><?php esc_html_e( 'Rotate ads from:', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<select class="widefat" id="<?php echo esc_attr( $field ); ?>" name="<?php echo esc_attr( $widget->get_field_name( 'placement' ) ); ?>">
+				<?php foreach ( $this->placements as $id => $placement ) : ?>
+					<?php
+					if ( ! self::is_placed_by_owner( $id ) ) {
+						continue;
+					}
+					?>
+					<option value="<?php echo esc_attr( $id ); ?>" <?php selected( $current, $id ); ?>><?php echo esc_html( $placement->get_name() ); ?></option>
+				<?php endforeach; ?>
+			</select>
+		</p>
+		<?php if ( $saved !== $current ) : ?>
+			<p class="description"><?php esc_html_e( 'The placement this widget used was removed, so it now rotates Widget.', 'wb-ads-rotator-with-split-test' ); ?></p>
+		<?php endif; ?>
+		<?php if ( current_user_can( 'manage_options' ) ) : ?>
+			<p class="description">
+				<?php esc_html_e( 'Selling two spots in one sidebar separately?', 'wb-ads-rotator-with-split-test' ); ?>
+				<a href="<?php echo esc_url( \WBAM\Admin\Placement_Settings::add_url() ); ?>"><?php esc_html_e( 'Add a placement', 'wb-ads-rotator-with-split-test' ); ?></a>
+			</p>
+		<?php endif; ?>
+		<?php
 	}
 
 	/**
 	 * Why an ad widget is empty, for editors only; visitors get ''.
 	 *
 	 * @since 3.2.0
-	 * @param int $ad_id Ad chosen in the widget, 0 for rotation.
+	 * @param int    $ad_id        Ad chosen in the widget, 0 for rotation.
+	 * @param string $placement_id Placement the widget rotates.
 	 * @return string
 	 */
-	public function widget_editor_hint( $ad_id ) {
+	public function widget_editor_hint( $ad_id, $placement_id = 'widget' ) {
 		$ad_id = absint( $ad_id );
 		if ( $ad_id ) {
 			return \WBAM\Core\Ad_Status::editor_hint( $ad_id );
 		}
-		return current_user_can( 'edit_posts' )
-			? \WBAM\Core\Ad_Status::note( __( 'No live ad has the Widget placement ticked.', 'wb-ads-rotator-with-split-test' ) )
-			: '';
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			return '';
+		}
+		$placement = $this->get_placement( $this->widget_placement_id( $placement_id ) );
+
+		return \WBAM\Core\Ad_Status::note(
+			/* translators: %s: placement name, e.g. Widget or Top Sidebar. */
+			sprintf( __( 'No live ad has the %s placement ticked.', 'wb-ads-rotator-with-split-test' ), $placement ? $placement->get_name() : __( 'Widget', 'wb-ads-rotator-with-split-test' ) )
+		);
 	}
 
 	/**

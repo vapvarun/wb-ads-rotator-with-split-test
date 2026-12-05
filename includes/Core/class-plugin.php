@@ -293,6 +293,11 @@ class Plugin {
 		add_action( 'delete_post', array( '\WBAM\Admin\Placement_Settings', 'clear_count_cache' ) );
 		add_action( 'trashed_post', array( '\WBAM\Admin\Placement_Settings', 'clear_count_cache' ) );
 		add_action( 'untrashed_post', array( '\WBAM\Admin\Placement_Settings', 'clear_count_cache' ) );
+
+		// The owner's own placements: add, rename, remove.
+		add_action( 'admin_post_wbam_add_placement', array( '\WBAM\Admin\Placement_Settings', 'handle_add' ) );
+		add_action( 'admin_post_wbam_rename_placement', array( '\WBAM\Admin\Placement_Settings', 'handle_rename' ) );
+		add_action( 'admin_post_wbam_remove_placement', array( '\WBAM\Admin\Placement_Settings', 'handle_remove' ) );
 	}
 
 	/**

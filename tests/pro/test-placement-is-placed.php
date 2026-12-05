@@ -73,6 +73,6 @@ class Test_Placement_Is_Placed extends Pro_Test_Case {
 			)
 		);
 		$this->assertTrue( wbam_placement_is_placed( 'widget' ), 'Block themes (TT5) place it with the block.' );
-		$this->assertFalse( wbam_placement_is_placed( 'after_content' ), 'Only the slot the block is set to.' );
+		$this->assertFalse( wbam_placement_is_placed( 'slot_other' ), 'Only the placement the block is set to.' );
 	}
 }

@@ -103,6 +103,23 @@ active, Pro's General section replaces it (listed in Pro's catalog).
 - **Also check:** an empty shortcode or block prints an admin-only hint and nothing for
   visitors; the block editor preview matches the front end.
 
+## F-OWN-PLACEMENTS - Your own placements
+
+- **Promise:** I name and size my own placements ("Top Sidebar", "Bottom Sidebar"), set
+  each ad widget or WB Ad Placement block to one, and sell them separately. Renaming
+  keeps everything working; I cannot remove one while it is sold.
+- **Roles:** admin (adds, renames, removes; sets widgets); advertiser (buys, Pro);
+  anon (sees each widget rotate only its own placement's ads).
+- **Where:** Settings > Ads & Display > Placements (table rows + Add a placement);
+  Appearance > Widgets ("Rotate ads from" on all six ad widgets); the WB Ad Placement block.
+- **Surfaces:** `placement:Slot_Placement` `post:wbam_add_placement`
+  `post:wbam_rename_placement` `post:wbam_remove_placement`
+- **Expected behaviour:** `docs/website/features/010-placements.md` (Your own placements)
+- **Also check:** a placement used by a running ad or an active package has no Remove
+  button and the row lists what uses it; the add form stacks at 390px; a placement with
+  no widget or block is not offered to advertisers; a widget whose placement has no live
+  ad prints nothing for visitors; the settings REST route cannot drop a sold placement.
+
 ## F-TARGET - Targeting and scheduling
 
 - **Promise:** I limit an ad by page type, device, logged-in state, role, country and

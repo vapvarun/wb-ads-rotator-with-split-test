@@ -75,13 +75,13 @@ class BP_Profile_Ad_Widget extends \WP_Widget {
 
 		$ad_id = ! empty( $instance['ad_id'] ) ? absint( $instance['ad_id'] ) : 0;
 
-		// No ad chosen rotates the Widget placement, like the WB Ad Manager
+		// No ad chosen rotates the placement the widget is set to, like the WB Ad Manager
 		// widget (one shared renderer, card 10371281720).
 		$engine = Placement_Engine::get_instance();
-		$output = $engine->render_widget_ad( $ad_id );
+		$output = $engine->render_widget_ad( $ad_id, $instance['placement'] ?? 'widget' );
 
 		if ( '' === $output ) {
-			$output = $engine->widget_editor_hint( $ad_id );
+			$output = $engine->widget_editor_hint( $ad_id, $instance['placement'] ?? 'widget' );
 			if ( '' === $output ) {
 				return;
 			}
@@ -123,12 +123,13 @@ class BP_Profile_Ad_Widget extends \WP_Widget {
 			</label>
 			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" type="text" value="<?php echo esc_attr( $title ); ?>">
 		</p>
+		<?php Placement_Engine::get_instance()->widget_placement_field( $this, $instance ); ?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>">
 				<?php esc_html_e( 'Ad:', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'ad_id' ) ); ?>">
-				<option value=""><?php esc_html_e( 'Rotate the ads assigned to the Widget placement', 'wb-ads-rotator-with-split-test' ); ?></option>
+				<option value=""><?php esc_html_e( 'None: rotate ads from the placement above', 'wb-ads-rotator-with-split-test' ); ?></option>
 				<?php foreach ( $ads as $ad ) : ?>
 					<option value="<?php echo esc_attr( $ad->ID ); ?>" <?php selected( $ad_id, $ad->ID ); ?>>
 						<?php echo esc_html( $ad->post_title ); ?>
@@ -150,9 +151,10 @@ class BP_Profile_Ad_Widget extends \WP_Widget {
 	 * @return array
 	 */
 	public function update( $new_instance, $old_instance ) {
-		$instance          = array();
-		$instance['title'] = ! empty( $new_instance['title'] ) ? sanitize_text_field( $new_instance['title'] ) : '';
-		$instance['ad_id'] = ! empty( $new_instance['ad_id'] ) ? absint( $new_instance['ad_id'] ) : '';
+		$instance              = array();
+		$instance['title']     = ! empty( $new_instance['title'] ) ? sanitize_text_field( $new_instance['title'] ) : '';
+		$instance['ad_id']     = ! empty( $new_instance['ad_id'] ) ? absint( $new_instance['ad_id'] ) : '';
+		$instance['placement'] = Placement_Engine::get_instance()->widget_placement_id( $new_instance['placement'] ?? 'widget' );
 
 		return $instance;
 	}
@@ -191,13 +193,13 @@ class BP_Group_Ad_Widget extends \WP_Widget {
 
 		$ad_id = ! empty( $instance['ad_id'] ) ? absint( $instance['ad_id'] ) : 0;
 
-		// No ad chosen rotates the Widget placement, like the WB Ad Manager
+		// No ad chosen rotates the placement the widget is set to, like the WB Ad Manager
 		// widget (one shared renderer, card 10371281720).
 		$engine = Placement_Engine::get_instance();
-		$output = $engine->render_widget_ad( $ad_id );
+		$output = $engine->render_widget_ad( $ad_id, $instance['placement'] ?? 'widget' );
 
 		if ( '' === $output ) {
-			$output = $engine->widget_editor_hint( $ad_id );
+			$output = $engine->widget_editor_hint( $ad_id, $instance['placement'] ?? 'widget' );
 			if ( '' === $output ) {
 				return;
 			}
@@ -239,12 +241,13 @@ class BP_Group_Ad_Widget extends \WP_Widget {
 			</label>
 			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" type="text" value="<?php echo esc_attr( $title ); ?>">
 		</p>
+		<?php Placement_Engine::get_instance()->widget_placement_field( $this, $instance ); ?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>">
 				<?php esc_html_e( 'Ad:', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'ad_id' ) ); ?>">
-				<option value=""><?php esc_html_e( 'Rotate the ads assigned to the Widget placement', 'wb-ads-rotator-with-split-test' ); ?></option>
+				<option value=""><?php esc_html_e( 'None: rotate ads from the placement above', 'wb-ads-rotator-with-split-test' ); ?></option>
 				<?php foreach ( $ads as $ad ) : ?>
 					<option value="<?php echo esc_attr( $ad->ID ); ?>" <?php selected( $ad_id, $ad->ID ); ?>>
 						<?php echo esc_html( $ad->post_title ); ?>
@@ -266,9 +269,10 @@ class BP_Group_Ad_Widget extends \WP_Widget {
 	 * @return array
 	 */
 	public function update( $new_instance, $old_instance ) {
-		$instance          = array();
-		$instance['title'] = ! empty( $new_instance['title'] ) ? sanitize_text_field( $new_instance['title'] ) : '';
-		$instance['ad_id'] = ! empty( $new_instance['ad_id'] ) ? absint( $new_instance['ad_id'] ) : '';
+		$instance              = array();
+		$instance['title']     = ! empty( $new_instance['title'] ) ? sanitize_text_field( $new_instance['title'] ) : '';
+		$instance['ad_id']     = ! empty( $new_instance['ad_id'] ) ? absint( $new_instance['ad_id'] ) : '';
+		$instance['placement'] = Placement_Engine::get_instance()->widget_placement_id( $new_instance['placement'] ?? 'widget' );
 
 		return $instance;
 	}
@@ -307,13 +311,13 @@ class BP_Activity_Ad_Widget extends \WP_Widget {
 
 		$ad_id = ! empty( $instance['ad_id'] ) ? absint( $instance['ad_id'] ) : 0;
 
-		// No ad chosen rotates the Widget placement, like the WB Ad Manager
+		// No ad chosen rotates the placement the widget is set to, like the WB Ad Manager
 		// widget (one shared renderer, card 10371281720).
 		$engine = Placement_Engine::get_instance();
-		$output = $engine->render_widget_ad( $ad_id );
+		$output = $engine->render_widget_ad( $ad_id, $instance['placement'] ?? 'widget' );
 
 		if ( '' === $output ) {
-			$output = $engine->widget_editor_hint( $ad_id );
+			$output = $engine->widget_editor_hint( $ad_id, $instance['placement'] ?? 'widget' );
 			if ( '' === $output ) {
 				return;
 			}
@@ -355,12 +359,13 @@ class BP_Activity_Ad_Widget extends \WP_Widget {
 			</label>
 			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" type="text" value="<?php echo esc_attr( $title ); ?>">
 		</p>
+		<?php Placement_Engine::get_instance()->widget_placement_field( $this, $instance ); ?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>">
 				<?php esc_html_e( 'Ad:', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'ad_id' ) ); ?>">
-				<option value=""><?php esc_html_e( 'Rotate the ads assigned to the Widget placement', 'wb-ads-rotator-with-split-test' ); ?></option>
+				<option value=""><?php esc_html_e( 'None: rotate ads from the placement above', 'wb-ads-rotator-with-split-test' ); ?></option>
 				<?php foreach ( $ads as $ad ) : ?>
 					<option value="<?php echo esc_attr( $ad->ID ); ?>" <?php selected( $ad_id, $ad->ID ); ?>>
 						<?php echo esc_html( $ad->post_title ); ?>
@@ -382,9 +387,10 @@ class BP_Activity_Ad_Widget extends \WP_Widget {
 	 * @return array
 	 */
 	public function update( $new_instance, $old_instance ) {
-		$instance          = array();
-		$instance['title'] = ! empty( $new_instance['title'] ) ? sanitize_text_field( $new_instance['title'] ) : '';
-		$instance['ad_id'] = ! empty( $new_instance['ad_id'] ) ? absint( $new_instance['ad_id'] ) : '';
+		$instance              = array();
+		$instance['title']     = ! empty( $new_instance['title'] ) ? sanitize_text_field( $new_instance['title'] ) : '';
+		$instance['ad_id']     = ! empty( $new_instance['ad_id'] ) ? absint( $new_instance['ad_id'] ) : '';
+		$instance['placement'] = Placement_Engine::get_instance()->widget_placement_id( $new_instance['placement'] ?? 'widget' );
 
 		return $instance;
 	}

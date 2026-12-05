@@ -90,11 +90,11 @@ class WBAM_Ad_Widget extends \WP_Widget {
 		// No ad chosen (the default) rotates every ad assigned to the Widget
 		// placement, advertisers' paid ones included, like the placement
 		// block (card 10344381767). A chosen ad is shown on its own.
-		$output = $engine->render_widget_ad( $ad_id );
+		$output = $engine->render_widget_ad( $ad_id, $instance['placement'] ?? 'widget' );
 
 		if ( '' === $output ) {
 			// Editors see why the widget is empty; visitors see nothing.
-			$output = $engine->widget_editor_hint( $ad_id );
+			$output = $engine->widget_editor_hint( $ad_id, $instance['placement'] ?? 'widget' );
 			if ( '' === $output ) {
 				return;
 			}
@@ -154,6 +154,7 @@ class WBAM_Ad_Widget extends \WP_Widget {
 				value="<?php echo esc_attr( $title ); ?>"
 			/>
 		</p>
+		<?php Placement_Engine::get_instance()->widget_placement_field( $this, $instance ); ?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>">
 				<?php esc_html_e( 'Ad:', 'wb-ads-rotator-with-split-test' ); ?>
@@ -163,7 +164,7 @@ class WBAM_Ad_Widget extends \WP_Widget {
 				id="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>"
 				name="<?php echo esc_attr( $this->get_field_name( 'ad_id' ) ); ?>"
 			>
-				<option value=""><?php esc_html_e( 'Rotate the ads assigned to the Widget placement', 'wb-ads-rotator-with-split-test' ); ?></option>
+				<option value=""><?php esc_html_e( 'None: rotate ads from the placement above', 'wb-ads-rotator-with-split-test' ); ?></option>
 				<?php foreach ( $ads as $ad ) : ?>
 					<option value="<?php echo esc_attr( $ad->ID ); ?>" <?php selected( $ad_id, $ad->ID ); ?>>
 						<?php echo esc_html( $ad->post_title ); ?>
@@ -171,7 +172,7 @@ class WBAM_Ad_Widget extends \WP_Widget {
 				<?php endforeach; ?>
 			</select>
 		</p>
-		<p class="description"><?php esc_html_e( 'Rotating includes ads advertisers buy for the Widget placement. Pick one ad to show only that ad here.', 'wb-ads-rotator-with-split-test' ); ?></p>
+		<p class="description"><?php esc_html_e( 'Rotating includes ads advertisers buy for that placement. Pick one ad to show only that ad here.', 'wb-ads-rotator-with-split-test' ); ?></p>
 		<?php if ( empty( $ads ) ) : ?>
 			<p class="description">
 				<?php
@@ -194,9 +195,10 @@ class WBAM_Ad_Widget extends \WP_Widget {
 	 * @return array
 	 */
 	public function update( $new_instance, $old_instance ) {
-		$instance          = array();
-		$instance['title'] = sanitize_text_field( $new_instance['title'] ?? '' );
-		$instance['ad_id'] = absint( $new_instance['ad_id'] ?? 0 );
+		$instance              = array();
+		$instance['title']     = sanitize_text_field( $new_instance['title'] ?? '' );
+		$instance['ad_id']     = absint( $new_instance['ad_id'] ?? 0 );
+		$instance['placement'] = Placement_Engine::get_instance()->widget_placement_id( $new_instance['placement'] ?? 'widget' );
 
 		return $instance;
 	}

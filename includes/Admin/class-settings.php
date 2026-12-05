@@ -734,6 +734,13 @@ class Settings {
 		// Advanced settings.
 		$sanitized['delete_data_on_uninstall'] = ! empty( $input['delete_data_on_uninstall'] );
 
+		// The owner's own placements. Written by Placement_Settings and the
+		// settings REST route; a placement still in use is never dropped.
+		$slots_key = \WBAM\Modules\Placements\Slot_Placement::SETTING;
+		if ( array_key_exists( $slots_key, $input ) ) {
+			$sanitized[ $slots_key ] = \WBAM\Modules\Placements\Slot_Placement::sanitize_list( $input[ $slots_key ] );
+		}
+
 		// Only keys this write carries replace the stored value (stored plus
 		// defaults), so a partial update cannot reset unrelated settings -
 		// e.g. the first Modules save on a fresh install blanking ad_label.

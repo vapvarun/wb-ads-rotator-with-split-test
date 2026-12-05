@@ -319,6 +319,11 @@ class Placement_Format_Map {
 			'jetonomy_after_replies'       => $banner,
 		);
 
+		// The owner's own placements take the one shape the owner picked.
+		foreach ( \WBAM\Modules\Placements\Slot_Placement::stored() as $slug => $slot ) {
+			$map[ \WBAM\Modules\Placements\Slot_Placement::id_for( $slug ) ] = array_merge( self::shape_formats( array( $slot['shape'] ) ), array( $r ) );
+		}
+
 		/**
 		 * Filter the placement -> accepted-formats map.
 		 *

@@ -563,15 +563,18 @@ if ( ! function_exists( 'wbam_sidebars_widgets' ) ) {
 
 if ( ! function_exists( 'wbam_placement_is_placed' ) ) {
 	/**
-	 * Whether a slot that only shows where the owner puts it (the Widget
-	 * placement) is placed on the site, so an ad bought for it can serve.
+	 * Whether a placement is placed on the site, so an ad bought for it can
+	 * serve. Placements with a theme hook (header, content, BuddyPress, ...)
+	 * place themselves. Widget and the owner's own placements ("Top
+	 * Sidebar") show only where the owner puts them.
 	 *
 	 * One answer for every reader (ad status, the advertiser placement gate,
 	 * the package list, the inventory screen, the sales blockers). Counts:
 	 * any of the six WB ad widgets in an active widget area with no single ad
-	 * chosen (one with an ad chosen shows that ad, not the slot's pool), and
-	 * the WB Ad Placement block set to the slot, in a widget area or in a
-	 * published template, template part, pattern, page or post.
+	 * chosen (one with an ad chosen shows that ad, not the pool) and set to
+	 * rotate this placement, and the WB Ad Placement block set to it, in a
+	 * widget area or in a published template, template part, pattern, page
+	 * or post.
 	 *
 	 * @since 3.2.0
 	 * @param string $placement_id Placement id. Default 'widget'.
@@ -579,7 +582,9 @@ if ( ! function_exists( 'wbam_placement_is_placed' ) ) {
 	 */
 	function wbam_placement_is_placed( $placement_id = 'widget' ) {
 		$placement_id = (string) $placement_id;
-		$placed       = wbam_placement_placed_in_widget_areas( $placement_id ) || wbam_placement_placed_in_content( $placement_id );
+		$placed       = ! \WBAM\Modules\Placements\Placement_Engine::is_placed_by_owner( $placement_id )
+			|| wbam_placement_placed_in_widget_areas( $placement_id )
+			|| wbam_placement_placed_in_content( $placement_id );
 
 		/**
 		 * Filter whether a placement is placed on the site. Lets a theme or
@@ -601,9 +606,8 @@ if ( ! function_exists( 'wbam_placement_is_placed' ) ) {
 	 * @return bool
 	 */
 	function wbam_placement_placed_in_widget_areas( $placement_id ) {
-		$ad_widgets = 'widget' === $placement_id
-			? array( 'wbam_ad_widget', 'wbam_bp_activity_ad', 'wbam_bp_profile_ad', 'wbam_bp_group_ad', 'wbam_bbpress_forum_ad', 'wbam_bbpress_topic_ad' )
-			: array();
+		$ad_widgets = array( 'wbam_ad_widget', 'wbam_bp_activity_ad', 'wbam_bp_profile_ad', 'wbam_bp_group_ad', 'wbam_bbpress_forum_ad', 'wbam_bbpress_topic_ad' );
+		$engine     = \WBAM\Modules\Placements\Placement_Engine::get_instance();
 		$needle     = '"placementId":"' . $placement_id . '"';
 
 		foreach ( wbam_sidebars_widgets() as $sidebar => $widget_ids ) {
@@ -616,7 +620,7 @@ if ( ! function_exists( 'wbam_placement_is_placed' ) ) {
 				}
 				$instances = get_option( 'widget_' . $m[1], array() );
 				$instance  = is_array( $instances ) && isset( $instances[ (int) $m[2] ] ) && is_array( $instances[ (int) $m[2] ] ) ? $instances[ (int) $m[2] ] : array();
-				if ( in_array( $m[1], $ad_widgets, true ) && empty( $instance['ad_id'] ) ) {
+				if ( in_array( $m[1], $ad_widgets, true ) && empty( $instance['ad_id'] ) && $engine->widget_placement_id( $instance['placement'] ?? 'widget' ) === $placement_id ) {
 					return true;
 				}
 				if ( 'block' === $m[1] && false !== strpos( (string) ( $instance['content'] ?? '' ), 'wp:wb-ads/placement' ) && false !== strpos( (string) $instance['content'], $needle ) ) {
