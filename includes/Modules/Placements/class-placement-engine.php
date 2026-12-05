@@ -1110,7 +1110,7 @@ class Placement_Engine {
 	}
 
 	/**
-	 * Whether a placement shows only where the owner puts it (a WB ad widget
+	 * Whether a placement shows only where the owner puts it (a WB Ad widget
 	 * or the WB Ad Placement block): Widget and the owner's own placements.
 	 * Every other placement shows by itself through its theme hook.
 	 *

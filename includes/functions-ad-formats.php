@@ -570,7 +570,7 @@ if ( ! function_exists( 'wbam_placement_is_placed' ) ) {
 	 *
 	 * One answer for every reader (ad status, the advertiser placement gate,
 	 * the package list, the inventory screen, the sales blockers). Counts:
-	 * any of the six WB ad widgets in an active widget area with no single ad
+	 * any of the six ad widgets in an active widget area with no single ad
 	 * chosen (one with an ad chosen shows that ad, not the pool) and set to
 	 * rotate this placement, and the WB Ad Placement block set to it, in a
 	 * widget area or in a published template, template part, pattern, page

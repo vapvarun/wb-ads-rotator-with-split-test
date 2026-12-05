@@ -641,7 +641,7 @@ class Help_Docs {
 
 			<div class="wbam-faq-item">
 				<h4><?php esc_html_e( 'How do I display an ad?', 'wb-ads-rotator-with-split-test' ); ?></h4>
-				<p><?php esc_html_e( 'Create an ad under WB Ad Manager > Add New, select a placement (header, footer, sidebar, before/after content), and publish. The ad appears automatically in that position on your site.', 'wb-ads-rotator-with-split-test' ); ?></p>
+				<p><?php esc_html_e( 'Create an ad under WB Ad Manager > Add New Ad, select a placement (header, footer, sidebar, before/after content), and publish. The ad appears automatically in that position on your site.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 
 			<div class="wbam-faq-item">

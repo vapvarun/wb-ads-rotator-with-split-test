@@ -124,4 +124,41 @@ class Test_First_Run_Journey extends WP_UnitTestCase {
 		$html = (string) ob_get_clean();
 		$this->assertStringContainsString( 'class="wbam-setup-wizard-btn wbam-setup-wizard-btn--secondary"', $html );
 	}
+
+	public function test_block_theme_ready_step_gives_the_site_editor_next_step_in_step_two_order(): void {
+		$original = get_stylesheet();
+		switch_theme( 'twentytwentyfive' );
+		$first  = $this->sample( 'Sample header banner', array( 'header' ) );
+		$widget = $this->sample( 'Sample sidebar ad', array( 'widget' ) );
+		// Same post date for both, as the wizard creates them in one request.
+		wp_update_post( array( 'ID' => $first, 'post_date' => '2026-01-01 00:00:00' ) );
+		wp_update_post( array( 'ID' => $widget, 'post_date' => '2026-01-01 00:00:00' ) );
+
+		$method = new ReflectionMethod( \WBAM\Admin\Setup_Wizard::class, 'render_sample_places' );
+		ob_start();
+		$method->invoke( null );
+		$html = (string) ob_get_clean();
+		switch_theme( $original );
+
+		$this->assertStringContainsString( 'site-editor.php', $html, 'A block theme has no sidebar, so the line says where to add the block.' );
+		$this->assertStringContainsString( 'add the WB Ad block', $html );
+		$this->assertStringNotContainsString( 'no WB Ad widget or WB Ad Placement block is placed', $html, 'The next step, not only the reason.' );
+		$this->assertLessThan( strpos( $html, 'Sample sidebar ad' ), strpos( $html, 'Sample header banner' ), 'Step 2 order, stable between loads.' );
+	}
+
+	public function test_ad_list_and_first_run_say_add_new_ad_like_the_menu(): void {
+		set_current_screen( 'edit-wbam-ad' );
+		ob_start();
+		( new ReflectionClass( \WBAM\Admin\Admin::class ) )->newInstanceWithoutConstructor()->render_core_screen_header();
+		$html = (string) ob_get_clean();
+		set_current_screen( 'front' );
+
+		$this->assertStringContainsString( '>Add New Ad</a>', $html );
+		$this->assertSame( 'Add New Ad', get_post_type_object( 'wbam-ad' )->labels->add_new );
+	}
+
+	public function test_widget_uses_the_blocks_registered_title(): void {
+		$block = json_decode( (string) file_get_contents( WBAM_PATH . 'blocks/wb-ad/block.json' ), true );
+		$this->assertSame( $block['title'], ( new \WBAM\Modules\Placements\WBAM_Ad_Widget() )->name );
+	}
 }

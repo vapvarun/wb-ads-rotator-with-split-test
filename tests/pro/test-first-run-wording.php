@@ -1,0 +1,95 @@
+<?php
+/**
+ * First-run wording and notices (card 10578839097): the "Pro is ready"
+ * reminder shows once, on All Ads, in the one-reminder slot; the demo
+ * import says what it added; mode names are sentence case; the inventory
+ * pointer no longer opens from the menu over the page's controls.
+ *
+ * @package WB_Ad_Manager_Pro
+ */
+
+class Test_First_Run_Wording extends WP_UnitTestCase {
+
+	public function set_up(): void {
+		parent::set_up();
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+	}
+
+	public function tear_down(): void {
+		set_current_screen( 'front' );
+		delete_transient( 'wbam_pro_activation_notice' );
+		parent::tear_down();
+	}
+
+	/** A live portal page that no menu links, so the reminder has something to say. */
+	private function page_missing_from_menus(): void {
+		update_option( 'wbam_page_advertiser_dashboard', self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'publish' ) ) );
+		$menu = wp_create_nav_menu( 'Main ' . wp_generate_password( 6, false ) );
+		set_theme_mod( 'nav_menu_locations', array( 'primary' => $menu ) );
+		set_transient( 'wbam_pro_activation_notice', 1 );
+	}
+
+	private function activation_notice_on( string $screen ): string {
+		set_current_screen( $screen );
+		if ( class_exists( '\\WBAM\\Admin\\Notice_Suppressor' ) ) {
+			\WBAM\Admin\Notice_Suppressor::reset_advisory_slot();
+		}
+		ob_start();
+		( new ReflectionClass( \WBAM_Pro\Core\Pro_Admin::class ) )->newInstanceWithoutConstructor()->show_activation_notice();
+		return (string) ob_get_clean();
+	}
+
+	public function test_pro_ready_notice_shows_on_all_ads_only(): void {
+		$this->page_missing_from_menus();
+
+		$this->assertStringContainsString( 'WB Ad Manager Pro is ready.', $this->activation_notice_on( 'edit-wbam-ad' ) );
+		$this->assertSame( '', $this->activation_notice_on( 'wb-ad-manager_page_wbam-packages' ), 'Not repeated on Packages.' );
+		$this->assertSame( '', $this->activation_notice_on( 'wbam-ad_page_wbam-settings' ), 'Not repeated on Settings.' );
+	}
+
+	public function test_pro_ready_notice_waits_when_the_reminder_slot_is_taken(): void {
+		if ( ! class_exists( '\\WBAM\\Admin\\Notice_Suppressor' ) ) {
+			$this->markTestSkipped( 'Free without the reminder slot.' );
+		}
+		$this->page_missing_from_menus();
+		set_current_screen( 'edit-wbam-ad' );
+		\WBAM\Admin\Notice_Suppressor::reset_advisory_slot();
+		\WBAM\Admin\Notice_Suppressor::claim_advisory_slot();
+
+		ob_start();
+		( new ReflectionClass( \WBAM_Pro\Core\Pro_Admin::class ) )->newInstanceWithoutConstructor()->show_activation_notice();
+		$this->assertSame( '', (string) ob_get_clean() );
+	}
+
+	public function test_demo_import_message_says_what_was_added(): void {
+		$message = \WBAM_Pro\Core\Pro_Admin::demo_import_summary(
+			array( 'ads' => 3 ),
+			array(
+				'ads'         => 15,
+				'advertisers' => 1,
+				'packages'    => 0,
+			)
+		);
+		$this->assertSame( 'Sample content added: 12 ads, 1 advertiser.', $message );
+		$this->assertStringNotContainsString( '!', $message );
+		$this->assertStringContainsString( 'Nothing new was added', \WBAM_Pro\Core\Pro_Admin::demo_import_summary( array( 'ads' => 2 ), array( 'ads' => 2 ) ) );
+	}
+
+	public function test_site_mode_names_are_sentence_case(): void {
+		foreach ( \WBAM_Pro\Core\Site_Mode::labels() as $label ) {
+			$words = explode( ' ', $label );
+			array_shift( $words );
+			foreach ( $words as $word ) {
+				$this->assertSame( strtolower( $word ), $word, $label . ' is Title Case.' );
+			}
+		}
+	}
+
+	public function test_inventory_pointer_sits_beside_the_page_title_not_over_the_page(): void {
+		$method = new ReflectionMethod( \WBAM_Pro\Admin\First_Install_Pointers::class, 'get_pointer_definitions' );
+		$pointer = $method->invoke( ( new ReflectionClass( \WBAM_Pro\Admin\First_Install_Pointers::class ) )->newInstanceWithoutConstructor() )['slot_inventory_menu'];
+
+		$this->assertSame( '.wbam-page-header__title', $pointer['target'] );
+		$this->assertGreaterThan( 0, $pointer['minWidth'], 'Stays closed on narrow screens.' );
+	}
+}

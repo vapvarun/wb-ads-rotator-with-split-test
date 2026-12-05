@@ -121,7 +121,7 @@ class Demo_Data_Cleaner {
 	}
 
 	/**
-	 * Remove the WB Ad Manager widgets that showed one of these ads (the
+	 * Remove the WB Ad widgets that showed one of these ads (the
 	 * setup wizard's sample widget), so removing the samples leaves no
 	 * orphan widget behind (card 10344381767).
 	 *

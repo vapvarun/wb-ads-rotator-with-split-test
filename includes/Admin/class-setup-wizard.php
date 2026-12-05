@@ -841,32 +841,52 @@ class Setup_Wizard {
 				'meta_key'       => '_wbam_sample_ad', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- a handful of wizard posts, admin only.
 				'posts_per_page' => 10,
 				'no_found_rows'  => true,
+				// Same order as step 2; samples share a post date, so date order shuffled between loads.
+				'orderby'        => 'ID',
+				'order'          => 'ASC',
 			)
 		);
 		if ( ! $samples ) {
 			return;
 		}
+		$block_theme = wp_is_block_theme();
 		// Slug => array( 'name' => ... ), the same registry the ad editor reads.
 		$registry = (array) apply_filters( 'wbam_get_placements', array() );
 		// The wizard's own placements, in plain words.
 		$plain = array(
 			'header'          => __( 'in the site header', 'wb-ads-rotator-with-split-test' ),
-			'widget'          => wp_is_block_theme()
-				? __( 'not on a page yet. Add the WB Ad block to a page or template', 'wb-ads-rotator-with-split-test' )
+			'widget'          => $block_theme
+				? __( 'where a WB Ad Placement block is set to Widget', 'wb-ads-rotator-with-split-test' )
 				: __( 'in your first sidebar', 'wb-ads-rotator-with-split-test' ),
 			'after_paragraph' => __( 'after the second paragraph of each post', 'wb-ads-rotator-with-split-test' ),
 		);
 		echo '<div class="wbam-setup-samples"><h3>' . esc_html__( 'Where your sample ads show', 'wb-ads-rotator-with-split-test' ) . '</h3><ul>';
 		foreach ( $samples as $sample ) {
-			$status = \WBAM\Core\Ad_Status::get( $sample->ID );
-			$places = array();
-			foreach ( (array) get_post_meta( $sample->ID, '_wbam_placements', true ) as $placement ) {
+			$status     = \WBAM\Core\Ad_Status::get( $sample->ID );
+			$placements = array_values( array_filter( (array) get_post_meta( $sample->ID, '_wbam_placements', true ) ) );
+			$places     = array();
+			foreach ( $placements as $placement ) {
 				$places[] = $plain[ $placement ] ?? ( $registry[ $placement ]['name'] ?? $placement );
 			}
+			$title = '<strong>' . esc_html( get_the_title( $sample ) ) . '</strong>: ';
+
+			// A block theme has no sidebar for the wizard's widget, so give the next step, not only the reason (card 10578839097, E9).
+			if ( $block_theme && \WBAM\Core\Ad_Status::NOT_SHOWING === $status['state'] && array( 'widget' ) === $placements ) {
+				echo '<li>' . $title . wp_kses( // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $title is escaped above.
+					sprintf(
+						/* translators: %s: Site Editor URL */
+						__( 'not on a page yet. Next step: open <a href="%s">Appearance &gt; Editor</a>, add the WB Ad block to a template (a sidebar or footer part works well) and choose this ad.', 'wb-ads-rotator-with-split-test' ),
+						esc_url( admin_url( 'site-editor.php' ) )
+					),
+					array( 'a' => array( 'href' => array() ) )
+				) . '</li>';
+				continue;
+			}
+
 			$where = \WBAM\Core\Ad_Status::LIVE === $status['state']
 				? implode( ', ', $places )
 				: ( '' !== $status['reason'] ? $status['reason'] : $status['label'] );
-			echo '<li><strong>' . esc_html( get_the_title( $sample ) ) . '</strong>: ' . esc_html( $where ) . '</li>';
+			echo '<li>' . $title . esc_html( $where ) . '</li>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- $title is escaped above.
 		}
 		echo '</ul></div>';
 	}
@@ -899,7 +919,7 @@ class Setup_Wizard {
 				'create'    => array(
 					'url'         => admin_url( 'post-new.php?post_type=wbam-ad' ),
 					'icon'        => 'plus-circle',
-					'title'       => __( 'Create an ad', 'wb-ads-rotator-with-split-test' ),
+					'title'       => __( 'Add New Ad', 'wb-ads-rotator-with-split-test' ),
 					'description' => __( 'Add your own ad.', 'wb-ads-rotator-with-split-test' ),
 				),
 				'settings'  => array(

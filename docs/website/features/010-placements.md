@@ -15,7 +15,7 @@ These twelve placements are always available.
 | Before Posts Archive | Before the first post on archive/blog pages (`loop_start`) |
 | After Posts Archive | After the last post on archive/blog pages (`loop_end`) |
 | Between Posts | Between posts on the blog, archive and search result lists: after every 3 posts by default, up to 3 per page |
-| Widget | Any widget area, via a WB ad widget set to rotate Widget (the default) |
+| Widget | Any widget area, via a WB Ad widget set to rotate Widget (the default) |
 | Sticky/Floating | Fixed bar or corner (`wp_footer`) |
 | Popup/Modal | Overlay with trigger conditions (`wp_footer`) |
 | Comments | Around the comment section |
@@ -52,7 +52,7 @@ The built-in **Widget** placement is one pool: every ad widget rotates the same 
 1. Go to **Settings -> Ads & Display -> Placements**. Under the table, in **Add a placement**, type a name (for example `Top Sidebar`), pick a **Size** (Box, Banner, Tower or Billboard) and click **Add placement**. Repeat for `Bottom Sidebar`.
 2. Both appear in the placements table with the built-in ones, with the same **On**, **Advertisers** and **Live ads** columns. Ads, packages and the advertiser's placement step list them by name and size.
 3. Show each one on the site:
-   - **Classic theme:** under **Appearance -> Widgets**, add a WB Ad Manager widget (or a BuddyPress or bbPress ad widget) and set **Rotate ads from** to `Top Sidebar`. Add a second widget set to `Bottom Sidebar`. Each widget rotates only the ads in its own placement.
+   - **Classic theme:** under **Appearance -> Widgets**, add a WB Ad widget (or a BuddyPress or bbPress ad widget) and set **Rotate ads from** to `Top Sidebar`. Add a second widget set to `Bottom Sidebar`. Each widget rotates only the ads in its own placement.
    - **Block theme:** add the **WB Ad Placement** block to a template or page and pick the placement in the block settings.
 4. Tick the placement on the ads that should run there, or sell it in a package (Pro).
 

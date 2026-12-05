@@ -77,6 +77,8 @@ final class Pointer_Emitter {
 		$inline .= 'if(!p){showNext(keys);return;}';
 		$inline .= 'var $t = $(p.target);';
 		$inline .= 'if(!$t.length){showNext(keys);return;}';
+		// A definition can set `minWidth` to stay closed on narrow screens, where it would sit on the controls.
+		$inline .= 'if(p.minWidth && window.innerWidth < p.minWidth){showNext(keys);return;}';
 		// .first() so a selector that matches several nodes opens one pointer,
 		// not one per node.
 		$inline .= '$t.first().pointer({';

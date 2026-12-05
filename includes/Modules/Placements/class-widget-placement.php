@@ -69,7 +69,7 @@ class WBAM_Ad_Widget extends \WP_Widget {
 	public function __construct() {
 		parent::__construct(
 			'wbam_ad_widget',
-			__( 'WB Ad Manager', 'wb-ads-rotator-with-split-test' ),
+			__( 'WB Ad', 'wb-ads-rotator-with-split-test' ),
 			array(
 				'description' => __( 'Display an ad from WB Ad Manager.', 'wb-ads-rotator-with-split-test' ),
 				'classname'   => 'wbam-widget',

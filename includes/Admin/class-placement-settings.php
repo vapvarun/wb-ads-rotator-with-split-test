@@ -324,7 +324,7 @@ class Placement_Settings {
 	private static function render_own_row_tools( $id, $name, array $uses ) {
 		$field = 'wbam-placement-name-' . $id;
 		?>
-		<span class="description"><?php esc_html_e( 'Shows where a WB ad widget (Rotate ads from) or the WB Ad Placement block is set to it.', 'wb-ads-rotator-with-split-test' ); ?></span>
+		<span class="description"><?php esc_html_e( 'Shows where a WB Ad widget (Rotate ads from) or the WB Ad Placement block is set to it.', 'wb-ads-rotator-with-split-test' ); ?></span>
 		<details class="wbam-own-placement">
 			<summary><?php esc_html_e( 'Rename or remove', 'wb-ads-rotator-with-split-test' ); ?></summary>
 			<div class="wbam-own-placement__body">
@@ -399,7 +399,7 @@ class Placement_Settings {
 		?>
 		<div class="wbam-own-placements" id="wbam-add-placement">
 			<h3><?php esc_html_e( 'Add a placement', 'wb-ads-rotator-with-split-test' ); ?></h3>
-			<p class="description"><?php esc_html_e( 'Name a spot you sell on its own, like "Top Sidebar" and "Bottom Sidebar". Then set a WB ad widget (Rotate ads from) or the WB Ad Placement block to it.', 'wb-ads-rotator-with-split-test' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Name a spot you sell on its own, like "Top Sidebar" and "Bottom Sidebar". Then set a WB Ad widget (Rotate ads from) or the WB Ad Placement block to it.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			<div class="wbam-own-placements__form">
 				<div class="wbam-own-placements__field">
 					<label for="wbam-new-placement-name"><?php esc_html_e( 'Name', 'wb-ads-rotator-with-split-test' ); ?></label>
@@ -460,7 +460,7 @@ class Placement_Settings {
 		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only message key mapped to fixed strings.
 		$code     = isset( $_GET['wbam_placement'] ) ? sanitize_key( wp_unslash( $_GET['wbam_placement'] ) ) : '';
 		$messages = array(
-			'added'   => array( 'success', __( 'Placement added. Set a WB ad widget or the WB Ad Placement block to it to start showing ads there.', 'wb-ads-rotator-with-split-test' ) ),
+			'added'   => array( 'success', __( 'Placement added. Set a WB Ad widget or the WB Ad Placement block to it to start showing ads there.', 'wb-ads-rotator-with-split-test' ) ),
 			'renamed' => array( 'success', __( 'Placement renamed. Ads, packages and widgets using it keep working.', 'wb-ads-rotator-with-split-test' ) ),
 			'removed' => array( 'success', __( 'Placement removed.', 'wb-ads-rotator-with-split-test' ) ),
 			'in_use'  => array( 'error', __( 'That placement is sold, so it was not removed. Take it off the ads and packages listed under it first.', 'wb-ads-rotator-with-split-test' ) ),

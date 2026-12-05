@@ -69,7 +69,7 @@ class List_Empty_States {
 					'icon'      => 'megaphone',
 					'title'     => __( 'No ads yet', 'wb-ads-rotator-with-split-test' ),
 					'body'      => __( 'This is what your visitors will see. Create your first ad to choose where and how it displays.', 'wb-ads-rotator-with-split-test' ),
-					'cta_label' => __( 'Create your first ad', 'wb-ads-rotator-with-split-test' ),
+					'cta_label' => __( 'Add New Ad', 'wb-ads-rotator-with-split-test' ),
 					'cta_url'   => admin_url( 'post-new.php?post_type=' . self::POST_TYPE_AD ),
 				)
 			);

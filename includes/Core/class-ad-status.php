@@ -294,11 +294,11 @@ final class Ad_Status {
 			return self::make( self::LIVE, __( 'Its size fits none of its placements: it shows only where its shortcode, block or widget is used.', 'wb-ads-rotator-with-split-test' ) );
 		}
 		if ( array( 'widget' ) === array_values( $split['kept'] ) && ! wbam_placement_is_placed( 'widget' ) ) {
-			return self::make( self::NOT_SHOWING, __( 'Its only placement is Widget, and no WB ad widget or WB Ad Placement block is placed on the site.', 'wb-ads-rotator-with-split-test' ) );
+			return self::make( self::NOT_SHOWING, __( 'Its only placement is Widget, and no WB Ad widget or WB Ad Placement block is placed on the site.', 'wb-ads-rotator-with-split-test' ) );
 		}
 		// The owner's own placements show only where a widget or block is set to them.
 		if ( ! array_filter( array_map( 'strval', $split['kept'] ), 'wbam_placement_is_placed' ) ) {
-			return self::make( self::NOT_SHOWING, __( 'None of its placements is on the site yet: set a WB ad widget or the WB Ad Placement block to one of them.', 'wb-ads-rotator-with-split-test' ) );
+			return self::make( self::NOT_SHOWING, __( 'None of its placements is on the site yet: set a WB Ad widget or the WB Ad Placement block to one of them.', 'wb-ads-rotator-with-split-test' ) );
 		}
 
 		return self::make( self::LIVE );

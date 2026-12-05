@@ -1891,7 +1891,7 @@
       "type": "filter",
       "args": 2,
       "where": "includes/functions-ad-formats.php",
-      "purpose": "Whether a placement is placed on the site. Hooked placements place themselves; Widget and the owner's own placements count where a WB ad widget is set to rotate them or the WB Ad Placement block is set to them (widget area, template, pattern, page or post)"
+      "purpose": "Whether a placement is placed on the site. Hooked placements place themselves; Widget and the owner's own placements count where a WB Ad widget is set to rotate them or the WB Ad Placement block is set to them (widget area, template, pattern, page or post)"
     },
     {
       "name": "wbam_placement_matrix_cell",

@@ -4,7 +4,7 @@
  *
  * A placement the site owner names and sizes on Settings > Ads & Display, so
  * two positions in one sidebar can be sold separately (card 10371281720).
- * It shows nothing by itself: it renders only where a WB ad widget is set to
+ * It shows nothing by itself: it renders only where a WB Ad widget is set to
  * rotate it, or where the WB Ad Placement block is set to it. Being a real
  * placement, everything that reads the placement registry (packages, the
  * advertiser placement step, the size map, the block, the matrix) gets it
