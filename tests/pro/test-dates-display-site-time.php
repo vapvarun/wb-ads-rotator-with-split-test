@@ -34,7 +34,8 @@ class Test_Dates_Display_Site_Time extends Pro_Test_Case {
 	public function test_a_tooltip_shows_site_time(): void {
 		$html = ( new Audit_Log_List_Table() )->column_created_at( (object) array( 'created_at' => '2026-09-27 20:00:00' ) );
 
-		$this->assertStringContainsString( 'title="2026-09-28 01:30:00"', $html );
+		// Audit rows show the money-and-audit moment format in site time.
+		$this->assertSame( 'Sep 28, 2026, 1:30 am', $html );
 	}
 
 	public function test_link_click_days_end_on_the_site_today(): void {

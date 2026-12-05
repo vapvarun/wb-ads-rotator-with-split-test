@@ -39,8 +39,8 @@ class Test_Credits_Settings_Ordering extends Pro_Test_Case {
 	public function test_pricing_and_payments_renders_before_credit_mappings(): void {
 		$html = $this->render();
 
-		$payments_pos = strpos( $html, 'Direct Payment Gateways' );
-		$mappings_pos = strpos( $html, 'Payment Mappings' );
+		$payments_pos = strpos( $html, 'Direct payment gateways' );
+		$mappings_pos = strpos( $html, 'Payment mappings' );
 
 		$this->assertStringNotContainsString( 'Pricing &amp; Payments', $html, 'The section title "Payments" already heads it (card 10343706274).' );
 		$this->assertNotFalse( $payments_pos, 'The built-in gateways must render.' );

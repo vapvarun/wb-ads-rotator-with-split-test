@@ -35,7 +35,7 @@ class Test_Sample_Content_Card extends Pro_Test_Case {
 
 		$this->assertSame( 1, substr_count( $html, '>Sample content</h2>' ) );
 		$this->assertStringContainsString( 'The setup wizard added 1 sample item.', $html );
-		$this->assertStringContainsString( 'Remove All Sample Content', $html );
+		$this->assertStringContainsString( 'Remove all sample content', $html );
 		$this->assertSame( 1, Demo_Data_Cleaner::count() );
 	}
 }

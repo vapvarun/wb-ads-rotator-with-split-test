@@ -419,7 +419,7 @@ class Test_Settings_One_Page_3_2 extends Pro_Test_Case {
 		$cases = array(
 			'advertising' => 'wbam-site-mode-card',
 			'geolocation' => 'wbam_settings[geo_primary_provider]',
-			'license'     => 'Import Demo Data',
+			'license'     => 'Import demo data',
 		);
 
 		foreach ( $cases as $old_slug => $needle ) {

@@ -115,7 +115,7 @@ class Test_Design_System_Qa_Rejects extends Pro_Test_Case {
 
 		$this->assertStringContainsString( 'wbam-action-bar', $output );
 		$this->assertStringContainsString( 'wbam-action-bar__cancel', $output );
-		$this->assertStringContainsString( 'Add Advertiser', $output );
+		$this->assertStringContainsString( 'Add advertiser', $output );
 	}
 
 	public function test_advertiser_edit_form_has_action_bar_and_cancel(): void {
@@ -123,6 +123,6 @@ class Test_Design_System_Qa_Rejects extends Pro_Test_Case {
 
 		$this->assertStringContainsString( 'wbam-action-bar', $output );
 		$this->assertStringContainsString( 'wbam-action-bar__cancel', $output );
-		$this->assertStringContainsString( 'Update Advertiser', $output );
+		$this->assertStringContainsString( 'Update advertiser', $output );
 	}
 }

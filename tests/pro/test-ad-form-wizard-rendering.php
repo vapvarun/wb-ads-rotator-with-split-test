@@ -23,6 +23,9 @@ class Test_Ad_Form_Wizard_Rendering extends Pro_Test_Case {
 
 	public function set_up(): void {
 		parent::set_up();
+		// The Rich content editor (wp_editor) enqueues editor-buttons, which needs
+		// core's dashicons; a fresh registry has it even if an earlier test reset styles.
+		$GLOBALS['wp_styles'] = null;
 
 		$user             = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
 		$this->advertiser = Advertiser_Manager::get_instance()->get_or_create( $user );
