@@ -126,10 +126,30 @@ foreach ( $files as $label => $path ) {
 	$imp[ $label ] = substr_count( $plain, '!important' );
 }
 
+// Which pages load each file: the front end, wp-admin, or both. A copy in
+// two files that load together is a live conflict; a copy across stacks is
+// still debt (same name, two meanings). Both are ratcheted; the split only
+// says which to fix first.
+$front_files = array( 'frontend', 'frontend-tokens', 'links-frontend', 'partnership-form', 'buddypress', 'classified', 'document', 'geolocation', 'portal', 'tokens' );
+$shared      = array( 'components', 'lucide', 'toast' );
+$stack_of    = static function ( $label ) use ( $front_files, $shared ) {
+	$name = basename( substr( $label, strpos( $label, ':' ) + 1 ), '.css' );
+	if ( in_array( $name, $shared, true ) ) {
+		return 'both';
+	}
+	return ( in_array( $name, $front_files, true ) || false !== strpos( $label, '/dashboard/' ) ) ? 'front' : 'admin';
+};
+
 $dupes = array();
+$live  = 0;
 foreach ( $owners as $key => $labels ) {
 	if ( count( $labels ) > 1 ) {
 		$dupes[] = $key . '  [' . implode( ', ', $labels ) . ']';
+		$stacks  = array_count_values( array_map( $stack_of, $labels ) );
+		$both    = $stacks['both'] ?? 0;
+		if ( ( $stacks['front'] ?? 0 ) + $both > 1 || ( $stacks['admin'] ?? 0 ) + $both > 1 ) {
+			++$live;
+		}
 	}
 }
 sort( $dupes );
@@ -182,4 +202,4 @@ if ( $errors ) {
 	exit( 1 );
 }
 
-printf( "CSS structure OK: %d duplicate selectors, %d undefined vars, %d raw hex, %d !important (baseline only shrinks).\n", count( $dupes ), count( $undefined ), array_sum( $hex ), array_sum( $imp ) );
+printf( "CSS structure OK: %d duplicate selectors (%d in files that load together), %d undefined vars, %d raw hex, %d !important (baseline only shrinks).\n", count( $dupes ), $live, count( $undefined ), array_sum( $hex ), array_sum( $imp ) );

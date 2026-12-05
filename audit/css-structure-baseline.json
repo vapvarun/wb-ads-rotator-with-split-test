@@ -1,7 +1,7 @@
 {
     "duplicates": [
         "|.wbam-ad-preview  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
-        "|.wbam-chart-container  [pro:assets/css/backend.css, pro:assets/css/links-pro-admin.css, pro:assets/css/portal.css]",
+        "|.wbam-chart-container  [free:assets/css/admin-family.css, pro:assets/css/portal.css]",
         "|.wbam-classified-image  [pro:assets/css/classified.css, pro:assets/css/report-admin.css]",
         "|.wbam-classified-image img  [pro:assets/css/classified.css, pro:assets/css/report-admin.css]",
         "|.wbam-classified-location  [pro:assets/css/classified.css, pro:assets/css/geolocation.css]",
@@ -20,17 +20,12 @@
         "|.wbam-inquiry-message  [pro:assets/css/buddypress.css, pro:assets/css/portal.css]",
         "|.wbam-links-grid  [free:assets/css/links-admin.css, free:assets/css/links-frontend.css]",
         "|.wbam-links-grid .wbam-links-item  [free:assets/css/links-admin.css, free:assets/css/links-frontend.css]",
-        "|.wbam-loading  [pro:assets/css/backend.css, pro:assets/css/links-pro-admin.css, pro:assets/css/portal.css]",
         "|.wbam-next-step  [free:assets/css/setup-wizard.css, pro:assets/css/portal.css]",
         "|.wbam-no-data  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
-        "|.wbam-progress-bar  [pro:assets/css/backend.css, pro:assets/css/links-pro-admin.css, pro:assets/css/portal.css]",
-        "|.wbam-progress-fill  [pro:assets/css/links-pro-admin.css, pro:assets/css/portal.css]",
-        "|.wbam-progress-text  [pro:assets/css/links-pro-admin.css, pro:assets/css/portal.css]",
         "|.wbam-quick-actions  [pro:assets/css/portal.css, pro:assets/css/report-admin.css]",
         "|.wbam-spin  [pro:assets/css/classified.css, pro:assets/css/links-pro-admin.css]",
-        "|.wbam-stat-card  [pro:assets/css/backend.css, pro:assets/css/links-pro-admin.css, pro:assets/css/portal.css]",
-        "|.wbam-stat-label  [pro:assets/css/ab-testing.css, pro:assets/css/backend.css, pro:assets/css/portal.css]",
-        "|.wbam-stat-value  [pro:assets/css/ab-testing.css, pro:assets/css/portal.css]",
+        "|.wbam-stat-card  [free:assets/css/admin-family.css, pro:assets/css/portal.css]",
+        "|.wbam-stat-label  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
         "|.wbam-status  [pro:assets/css/buddypress.css, pro:assets/css/classified.css, pro:assets/css/report-admin.css]",
         "|.wbam-step-number  [free:assets/css/help-docs.css, pro:assets/css/dashboard/overview.css]",
         "|.wbam-tab  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
@@ -58,7 +53,7 @@
         "pro:assets/css/classified.css": 392,
         "pro:assets/css/custom-fields-admin.css": 6,
         "pro:assets/css/geolocation.css": 5,
-        "pro:assets/css/portal.css": 702,
+        "pro:assets/css/portal.css": 686,
         "pro:assets/css/report.css": 18
     },
     "important": {

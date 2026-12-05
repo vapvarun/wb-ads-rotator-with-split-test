@@ -1033,3 +1033,27 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 .wbam-admin textarea {
 	border-radius: var(--wbam-r-md);
 }
+
+/* ── Stat card and chart panel (Pro admin screens: inventory, links) ─────── */
+
+.wbam-chart-container {
+	background: var(--wbam-bg);
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-lg);
+	box-shadow: var(--wbam-shadow-sm);
+	padding: var(--wbam-space-5);
+	margin-bottom: var(--wbam-space-5);
+	/* Chart.js sizes a responsive canvas against its offset parent. */
+	position: relative;
+}
+
+.wbam-stat-card {
+	background: var(--wbam-bg);
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-lg);
+	box-shadow: var(--wbam-shadow-sm);
+	padding: var(--wbam-space-4);
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
