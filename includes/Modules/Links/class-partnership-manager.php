@@ -353,8 +353,10 @@ class Partnership_Manager {
 			return true;
 		}
 
-		// The range as it would be after this update, half of it possibly unchanged.
-		if ( self::budget_is_reversed(
+		// The range as it would be after this update, half of it possibly
+		// unchanged. Only when this update touches the budget: a status
+		// change on an old row saved backwards must still go through.
+		if ( ( array_key_exists( 'budget_min', $update_data ) || array_key_exists( 'budget_max', $update_data ) ) && self::budget_is_reversed(
 			array(
 				'budget_min' => array_key_exists( 'budget_min', $update_data ) ? $update_data['budget_min'] : $existing->budget_min,
 				'budget_max' => array_key_exists( 'budget_max', $update_data ) ? $update_data['budget_max'] : $existing->budget_max,

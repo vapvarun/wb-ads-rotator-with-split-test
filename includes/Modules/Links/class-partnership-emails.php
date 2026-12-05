@@ -156,6 +156,7 @@ class Partnership_Emails {
 	public function get_email_parts( $kind, $partnership ) {
 		$site_name = get_bloginfo( 'name' );
 		$budget    = null !== $partnership->budget_min || null !== $partnership->budget_max ? $partnership->get_budget_range() : '';
+		$page      = $partnership->target_post_id ? (string) $partnership->get_target_post_title() : '';
 		$parts     = array(
 			'kind'         => $kind,
 			/* translators: %s: requester name */
@@ -179,6 +180,8 @@ class Partnership_Emails {
 					__( 'Email', 'wb-ads-rotator-with-split-test' )        => (string) $partnership->email,
 					__( 'Website', 'wb-ads-rotator-with-split-test' )      => (string) $partnership->website_url,
 					__( 'Request type', 'wb-ads-rotator-with-split-test' ) => $partnership->get_type_label(),
+					__( 'Anchor text', 'wb-ads-rotator-with-split-test' )  => (string) $partnership->anchor_text,
+					__( 'Page for the link', 'wb-ads-rotator-with-split-test' ) => $page,
 					__( 'Budget', 'wb-ads-rotator-with-split-test' )       => $budget,
 					__( 'Message', 'wb-ads-rotator-with-split-test' )      => (string) $partnership->message,
 				),
@@ -192,6 +195,8 @@ class Partnership_Emails {
 				array(
 					__( 'Request type', 'wb-ads-rotator-with-split-test' ) => $partnership->get_type_label(),
 					__( 'Your website', 'wb-ads-rotator-with-split-test' ) => (string) $partnership->website_url,
+					__( 'Anchor text', 'wb-ads-rotator-with-split-test' )  => (string) $partnership->anchor_text,
+					__( 'Page for the link', 'wb-ads-rotator-with-split-test' ) => $page,
 					__( 'Budget', 'wb-ads-rotator-with-split-test' )       => $budget,
 				),
 				array( __CLASS__, 'has_text' )

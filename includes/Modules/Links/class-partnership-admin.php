@@ -212,7 +212,13 @@ class Partnership_Admin {
 			}
 
 			if ( $message ) {
-				$redirect_url = add_query_arg( 'message', $message, $redirect_url );
+				$redirect_url = add_query_arg(
+					'deleted' === $message ? array( 'message' => $message ) : array(
+						'message' => $message,
+						'request' => $id,
+					),
+					$redirect_url
+				);
 			}
 
 			wp_safe_redirect( $redirect_url );
@@ -236,11 +242,23 @@ class Partnership_Admin {
 			}
 
 			// Same path as the list's Accept/Reject links: email once on a real change, Responded date only then.
-			if ( $id ) {
-				$this->manager->set_status( $id, $new_status, $notes, $reply );
+			$before  = $id ? $this->manager->get( $id ) : null;
+			$message = 'update_failed';
+			if ( $before && $this->manager->set_status( $id, $new_status, $notes, $reply ) ) {
+				$after   = $this->manager->get( $id );
+				$message = $after && $after->status !== $before->status && in_array( $after->status, array( 'accepted', 'rejected' ), true ) ? $after->status : 'updated';
 			}
 
-			wp_safe_redirect( admin_url( 'admin.php?page=wbam-partnerships&message=updated' ) );
+			wp_safe_redirect(
+				add_query_arg(
+					array(
+						'page'    => 'wbam-partnerships',
+						'message' => $message,
+						'request' => $id,
+					),
+					admin_url( 'admin.php' )
+				)
+			);
 			exit;
 		}
 	}
@@ -467,7 +485,7 @@ class Partnership_Admin {
 							<div class="wbam-form-field">
 								<label for="owner_reply"><?php esc_html_e( 'Reply to requester', 'wb-ads-rotator-with-split-test' ); ?></label>
 								<textarea id="owner_reply" name="owner_reply" rows="4" class="large-text" aria-describedby="owner_reply_help"><?php echo esc_textarea( $partnership->get_reply_text() ); ?></textarea>
-								<p class="description" id="owner_reply_help"><?php esc_html_e( 'The requester sees this on their dashboard, and it is sent in the accepted or not accepted email.', 'wb-ads-rotator-with-split-test' ); ?></p>
+								<p class="description" id="owner_reply_help"><?php esc_html_e( 'The requester sees this on their dashboard and in the email that tells them your decision.', 'wb-ads-rotator-with-split-test' ); ?></p>
 							</div>
 
 							<div class="wbam-form-field">
@@ -529,12 +547,21 @@ class Partnership_Admin {
 			return;
 		}
 
+		// Name the request and say what happened, the same outcome the
+		// requester reads in their email (accepted / not accepted).
+		$request  = isset( $_GET['request'] ) ? $this->manager->get( absint( $_GET['request'] ) ) : null;
+		$who      = $request ? (string) $request->name : '';
 		$messages = array(
-			'accepted' => array( 'success', __( 'Partnership request accepted.', 'wb-ads-rotator-with-split-test' ) ),
-			'rejected' => array( 'success', __( 'Partnership request rejected.', 'wb-ads-rotator-with-split-test' ) ),
-			'spam'     => array( 'success', __( 'Partnership request marked as spam.', 'wb-ads-rotator-with-split-test' ) ),
-			'deleted'  => array( 'success', __( 'Partnership request deleted.', 'wb-ads-rotator-with-split-test' ) ),
-			'updated'  => array( 'success', __( 'Partnership request updated.', 'wb-ads-rotator-with-split-test' ) ),
+			/* translators: %s: requester name */
+			'accepted'      => array( 'success', '' !== $who ? sprintf( __( 'Accepted %s\'s request. They were emailed.', 'wb-ads-rotator-with-split-test' ), $who ) : __( 'Partnership request accepted.', 'wb-ads-rotator-with-split-test' ) ),
+			/* translators: %s: requester name */
+			'rejected'      => array( 'success', '' !== $who ? sprintf( __( 'Rejected %s\'s request. They were emailed that it was not accepted.', 'wb-ads-rotator-with-split-test' ), $who ) : __( 'Partnership request rejected.', 'wb-ads-rotator-with-split-test' ) ),
+			/* translators: %s: requester name */
+			'spam'          => array( 'success', '' !== $who ? sprintf( __( 'Marked %s\'s request as spam. No email was sent.', 'wb-ads-rotator-with-split-test' ), $who ) : __( 'Partnership request marked as spam.', 'wb-ads-rotator-with-split-test' ) ),
+			'deleted'       => array( 'success', __( 'Partnership request deleted.', 'wb-ads-rotator-with-split-test' ) ),
+			/* translators: %s: requester name */
+			'updated'       => array( 'success', '' !== $who ? sprintf( __( 'Saved %s\'s request. No email was sent, because the status did not change.', 'wb-ads-rotator-with-split-test' ), $who ) : __( 'Partnership request saved.', 'wb-ads-rotator-with-split-test' ) ),
+			'update_failed' => array( 'error', __( 'The request could not be saved. Please try again.', 'wb-ads-rotator-with-split-test' ) ),
 		);
 
 		$count = isset( $_GET['count'] ) ? absint( $_GET['count'] ) : 0;

@@ -133,4 +133,23 @@ class Test_Journey_Links_And_Rendering extends \WP_UnitTestCase {
 		$this->assertStringStartsWith( 'plain words<span class="wbam-editor-hint"', $html );
 		$this->assertStringContainsString( 'wbam-editor-hint', do_shortcode( '[wbam_ads]' ) );
 	}
+
+	public function test_an_old_backwards_row_can_still_be_answered(): void {
+		global $wpdb;
+		$request = $this->request( array( 'budget_min' => 100, 'budget_max' => 500 ) );
+		// A row saved before the range was checked.
+		$wpdb->update( $wpdb->prefix . 'wbam_link_partnerships', array( 'budget_min' => 500, 'budget_max' => 100 ), array( 'id' => $request->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		$this->assertTrue( Partnership_Manager::get_instance()->set_status( (int) $request->id, 'accepted' ), 'Accepting does not touch the budget, so the old range cannot block it.' );
+		$this->assertSame( 'accepted', Partnership_Manager::get_instance()->get( (int) $request->id )->status );
+	}
+
+	public function test_emails_carry_the_anchor_text(): void {
+		$request = $this->request( array( 'anchor_text' => 'home workouts' ) );
+		$emails  = Partnership_Emails::get_instance();
+
+		foreach ( array( 'admin_new', 'accepted', 'rejected' ) as $kind ) {
+			$this->assertStringContainsString( 'Anchor text: home workouts', Partnership_Emails::to_plain_text( $emails->get_email_parts( $kind, $request ) ), $kind );
+		}
+	}
 }

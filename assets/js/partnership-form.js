@@ -33,6 +33,17 @@
 			}
 		}).trigger('change');
 
+		// A field's error goes as soon as it is changed; either budget box
+		// clears the pair's error, since the range is the two together.
+		$form.on('input change', 'input, select, textarea', function() {
+			var $scope = $(this).closest('.wbam-budget-row');
+			var $fields = $scope.length ? $scope.find('[aria-invalid="true"]') : $(this).filter('[aria-invalid="true"]');
+			$fields.each(function() {
+				$('#' + $(this).attr('aria-describedby')).remove();
+				$(this).removeAttr('aria-invalid aria-describedby');
+			});
+		});
+
 		// Form submission
 		$form.on('submit', function(e) {
 			e.preventDefault();
