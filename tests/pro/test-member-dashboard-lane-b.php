@@ -132,7 +132,7 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 		$this->assertNotWPError( $memberships->subscribe( (int) $this->advertiser->id, (int) $plan ) );
 
 		$html = $this->render_tab( 'render_tab_membership' );
-		$this->assertStringNotContainsString( 'Upgrade Plan', $html );
+		$this->assertStringNotContainsString( 'id="wbam-plans"', $html );
 		$this->assertStringContainsString( 'wbam-link-button wbam-cancel-subscription', $html );
 		$this->assertStringContainsString( 'Your plan stays active until', $html );
 
@@ -142,7 +142,7 @@ class Test_Member_Dashboard_Lane_B extends Pro_Test_Case {
 				'price' => 0,
 			)
 		);
-		$this->assertStringContainsString( 'Upgrade Plan', $this->render_tab( 'render_tab_membership' ), 'A second plan brings the block back.' );
+		$this->assertStringContainsString( 'id="wbam-plans"', $this->render_tab( 'render_tab_membership' ), 'A second plan brings the block back.' );
 	}
 
 	private function listing( string $title, string $status = 'active' ): int {

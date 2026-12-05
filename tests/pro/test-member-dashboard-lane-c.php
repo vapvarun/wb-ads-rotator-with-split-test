@@ -11,6 +11,7 @@ namespace WBAM\Tests\Pro;
 
 use WBAM_Pro\Modules\Advertisers\Advertiser_Manager;
 use WBAM_Pro\Modules\Advertisers\Advertiser_Shortcodes;
+use WBAM_Pro\Modules\Memberships\Membership_Manager;
 
 class Test_Member_Dashboard_Lane_C extends Pro_Test_Case {
 
@@ -140,5 +141,54 @@ class Test_Member_Dashboard_Lane_C extends Pro_Test_Case {
 		$this->assertStringContainsString( 'wbam-row-notice--warning', $row );
 		$this->assertStringContainsString( 'Photos are blurry.', $row );
 		$this->assertStringContainsString( 'Edit and send again', $row );
+	}
+
+	public function test_membership_card_has_usage_bars_and_no_change_plan_on_the_only_plan(): void {
+		$memberships = Membership_Manager::get_instance();
+		$plan        = $memberships->save_plan(
+			array(
+				'name'         => 'Only Plan',
+				'price'        => 0,
+				'max_listings' => 10,
+				'max_featured' => 2,
+			)
+		);
+		$this->assertNotWPError( $memberships->subscribe( (int) $this->advertiser->id, (int) $plan ) );
+		$this->listing( 'Bike' );
+
+		$html = $this->render_tab( 'render_tab_membership' );
+		$this->assertStringContainsString( 'Your plan sets how many', $html, 'One-sentence intro.' );
+		$this->assertStringContainsString( ': 1 of 10', $html );
+		$this->assertStringContainsString( 'Featured: 0 of 2', $html );
+		$this->assertSame( 2, substr_count( $html, 'class="wbam-ad-row__bar"' ), 'Usage uses the My Ads bar.' );
+		$this->assertStringNotContainsString( 'Change plan', $html );
+		$this->assertStringNotContainsString( 'Upgrade', $html );
+	}
+
+	public function test_membership_lists_plan_payments_newest_first_with_a_count(): void {
+		global $wpdb;
+		foreach ( array( '2026-01-05 10:00:00' => 900, '2026-02-05 10:00:00' => 900, '2026-02-06 10:00:00' => -300 ) as $at => $minor ) {
+			$wpdb->insert(
+				$wpdb->prefix . 'wbam_revenue',
+				array(
+					'ledger_id'     => wp_rand( 800000, 899999 ),
+					'advertiser_id' => (int) $this->advertiser->id,
+					'source'        => 'membership',
+					'item_type'     => 'plan',
+					'item_id'       => 0,
+					'amount'        => $minor,
+					'created_at'    => $at,
+				)
+			);
+		}
+		$page = Membership_Manager::get_instance()->plan_payments( (int) $this->advertiser->id, 1, 2 );
+		$this->assertSame( 3, $page['total'] );
+		$this->assertCount( 2, $page['rows'] );
+		$this->assertSame( '2026-02-06 10:00:00', $page['rows'][0]->created_at );
+		$this->assertEqualsWithDelta( -3.0, (float) $page['rows'][0]->amount, 0.001 );
+
+		$html = $this->render_tab( 'render_tab_membership' );
+		$this->assertStringContainsString( 'Payments for this plan', $html );
+		$this->assertStringContainsString( 'Back to your Balance', $html );
 	}
 }
