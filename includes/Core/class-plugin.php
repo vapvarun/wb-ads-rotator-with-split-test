@@ -327,7 +327,8 @@ class Plugin {
 			if ( 0 === strpos( $plain, $url ) ) {
 				$file = $path . substr( $plain, strlen( $url ) );
 				if ( is_file( $file ) ) {
-					parse_str( (string) wp_parse_url( (string) $src, PHP_URL_QUERY ), $query );
+					$query_string = wp_parse_url( (string) $src, PHP_URL_QUERY );
+					parse_str( is_string( $query_string ) ? $query_string : '', $query );
 					$release = isset( $query['ver'] ) ? (string) $query['ver'] : '';
 					return add_query_arg( 'ver', ( '' !== $release ? $release . '-' : '' ) . filemtime( $file ), $src );
 				}
