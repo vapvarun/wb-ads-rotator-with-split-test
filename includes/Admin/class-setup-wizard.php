@@ -82,7 +82,22 @@ class Setup_Wizard {
 	public static function is_setup_complete() {
 		return (bool) get_option( 'wbam_setup_complete' )
 			|| (bool) get_option( 'wbam_setup_dismissed' )
-			|| (bool) get_option( 'wbam_pro_setup_complete' );
+			|| (bool) get_option( 'wbam_pro_setup_complete' )
+			|| self::site_has_ads();
+	}
+
+	/**
+	 * A site that already has ads is set up, whatever its flags say: an
+	 * upgraded 3.1 site never ran this wizard (card 10578414969). Reads
+	 * core's cached post counts.
+	 *
+	 * @since 3.2.0
+	 * @return bool
+	 */
+	public static function site_has_ads() {
+		$counts = (array) wp_count_posts( 'wbam-ad' );
+		unset( $counts['trash'], $counts['auto-draft'] );
+		return array_sum( array_map( 'intval', $counts ) ) > 0;
 	}
 
 	/**
@@ -685,16 +700,18 @@ class Setup_Wizard {
 
 			// Create the ad post.
 			$post_id = wp_insert_post(
-				array(
-					'post_title'  => $ad['title'],
-					'post_type'   => 'wbam-ad',
-					'post_status' => 'publish',
+				wp_slash(
+					array(
+						'post_title'  => $ad['title'],
+						'post_type'   => 'wbam-ad',
+						'post_status' => 'publish',
+					)
 				)
 			);
 
 			if ( $post_id && ! is_wp_error( $post_id ) ) {
 				// Set ad data.
-				update_post_meta( $post_id, '_wbam_ad_data', $ad['data'] );
+				wbam_update_ad_data( $post_id, $ad['data'] );
 				update_post_meta( $post_id, '_wbam_placements', $ad['placements'] );
 				update_post_meta( $post_id, '_wbam_enabled', '1' );
 				update_post_meta( $post_id, '_wbam_priority', 5 );
