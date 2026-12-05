@@ -1633,7 +1633,7 @@
 	font-weight: 600;
 	font-size: var(--wbam-font-size-xs);
 	color: var(--wbam-text);
-	margin-right: 8px;
+	margin-inline-end: 8px;
 }
 
 .wbam-sizing-custom-dims {
@@ -1650,8 +1650,16 @@
 	display: none;
 }
 
+/* Label (and its tip) on one row, W x H px together on the next, so the
+   height never wraps alone in the narrow sidebar (matrix A15). */
+.wbam-sizing-custom-dims > .wbam-inline-label {
+	flex: 1 0 calc(100% - 40px);
+}
+
 .wbam-sizing-custom-dims .small-text {
 	width: 70px;
+	flex: 0 1 70px;
+	min-width: 0;
 }
 
 .wbam-sizing-x {

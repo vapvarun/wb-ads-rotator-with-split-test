@@ -70,7 +70,8 @@
 				$note   = $('.wbam-sizing-detect'),
 				i18n    = window.wbamFormatData ? window.wbamFormatData.i18n : null;
 
-			if (!url || !$format.length || !i18n || ($format.val() !== '' && $format.val() !== 'custom') || ($format.val() === 'custom' && !$format.data('wbamDetected'))) {
+			// Auto-detect, or a value detection set earlier; never the owner's own pick.
+			if (!url || !$format.length || !i18n || ($format.val() !== '' && !$format.data('wbamDetected'))) {
 				return;
 			}
 
@@ -82,7 +83,17 @@
 				}
 				$('input[name="wbam_ad_width"]').val(img.naturalWidth);
 				$('input[name="wbam_ad_height"]').val(img.naturalHeight);
-				$format.val('custom').data('wbamDetected', true).trigger('change');
+				// A size that is a named format shows its name now, not only
+				// after save (matrix A15: 728x90 read "Custom size" until saved).
+				var named   = 'custom',
+					formats = window.wbamFormatData.formats || {};
+				$.each(formats, function(slug, f) {
+					if ('custom' !== slug && f.w === img.naturalWidth && f.h === img.naturalHeight && $format.find('option[value="' + slug + '"]').length) {
+						named = slug;
+						return false;
+					}
+				});
+				$format.val(named).data('wbamDetected', true).trigger('change');
 				$note.text(i18n.detected.replace('%1$d', img.naturalWidth).replace('%2$d', img.naturalHeight)).prop('hidden', false);
 			};
 			img.onerror = function() {
@@ -90,6 +101,14 @@
 			};
 			img.src = url;
 		}
+
+		// The owner's own format choice ends auto-detection (a trigger() from
+		// detection has no originalEvent).
+		$(document).on('change', '#wbam_ad_format', function(e) {
+			if (e.originalEvent) {
+				$(this).removeData('wbamDetected');
+			}
+		});
 
 		// Image URL manual input - update preview.
 		$(document).on('input change', '#wbam_image_url', function(e) {
