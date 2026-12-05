@@ -527,8 +527,11 @@ class Partnership_Form {
 			wp_send_json_error( array( 'message' => __( 'Please enter a valid email address.', 'wb-ads-rotator-with-split-test' ) ) );
 		}
 
-		// Validate URL.
-		if ( ! wp_http_validate_url( $data['website_url'] ) ) {
+		// A well-formed http(s) address with a host. wp_http_validate_url() is
+		// for outbound requests: it resolved the domain, so a site whose DNS
+		// was not live yet (or any .test/.local host) was refused.
+		$host = (string) wp_parse_url( $data['website_url'], PHP_URL_HOST );
+		if ( '' === $host || ! in_array( wp_parse_url( $data['website_url'], PHP_URL_SCHEME ), array( 'http', 'https' ), true ) || false === strpos( $host, '.' ) ) {
 			wp_send_json_error( array( 'message' => __( 'Please enter a valid website URL.', 'wb-ads-rotator-with-split-test' ) ) );
 		}
 
