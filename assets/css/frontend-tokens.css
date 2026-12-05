@@ -205,6 +205,38 @@ html.dark,
 	--wbam-overlay-bg:    rgba(0, 0, 0, 0.85);
 }
 
+/* BuddyX publishes its own dark palette (--bx-color-*), so in its dark mode
+   the plugin takes the theme's surfaces, text and edges instead of the navy
+   above (theme card E17: navy cards on a #0a0a0a page). The literal after each
+   token is the fallback for BuddyX before 5.1. The field edge stays a 3:1
+   mix of the theme's own text and surface; the theme's #2a2a2a edge is 1.2:1. */
+html[data-bx-mode="dark"],
+body.buddyx-dark-theme {
+	--wbam-bg:            var(--bx-color-bg-page, #16191f);
+	--wbam-surface:       var(--bx-color-bg-elevated, #1f2430);
+	--wbam-card-bg:       var(--bx-color-bg-elevated, #1f2430);
+	--wbam-bg-white:      var(--bx-color-bg-elevated, #1f2430);
+	--wbam-surface-alt:   var(--bx-color-bg-subtle, #262c3a);
+	--wbam-bg-light:      var(--bx-color-bg-subtle, #262c3a);
+	--wbam-bg-placeholder: var(--bx-color-bg-subtle, #262c3a);
+	--wbam-bg-dark:       var(--bx-color-bg-page, #16191f);
+	--wbam-bg-darker:     var(--bx-color-bg-page, #16191f);
+	--wbam-border:        var(--bx-color-border, #3a4253);
+	--wbam-border-color:  var(--bx-color-border, #3a4253);
+	--wbam-border-subtle: var(--bx-color-border, #2f3645);
+	--wbam-input-border:  color-mix(in srgb, var(--bx-color-fg, #e4e4e7) 45%, var(--bx-color-bg-elevated, #1f2430));
+	--wbam-text:          var(--bx-color-fg, #e4e4e7);
+	--wbam-text-body:     var(--bx-color-fg, #e4e4e7);
+	--wbam-text-dark:     var(--bx-color-fg, #e4e4e7);
+	--wbam-text-muted:    var(--bx-color-fg-muted, #b4b4b8);
+	--wbam-label-color:   var(--bx-color-fg-muted, #b4b4b8);
+	/* BuddyX lightens its accent in dark (#ff6b6b) but keeps its buttons and
+	   fills #c92a2b with white text; plugin fills follow the buttons. Text
+	   that used the accent reads --wbam-link, the theme's dark link colour. */
+	--wbam-accent:        var(--bx-color-button-bg, var(--bx-color-accent, #2271b1));
+	--wbam-accent-hover:  var(--bx-color-button-bg-hover, var(--wbam-accent));
+}
+
 /* ==========================================================================
    Derived semantic tokens (moved from Pro tokens.css in 3.2.0)
    ========================================================================== */
