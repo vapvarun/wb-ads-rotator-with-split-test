@@ -44,7 +44,7 @@ class Frequency_Manager {
 	 *
 	 * Deliberately its own counter rather than a read of the analytics tables.
 	 * Analytics recording is conditional — it is skipped when analytics are
-	 * disabled, when `track_logged_in` is off, for bots, and without GDPR
+	 * disabled, for bots, and without GDPR
 	 * consent — so on a members-only site an analytics-derived count can sit at
 	 * near zero while the ad has in fact been delivered thousands of times. A
 	 * cap that under-counts silently over-delivers, which is the one failure
@@ -343,8 +343,7 @@ class Frequency_Manager {
 	 * time a cap is set we seed the counter from recorded history.
 	 *
 	 * This is a lower bound, not a true total: analytics recording is skipped
-	 * for bots, for logged-in visitors when `track_logged_in` is off, and
-	 * without GDPR consent. Under-counting history is the safe direction - it
+	 * for bots and without GDPR consent. Under-counting history is the safe direction - it
 	 * can only make the ad run longer than its true remaining allowance, never
 	 * cut it short below what the advertiser paid for.
 	 *

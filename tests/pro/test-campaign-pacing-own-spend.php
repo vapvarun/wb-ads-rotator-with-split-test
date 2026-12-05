@@ -46,7 +46,6 @@ class Test_Campaign_Pacing_Own_Spend extends Pro_Test_Case {
 		$this->gmt_offset      = get_option( 'gmt_offset' );
 
 		Settings_Helper::update( 'enable_analytics', false );
-		Settings_Helper::update( 'track_logged_in', true );
 		Settings_Helper::update( 'gdpr_require_consent', false );
 
 		// Smooth pacing (card 10342512361 step, owner decision 2026-09-26)

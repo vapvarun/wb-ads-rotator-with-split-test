@@ -47,7 +47,6 @@ class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 		$_SERVER['REMOTE_ADDR']     = '203.0.113.' . wp_rand( 1, 250 );
 
 		Settings_Helper::update( 'enable_analytics', false );
-		Settings_Helper::update( 'track_logged_in', true );
 		Settings_Helper::update( 'gdpr_require_consent', false );
 
 		$this->ad_id = (int) self::factory()->post->create(
@@ -79,6 +78,7 @@ class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery
 		$wpdb->delete( $wpdb->prefix . 'wbam_campaigns', array( 'id' => $this->campaign_id ) );
 		$wpdb->delete( $wpdb->prefix . 'wbam_analytics', array( 'ad_id' => $this->ad_id ) );
+		$wpdb->delete( $wpdb->prefix . 'wbam_analytics_daily', array( 'ad_id' => $this->ad_id ) );
 		$wpdb->delete( $wpdb->prefix . 'wbam_advertisers', array( 'id' => $this->advertiser_id ) );
 		wp_delete_post( $this->ad_id, true );
 		require_once ABSPATH . 'wp-admin/includes/user.php';
@@ -220,15 +220,15 @@ class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 		$this->assertSame( 0, $this->rows() );
 	}
 
-	public function test_untracked_logged_in_visitor_still_bills_without_a_row(): void {
+	/** Members count like any visitor: billed and in analytics (card 10578473131). */
+	public function test_logged_in_member_is_billed_and_counted_in_analytics(): void {
 		Settings_Helper::update( 'enable_analytics', true );
-		Settings_Helper::update( 'track_logged_in', false );
 		wp_set_current_user( $this->user( 'subscriber' ) );
 
 		$this->view_and_click();
 
 		$this->assert_billed_once();
-		$this->assertSame( 0, $this->rows() );
+		$this->assertSame( 2, $this->rows() );
 	}
 
 	/** Bots never bill, even with the bot-filtering setting off. */
@@ -279,7 +279,7 @@ class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 	/**
 	 * QA change 1: one visitor may bill an ad at most 10 impressions and 2
 	 * clicks an hour. More are recorded as invalid, never billed and never
-	 * delivery, and the campaign shows how many.
+	 * delivery, and no report counts them.
 	 */
 	public function test_over_the_hourly_cap_is_invalid_not_billed(): void {
 		Settings_Helper::update( 'enable_analytics', true );
@@ -293,9 +293,17 @@ class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 		$this->assertSame( 4, $billed['impressions'] );
 
 		global $wpdb;
-		$this->assertSame( 2, (int) $wpdb->get_var( $wpdb->prepare( "SELECT invalid_events FROM {$wpdb->prefix}wbam_campaigns WHERE id = %d", $this->campaign_id ) ) );
 		$this->assertSame( 2, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}wbam_analytics WHERE ad_id = %d AND invalid = 1", $this->ad_id ) ), 'Recorded, marked invalid.' );
-		$this->assertSame( 2, \WBAM_Pro\Modules\Campaigns\Campaign_Manager::get_instance()->get( $this->campaign_id )->invalid_events );
+
+		// Reports count what the campaign counts (card 10578473131): the two
+		// over-the-cap clicks are in no reader, today or after the roll-up.
+		$totals = \WBAM\Core\Analytics_Rollup::totals( '', '', array( 'ad_ids' => array( $this->ad_id ) ) );
+		$this->assertSame( array( 4, 2 ), array( $totals['impressions'], $totals['clicks'] ) );
+		$this->snapshot_options( array( \WBAM\Core\Analytics_Rollup::ROLLED_OPTION ) );
+		delete_option( \WBAM\Core\Analytics_Rollup::ROLLED_OPTION );
+		\WBAM\Core\Analytics_Rollup::roll_up_before( wp_date( 'Y-m-d 00:00:00', time() + 2 * DAY_IN_SECONDS ) );
+		$totals = \WBAM\Core\Analytics_Rollup::totals( '', '', array( 'ad_ids' => array( $this->ad_id ) ) );
+		$this->assertSame( array( 4, 2 ), array( $totals['impressions'], $totals['clicks'] ), 'The roll-up leaves invalid events out too.' );
 	}
 
 	public function test_impression_cap_is_ten_an_hour(): void {

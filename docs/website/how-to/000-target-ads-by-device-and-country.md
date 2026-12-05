@@ -23,6 +23,8 @@ Country targeting needs a location source, which is off until you choose one.
    - **ipinfo.io**: needs a free API key.
 3. Save. If the provider has a problem, the screen tells you.
 
+Once geolocation is on, the country breakdown in reports is filled too. Counting an ad never waits on the provider: a new visitor's country is looked up in the background and added to their views a moment later. If the provider cannot be reached, those views keep no country.
+
 Then, on the ad:
 
 1. Open the **Geo Targeting** box and tick **Enable geo targeting for this ad**.

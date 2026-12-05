@@ -44,6 +44,8 @@ Ads support a flat **Ad Tags** taxonomy (**WB Ad Manager -> Ad Tags**). Tag ads 
 
 The Ads list shows impressions and clicks per ad. For deeper numbers, open an ad and read the **Ad Performance Comparison** metabox, or use the [Analytics REST endpoints](../developer-guide/000-rest-api.md).
 
+An impression is counted when at least half of the ad is on screen for one second, once per page view, and a click once per ad per page view. A hidden ad (a sidebar the theme hides on phones, a popup that never opens) is never counted, and neither are your own views as an administrator or search engine bots. Views over the per-visitor hourly limit are left out of every report. Days counted before version 3.2.0 recorded no placement, so per-placement reports show them as **Before 3.2.0 (placement not recorded)**.
+
 ## Next steps
 
 - [Rotation and Split Testing](../features/020-rotation-and-split-testing.md)

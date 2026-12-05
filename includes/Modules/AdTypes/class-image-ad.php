@@ -142,8 +142,8 @@ class Image_Ad implements Ad_Type_Interface {
 		if ( '#' === $link_url ) {
 			$link_url = '';
 		}
-		$alt_text  = isset( $data['alt_text'] ) ? $data['alt_text'] : '';
-		$target    = isset( $data['target'] ) ? $data['target'] : '_blank';
+		$alt_text = isset( $data['alt_text'] ) ? $data['alt_text'] : '';
+		$target   = isset( $data['target'] ) ? $data['target'] : '_blank';
 		?>
 		<div class="wbam-field">
 			<label for="wbam_image_url"><?php esc_html_e( 'Image URL', 'wb-ads-rotator-with-split-test' ); ?></label>

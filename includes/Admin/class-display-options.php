@@ -123,7 +123,7 @@ class Display_Options {
 						<?php
 						// The first 50 pages plus whatever is already selected; the
 						// picker searches the rest over REST, so 2000+ pages stay cheap.
-						$first_pages    = get_pages(
+						$first_pages = get_pages(
 							array(
 								'sort_column' => 'post_title',
 								'sort_order'  => 'ASC',

@@ -381,12 +381,12 @@ class Ads_API {
 	 * The status a create/update request asks for.
 	 *
 	 * @param \WP_REST_Request $request Request object.
-	 * @param string           $default  Status when the request names none (or an unknown one).
+	 * @param string           $fallback Status when the request names none (or an unknown one).
 	 * @return string
 	 */
-	private function requested_status( $request, $default ) {
+	private function requested_status( $request, $fallback ) {
 		$status = isset( $request['status'] ) ? (string) $request['status'] : '';
-		return in_array( $status, array( 'publish', 'draft', 'pending' ), true ) ? $status : $default;
+		return in_array( $status, array( 'publish', 'draft', 'pending' ), true ) ? $status : $fallback;
 	}
 
 	/**
@@ -395,7 +395,7 @@ class Ads_API {
 	 * response says why.
 	 *
 	 * @param int   $id      Ad ID.
-	 * @param array $dropped Placements dropped by the fit check.
+	 * @param array<int, array<string, string>> $dropped Placements dropped by the fit check.
 	 * @param bool  $judge   Whether this save can leave the ad incomplete.
 	 * @return \WP_REST_Response
 	 */

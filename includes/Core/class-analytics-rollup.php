@@ -49,6 +49,14 @@ class Analytics_Rollup {
 	const ROLLED_OPTION = 'wbam_analytics_rolled_before';
 
 	/**
+	 * Placement key of impressions counted before 3.2.0, which recorded no
+	 * placement. by_placement() and raw_events() return it instead of ''.
+	 *
+	 * @since 3.2.0
+	 */
+	const NO_PLACEMENT = 'unknown';
+
+	/**
 	 * Register the job. Called on every request so cron can run it.
 	 *
 	 * @return void
@@ -99,7 +107,7 @@ class Analytics_Rollup {
 	 *
 	 * @param string $start First site day (Y-m-d), or '' for no lower bound.
 	 * @param string $end   Last site day (Y-m-d), or '' for no upper bound.
-	 * @param array  $args  {
+	 * @param array<string, mixed> $args  {
 	 *     Optional scope.
 	 *
 	 *     @type int[]  $ad_ids    Only these ads.
@@ -136,7 +144,7 @@ class Analytics_Rollup {
 	 * @param int[]  $ad_ids Ad IDs; empty for every ad.
 	 * @param string $start  First site day (Y-m-d), or ''.
 	 * @param string $end    Last site day (Y-m-d), or ''.
-	 * @param array  $args   Scope, see totals().
+	 * @param array<string, mixed> $args   Scope, see totals().
 	 * @return array<int, array{impression:int, click:int}> Keyed by ad ID; ads with no events are absent.
 	 */
 	public static function event_totals( array $ad_ids = array(), $start = '', $end = '', array $args = array() ) {
@@ -161,7 +169,7 @@ class Analytics_Rollup {
 	 *
 	 * @param string $start First site day (Y-m-d), or ''.
 	 * @param string $end   Last site day (Y-m-d), or ''.
-	 * @param array  $args  Scope, see totals().
+	 * @param array<string, mixed> $args  Scope, see totals().
 	 * @return array<string, array{impressions:int, clicks:int}> Keyed by Y-m-d.
 	 */
 	public static function series( $start = '', $end = '', array $args = array() ) {
@@ -178,21 +186,21 @@ class Analytics_Rollup {
 
 	/**
 	 * Impressions, clicks and CTR per placement, most impressions first.
-	 * Placement '' holds days rolled up before 3.2.0 (not split by slot)
-	 * and raw events stored without a placement.
+	 * Days rolled up before 3.2.0 (not split by placement) and raw events
+	 * stored without a placement come back as NO_PLACEMENT.
 	 *
 	 * @since 3.2.0
 	 *
 	 * @param string $start First site day (Y-m-d), or ''.
 	 * @param string $end   Last site day (Y-m-d), or ''.
-	 * @param array  $args  Scope, see totals().
+	 * @param array<string, mixed> $args  Scope, see totals().
 	 * @return array<int, array{placement:string, impressions:int, clicks:int, ctr:float}>
 	 */
 	public static function by_placement( $start = '', $end = '', array $args = array() ) {
 		$list = array();
 		foreach ( self::merged( 'placement', $start, $end, $args, 'impressions DESC, k ASC' ) as $row ) {
 			$list[] = array(
-				'placement'   => (string) $row->k,
+				'placement'   => '' !== (string) $row->k ? (string) $row->k : self::NO_PLACEMENT,
 				'impressions' => (int) $row->impressions,
 				'clicks'      => (int) $row->clicks,
 				'ctr'         => self::ctr( (int) $row->impressions, (int) $row->clicks ),
@@ -211,7 +219,7 @@ class Analytics_Rollup {
 	 * @param string $end    Last site day (Y-m-d), or ''.
 	 * @param int    $limit  Rows to return (1-500).
 	 * @param int    $offset Rows to skip.
-	 * @param array  $args   Scope, see totals().
+	 * @param array<string, mixed> $args   Scope, see totals().
 	 * @return array<int, array{ad_id:int, impressions:int, clicks:int, ctr:float}>
 	 */
 	public static function top_ads( $start = '', $end = '', $limit = 10, $offset = 0, array $args = array() ) {
@@ -284,18 +292,11 @@ class Analytics_Rollup {
 		$args   = array( 'ad_ids' => array( (int) $ad_id ) );
 		$totals = self::totals( $start, $end, $args );
 
-		$placements = array();
-		foreach ( self::by_placement( $start, $end, $args ) as $row ) {
-			// REST shape since 3.2.0: a row with no slot reads 'unknown'.
-			$row['placement'] = '' !== $row['placement'] ? $row['placement'] : 'unknown';
-			$placements[]     = $row;
-		}
-
 		return array(
 			'impressions'  => $totals['impressions'],
 			'clicks'       => $totals['clicks'],
 			'ctr'          => $totals['ctr'],
-			'by_placement' => $placements,
+			'by_placement' => self::by_placement( $start, $end, $args ),
 		);
 	}
 
@@ -309,7 +310,7 @@ class Analytics_Rollup {
 	 * @param string $column device_type | country | browser.
 	 * @param string $start  First site day (Y-m-d), or ''.
 	 * @param string $end    Last site day (Y-m-d), or ''.
-	 * @param array  $args   Scope, see totals().
+	 * @param array<string, mixed> $args   Scope, see totals().
 	 * @return array<int, array{value:string, impressions:int, clicks:int}> Most impressions first; empty for an unknown column.
 	 */
 	public static function raw_breakdown( $column, $start = '', $end = '', array $args = array() ) {
@@ -349,7 +350,7 @@ class Analytics_Rollup {
 	 *
 	 * @param string $start  First site day (Y-m-d), or ''.
 	 * @param string $end    Last site day (Y-m-d), or ''.
-	 * @param array  $args   Scope, see totals().
+	 * @param array<string, mixed> $args   Scope, see totals().
 	 * @param int    $limit  Rows to return (1-5000).
 	 * @param int    $offset Rows to skip.
 	 * @return array<int, array{date:string, ad_id:int, impressions:int, clicks:int, unique_impressions:int}>
@@ -382,7 +383,7 @@ class Analytics_Rollup {
 	 *
 	 * @param string $start  First site day (Y-m-d), or ''.
 	 * @param string $end    Last site day (Y-m-d), or ''.
-	 * @param array  $args   Scope, see totals(), plus `event_types` (string[] of impression | click).
+	 * @param array<string, mixed> $args   Scope, see totals(), plus `event_types` (string[] of impression | click).
 	 * @param int    $limit  Rows to return (1-500).
 	 * @param int    $offset Rows to skip.
 	 * @return array<int, array{ad_id:int, campaign_id:int, event_type:string, placement:string, created_at:string, visitor_hash:string, invalid:bool}>
@@ -390,7 +391,7 @@ class Analytics_Rollup {
 	public static function raw_events( $start = '', $end = '', array $args = array(), $limit = 100, $offset = 0 ) {
 		global $wpdb;
 
-		$where = self::raw_where( $start, $end, $args );
+		$where = self::raw_where( $start, $end, $args, false );
 		$types = array_values( array_intersect( array( 'impression', 'click' ), (array) ( $args['event_types'] ?? array() ) ) );
 		if ( $types ) {
 			$where .= " AND event_type IN ('" . implode( "','", $types ) . "')";
@@ -414,7 +415,7 @@ class Analytics_Rollup {
 				'ad_id'        => (int) $row->ad_id,
 				'campaign_id'  => (int) $row->campaign_id,
 				'event_type'   => (string) $row->event_type,
-				'placement'    => (string) $row->placement,
+				'placement'    => '' !== (string) $row->placement ? (string) $row->placement : self::NO_PLACEMENT,
 				'created_at'   => (string) $row->created_at,
 				'visitor_hash' => (string) $row->visitor_hash,
 				'invalid'      => (bool) $row->invalid,
@@ -432,7 +433,7 @@ class Analytics_Rollup {
 	 *
 	 * @param string $start First site day (Y-m-d), or ''.
 	 * @param string $end   Last site day (Y-m-d), or ''.
-	 * @param array  $args  Scope, see totals().
+	 * @param array<string, mixed> $args  Scope, see totals().
 	 * @return array{visitors:int|null, ad_visitor_pairs:int, period_visitors:int|null}
 	 *     visitors: distinct daily visitor hashes, null when the range has no raw rows;
 	 *     ad_visitor_pairs: distinct (ad, visitor) pairs, for "ads per visitor";
@@ -469,10 +470,10 @@ class Analytics_Rollup {
 	 * @param string $group '' (one row), 'ad', 'day', 'placement' or 'day_ad' (k = day, k2 = ad).
 	 * @param string $start First site day (Y-m-d), or ''.
 	 * @param string $end   Last site day (Y-m-d), or ''.
-	 * @param array  $args  Scope, see totals().
+	 * @param array<string, mixed> $args  Scope, see totals().
 	 * @param string $order ORDER BY clause from code, or ''.
 	 * @param string $page  Prepared LIMIT clause, or ''.
-	 * @return array<int, object> Rows of k, k2, impressions, clicks, unique_impressions.
+	 * @return array<int, object{k: string, k2: string, impressions: string, clicks: string, unique_impressions: string}> Rows from $wpdb->get_results().
 	 */
 	private static function merged( $group, $start, $end, array $args, $order = '', $page = '' ) {
 		global $wpdb;
@@ -512,7 +513,7 @@ class Analytics_Rollup {
 	 *
 	 * @param string $start First site day (Y-m-d), or ''.
 	 * @param string $end   Last site day (Y-m-d), or ''.
-	 * @param array  $args  Scope, see totals().
+	 * @param array<string, mixed> $args  Scope, see totals().
 	 * @return string
 	 */
 	private static function daily_where( $start, $end, array $args ) {
@@ -536,17 +537,22 @@ class Analytics_Rollup {
 	 * events between two site days, plus the scope. created_at is UTC, so
 	 * the site days are converted to their UTC bounds.
 	 *
-	 * @param string $start First site day (Y-m-d), or ''.
-	 * @param string $end   Last site day (Y-m-d), or ''.
-	 * @param array  $args  Scope, see totals().
+	 * Events over the billable cap (invalid = 1) are left out, so every
+	 * report counts what the campaign counts; only raw_events() asks for
+	 * them, to list them as left out.
+	 *
+	 * @param string $start       First site day (Y-m-d), or ''.
+	 * @param string $end         Last site day (Y-m-d), or ''.
+	 * @param array<string, mixed> $args        Scope, see totals().
+	 * @param bool   $valid_only  Leave out events over the billable cap.
 	 * @return string
 	 */
-	private static function raw_where( $start, $end, array $args ) {
+	private static function raw_where( $start, $end, array $args, $valid_only = true ) {
 		global $wpdb;
 
 		$start = self::day( $start );
 		$end   = self::day( $end );
-		$where = "event_type IN ('impression','click')";
+		$where = "event_type IN ('impression','click')" . ( $valid_only ? ' AND invalid = 0' : '' );
 		if ( '' !== $start ) {
 			$where .= $wpdb->prepare( ' AND created_at >= %s', wbam_site_day_utc_bounds( $start, $start )[0] );
 		}
@@ -561,7 +567,7 @@ class Analytics_Rollup {
 	 * Ad, placement and caller scope as a prepared fragment starting
 	 * " AND ", or ''.
 	 *
-	 * @param array  $args             Scope, see totals().
+	 * @param array<string, mixed> $args             Scope, see totals().
 	 * @param string $placement_column Placement expression of the table, from code.
 	 * @return string
 	 */
@@ -607,6 +613,16 @@ class Analytics_Rollup {
 	 */
 	public static function ctr( $impressions, $clicks ) {
 		return $impressions > 0 ? round( $clicks / $impressions * 100, 2 ) : 0.0;
+	}
+
+	/**
+	 * Name of the NO_PLACEMENT row on every report and export.
+	 *
+	 * @since 3.2.0
+	 * @return string
+	 */
+	public static function no_placement_label() {
+		return __( 'Before 3.2.0 (placement not recorded)', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**
@@ -714,7 +730,9 @@ class Analytics_Rollup {
 
 		$raw   = $wpdb->prefix . 'wbam_analytics';
 		$daily = $wpdb->prefix . 'wbam_analytics_daily';
-		$where = $wpdb->prepare( 'created_at < %s', self::utc_start_of( $before ) ) . self::unrolled_sql();
+		// Events over the billable cap are not counted anywhere, so they are
+		// not summed either.
+		$where = $wpdb->prepare( 'created_at < %s', self::utc_start_of( $before ) ) . ' AND invalid = 0' . self::unrolled_sql();
 		if ( $max_id > 0 ) {
 			$where .= $wpdb->prepare( ' AND id <= %d', $max_id );
 		}
@@ -777,8 +795,12 @@ class Analytics_Rollup {
 	public static function rollup_batch() {
 		global $wpdb;
 
-		$raw    = $wpdb->prefix . 'wbam_analytics';
-		$cutoff = self::utc_start_of( wp_date( 'Y-m-d 00:00:00', time() - self::retention_days() * DAY_IN_SECONDS ) );
+		$raw = $wpdb->prefix . 'wbam_analytics';
+		$day = wp_date( 'Y-m-d 00:00:00', time() - self::retention_days() * DAY_IN_SECONDS );
+		if ( false === $day ) {
+			return false;
+		}
+		$cutoff = self::utc_start_of( $day );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- plugin tables from $wpdb->prefix; values bound.
 		$max_id = (int) $wpdb->get_var(

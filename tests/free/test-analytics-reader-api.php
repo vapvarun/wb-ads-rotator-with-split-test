@@ -348,7 +348,7 @@ class Test_Analytics_Reader_Api extends WP_UnitTestCase {
 		$this->assertSame( array( 'ad_id', 'date', 'placement' ), $columns );
 
 		$history = Analytics_Rollup::by_placement( '2025-01-15', '2025-01-15', array( 'ad_ids' => array( $ad ) ) );
-		$this->assertSame( '', $history[0]['placement'] );
+		$this->assertSame( Analytics_Rollup::NO_PLACEMENT, $history[0]['placement'], 'History is named once, in the reader.' );
 		$this->assertSame( 7, $history[0]['impressions'] );
 	}
 

@@ -670,8 +670,8 @@ class Links_API {
 				'slug'        => $slug,
 				'description' => $description,
 				'count'       => 0,
-				'created_at' => current_time( 'mysql', true ),
-				'updated_at' => current_time( 'mysql', true ),
+				'created_at'  => current_time( 'mysql', true ),
+				'updated_at'  => current_time( 'mysql', true ),
 			),
 			array( '%s', '%s', '%s', '%d', '%s', '%s' )
 		);

@@ -48,6 +48,7 @@ class Email_Captures {
 	 * Register the Email Captures submenu page.
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public function add_menu() {
 		add_submenu_page(
@@ -135,7 +136,7 @@ class Email_Captures {
 		$orderby = isset( $args['orderby'] ) && 'email' === $args['orderby'] ? 'email' : 'id';
 		$order   = isset( $args['order'] ) && 'asc' === strtolower( (string) $args['order'] ) ? 'ASC' : 'DESC';
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name from $wpdb->prefix; allow-listed order; values bound via prepare().
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Custom table name from $wpdb->prefix; allow-listed order; values bound via prepare() as one merged array the sniff cannot count.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT id, ad_id, email, name, ip_address, created_at

@@ -279,6 +279,7 @@ class Plugin {
 		add_action( 'init', array( $this, 'register_shared_assets' ), 1 );
 
 		Analytics_Rollup::register();
+		add_action( \WBAM\Modules\GeoTargeting\Geo_Engine::LOOKUP_HOOK, array( \WBAM\Modules\GeoTargeting\Geo_Engine::class, 'run_lookup' ) );
 		add_action( Installer::UTC_MIGRATION_HOOK, array( Installer::class, 'continue_utc_migration' ) );
 		Ad_Type_Meta::register();
 

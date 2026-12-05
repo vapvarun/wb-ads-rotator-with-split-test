@@ -112,7 +112,8 @@ class Test_Campaigns_List_Scale extends Pro_Test_Case {
 		list( $table, $big ) = $this->render();
 
 		$this->assertCount( 12, $table->items );
-		$this->assertSame( $small, $big, 'The advertiser column must not query per row.' );
+		// The second render may be cheaper (per-request caches are warm), never dearer.
+		$this->assertLessThanOrEqual( $small, $big, 'The advertiser column must not query per row.' );
 	}
 
 	public function test_search_matches_the_advertiser_company(): void {
@@ -138,10 +139,26 @@ class Test_Campaigns_List_Scale extends Pro_Test_Case {
 		$this->assertArrayHasKey( 'draft', $views );
 	}
 
-	public function test_flat_campaign_spend_reads_flat_fee(): void {
-		$table = new Campaigns_List_Table();
-		$html  = $table->column_spent( (object) array( 'pricing_model' => 'flat', 'spent' => 0, 'budget' => 49 ) );
+	/** A flat package's Spent is what the ledger charged for it (card B), not "Flat fee". */
+	public function test_flat_campaign_spend_is_the_package_charge(): void {
+		$advertiser = $this->advertiser( 'Acme' );
+		$ad_id      = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad' ) );
+		$this->campaign(
+			$advertiser,
+			array(
+				'pricing_model' => 'flat',
+				'budget'        => 49,
+				'ad_id'         => $ad_id,
+			)
+		);
+		\WBAM_Pro\Core\Credits_Bridge::topup( $advertiser, 100, 'Grant' );
+		\WBAM_Pro\Core\Credits_Bridge::charge( $advertiser, 49, $ad_id, 'Package', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
 
-		$this->assertStringContainsString( 'Flat fee', $html );
+		list( $table ) = $this->render();
+		$html          = $table->column_spent( $table->items[0] );
+
+		$this->assertStringContainsString( '49.00', $html );
+		$this->assertStringNotContainsString( 'Flat fee', $html );
+		$this->assertArrayNotHasKey( 'spent', $table->get_sortable_columns(), 'Spent is not sorted by the delivery counter.' );
 	}
 }

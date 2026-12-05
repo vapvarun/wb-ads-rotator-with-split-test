@@ -198,6 +198,19 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 
 == Changelog ==
 
+= 3.2.0 - December 2026 =
+
+Ads are counted once they are seen, and every screen reads the same numbers.
+
+* New      - An impression counts when at least half of the ad is on screen for one second, once per page view, and a click counts once per ad per page view. A hidden ad, such as a sidebar the theme hides on phones, is never counted.
+* Improve  - All Ads, Ad Analytics and the advertiser screens read impressions and clicks from one place, so the same ad shows the same numbers everywhere.
+* Improve  - Daily totals keep the placement, so placement reports cover older days too. Days counted before this update show as "Before 3.2.0 (placement not recorded)".
+* Improve  - A visitor's country is looked up in the background, so counting an ad never waits on the location provider.
+* Fix      - Views and clicks over the per-visitor hourly limit are left out of every report, the same as billing.
+* Fix      - Report date ranges follow the site's time zone.
+* Dev      - REST POST /wbam/v1/ads/track and /analytics/track now require the ad's view key (k, its data-wbam-k attribute); add_filter( 'wbam_allow_keyless_track', '__return_true' ) re-allows keyless calls for headless clients in 3.2.x.
+* Compat   - Aligned with WB Ad Manager Pro 3.2.0. Install both updates together, then purge your page cache so ad views count.
+
 = 3.1.1 - September 2026 =
 
 * Fix      - Video ads no longer render as standalone banners in header, footer or content placements. They are served in-stream by the host plugin only, which is what the ad edit screen has said since 2.11.1.

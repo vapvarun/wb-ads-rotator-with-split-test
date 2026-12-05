@@ -33,6 +33,41 @@ class Geo_Engine {
 	const CACHE_EXPIRATION = DAY_IN_SECONDS;
 
 	/**
+	 * Background lookup of a counted visitor's country (lookup_later()).
+	 *
+	 * @since 3.2.0
+	 */
+	const LOOKUP_HOOK = 'wbam_geo_lookup';
+
+	/**
+	 * Analytics rows waiting for one visitor's country, at most this many.
+	 *
+	 * @since 3.2.0
+	 */
+	const LOOKUP_MAX_ROWS = 50;
+
+	/**
+	 * Transient holding the visitors waiting for a lookup (keyed hashes).
+	 *
+	 * @since 3.2.0
+	 */
+	const QUEUE_KEY = 'wbam_geo_queue';
+
+	/**
+	 * Most visitors waiting at once; later ones keep no country.
+	 *
+	 * @since 3.2.0
+	 */
+	const QUEUE_MAX = 500;
+
+	/**
+	 * Seconds one lookup run may spend before re-arming itself.
+	 *
+	 * @since 3.2.0
+	 */
+	const LOOKUP_BUDGET = 20;
+
+	/**
 	 * Current location data.
 	 *
 	 * @var array|null
@@ -90,9 +125,13 @@ class Geo_Engine {
 	 *              profile path is unaffected: that's the visitor's own
 	 *              profile data, already on this site, nothing sent to a
 	 *              third party either way.
-	 * @return array
+	 * @since 3.2.0 $remote: false answers from the cache only and returns
+	 *              null when the visitor's IP is not cached yet (the ad
+	 *              counting request, which must never wait on a provider).
+	 * @param bool $remote Ask the provider when the IP is not cached.
+	 * @return array|null Null only when $remote is false and the IP is not cached.
 	 */
-	public function get_visitor_location() {
+	public function get_visitor_location( $remote = true ) {
 		if ( null !== $this->current_location ) {
 			return $this->current_location;
 		}
@@ -113,7 +152,10 @@ class Geo_Engine {
 
 		// Geolocation is on - look up the visitor's IP with the chosen provider.
 		$ip       = \WBAM\Core\Privacy_Helper::visitor_ip();
-		$location = $this->get_location_by_ip( $ip );
+		$location = $this->get_location_by_ip( $ip, $remote );
+		if ( null === $location ) {
+			return null;
+		}
 
 		$this->current_location = $location;
 		return $this->current_location;
@@ -189,10 +231,11 @@ class Geo_Engine {
 	 *              third-party service behind their back on failure would
 	 *              defeat the point of asking. A failed lookup fails open
 	 *              to unknown instead - see empty_location().
-	 * @param string $ip IP address.
-	 * @return array
+	 * @param string $ip     IP address.
+	 * @param bool   $remote Ask the provider on a cache miss.
+	 * @return array|null Null on a cache miss when $remote is false.
 	 */
-	private function get_location_by_ip( $ip ) {
+	private function get_location_by_ip( $ip, $remote = true ) {
 		$default = $this->empty_location();
 
 		if ( empty( $ip ) || in_array( $ip, array( '127.0.0.1', '::1' ), true ) ) {
@@ -210,6 +253,10 @@ class Geo_Engine {
 
 		if ( false !== $cached ) {
 			return $cached;
+		}
+
+		if ( ! $remote ) {
+			return null;
 		}
 
 		$location = $this->query_provider( $primary, $ip, Settings_Helper::get() );
@@ -230,20 +277,12 @@ class Geo_Engine {
 	}
 
 	/**
-	 * Query a specific provider.
-	 *
-	 * @param string $provider Provider ID.
-	 * @param string $ip       IP address.
-	 * @param array  $settings Plugin settings.
-	 * @return array|null
-	 */
-	/**
 	 * Why the chosen provider can't look anything up, or '' when it can.
 	 * One check for the settings save, the ad editor's warning and the
 	 * lookup itself (card 10344381767): a broken setup used to save as
 	 * 'Settings saved.' while country rules matched no one.
 	 *
-	 * @param array|null $settings Settings (defaults to the stored ones).
+	 * @param array<string, mixed>|null $settings Settings (defaults to the stored ones).
 	 * @return string Sentence for the owner, or ''.
 	 */
 	public static function provider_problem( $settings = null ) {
@@ -273,6 +312,14 @@ class Geo_Engine {
 		return '';
 	}
 
+	/**
+	 * Query a specific provider.
+	 *
+	 * @param string               $provider Provider ID.
+	 * @param string               $ip       IP address.
+	 * @param array<string, mixed> $settings Plugin settings.
+	 * @return array<string, mixed>|null
+	 */
 	private function query_provider( $provider, $ip, $settings ) {
 		if ( '' !== self::provider_problem( $settings ) ) {
 			return array(); // Not set up: no file to read, no call without a key.
@@ -354,7 +401,7 @@ class Geo_Engine {
 		$response = wp_remote_get(
 			"http://ip-api.com/json/{$ip}?fields=status,country,countryCode,regionName,city",
 			array(
-				'timeout' => 5,
+				'timeout' => 3,
 				'headers' => array( 'Accept' => 'application/json' ),
 			)
 		);
@@ -396,7 +443,7 @@ class Geo_Engine {
 		$response = wp_remote_get(
 			$url,
 			array(
-				'timeout' => 5,
+				'timeout' => 3,
 				'headers' => array( 'Accept' => 'application/json' ),
 			)
 		);
@@ -436,7 +483,7 @@ class Geo_Engine {
 		$response = wp_remote_get(
 			"https://ipapi.co/{$ip}/json/",
 			array(
-				'timeout' => 5,
+				'timeout' => 3,
 				'headers' => array(
 					'Accept'     => 'application/json',
 					'User-Agent' => 'Mozilla/5.0',
@@ -736,6 +783,134 @@ class Geo_Engine {
 			'ZM' => __( 'Zambia', 'wb-ads-rotator-with-split-test' ),
 			'ZW' => __( 'Zimbabwe', 'wb-ads-rotator-with-split-test' ),
 		);
+	}
+
+	/**
+	 * Find an IP's country in the background and write it onto analytics
+	 * rows counted before it was known. The counting request only reads
+	 * the cache (get_visitor_location( false )); it queues the lookup here
+	 * and answers at once, whether or not the provider is reachable.
+	 *
+	 * One queue and one job for the site, not one job per visitor: a burst
+	 * of new visitors must not grow the cron option. Each visitor's IP and
+	 * waiting rows sit in a short-lived cache entry named by a keyed hash;
+	 * the job deletes it. The IP never goes into job arguments.
+	 *
+	 * shortcut: the queue is one transient, so two requests appending at the
+	 * same moment can drop one visitor (their rows keep no country); move to
+	 * a table-backed queue if exact country coverage under bursts matters.
+	 *
+	 * @since 3.2.0
+	 * @param string $ip     Visitor IP.
+	 * @param int    $row_id wbam_analytics row ID waiting for the country.
+	 * @return void
+	 */
+	public function lookup_later( $ip, $row_id ) {
+		$row_id = absint( $row_id );
+		if ( '' === (string) $ip || ! $row_id ) {
+			return;
+		}
+
+		$token   = substr( wp_hash( 'wbam_geo|' . $ip ), 0, 32 );
+		$key     = self::CACHE_PREFIX . 'q_' . $token;
+		$pending = get_transient( $key );
+
+		if ( is_array( $pending ) ) {
+			if ( count( $pending['rows'] ) < self::LOOKUP_MAX_ROWS ) {
+				$pending['rows'][] = $row_id;
+				set_transient( $key, $pending, HOUR_IN_SECONDS );
+			}
+			return;
+		}
+
+		$queue = get_transient( self::QUEUE_KEY );
+		$queue = is_array( $queue ) ? $queue : array();
+		if ( count( $queue ) >= self::QUEUE_MAX ) {
+			return; // Full: this visitor's rows keep no country.
+		}
+
+		set_transient(
+			$key,
+			array(
+				'ip'   => (string) $ip,
+				'rows' => array( $row_id ),
+			),
+			HOUR_IN_SECONDS
+		);
+		$queue[] = $token;
+		set_transient( self::QUEUE_KEY, $queue, HOUR_IN_SECONDS );
+
+		if ( 1 === count( $queue ) ) {
+			self::schedule_lookup();
+		}
+	}
+
+	/**
+	 * Arm the one lookup job: Action Scheduler when present, else WP-Cron.
+	 *
+	 * @return void
+	 */
+	private static function schedule_lookup() {
+		if ( function_exists( 'as_enqueue_async_action' ) && function_exists( 'as_has_scheduled_action' ) ) {
+			if ( ! as_has_scheduled_action( self::LOOKUP_HOOK, array(), 'wbam' ) ) {
+				as_enqueue_async_action( self::LOOKUP_HOOK, array(), 'wbam' );
+			}
+		} elseif ( ! wp_next_scheduled( self::LOOKUP_HOOK ) ) {
+			wp_schedule_single_event( time(), self::LOOKUP_HOOK );
+		}
+	}
+
+	/**
+	 * Job for lookup_later(): for each queued visitor, ask the provider
+	 * (short timeout), cache the answer for their next views and fill their
+	 * waiting rows. Stops after LOOKUP_BUDGET seconds and re-arms itself
+	 * for the rest; gives up on the batch after three failed lookups in a
+	 * row, so an unreachable provider costs seconds, not one timeout per
+	 * visitor.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public static function run_lookup() {
+		global $wpdb;
+
+		$queue = get_transient( self::QUEUE_KEY );
+		delete_transient( self::QUEUE_KEY );
+		$queue  = is_array( $queue ) ? $queue : array();
+		$engine = self::get_instance();
+		$until  = microtime( true ) + self::LOOKUP_BUDGET;
+		$failed = 0;
+
+		while ( $queue && microtime( true ) < $until && $failed < 3 ) {
+			$key     = self::CACHE_PREFIX . 'q_' . preg_replace( '/[^a-f0-9]/', '', (string) array_shift( $queue ) );
+			$pending = get_transient( $key );
+			delete_transient( $key );
+			if ( ! is_array( $pending ) || empty( $pending['ip'] ) || empty( $pending['rows'] ) ) {
+				continue;
+			}
+
+			$country = (string) ( $engine->get_location_by_ip( (string) $pending['ip'] )['country_code'] ?? '' );
+			$failed  = '' === $country ? $failed + 1 : 0;
+			$ids     = array_values( array_filter( array_map( 'absint', (array) $pending['rows'] ) ) );
+
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- this plugin's own table; IDs absint()ed and bound via prepare().
+			$wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$wpdb->prefix}wbam_analytics SET country = %s WHERE country IS NULL AND id IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')',
+					array_merge( array( $country ), $ids )
+				)
+			);
+			// phpcs:enable
+		}
+
+		// Out of time: the rest waits for the next run. Provider failing:
+		// the rest is dropped (rows keep no country); the next new visitor
+		// starts a fresh queue.
+		if ( $queue && $failed < 3 ) {
+			$current = get_transient( self::QUEUE_KEY );
+			set_transient( self::QUEUE_KEY, array_merge( $queue, is_array( $current ) ? $current : array() ), HOUR_IN_SECONDS );
+			self::schedule_lookup();
+		}
 	}
 
 	/**

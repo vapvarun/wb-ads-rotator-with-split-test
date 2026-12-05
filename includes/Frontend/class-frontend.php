@@ -235,6 +235,7 @@ class Frontend {
 	 * ad styled. Idempotent - safe to call on every render.
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public function enqueue_render_time_assets() {
 		if ( is_admin() ) {
@@ -253,6 +254,7 @@ class Frontend {
 	 * later is otherwise silently dropped from the page.
 	 *
 	 * @since 3.2.0
+	 * @return void
 	 */
 	public function print_late_style() {
 		if ( wp_style_is( 'wbam-frontend', 'enqueued' ) && ! wp_style_is( 'wbam-frontend', 'done' ) ) {
@@ -756,9 +758,16 @@ class Frontend {
 			'created_at'   => current_time( 'mysql', true ),
 		);
 
+		// Country from the geolocation cache only: this request must never
+		// wait on a provider. Not cached yet (a new visitor): stored empty
+		// (NULL) and filled in the background, see Geo_Engine::lookup_later().
+		$geo            = \WBAM\Modules\GeoTargeting\Geo_Engine::get_instance()->get_visitor_location( false );
+		$row['country'] = null === $geo ? null : (string) ( $geo['country_code'] ?? '' );
+
 		/**
 		 * Filter the analytics row before it is written. Pro adds its
-		 * columns (campaign, hashed IP, country, browser, page URL) here.
+		 * columns (campaign, hashed IP, browser, page URL) here. Remove
+		 * `country` to keep the row without one (it is then not looked up).
 		 *
 		 * @since 3.2.0
 		 * @param array  $row       Column => value.
@@ -770,6 +779,10 @@ class Frontend {
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- the one writer of this plugin table.
 		$inserted = $wpdb->insert( $table_name, $row );
+
+		if ( false !== $inserted && null === $geo && array_key_exists( 'country', $row ) && null === $row['country'] ) {
+			\WBAM\Modules\GeoTargeting\Geo_Engine::get_instance()->lookup_later( Privacy_Helper::visitor_ip(), (int) $wpdb->insert_id );
+		}
 
 		// The ads list table caches its totals for an hour; drop them so the
 		// column reflects this event.

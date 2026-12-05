@@ -532,6 +532,36 @@ class Test_Reader_Parity extends Pro_Test_Case {
 		$this->assertSame( array( 3, 1 ), self::pair( $stats['impressions'] ?? 0, $stats['clicks'] ?? 0 ) );
 	}
 
+	/**
+	 * Days counted before 3.2.0 (daily rows with no placement) are named
+	 * once, in Free's reader, and every report shows that name (card B,
+	 * step 6). Before: the REST route dropped them, so placements summed
+	 * below the totals, and ad stats called them 'unknown'.
+	 */
+	public function test_history_before_3_2_0_is_one_named_placement_row(): void {
+		global $wpdb;
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prefix . 'wbam_analytics_daily',
+			array(
+				'ad_id'       => $this->ad,
+				'date'        => gmdate( 'Y-m-d', strtotime( $this->end . ' -5 days' ) ),
+				'placement'   => '',
+				'impressions' => 4,
+				'clicks'      => 1,
+			)
+		);
+		$this->events( $this->ad, 2, 0, gmdate( 'Y-m-d H:i:s', time() - MINUTE_IN_SECONDS ), 'header' );
+
+		$rows = array_column( Analytics_Rollup::by_placement( $this->start, $this->end, array( 'ad_ids' => array( $this->ad ) ) ), 'impressions', 'placement' );
+		$this->assertSame( array( 'unknown' => 4, 'header' => 2 ), array( 'unknown' => $rows['unknown'] ?? 0, 'header' => $rows['header'] ?? 0 ) );
+		$this->assertSame( 'Before 3.2.0 (placement not recorded)', wbam_pro_get_placement_label( Analytics_Rollup::NO_PLACEMENT ) );
+
+		wp_set_current_user( $this->user );
+		$names = array_column( $this->rest( 'analytics/top-placements', $this->range() ), 'name', 'placement' );
+		$this->assertSame( 'Before 3.2.0 (placement not recorded)', $names['unknown'] ?? '' );
+		$this->assertSame( 'unknown', Analytics_Rollup::ad_stats( $this->ad, $this->start, $this->end )['by_placement'][0]['placement'] );
+	}
+
 	// ---------------------------------------------------------------------
 	// Classified views: one source, wbam_classifieds.views_count.
 	// ---------------------------------------------------------------------

@@ -2359,6 +2359,13 @@
       "callback": "WBAM\\Core\\Analytics_Rollup::run",
       "where": "includes/Core/class-analytics-rollup.php",
       "purpose": "Prune expired wbam_rate_limits rows, then roll raw analytics past retention into wbam_analytics_daily (roll-up idle while Pro is active)"
+    },
+    {
+      "hook": "wbam_geo_lookup",
+      "type": "single, armed when the first visitor joins the lookup queue (Action Scheduler when loaded, WP-Cron otherwise), re-armed only while the queue has visitors",
+      "callback": "WBAM\\Modules\\GeoTargeting\\Geo_Engine::run_lookup",
+      "where": "includes/Modules/GeoTargeting/class-geo-engine.php",
+      "purpose": "Look up the country of newly counted visitors off the counting request (short timeout, 20 s budget, stops after 3 failed lookups) and fill their waiting wbam_analytics rows"
     }
   ],
   "wp_cli": [],

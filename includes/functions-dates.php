@@ -281,7 +281,8 @@ if ( ! function_exists( 'wbam_convert_columns_to_utc' ) ) {
 				// Site zone with daylight saving: per row, in id batches.
 				$cursor = isset( $state['cursor'][ $key ] ) ? (int) $state['cursor'][ $key ] : 0;
 				do {
-					$rows = $wpdb->get_results( $wpdb->prepare( "SELECT id, {$column} AS v FROM {$full} WHERE id > %d AND {$column} IS NOT NULL AND {$column} > '1000-01-01' ORDER BY id LIMIT 500", $cursor ) );
+					$rows    = $wpdb->get_results( $wpdb->prepare( "SELECT id, {$column} AS v FROM {$full} WHERE id > %d AND {$column} IS NOT NULL AND {$column} > '1000-01-01' ORDER BY id LIMIT 500", $cursor ) );
+					$fetched = count( (array) $rows );
 					// The batch and its cursor commit together, so a request that
 					// dies mid-batch never converts a row twice on resume.
 					$wpdb->query( 'START TRANSACTION' );
@@ -302,7 +303,7 @@ if ( ! function_exists( 'wbam_convert_columns_to_utc' ) ) {
 						// phpcs:enable
 						return true;
 					}
-				} while ( count( (array) $rows ) === 500 );
+				} while ( 500 === $fetched );
 
 				$state['done'][ $key ] = true;
 				update_option( $state_option, $state, false );

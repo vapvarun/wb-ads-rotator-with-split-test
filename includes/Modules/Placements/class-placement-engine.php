@@ -844,7 +844,12 @@ class Placement_Engine {
 				// placement accepts (~110px bands around a banner, card
 				// 10578442434).
 				$type = (string) get_post_meta( $ad_id, '_wbam_ad_type', true );
-				$dims = in_array( $type, array( 'code', 'adsense' ), true ) ? array( 'width' => 0, 'height' => 0 ) : $this->known_size( $ad_id, $type );
+				$dims = in_array( $type, array( 'code', 'adsense' ), true )
+					? array(
+						'width'  => 0,
+						'height' => 0,
+					)
+					: $this->known_size( $ad_id, $type );
 				if ( $dims['width'] > 0 && $dims['height'] > 0 ) {
 					$classes    .= ' wbam-ad-slot--sized';
 					$sized_style = sprintf( ' style="--wbam-ad-ar:%1$d / %2$d;--wbam-ad-w:%1$dpx;--wbam-ad-h:%2$dpx"', $dims['width'], $dims['height'] );
