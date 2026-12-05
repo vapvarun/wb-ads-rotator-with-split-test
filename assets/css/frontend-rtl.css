@@ -383,6 +383,7 @@
 
 .wbam-placement-footer {
 	margin: var(--wbam-spacing) 0 0;
+	padding-inline: var(--wbam-spacing-sm);
 }
 
 .wbam-placement-before-content {

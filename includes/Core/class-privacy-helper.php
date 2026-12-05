@@ -226,7 +226,7 @@ class Privacy_Helper {
 		 */
 		$patterns = apply_filters(
 			'wbam_bot_patterns',
-			array( 'googlebot', 'bingbot', 'slurp', 'duckduckbot', 'baiduspider', 'yandexbot', 'sogou', 'exabot', 'facebot', 'facebookexternalhit', 'ia_archiver', 'mj12bot', 'semrushbot', 'ahrefsbot', 'dotbot', 'petalbot', 'bytespider', 'applebot', 'twitterbot', 'linkedinbot', 'pinterest', 'crawler', 'spider', 'bot/', 'bot;', 'headless', 'phantomjs', 'selenium', 'puppeteer', 'scraper', 'wget', 'curl/', 'python-requests', 'python-urllib', 'java/', 'httpclient', 'go-http-client', 'apache-httpclient', 'libwww-perl', 'mediapartners', 'lighthouse' )
+			array( 'googlebot', 'bingbot', 'slurp', 'duckduckbot', 'baiduspider', 'yandexbot', 'sogou', 'exabot', 'facebot', 'facebookexternalhit', 'ia_archiver', 'mj12bot', 'semrushbot', 'ahrefsbot', 'dotbot', 'petalbot', 'bytespider', 'applebot', 'twitterbot', 'linkedinbot', 'pinterest', 'crawler', 'spider', 'bot/', 'bot;', 'headless', 'phantomjs', 'selenium', 'puppeteer', 'scraper', 'wget', 'curl/', 'python-requests', 'python-urllib', 'java/', 'httpclient', 'go-http-client', 'apache-httpclient', 'libwww-perl', 'mediapartners', 'lighthouse', 'slackbot', 'slack-imgproxy', 'whatsapp', 'skypeuripreview', 'telegrambot', 'discordbot', 'redditbot', 'embedly', 'iframely', 'vkshare', 'bitlybot', 'google-inspectiontool', 'microsoftpreview' )
 		);
 
 		foreach ( (array) $patterns as $pattern ) {
