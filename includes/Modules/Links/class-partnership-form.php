@@ -101,7 +101,8 @@ class Partnership_Form {
 			return;
 		}
 
-		wp_enqueue_style( 'wbam-partnership-form', wbam_asset_url( 'css/partnership-form.css' ), array(), WBAM_VERSION );
+		// The form's rows, pairs and gaps come from the shared form layout in components.css.
+		wp_enqueue_style( 'wbam-partnership-form', wbam_asset_url( 'css/partnership-form.css' ), array( 'wbam-components' ), WBAM_VERSION );
 		$this->apply_styles_filter();
 
 		wp_enqueue_script(
@@ -245,12 +246,12 @@ class Partnership_Form {
 				?>
 
 				<!-- Name and Email -->
-				<div class="wbam-form-row">
-					<div class="wbam-form-field wbam-field-half">
+				<div class="wbam-form-row wbam-form-row-half">
+					<div class="wbam-form-field">
 						<label for="wbam_partner_name"><?php esc_html_e( 'Your name', 'wb-ads-rotator-with-split-test' ); ?> <span class="required">*</span></label>
 						<input type="text" id="wbam_partner_name" name="name" required>
 					</div>
-					<div class="wbam-form-field wbam-field-half">
+					<div class="wbam-form-field">
 						<label for="wbam_partner_email"><?php esc_html_e( 'Email address', 'wb-ads-rotator-with-split-test' ); ?> <span class="required">*</span></label>
 						<input type="email" id="wbam_partner_email" name="email" required>
 					</div>
@@ -322,7 +323,7 @@ class Partnership_Form {
 								<option value="<?php echo esc_attr( $page->ID ); ?>"><?php echo esc_html( $page->post_title ); ?></option>
 							<?php endforeach; ?>
 						</select>
-						<small class="wbam-field-help"><?php esc_html_e( 'Select a specific page where you would like the link to appear.', 'wb-ads-rotator-with-split-test' ); ?></small>
+						<small class="wbam-field-hint"><?php esc_html_e( 'Select a specific page where you would like the link to appear.', 'wb-ads-rotator-with-split-test' ); ?></small>
 					</div>
 				</div>
 				<?php endif; ?>
@@ -333,7 +334,7 @@ class Partnership_Form {
 					<div class="wbam-form-field">
 						<label for="wbam_anchor_text"><?php esc_html_e( 'Anchor text', 'wb-ads-rotator-with-split-test' ); ?></label>
 						<input type="text" id="wbam_anchor_text" name="anchor_text" placeholder="<?php esc_attr_e( 'e.g., best hosting provider', 'wb-ads-rotator-with-split-test' ); ?>">
-						<small class="wbam-field-help"><?php esc_html_e( 'The text you would like us to use for the link.', 'wb-ads-rotator-with-split-test' ); ?></small>
+						<small class="wbam-field-hint"><?php esc_html_e( 'The text you would like us to use for the link.', 'wb-ads-rotator-with-split-test' ); ?></small>
 					</div>
 				</div>
 
@@ -351,15 +352,17 @@ class Partnership_Form {
 				<?php if ( 'yes' === $atts['show_budget'] ) : ?>
 				<!-- Budget Range -->
 				<div class="wbam-form-row wbam-budget-row" id="wbam-budget-fields">
-					<div class="wbam-form-field wbam-field-half">
-						<label for="wbam_budget_min"><?php esc_html_e( 'Budget from', 'wb-ads-rotator-with-split-test' ); ?></label>
-						<input type="number" id="wbam_budget_min" name="budget_min" min="0" step="1" placeholder="50">
+					<div class="wbam-form-row-half">
+						<div class="wbam-form-field">
+							<label for="wbam_budget_min"><?php esc_html_e( 'Budget from', 'wb-ads-rotator-with-split-test' ); ?></label>
+							<input type="number" id="wbam_budget_min" name="budget_min" min="0" step="1" placeholder="50">
+						</div>
+						<div class="wbam-form-field">
+							<label for="wbam_budget_max"><?php esc_html_e( 'Budget up to', 'wb-ads-rotator-with-split-test' ); ?></label>
+							<input type="number" id="wbam_budget_max" name="budget_max" min="0" step="1" placeholder="200">
+						</div>
 					</div>
-					<div class="wbam-form-field wbam-field-half">
-						<label for="wbam_budget_max"><?php esc_html_e( 'Budget up to', 'wb-ads-rotator-with-split-test' ); ?></label>
-						<input type="number" id="wbam_budget_max" name="budget_max" min="0" step="1" placeholder="200">
-					</div>
-					<small class="wbam-field-help wbam-full-width"><?php esc_html_e( 'For paid link partnerships, let us know your budget range.', 'wb-ads-rotator-with-split-test' ); ?></small>
+					<small class="wbam-field-hint"><?php esc_html_e( 'For paid link partnerships, let us know your budget range.', 'wb-ads-rotator-with-split-test' ); ?></small>
 				</div>
 
 					<?php

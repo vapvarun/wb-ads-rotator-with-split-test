@@ -58,22 +58,7 @@
 	margin-bottom: 20px;
 	color: var(--wbam-form-text-light);
 }
-:where(.wbam-partnership-form-wrap) .wbam-form-row {
-	margin-bottom: 20px;
-	display: flex;
-	flex-wrap: wrap;
-	gap: 15px;
-}
-:where(.wbam-partnership-form-wrap) .wbam-form-field {
-	flex: 1;
-	min-width: 200px;
-}
-:where(.wbam-partnership-form-wrap) .wbam-field-half {
-	flex: 0 0 calc(50% - 8px);
-}
 :where(.wbam-partnership-form-wrap) .wbam-form-field label {
-	display: block;
-	margin-bottom: 5px;
 	font-weight: 600;
 	color: var(--wbam-form-text);
 }
@@ -82,7 +67,6 @@
 }
 .wbam-partnership-form-wrap .wbam-form-field input,
 .wbam-partnership-form-wrap .wbam-form-field textarea {
-	width: 100%;
 	padding: 10px 12px;
 	border: 1px solid var(--wbam-input-border, rgba(0, 0, 0, 0.42));
 	border-radius: var(--wbam-form-radius);
@@ -96,7 +80,6 @@
 	color: var(--wbam-form-placeholder);
 }
 :where(.wbam-partnership-form-wrap) .wbam-form-field select {
-	width: 100%;
 	padding: 10px 40px 10px 12px;
 	border: 1px solid var(--wbam-input-border, rgba(0, 0, 0, 0.42));
 	border-radius: var(--wbam-form-radius);
@@ -131,18 +114,6 @@
 .wbam-partnership-form-wrap :focus-visible {
 	outline: 2px solid var(--wbam-form-focus) !important;
 	outline-offset: 2px !important;
-}
-:where(.wbam-partnership-form-wrap) .wbam-field-help {
-	display: block;
-	margin-top: 5px;
-	font-size: 12px;
-	color: var(--wbam-form-text-light);
-}
-:where(.wbam-partnership-form-wrap) .wbam-full-width {
-	width: 100%;
-}
-:where(.wbam-partnership-form-wrap) .wbam-form-actions {
-	margin-top: 25px;
 }
 :where(.wbam-partnership-form-wrap) .wbam-btn {
 	padding: 12px 24px;
@@ -180,11 +151,6 @@
 	background-color: var(--wbam-form-error-bg);
 	border: 1px solid var(--wbam-form-error-border);
 	color: var(--wbam-form-error-text);
-}
-@media (max-width: 600px) {
-	:where(.wbam-partnership-form-wrap) .wbam-field-half {
-		flex: 0 0 100%;
-	}
 }
 /* Dark mode: the select arrow SVG is a hardcoded data URI, so swap it
    for a light arrow under the same dark triggers frontend.css uses.

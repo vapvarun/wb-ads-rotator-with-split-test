@@ -945,6 +945,67 @@ a.wbam-metric:focus-visible {
 	color: var(--wbam-text-muted);
 }
 
+/* Member form layout, the only source of a member form's widths and gaps
+   (card 10578491753). A form (.wbam-form) is a column of rows; a row
+   (.wbam-form-row) holds one field: label, control, hint. A pair
+   (.wbam-form-row-half) holds two or more fields (.wbam-form-col,
+   .wbam-form-field or .wbam-form-row) in two equal columns and stacks when
+   the form itself is under 560px wide. Every field spans its column, so
+   right edges line up. Forms set no widths, margins or gaps of their own. */
+.wbam-form {
+	--wbam-form-gap: var(--wbam-space-4);
+	container-type: inline-size;
+}
+
+.wbam-form .wbam-form-row {
+	margin: 0 0 var(--wbam-form-gap);
+}
+
+.wbam-form .wbam-form-row:last-child {
+	margin-block-end: 0;
+}
+
+.wbam-form .wbam-form-row-half {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: var(--wbam-form-gap);
+}
+
+.wbam-form .wbam-form-row-half > *,
+.wbam-form .wbam-form-field,
+.wbam-form .wbam-form-col {
+	min-inline-size: 0;
+	margin: 0;
+}
+
+.wbam-form :is(.wbam-form-row, .wbam-form-col, .wbam-form-field) > label:not(:has(input, select, textarea)) {
+	display: block;
+	margin: 0 0 var(--wbam-space-2);
+}
+
+.wbam-form :is(.wbam-form-row, .wbam-form-col, .wbam-form-field) > :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"], [type="submit"], [type="button"]), select, textarea) {
+	box-sizing: border-box;
+	display: block;
+	inline-size: 100%;
+	max-inline-size: none;
+	margin: 0;
+}
+
+/* Text sits clear of the border in every theme (selects keep their arrow room). */
+.wbam-form :is(.wbam-form-row, .wbam-form-col, .wbam-form-field) > :is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="hidden"], [type="color"], [type="submit"], [type="button"]), textarea) {
+	padding-inline: var(--wbam-space-3);
+}
+
+/* Themes give textareas a monospace face; a form's fields read alike. */
+.wbam-form textarea {
+	font: inherit;
+}
+
+/* Help text sits directly under its field or pair. */
+.wbam-form .wbam-field-hint {
+	margin: var(--wbam-space-1) 0 0;
+}
+
 .wbam-form-actions {
 	display: flex;
 	flex-wrap: wrap;
@@ -1000,6 +1061,13 @@ a.wbam-metric:focus-visible {
 	.wbam-table th,
 	.wbam-table td {
 		padding: 10px 8px;
+	}
+}
+
+/* A pair stacks by the form's own width (the form is the container). */
+@container (max-width: 560px) {
+	.wbam-form .wbam-form-row-half {
+		grid-template-columns: minmax(0, 1fr);
 	}
 }
 
