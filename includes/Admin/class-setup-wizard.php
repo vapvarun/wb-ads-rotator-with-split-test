@@ -467,7 +467,7 @@ class Setup_Wizard {
 		?>
 		<div class="wbam-setup-step-content">
 			<h2><?php esc_html_e( 'Create Sample Ads', 'wb-ads-rotator-with-split-test' ); ?></h2>
-			<p><?php esc_html_e( 'Pick the sample ads to add. Visitors will see these until you replace or remove them.', 'wb-ads-rotator-with-split-test' ); ?></p>
+			<p><?php esc_html_e( 'Pick the sample ads to add. Only you and other people who can edit ads see them while logged in; visitors and members never do.', 'wb-ads-rotator-with-split-test' ); ?></p>
 
 			<form method="post">
 				<?php wp_nonce_field( 'wbam_setup_sample', 'wbam_setup_nonce' ); ?>
@@ -792,6 +792,46 @@ class Setup_Wizard {
 	}
 
 	/**
+	 * Where each sample ad shows, or why it does not yet. The owner saw one
+	 * of three on their site and was not told where the other two were
+	 * (card 10578437010). Reasons come from Ad_Status, the same text as the
+	 * Ads list.
+	 *
+	 * @return void
+	 */
+	private static function render_sample_places() {
+		$samples = get_posts(
+			array(
+				'post_type'      => 'wbam-ad',
+				'post_status'    => 'publish',
+				'meta_key'       => '_wbam_sample_ad', // phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_key -- a handful of wizard posts, admin only.
+				'posts_per_page' => 10,
+				'no_found_rows'  => true,
+			)
+		);
+		if ( ! $samples ) {
+			return;
+		}
+		$registry = function_exists( 'wbam_get_placements' ) ? (array) wbam_get_placements() : array();
+		echo '<div class="wbam-setup-samples"><h3>' . esc_html__( 'Where your sample ads show', 'wb-ads-rotator-with-split-test' ) . '</h3><ul>';
+		foreach ( $samples as $sample ) {
+			$status = \WBAM\Core\Ad_Status::get( $sample->ID );
+			$places = array();
+			foreach ( (array) get_post_meta( $sample->ID, '_wbam_placements', true ) as $placement ) {
+				$places[] = $registry[ $placement ]['name'] ?? $placement;
+			}
+			$where = \WBAM\Core\Ad_Status::LIVE === $status['state']
+				? implode( ', ', $places )
+				: ( '' !== $status['reason'] ? $status['reason'] : $status['label'] );
+			if ( in_array( 'after_paragraph', (array) get_post_meta( $sample->ID, '_wbam_placements', true ), true ) && \WBAM\Core\Ad_Status::LIVE === $status['state'] ) {
+				$where .= ' ' . __( '(on posts with at least two paragraphs)', 'wb-ads-rotator-with-split-test' );
+			}
+			echo '<li><strong>' . esc_html( get_the_title( $sample ) ) . '</strong>: ' . esc_html( $where ) . '</li>';
+		}
+		echo '</ul></div>';
+	}
+
+	/**
 	 * Step: Ready.
 	 */
 	public function step_ready() {
@@ -817,7 +857,7 @@ class Setup_Wizard {
 					'url'         => home_url( '/' ),
 					'icon'        => 'external-link',
 					'title'       => __( 'View Your Site', 'wb-ads-rotator-with-split-test' ),
-					'description' => __( 'See the sample ads where visitors will see them', 'wb-ads-rotator-with-split-test' ),
+					'description' => __( 'See where the sample ads show. Only you can see them.', 'wb-ads-rotator-with-split-test' ),
 				),
 				'view_ads' => array(
 					'url'         => admin_url( 'edit.php?post_type=wbam-ad' ),
@@ -870,6 +910,8 @@ class Setup_Wizard {
 			 */
 			do_action( 'wbam_setup_wizard_ready_after_steps' );
 			?>
+
+			<?php self::render_sample_places(); ?>
 
 			<?php
 			// Same button the Tools section renders — only shows itself

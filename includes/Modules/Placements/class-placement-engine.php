@@ -414,7 +414,15 @@ class Placement_Engine {
 		// A/B testing and per-env control.
 		$enforce_format = \WBAM\Core\Settings_Helper::format_matching_enforced( $placement_id );
 
+		// The setup wizard's sample ads are a preview for the owner: people who
+		// can edit ads see them, visitors and members never do (card 10578437010).
+		$can_preview_samples = current_user_can( 'edit_posts' );
+
 		foreach ( $ad_ids as $ad_id ) {
+			if ( ! $can_preview_samples && get_post_meta( $ad_id, '_wbam_sample_ad', true ) ) {
+				continue;
+			}
+
 			// Some ad types are not served through placements at all - a video
 			// ad is played in-stream by the host plugin, never painted into a
 			// header or sidebar. The ad edit screen has said so since 2.11.1
