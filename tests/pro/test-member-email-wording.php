@@ -174,11 +174,13 @@ class Test_Member_Email_Wording extends Pro_Test_Case {
 		Ad_Submission_Manager::get_instance()->reject( $submission->id, 'Image text too small.' );
 
 		$mail = $this->mail_about( 'was not approved' );
-		$this->assertStringContainsString( '>Rejected<', $mail['message'] );
+		$this->assertStringContainsString( '>Not approved<', $mail['message'] );
 		$this->assertStringContainsString( 'Released: ' . wbam_format_price( 49 ) . ' went back to your Balance.', $mail['message'] );
 		$this->assertStringContainsString( 'Image text too small.', $mail['message'] );
 		$this->assertStringContainsString( 'href="' . $this->tab_url( 'ads', array( 'action' => 'new' ) ) . '"', $mail['message'] );
-		$this->assertStringNotContainsString( 'Not approved<', $mail['message'], 'Status word comes from Status_Labels.' );
+		// The member's word comes from Status_Labels' ad map, not the admin one.
+		$this->assertStringContainsString( '>' . \WBAM_Pro\Core\Status_Labels::get_label( 'ad', 'rejected' ) . '<', $mail['message'] );
+		$this->assertStringNotContainsString( '>' . \WBAM_Pro\Core\Status_Labels::get_label( 'ad_submission', 'rejected' ) . '<', $mail['message'] );
 		$this->assert_house_rules( $mail );
 
 		// The owner's notice after the reject names whose Balance, not "your".
