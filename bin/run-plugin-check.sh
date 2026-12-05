@@ -9,7 +9,15 @@
 set -uo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WP_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
+# The plugin normally sits in <site>/wp-content/plugins/<slug>. A clone kept
+# elsewhere (~/code) points WBAM_WP_ROOT at a site that has both plugins.
+WP_ROOT="${WBAM_WP_ROOT:-$(cd "$SCRIPT_DIR/../../../.." && pwd)}"
+
+if [ ! -f "$WP_ROOT/wp-config.php" ] && [ ! -f "$WP_ROOT/../wp-config.php" ]; then
+	echo "Plugin Check skipped: no WordPress install at $WP_ROOT."
+	echo "  Set WBAM_WP_ROOT to a site with both plugins to run it here; the release build runs it on the zip."
+	exit 0
+fi
 
 # wp_cli wrapper. Using a function (not `WP="wp --path=$WP_ROOT"`) so paths
 # containing spaces (Local-by-Flywheel: ".../Local Sites/...") don't tokenize
