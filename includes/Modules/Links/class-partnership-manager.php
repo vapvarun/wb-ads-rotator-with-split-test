@@ -78,6 +78,11 @@ class Partnership_Manager {
 			return false;
 		}
 
+		// "Budget from" above "Budget up to" is a typo, never a range.
+		if ( self::budget_is_reversed( $data ) ) {
+			return false;
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$result = $wpdb->insert(
 			$this->table,
@@ -348,6 +353,16 @@ class Partnership_Manager {
 			return true;
 		}
 
+		// The range as it would be after this update, half of it possibly unchanged.
+		if ( self::budget_is_reversed(
+			array(
+				'budget_min' => array_key_exists( 'budget_min', $update_data ) ? $update_data['budget_min'] : $existing->budget_min,
+				'budget_max' => array_key_exists( 'budget_max', $update_data ) ? $update_data['budget_max'] : $existing->budget_max,
+			)
+		) ) {
+			return false;
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$result = $wpdb->update(
 			$this->table,
@@ -596,21 +611,35 @@ class Partnership_Manager {
 	}
 
 	/**
-	 * Check for duplicate submission (spam prevention).
+	 * Whether a request's budget range runs backwards (from above up to).
 	 *
+	 * @since 3.2.0
+	 * @param array<string,mixed> $data Request data with budget_min / budget_max.
+	 * @return bool
+	 */
+	public static function budget_is_reversed( $data ) {
+		$min = $data['budget_min'] ?? null;
+		$max = $data['budget_max'] ?? null;
+		return null !== $min && '' !== $min && null !== $max && '' !== $max && (float) $min > (float) $max;
+	}
+
+	/**
+	 * When the same email or website may send its next request.
+	 *
+	 * @since 3.2.0
 	 * @param string $email      Email address.
 	 * @param string $website    Website URL.
-	 * @param int    $hours_back Hours to look back.
-	 * @return bool True if duplicate exists.
+	 * @param int    $hours_back The wait between two requests, in hours.
+	 * @return int Unix time the next request is allowed, or 0 when no recent request blocks one.
 	 */
-	public function has_recent_submission( $email, $website, $hours_back = 24 ) {
+	public function get_next_submission_time( $email, $website, $hours_back = 24 ) {
 		global $wpdb;
 
 		// $this->table from $wpdb->prefix (ctor).
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$count = $wpdb->get_var(
+		$latest = $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$this->table}
+				"SELECT MAX(created_at) FROM {$this->table}
 				WHERE (email = %s OR website_url = %s)
 				AND created_at > %s",
 				$email,
@@ -620,6 +649,18 @@ class Partnership_Manager {
 		);
 		// phpcs:enable
 
-		return (int) $count > 0;
+		return $latest ? strtotime( $latest . ' UTC' ) + (int) $hours_back * HOUR_IN_SECONDS : 0;
+	}
+
+	/**
+	 * Check for duplicate submission (spam prevention).
+	 *
+	 * @param string $email      Email address.
+	 * @param string $website    Website URL.
+	 * @param int    $hours_back Hours to look back.
+	 * @return bool True if duplicate exists.
+	 */
+	public function has_recent_submission( $email, $website, $hours_back = 24 ) {
+		return $this->get_next_submission_time( $email, $website, $hours_back ) > time();
 	}
 }

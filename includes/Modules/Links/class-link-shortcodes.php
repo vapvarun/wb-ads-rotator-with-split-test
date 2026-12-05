@@ -103,16 +103,27 @@ class Link_Shortcodes {
 		$link_manager = Link_Manager::get_instance();
 
 		// Get link by ID or slug.
+		$link = null;
 		if ( ! empty( $atts['id'] ) ) {
 			$link = $link_manager->get( (int) $atts['id'] );
 		} elseif ( ! empty( $atts['slug'] ) ) {
 			$link = $link_manager->get_by_slug( sanitize_title( $atts['slug'] ) );
-		} else {
-			return '';
 		}
 
+		// No link to point at: the words still read as plain text, and
+		// people who can edit say why there is no link.
 		if ( ! $link || ! $link->is_active() ) {
-			return '';
+			$hint = '';
+			if ( current_user_can( 'edit_posts' ) ) {
+				$hint = \WBAM\Core\Ad_Status::note(
+					empty( $atts['id'] ) && empty( $atts['slug'] )
+						? __( 'Add the link to show, for example [wbam_link id="12"]your text[/wbam_link].', 'wb-ads-rotator-with-split-test' )
+						/* translators: %s: link ID or slug from the shortcode */
+						: sprintf( __( 'There is no active link "%s", so the text shows without a link.', 'wb-ads-rotator-with-split-test' ), ! empty( $atts['id'] ) ? (string) $atts['id'] : (string) $atts['slug'] ),
+					'span'
+				);
+			}
+			return wp_kses_post( (string) $content ) . $hint;
 		}
 
 		// Use shortcode content or text attribute or link name.

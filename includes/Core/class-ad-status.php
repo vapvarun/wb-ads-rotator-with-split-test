@@ -216,16 +216,18 @@ final class Ad_Status {
 	 * An editors-only note in place of an empty ad.
 	 *
 	 * @param string $message Plain text.
+	 * @param string $tag     'p', or 'span' inside running text (a link shortcode). Since 3.2.0.
 	 * @return string
 	 */
-	public static function note( $message ) {
-		return '<p class="wbam-editor-hint" role="note">' . esc_html(
+	public static function note( $message, $tag = 'p' ) {
+		$tag = 'span' === $tag ? 'span' : 'p';
+		return '<' . $tag . ' class="wbam-editor-hint" role="note">' . esc_html(
 			sprintf(
 				/* translators: %s: explanation */
 				__( 'WB Ad Manager (only people who can edit ads see this): %s', 'wb-ads-rotator-with-split-test' ),
 				$message
 			)
-		) . '</p>';
+		) . '</' . $tag . '>';
 	}
 
 	/**

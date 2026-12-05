@@ -15,6 +15,13 @@
 		var $budgetFields = $('#wbam-budget-fields');
 		var originalBtnText = $submitBtn.text();
 		var submitted = false;
+		// Server error "field" keys to their inputs.
+		var fieldInputs = {
+			name: '#wbam_partner_name',
+			email: '#wbam_partner_email',
+			website_url: '#wbam_partner_website',
+			budget_max: '#wbam_budget_max'
+		};
 
 		// Show/hide budget fields based on partnership type
 		$('#wbam_partnership_type').on('change', function() {
@@ -35,7 +42,8 @@
 			}
 
 			// Clear previous messages
-			$message.removeClass('wbam-success wbam-error').hide();
+			$message.removeClass('wbam-success wbam-error').attr('hidden', true).hide();
+			clearFieldErrors();
 
 			// Validate form
 			if (!validateForm()) {
@@ -57,7 +65,8 @@
 				anchor_text: $('#wbam_anchor_text').val(),
 				budget_min: $('#wbam_budget_min').val(),
 				budget_max: $('#wbam_budget_max').val(),
-				message: $('#wbam_message').val()
+				message: $('#wbam_message').val(),
+				partnership_id: $('#wbam_partnership_id').val() || ''
 			};
 
 			// Submit via AJAX
@@ -73,8 +82,10 @@
 						// Hide the fields and the Submit button: a second click on an
 						// emptied form would replace the thank-you with an error.
 						$form.find('.wbam-form-row').slideUp();
+					} else if (response.data && response.data.field && fieldInputs[response.data.field]) {
+						showFieldError($(fieldInputs[response.data.field]), response.data.message);
 					} else {
-						showMessage(response.data.message || wbamPartnership.i18n.error, 'error');
+						showMessage((response.data && response.data.message) || wbamPartnership.i18n.error, 'error');
 					}
 				},
 				error: function() {
@@ -92,27 +103,40 @@
 		 * Validate the form
 		 */
 		function validateForm() {
-			var name = $('#wbam_partner_name').val().trim();
-			var email = $('#wbam_partner_email').val().trim();
-			var website = $('#wbam_partner_website').val().trim();
+			var $name = $('#wbam_partner_name');
+			var $email = $('#wbam_partner_email');
+			var $website = $('#wbam_partner_website');
+			var email = $email.val().trim();
+			var website = $website.val().trim();
 
-			// Required fields
-			if (!name || !email || !website) {
-				showMessage(wbamPartnership.i18n.required, 'error');
+			// Required fields: the error goes on the first empty one.
+			var $empty = [$name, $email, $website].filter(function($input) {
+				return !$input.val().trim();
+			});
+			if ($empty.length) {
+				showFieldError($empty[0], wbamPartnership.i18n.required);
 				return false;
 			}
 
 			// Email validation
 			var emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 			if (!emailRegex.test(email)) {
-				showMessage(wbamPartnership.i18n.invalidEmail, 'error');
+				showFieldError($email, wbamPartnership.i18n.invalidEmail);
 				return false;
 			}
 
 			// URL validation
-			var urlRegex = /^https?:\/\/.+/;
+			var urlRegex = /^https?:\/\/[^\s\/.]+\.[^\s]+/;
 			if (!urlRegex.test(website)) {
-				showMessage(wbamPartnership.i18n.invalidUrl, 'error');
+				showFieldError($website, wbamPartnership.i18n.invalidUrl);
+				return false;
+			}
+
+			// Budget range: "up to" never below "from". Hidden for exchanges.
+			var min = $('#wbam_budget_min').val();
+			var max = $('#wbam_budget_max').val();
+			if ($budgetFields.is(':visible') && min !== '' && max !== '' && min !== undefined && max !== undefined && parseFloat(min) > parseFloat(max)) {
+				showFieldError($('#wbam_budget_max'), wbamPartnership.i18n.budgetRange);
 				return false;
 			}
 
@@ -120,10 +144,29 @@
 		}
 
 		/**
+		 * Mark one field invalid and say why right under it.
+		 */
+		function showFieldError($input, text) {
+			var id = $input.attr('id') + '-error';
+			var $error = $('<p class="wbam-form-field__error"></p>').attr('id', id).text(text);
+			$input.closest('.wbam-form-field').append($error);
+			$input.attr({
+				'aria-invalid': 'true',
+				'aria-describedby': id
+			}).trigger('focus');
+		}
+
+		function clearFieldErrors() {
+			$form.find('.wbam-form-field__error').remove();
+			$form.find('[aria-invalid]').removeAttr('aria-invalid aria-describedby');
+		}
+
+		/**
 		 * Show message
 		 */
 		function showMessage(text, type) {
 			$message
+				.removeAttr('hidden')
 				.removeClass('wbam-success wbam-error')
 				.addClass('wbam-' + type)
 				.html(text)

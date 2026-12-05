@@ -138,7 +138,7 @@
 	cursor: not-allowed;
 }
 :where(.wbam-partnership-form-wrap) .wbam-form-message {
-	margin-top: 20px;
+	margin-block: 0 20px;
 	padding: 15px;
 	border-radius: var(--wbam-form-radius);
 }
@@ -151,6 +151,16 @@
 	background-color: var(--wbam-form-error-bg);
 	border: 1px solid var(--wbam-form-error-border);
 	color: var(--wbam-form-error-text);
+}
+/* A field the form or the server refused: its border and a reason right
+   under it, tied to the input with aria-describedby (partnership-form.js). */
+:where(.wbam-partnership-form-wrap) .wbam-form-field [aria-invalid="true"] {
+	border-color: var(--wbam-danger);
+}
+:where(.wbam-partnership-form-wrap) .wbam-form-field__error {
+	margin: 6px 0 0;
+	color: var(--wbam-form-error-text);
+	font-size: 14px;
 }
 /* Dark mode: the select arrow SVG is a hardcoded data URI, so swap it
    for a light arrow under the same dark triggers frontend.css uses.

@@ -104,16 +104,17 @@ class Shortcode_Placement implements Placement_Interface {
 		);
 
 		if ( empty( $atts['ids'] ) ) {
-			return '';
+			return current_user_can( 'edit_posts' ) ? \WBAM\Core\Ad_Status::note( __( 'Add the ads to show, for example [wbam_ads ids="12,34"].', 'wb-ads-rotator-with-split-test' ) ) : '';
 		}
 
 		$ids        = array_map( 'absint', explode( ',', $atts['ids'] ) );
 		$engine     = Placement_Engine::get_instance();
 		$ads_output = '';
+		$hints      = '';
 
 		foreach ( $ids as $ad_id ) {
 			if ( $ad_id > 0 ) {
-				$ads_output .= $engine->render_ad(
+				$one = $engine->render_ad(
 					$ad_id,
 					array(
 						'placement' => 'shortcode',
@@ -121,12 +122,15 @@ class Shortcode_Placement implements Placement_Interface {
 						'explicit'  => true,
 					)
 				);
+				// Why an ad is missing, for people who can edit ads only.
+				$hints      .= '' === $one ? \WBAM\Core\Ad_Status::editor_hint( $ad_id ) : '';
+				$ads_output .= $one;
 			}
 		}
 
 		// Only output wrapper if we have actual ads to show.
 		if ( empty( $ads_output ) ) {
-			return '';
+			return $hints;
 		}
 
 		return '<div class="wbam-placement wbam-placement-shortcode">' . $ads_output . '</div>';

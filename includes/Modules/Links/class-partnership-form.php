@@ -140,10 +140,10 @@ class Partnership_Form {
 			'submitting'   => __( 'Submitting...', 'wb-ads-rotator-with-split-test' ),
 			'success'      => __( 'Thank you. Your request was sent. The site owner will reply soon.', 'wb-ads-rotator-with-split-test' ),
 			'error'        => __( 'An error occurred. Please try again.', 'wb-ads-rotator-with-split-test' ),
-			'duplicate'    => __( 'You sent a request recently. Please wait before sending another.', 'wb-ads-rotator-with-split-test' ),
 			'required'     => __( 'Please fill in all required fields.', 'wb-ads-rotator-with-split-test' ),
 			'invalidEmail' => __( 'Please enter a valid email address.', 'wb-ads-rotator-with-split-test' ),
 			'invalidUrl'   => __( 'Please enter a valid website URL.', 'wb-ads-rotator-with-split-test' ),
+			'budgetRange'  => __( 'The "Budget up to" amount must be the same as or more than "Budget from".', 'wb-ads-rotator-with-split-test' ),
 		);
 
 		/**
@@ -234,6 +234,8 @@ class Partnership_Form {
 
 			<form id="wbam-partnership-form" class="wbam-form" method="post">
 				<?php wp_nonce_field( 'wbam_partnership_form', 'wbam_partnership_nonce' ); ?>
+				<?php // Set by the dashboard's Links tab when a member edits a waiting request. ?>
+				<input type="hidden" name="partnership_id" id="wbam_partnership_id" value="">
 
 				<?php
 				/**
@@ -355,11 +357,11 @@ class Partnership_Form {
 					<div class="wbam-form-row-half">
 						<div class="wbam-form-field">
 							<label for="wbam_budget_min"><?php esc_html_e( 'Budget from', 'wb-ads-rotator-with-split-test' ); ?></label>
-							<span class="wbam-money-input"><span class="wbam-money-input__prefix" aria-hidden="true"><?php echo esc_html( trim( \WBAM\Core\Formatter::get_currency_symbol() ) ); ?></span><input type="number" id="wbam_budget_min" name="budget_min" min="0" step="1" placeholder="50"></span>
+							<span class="wbam-money-input"><span class="wbam-money-input__prefix" aria-hidden="true"><?php echo esc_html( trim( \WBAM\Core\Formatter::get_currency_symbol() ) ); ?></span><input type="number" id="wbam_budget_min" name="budget_min" min="0" step="1"></span>
 						</div>
 						<div class="wbam-form-field">
 							<label for="wbam_budget_max"><?php esc_html_e( 'Budget up to', 'wb-ads-rotator-with-split-test' ); ?></label>
-							<span class="wbam-money-input"><span class="wbam-money-input__prefix" aria-hidden="true"><?php echo esc_html( trim( \WBAM\Core\Formatter::get_currency_symbol() ) ); ?></span><input type="number" id="wbam_budget_max" name="budget_max" min="0" step="1" placeholder="200"></span>
+							<span class="wbam-money-input"><span class="wbam-money-input__prefix" aria-hidden="true"><?php echo esc_html( trim( \WBAM\Core\Formatter::get_currency_symbol() ) ); ?></span><input type="number" id="wbam_budget_max" name="budget_max" min="0" step="1"></span>
 						</div>
 					</div>
 					<small class="wbam-field-hint"><?php esc_html_e( 'For paid link partnerships, let us know your budget range.', 'wb-ads-rotator-with-split-test' ); ?></small>
@@ -408,6 +410,9 @@ class Partnership_Form {
 				do_action( 'wbam_partnership_form_after_fields', $atts );
 				?>
 
+				<?php // The form's own message sits above Send, so it is read before the next step. ?>
+				<div class="wbam-form-message" role="status" aria-live="polite" hidden></div>
+
 				<!-- Submit Button -->
 				<div class="wbam-form-row wbam-form-actions">
 					<?php
@@ -426,8 +431,6 @@ class Partnership_Form {
 						<?php echo esc_html( $atts['button_text'] ); ?>
 					</button>
 				</div>
-
-				<div class="wbam-form-message" style="display: none;"></div>
 			</form>
 		</div>
 
@@ -526,12 +529,23 @@ class Partnership_Form {
 
 		// Validate required fields.
 		if ( empty( $data['name'] ) || empty( $data['email'] ) || empty( $data['website_url'] ) ) {
-			wp_send_json_error( array( 'message' => __( 'Please fill in all required fields.', 'wb-ads-rotator-with-split-test' ) ) );
+			$missing = empty( $data['name'] ) ? 'name' : ( empty( $data['email'] ) ? 'email' : 'website_url' );
+			wp_send_json_error(
+				array(
+					'message' => __( 'Please fill in all required fields.', 'wb-ads-rotator-with-split-test' ),
+					'field'   => $missing,
+				)
+			);
 		}
 
 		// Validate email.
 		if ( ! is_email( $data['email'] ) ) {
-			wp_send_json_error( array( 'message' => __( 'Please enter a valid email address.', 'wb-ads-rotator-with-split-test' ) ) );
+			wp_send_json_error(
+				array(
+					'message' => __( 'Please enter a valid email address.', 'wb-ads-rotator-with-split-test' ),
+					'field'   => 'email',
+				)
+			);
 		}
 
 		// A well-formed http(s) address with a host. wp_http_validate_url() is
@@ -539,7 +553,21 @@ class Partnership_Form {
 		// was not live yet (or any .test/.local host) was refused.
 		$host = (string) wp_parse_url( $data['website_url'], PHP_URL_HOST );
 		if ( '' === $host || ! in_array( wp_parse_url( $data['website_url'], PHP_URL_SCHEME ), array( 'http', 'https' ), true ) || false === strpos( $host, '.' ) ) {
-			wp_send_json_error( array( 'message' => __( 'Please enter a valid website URL.', 'wb-ads-rotator-with-split-test' ) ) );
+			wp_send_json_error(
+				array(
+					'message' => __( 'Please enter a valid website URL.', 'wb-ads-rotator-with-split-test' ),
+					'field'   => 'website_url',
+				)
+			);
+		}
+
+		if ( Partnership_Manager::budget_is_reversed( $data ) ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'The "Budget up to" amount must be the same as or more than "Budget from".', 'wb-ads-rotator-with-split-test' ),
+					'field'   => 'budget_max',
+				)
+			);
 		}
 
 		/**
@@ -567,8 +595,30 @@ class Partnership_Form {
 		 */
 		$duplicate_hours = apply_filters( 'wbam_partnership_form_duplicate_hours', 24 );
 
-		if ( $duplicate_hours > 0 && $this->manager->has_recent_submission( $data['email'], $data['website_url'], $duplicate_hours ) ) {
-			wp_send_json_error( array( 'message' => __( 'You sent a request recently. Please wait before sending another.', 'wb-ads-rotator-with-split-test' ) ) );
+		// A member editing their own request that is still waiting for an
+		// answer (the dashboard's Links tab). Never a new row, never rate
+		// limited; the address on the request stays the owner's.
+		$edit_id = isset( $_POST['partnership_id'] ) ? absint( $_POST['partnership_id'] ) : 0;
+		if ( $edit_id ) {
+			$existing = $this->manager->get( $edit_id );
+			if ( ! $existing || ! is_user_logged_in() || 0 !== strcasecmp( (string) $existing->email, (string) wp_get_current_user()->user_email ) || 'pending' !== $existing->status ) {
+				wp_send_json_error( array( 'message' => __( 'This request can no longer be edited. It may have been answered already.', 'wb-ads-rotator-with-split-test' ) ) );
+			}
+			$data['email'] = $existing->email;
+			if ( ! $this->manager->update( $edit_id, $data ) ) {
+				wp_send_json_error( array( 'message' => __( 'An error occurred. Please try again.', 'wb-ads-rotator-with-split-test' ) ) );
+			}
+			wp_send_json_success( array( 'message' => __( 'Your request was updated.', 'wb-ads-rotator-with-split-test' ) ) );
+		}
+
+		$next_allowed = $duplicate_hours > 0 ? $this->manager->get_next_submission_time( $data['email'], $data['website_url'], $duplicate_hours ) : 0;
+		if ( $next_allowed > time() ) {
+			wp_send_json_error(
+				array(
+					/* translators: %s: how long until another request can be sent, e.g. "5 hours" */
+					'message' => sprintf( __( 'You sent a request recently. You can send another in %s.', 'wb-ads-rotator-with-split-test' ), human_time_diff( time(), $next_allowed ) ),
+				)
+			);
 		}
 
 		// Create the partnership.

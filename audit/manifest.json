@@ -1824,11 +1824,18 @@
       "purpose": "Filter wrapper class"
     },
     {
+      "name": "wbam_partnership_email_parts",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Modules/Links/class-partnership-emails.php",
+      "purpose": "Change a partnership email's parts (greeting, intro, details, reply, next step, button) before Free writes them as text or Pro lays them out"
+    },
+    {
       "name": "wbam_partnership_pre_send_email",
       "type": "filter",
-      "args": 4,
+      "args": 5,
       "where": "includes/Modules/Links/class-partnership-emails.php",
-      "purpose": "Short-circuit a partnership email (Pro routes it through its branded email layout)"
+      "purpose": "Short-circuit a partnership email; the 5th arg carries its parts, which Pro lays out in its branded template with a button"
     },
     {
       "name": "wbam_partnership_rejected",

@@ -16,7 +16,8 @@ class Test_Legacy_Nofollow_Rel extends Pro_Test_Case {
 	public function test_stored_nofollow_is_the_filter_default(): void {
 		$engine = Placement_Engine::get_instance();
 		$ad_id  = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad' ) );
-		$this->assertSame( 'noopener', $engine->get_ad_link_rel( $ad_id ) );
+		// Every ad link is sponsored (QA matrix A14); the stored nofollow adds to it.
+		$this->assertSame( 'sponsored noopener', $engine->get_ad_link_rel( $ad_id ) );
 
 		update_post_meta( $ad_id, '_wbam_nofollow', '1' );
 		$seen = null;
@@ -28,7 +29,7 @@ class Test_Legacy_Nofollow_Rel extends Pro_Test_Case {
 		$rel = $engine->get_ad_link_rel( $ad_id );
 		remove_filter( 'wbam_ad_link_rel', $spy );
 
-		$this->assertSame( 'noopener nofollow', $rel );
-		$this->assertSame( 'noopener nofollow', $seen, 'A site filter sees the stored nofollow as its default.' );
+		$this->assertSame( 'sponsored noopener nofollow', $rel );
+		$this->assertSame( 'sponsored noopener nofollow', $seen, 'A site filter sees the stored nofollow as its default.' );
 	}
 }

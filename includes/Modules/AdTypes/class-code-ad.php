@@ -82,6 +82,9 @@ class Code_Ad implements Ad_Type_Interface {
 		 */
 		$code = apply_filters( 'wbam_code_ad_content', $code, $ad_id, $options );
 
+		// Links in the pasted code are ad links too: rel="sponsored" like every other ad.
+		$code = \WBAM\Modules\Placements\Placement_Engine::get_instance()->qualify_ad_links( $code, $ad_id );
+
 		$classes = array( 'wbam-ad', 'wbam-ad-code' );
 		if ( ! empty( $options['class'] ) ) {
 			$classes[] = sanitize_html_class( $options['class'] );

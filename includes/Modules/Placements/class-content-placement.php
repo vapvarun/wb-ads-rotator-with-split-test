@@ -67,24 +67,37 @@ class Content_Placement implements Placement_Interface {
 
 		$engine = Placement_Engine::get_instance();
 
-		// One creative per page: it renders where its Position option puts
-		// it. The engine's page cap made the old second copy (after the
-		// content) an empty wrapper on every page.
-		$before = '';
-		$after  = '';
-		foreach ( $engine->get_ads_for_placement( 'content' ) as $ad_id ) {
-			$html = $engine->render_ad( $ad_id, array( 'placement' => 'content' ) );
-			if ( '' === $html ) {
-				continue;
-			}
+		// Before and after are two slots: each draws from the ads set to its
+		// own Position, so a before ad and an after ad show on the same page
+		// instead of taking turns as one slot.
+		$html = array(
+			'before' => '',
+			'after'  => '',
+		);
+		foreach ( array_keys( $html ) as $position ) {
+			$only_position = function ( $ad_ids, $placement_id ) use ( $position ) {
+				if ( 'content' !== $placement_id ) {
+					return $ad_ids;
+				}
+				return array_values(
+					array_filter(
+						(array) $ad_ids,
+						function ( $ad_id ) use ( $position ) {
+							return $position === $this->save_options( $ad_id, (array) get_post_meta( $ad_id, '_wbam_ad_data', true ) )['content_position'];
+						}
+					)
+				);
+			};
+			add_filter( 'wbam_ads_eligible_for_placement', $only_position, 1, 2 );
+			$ad_ids = $engine->get_ads_for_placement( 'content' );
+			remove_filter( 'wbam_ads_eligible_for_placement', $only_position, 1 );
 
-			$position = $this->save_options( $ad_id, (array) get_post_meta( $ad_id, '_wbam_ad_data', true ) )['content_position'];
-			if ( 'after' === $position ) {
-				$after .= $html;
-			} else {
-				$before .= $html;
+			foreach ( $ad_ids as $ad_id ) {
+				$html[ $position ] .= $engine->render_ad( $ad_id, array( 'placement' => 'content' ) );
 			}
 		}
+		$before = $html['before'];
+		$after  = $html['after'];
 
 		if ( '' !== $before ) {
 			$before = '<div class="wbam-placement wbam-placement-before-content">' . $before . '</div>';

@@ -2666,7 +2666,7 @@ class Admin {
 
 		switch ( $type ) {
 			case 'image':
-				$this->render_preview_image( $ad_data );
+				$this->render_preview_image( $ad_data, $post->ID );
 				break;
 			case 'rich-content':
 			case 'rich_content': // Legacy stored spelling.
@@ -2697,10 +2697,11 @@ class Admin {
 	/**
 	 * Image ad preview.
 	 *
-	 * @param array<string,mixed> $data Ad data.
+	 * @param array<string,mixed> $data  Ad data.
+	 * @param int                 $ad_id Ad ID.
 	 * @return void
 	 */
-	private function render_preview_image( $data ) {
+	private function render_preview_image( $data, $ad_id ) {
 		$url = isset( $data['image_url'] ) ? esc_url( $data['image_url'] ) : '';
 		if ( '' === $url ) {
 			echo '<p>' . esc_html__( 'No image selected.', 'wb-ads-rotator-with-split-test' ) . '</p>';
@@ -2712,8 +2713,9 @@ class Admin {
 		echo '<div style="text-align:center;">';
 		if ( '' !== $link ) {
 			printf(
-				'<a href="%s" target="_blank" rel="noopener nofollow"><img src="%s" alt="%s" style="max-width:100%%;height:auto;border:0;"></a>',
+				'<a href="%s" target="_blank" rel="%s"><img src="%s" alt="%s" style="max-width:100%%;height:auto;border:0;"></a>',
 				esc_url( $link ),
+				esc_attr( Placement_Engine::get_instance()->get_ad_link_rel( $ad_id, $link ) ),
 				esc_attr( $url ),
 				esc_attr( $alt )
 			);
@@ -3030,6 +3032,14 @@ class Admin {
 			}
 
 			update_post_meta( $post_id, '_wbam_placements', $placements );
+		}
+
+		// Rich Content drops scripts and styles on save: say so, never silently.
+		if ( 'rich-content' === $submitted_ad_type && isset( $_POST['wbam_data']['content'] ) ) {
+			$posted_content = (string) wp_unslash( $_POST['wbam_data']['content'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only compared, never stored or printed.
+			if ( \WBAM\Modules\AdTypes\Rich_Content_Ad::remove_code_blocks( $posted_content ) !== $posted_content ) {
+				self::add_save_notice( $post_id, 'warning', __( 'Scripts and styles were removed from this ad\'s content, because Rich Content shows text and images only. To run ad code, use the Code ad type.', 'wb-ads-rotator-with-split-test' ) );
+			}
 		}
 
 		// Soft warning, never a block (card 10344381767): a published ad with

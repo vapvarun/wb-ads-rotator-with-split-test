@@ -381,6 +381,44 @@
 	}
 }
 
+/* Exceptions to the shape reserve above.
+   A Rich Content ad is prose: it reads top to bottom at its own height, so
+   it is never a flex row (heading and paragraph side by side) and never
+   holds a shape's empty height.
+   A responsive Code ad scales to the column and its height is the pasted
+   markup's own; reserving Box height left ~230px of space under a 53px
+   creative. A fixed-size Code ad keeps its declared floor (--sized). */
+.wbam-placement .wbam-ad-slot > .wbam-ad.wbam-ad-rich-content {
+	display: block;
+	min-height: auto;
+}
+
+.wbam-placement .wbam-ad-slot--responsive > .wbam-ad.wbam-ad-code {
+	min-height: auto;
+}
+
+/* Video creatives (Pro's Video ad) fill the column; the click-through is a
+   separate link under the player, never a link around its controls. */
+.wbam-ad video {
+	display: block;
+	inline-size: 100%;
+	block-size: auto;
+	border-radius: var(--wbam-r-md);
+}
+
+.wbam-ad .wbam-video-ad__link {
+	display: inline-block;
+	margin-block-start: var(--wbam-space-2);
+	color: var(--wbam-accent);
+	font-weight: 600;
+}
+
+/* AdSense marks a unit it could not fill: hide the slot with its label,
+   not leave "Advertisement" over a blank reserved box. */
+.wbam-ad-slot:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+	display: none;
+}
+
 /* ==========================================================================
    Placement Positions
    ========================================================================== */

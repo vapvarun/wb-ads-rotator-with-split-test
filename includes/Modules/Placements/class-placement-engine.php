@@ -661,25 +661,78 @@ class Placement_Engine {
 	/**
 	 * The rel attribute for an ad's click-through link.
 	 *
-	 * Paid ads carry rel="sponsored" (Google requires paid links to be
-	 * qualified); the owner's house and sample ads do not.
+	 * An ad link is an advertisement, so it carries rel="sponsored" (Google
+	 * requires paid links to be qualified) on every surface: the live ad,
+	 * the editor preview and links inside a Code ad. The one exception is a
+	 * house or sample ad that points at this site itself: an internal link
+	 * is not a paid one.
 	 *
 	 * @since 3.2.0
-	 * @param int $ad_id Ad ID.
+	 * @param int    $ad_id Ad ID.
+	 * @param string $url   The link's address. Since 3.2.0; empty treats the link as external.
 	 * @return string
 	 */
-	public function get_ad_link_rel( $ad_id ) {
-		$rel = $this->get_delivery_tier( $ad_id, '' ) >= self::TIER_PAID ? 'sponsored noopener' : 'noopener';
+	public function get_ad_link_rel( $ad_id, $url = '' ) {
+		$internal = '' !== (string) $url && self::is_internal_url( (string) $url );
+		$rel      = $internal && $this->get_delivery_tier( $ad_id, '' ) < self::TIER_PAID ? 'noopener' : 'sponsored noopener';
 
 		/**
 		 * Filter the rel attribute of an ad's click-through link. Return
-		 * 'sponsored noopener' to mark a house ad as paid.
+		 * 'noopener' to stop marking a link as sponsored.
 		 *
 		 * @since 3.2.0
 		 * @param string $rel   Space-separated rel tokens.
 		 * @param int    $ad_id Ad ID.
+		 * @param string $url   The link's address, or '' when unknown.
 		 */
-		return (string) apply_filters( 'wbam_ad_link_rel', $rel, $ad_id );
+		return (string) apply_filters( 'wbam_ad_link_rel', $rel, $ad_id, (string) $url );
+	}
+
+	/**
+	 * Whether a URL points at this site (relative, or this site's host).
+	 *
+	 * @since 3.2.0
+	 * @param string $url URL.
+	 * @return bool
+	 */
+	public static function is_internal_url( $url ) {
+		$host = wp_parse_url( $url, PHP_URL_HOST );
+		if ( null === $host || false === $host || '' === $host ) {
+			return 0 !== strpos( ltrim( $url ), '//' ) && ! preg_match( '#^[a-z][a-z0-9+.-]*:#i', ltrim( $url ) );
+		}
+		return strtolower( (string) $host ) === strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+	}
+
+	/**
+	 * Add rel="sponsored noopener" to the outbound links in an ad's own
+	 * markup (a Code ad) that do not already say sponsored or nofollow.
+	 *
+	 * @since 3.2.0
+	 * @param string $html  Ad markup.
+	 * @param int    $ad_id Ad ID.
+	 * @return string
+	 */
+	public function qualify_ad_links( $html, $ad_id ) {
+		if ( false === stripos( (string) $html, '<a' ) || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+			return (string) $html;
+		}
+		$tags = new \WP_HTML_Tag_Processor( (string) $html );
+		while ( $tags->next_tag( array( 'tag_name' => 'a' ) ) ) {
+			$href = (string) $tags->get_attribute( 'href' );
+			if ( '' === $href ) {
+				continue;
+			}
+			$have = (array) preg_split( '/\s+/', strtolower( trim( (string) $tags->get_attribute( 'rel' ) ) ), -1, PREG_SPLIT_NO_EMPTY );
+			if ( array_intersect( $have, array( 'sponsored', 'nofollow' ) ) ) {
+				continue;
+			}
+			$want = (array) preg_split( '/\s+/', $this->get_ad_link_rel( $ad_id, $href ), -1, PREG_SPLIT_NO_EMPTY );
+			$rel  = array_values( array_unique( array_merge( $have, $want ) ) );
+			if ( $rel !== $have ) {
+				$tags->set_attribute( 'rel', implode( ' ', $rel ) );
+			}
+		}
+		return $tags->get_updated_html();
 	}
 
 	/**

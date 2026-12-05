@@ -75,7 +75,7 @@ class Rich_Content_Ad implements Ad_Type_Interface {
 
 		$placement = isset( $options['placement'] ) ? $options['placement'] : '';
 
-		$body     = wp_kses_post( wpautop( $content ) );
+		$body     = wp_kses_post( wpautop( self::remove_code_blocks( $content ) ) );
 		$link_url = isset( $data['link_url'] ) ? $data['link_url'] : '';
 
 		// Make the creative clickable through its click URL with a full-cover
@@ -89,7 +89,7 @@ class Rich_Content_Ad implements Ad_Type_Interface {
 			$host   = wp_parse_url( $link_url, PHP_URL_HOST );
 			/* translators: %s: advertiser's website host name. */
 			$label   = sprintf( __( 'Visit %s', 'wb-ads-rotator-with-split-test' ), $host ? $host : $link_url );
-			$overlay = '<a class="wbam-ad-rich-content__link" href="' . esc_url( $link_url ) . '" target="' . esc_attr( $target ) . '" rel="' . esc_attr( \WBAM\Modules\Placements\Placement_Engine::get_instance()->get_ad_link_rel( $ad_id ) ) . '" aria-label="' . esc_attr( $label ) . '"></a>';
+			$overlay = '<a class="wbam-ad-rich-content__link" href="' . esc_url( $link_url ) . '" target="' . esc_attr( $target ) . '" rel="' . esc_attr( \WBAM\Modules\Placements\Placement_Engine::get_instance()->get_ad_link_rel( $ad_id, $link_url ) ) . '" aria-label="' . esc_attr( $label ) . '"></a>';
 
 			$classes[] = 'wbam-ad-rich-content--linked';
 		}
@@ -99,6 +99,20 @@ class Rich_Content_Ad implements Ad_Type_Interface {
 		$html .= '</div>';
 
 		return $html;
+	}
+
+	/**
+	 * Remove <script>, <style> and <noscript> elements with their content.
+	 *
+	 * Kses drops the tags but keeps what was inside them, so a pasted
+	 * script printed its source code as text in the live ad.
+	 *
+	 * @since 3.2.0
+	 * @param string $html Ad HTML.
+	 * @return string
+	 */
+	public static function remove_code_blocks( $html ) {
+		return (string) preg_replace( '#<(script|style|noscript)\b[^>]*>.*?(</\1\s*>|$)#is', '', (string) $html );
 	}
 
 	/**
@@ -153,7 +167,7 @@ class Rich_Content_Ad implements Ad_Type_Interface {
 	 */
 	public function save( $ad_id, $data ) {
 		return array(
-			'content'  => isset( $data['content'] ) ? wp_kses_post( $data['content'] ) : '',
+			'content'  => isset( $data['content'] ) ? wp_kses_post( self::remove_code_blocks( $data['content'] ) ) : '',
 			'link_url' => isset( $data['rich_link_url'] ) ? esc_url_raw( $data['rich_link_url'] ) : '',
 			'target'   => isset( $data['rich_target'] ) && '_self' === $data['rich_target'] ? '_self' : '_blank',
 		);

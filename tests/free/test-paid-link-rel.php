@@ -1,6 +1,8 @@
 <?php
 /**
- * Paid links carry rel="sponsored"; the owner's house ads do not.
+ * Paid links carry rel="sponsored"; the owner's house ads do not when they
+ * link to this site. A house ad that links to another site is an ad for
+ * that site (QA matrix A14, 2026-12), so it is sponsored too.
  *
  * Card 10342823390: an approved advertiser ad printed rel="noopener
  * noreferrer" and affiliate links printed only nofollow. Google requires
@@ -22,7 +24,7 @@ class Test_Paid_Link_Rel extends \WP_UnitTestCase {
 		parent::tear_down();
 	}
 
-	private function image_ad(): int {
+	private function image_ad( string $link = 'https://advertiser.example/' ): int {
 		$ad_id = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_status' => 'publish' ) );
 		update_post_meta( $ad_id, '_wbam_enabled', '1' );
 		update_post_meta(
@@ -31,7 +33,7 @@ class Test_Paid_Link_Rel extends \WP_UnitTestCase {
 			array(
 				'type'      => 'image',
 				'image_url' => 'https://example.com/banner.png',
-				'link_url'  => 'https://advertiser.example/',
+				'link_url'  => $link,
 			)
 		);
 
@@ -44,9 +46,12 @@ class Test_Paid_Link_Rel extends \WP_UnitTestCase {
 
 	public function test_house_and_paid_ad_links(): void {
 		$engine = Placement_Engine::get_instance();
-		$ad_id  = $this->image_ad();
+		$ad_id  = $this->image_ad( home_url( '/sale/' ) );
 
-		$this->assertSame( 'noopener', $this->rel_of( $engine->render_ad( $ad_id, array( 'skip_targeting' => true, 'allow_duplicate' => true ) ) ), 'A house ad is the owner\'s own link and must not be marked sponsored.' );
+		$this->assertSame( 'noopener', $this->rel_of( $engine->render_ad( $ad_id, array( 'skip_targeting' => true, 'allow_duplicate' => true ) ) ), 'A house ad to the owner\'s own site must not be marked sponsored.' );
+
+		$outbound = $this->image_ad();
+		$this->assertSame( 'sponsored noopener', $this->rel_of( $engine->render_ad( $outbound, array( 'skip_targeting' => true, 'allow_duplicate' => true ) ) ), 'A house ad to another site is an ad for it.' );
 
 		$paid = static function () {
 			return Placement_Engine::TIER_PAID;
