@@ -49,7 +49,7 @@ class Test_Portal_Small_Fixes extends Pro_Test_Case {
 		$actions = $manager->pending_ad_row_actions( array( 'wbam_publish' => 'Publish' ), get_post( $ad_id ) );
 		$this->assertArrayHasKey( 'wbam_publish', $actions, 'Old 3.1 pending ads with no submission keep Publish.' );
 		$status = $manager->pending_ad_status( array( 'state' => \WBAM\Core\Ad_Status::PENDING, 'label' => '', 'reason' => '' ), $ad_id );
-		$this->assertStringContainsString( 'Publish it to make it live', $status['reason'] );
+		$this->assertStringContainsString( 'publish it to make it live', $status['reason'] );
 	}
 
 	public function test_placement_cards_name_their_sizes_for_the_chosen_shape(): void {
