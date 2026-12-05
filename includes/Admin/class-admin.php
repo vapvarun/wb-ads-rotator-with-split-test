@@ -151,7 +151,7 @@ class Admin {
 					'title'       => __( 'Ads', 'wb-ads-rotator-with-split-test' ),
 					'desc'        => __( 'Every ad on your site, and whether it is showing.', 'wb-ads-rotator-with-split-test' ),
 					'core_screen' => true,
-					'actions'     => '<a href="' . esc_url( \WBAM\Core\Admin_Links::ads_new() ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add New', 'wb-ads-rotator-with-split-test' ) . '</a>',
+					'actions'     => '<a href="' . esc_url( \WBAM\Core\Admin_Links::ads_new() ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add new', 'wb-ads-rotator-with-split-test' ) . '</a>',
 				)
 			);
 			return;

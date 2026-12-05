@@ -486,7 +486,7 @@ class Settings {
 		// render_privacy_page()'s render order.
 		add_settings_section(
 			'wbam_advanced',
-			__( 'Danger zone', 'wb-ads-rotator-with-split-test' ),
+			__( 'Delete data', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_advanced_section' ),
 			'wbam-settings'
 		);

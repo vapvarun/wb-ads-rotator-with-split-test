@@ -582,7 +582,7 @@ class Links_Admin {
 
 			<p class="submit">
 				<input type="submit" name="wbam_save_link" class="button button-primary"
-					value="<?php echo esc_attr( $is_edit ? __( 'Update Link', 'wb-ads-rotator-with-split-test' ) : __( 'Create link', 'wb-ads-rotator-with-split-test' ) ); ?>">
+					value="<?php echo esc_attr( $is_edit ? __( 'Update link', 'wb-ads-rotator-with-split-test' ) : __( 'Create link', 'wb-ads-rotator-with-split-test' ) ); ?>">
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=wbam-links' ) ); ?>" class="button">
 					<?php esc_html_e( 'Cancel', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
@@ -923,7 +923,7 @@ class Links_Admin {
 
 			<p class="submit">
 				<input type="submit" name="wbam_save_category" class="button button-primary"
-					value="<?php echo esc_attr( $is_edit ? __( 'Update Category', 'wb-ads-rotator-with-split-test' ) : __( 'Create category', 'wb-ads-rotator-with-split-test' ) ); ?>">
+					value="<?php echo esc_attr( $is_edit ? __( 'Update category', 'wb-ads-rotator-with-split-test' ) : __( 'Create category', 'wb-ads-rotator-with-split-test' ) ); ?>">
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=wbam-link-categories' ) ); ?>" class="button">
 					<?php esc_html_e( 'Cancel', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>

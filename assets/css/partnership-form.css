@@ -175,14 +175,9 @@ html.dark .wbam-partnership-form-wrap .wbam-form-field select,
 	background-size: 12px;
 }
 
-/* Budget range: "from" and "up to" side by side, each with the site
-   currency in front of the number; they stack on a phone. */
-.wbam-partnership-form-wrap .wbam-budget-row .wbam-form-row-half {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: var(--wbam-space-3, 12px);
-}
-
+/* Budget range: "from" and "up to" sit side by side through the shared
+   .wbam-form-row-half pair (components.css, which also stacks it on a
+   phone); each has the site currency in front of the number. */
 .wbam-money-input {
 	position: relative;
 	display: block;
@@ -202,8 +197,3 @@ html.dark .wbam-partnership-form-wrap .wbam-form-field select,
 	padding-inline-start: 32px;
 }
 
-@media (max-width: 480px) {
-	.wbam-partnership-form-wrap .wbam-budget-row .wbam-form-row-half {
-		grid-template-columns: minmax(0, 1fr);
-	}
-}
