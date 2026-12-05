@@ -20,6 +20,8 @@ class Test_Wizard_Samples_Restart extends Pro_Test_Case {
 	}
 
 	public function test_submit_ad_shortcode_goes_to_the_ad_form(): void {
+		// A signed-in member is sent to the form; a visitor sees the guest card.
+		wp_set_current_user( (int) self::factory()->user->create() );
 		$page = (int) self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'publish' ) );
 		update_option( 'wbam_page_advertiser_dashboard', $page );
 		$shortcodes = new \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Shortcodes();
