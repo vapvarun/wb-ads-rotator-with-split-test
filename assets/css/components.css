@@ -654,7 +654,6 @@ a.wbam-metric:focus-visible {
 	margin: 0 0 var(--wbam-space-4);
 	padding: var(--wbam-space-3) var(--wbam-space-4);
 	border: 1px solid var(--wbam-border);
-	border-inline-start-width: 4px;
 	border-radius: var(--wbam-r-md);
 	background: var(--wbam-surface);
 	color: var(--wbam-text);

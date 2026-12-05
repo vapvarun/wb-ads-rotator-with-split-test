@@ -29,7 +29,6 @@
 	margin-bottom: 20px;
 	padding: 15px;
 	background: var(--wbam-surface-alt);
-	border-left: 3px solid var(--wbam-accent);
 }
 
 .wbam-step-number {
@@ -69,7 +68,6 @@
 .wbam-feature-card {
 	padding: 20px;
 	background: var(--wbam-surface-alt);
-	border-left: 3px solid var(--wbam-accent);
 }
 
 .wbam-feature-card .dashicons {
@@ -154,7 +152,6 @@
 .wbam-pro-section {
 	background: var(--wbam-accent-light);
 	padding: 15px;
-	border-left: 3px solid var(--wbam-accent);
 }
 
 .wbam-pro-badge {
@@ -202,7 +199,6 @@
 	padding: 20px;
 	background: var(--wbam-accent-light);
 	border: 1px solid var(--wbam-border-strong);
-	border-left: 3px solid var(--wbam-accent);
 }
 
 .wbam-upgrade-cta h3 {
@@ -221,7 +217,6 @@
 	margin-top: 25px;
 	padding: 15px;
 	background: var(--wbam-surface-alt);
-	border-left: 3px solid var(--wbam-success);
 }
 
 .wbam-support-box h3 {

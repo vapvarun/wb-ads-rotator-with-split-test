@@ -63,10 +63,6 @@
 }
 
 /* Type borders */
-.wbam-toast--success { border-left: 4px solid var(--wbam-success); }
-.wbam-toast--error   { border-left: 4px solid var(--wbam-danger); }
-.wbam-toast--warning { border-left: 4px solid var(--wbam-warning); }
-.wbam-toast--info    { border-left: 4px solid var(--wbam-accent); }
 
 .wbam-toast__icon {
 	flex-shrink: 0;

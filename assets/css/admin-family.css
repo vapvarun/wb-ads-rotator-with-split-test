@@ -268,7 +268,6 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
    instead of blending in as an ordinary card. */
 .wbam-card--danger {
 	border-color: var(--wbam-danger);
-	border-inline-start-width: 3px;
 }
 
 .wbam-card--danger h2 {

@@ -14,7 +14,12 @@
  *   5. an admin stylesheet caps a page wrap (`.wrap` or `.wbam-*-wrap`) with
  *      max-width. Admin screens are full width like WordPress's own lists; a
  *      form keeps its line length on its card (.wbam-card--form), never on
- *      the page. No baseline: the allowed count is zero (card 10578521932).
+ *      the page. No baseline: the allowed count is zero (card 10578521932);
+ *   6. a rule draws a thick left stripe (border-left / border-inline-start,
+ *      3px or more) on a card, panel or notice. Owner decision 2026-12-05:
+ *      it reads as decoration; status is a tint plus an icon plus words.
+ *      Only the "you are here" markers of navigation may use one. No
+ *      baseline: the allowed count is zero.
  *
  * The baseline only shrinks: run with --update after removing debt, never to
  * accept new debt.
@@ -166,6 +171,25 @@ foreach ( $files as $label => $path ) {
 	}
 }
 
+// Rule 6: no thick left stripe outside navigation's selected-item markers.
+$stripe_nav = '/\.wbam-(nav-item|settings-nav__link|thread-item|folder-item)\b/';
+$stripes    = array();
+foreach ( $files as $label => $path ) {
+	$plain = preg_replace( '#/\*.*?\*/#s', '', (string) file_get_contents( $path ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- CLI tool.
+	preg_match_all( '/([^{};]+)\{([^{}]*)\}/', $plain, $rules, PREG_SET_ORDER );
+	foreach ( $rules as $rule ) {
+		if ( ! preg_match( '/border-(left|inline-start)(-width)?\s*:[^;]*?\b([3-9]|[1-9]\d+)px/', $rule[2] ) ) {
+			continue;
+		}
+		$selectors = array_filter( array_map( 'trim', explode( ',', $rule[1] ) ) );
+		foreach ( $selectors as $sel ) {
+			if ( ! preg_match( $stripe_nav, $sel ) ) {
+				$stripes[] = $label . ' ' . $sel;
+			}
+		}
+	}
+}
+
 $dupes = array();
 $live  = 0;
 foreach ( $owners as $key => $labels ) {
@@ -225,6 +249,10 @@ foreach ( array( 'hex' => 'raw hex colours (use a token)', 'important' => '!impo
 
 foreach ( $wrap_caps as $cap ) {
 	$errors[] = 'Admin page wrap with max-width (admin screens are full width): ' . $cap;
+}
+
+foreach ( $stripes as $stripe ) {
+	$errors[] = 'Thick left stripe (use a 1px border, or a tint plus an icon for status): ' . $stripe;
 }
 
 if ( $errors ) {

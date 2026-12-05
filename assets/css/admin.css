@@ -146,7 +146,6 @@
 	margin: 0 0 20px;
 	padding: 12px 15px;
 	background: var(--wbam-accent-light);
-	border-left: 4px solid var(--wbam-accent);
 	color: var(--wbam-text);
 	font-size: var(--wbam-font-size-sm);
 }
@@ -316,7 +315,7 @@
 	margin: 0 0 var(--wbam-space-4);
 	padding: var(--wbam-space-3) var(--wbam-space-4);
 	background: var(--wbam-surface);
-	border-left: 4px solid var(--wbam-accent);
+	border: 1px solid var(--wbam-border);
 	color: var(--wbam-text-muted);
 	font-size: var(--wbam-font-size-sm);
 }
