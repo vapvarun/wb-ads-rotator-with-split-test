@@ -57,9 +57,26 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 			$wpdb->prefix . 'wbam_advertisers',
 			array(
 				'company_name' => 'Acme Ltd',
-				'address'      => "1 Main St\nSpringfield",
+				// The Profile's "About your business" text lives in this column; a receipt never prints it (matrix B21).
+				'address'      => 'We sell widgets.',
 			),
 			array( 'id' => $this->advertiser )
+		);
+		update_user_meta(
+			$this->user,
+			'wbam_profile_extra',
+			array(
+				'address_line1' => '1 Main St',
+				'city'          => 'Springfield',
+				'country'       => 'US',
+			)
+		);
+		Credits_Bridge::save_billing(
+			$this->user,
+			array(
+				'billing_first_name' => 'Ann',
+				'billing_last_name'  => 'Buyer',
+			)
 		);
 	}
 
@@ -121,7 +138,7 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 			$this->assertSame( $amount, $r['amount'] );
 			$this->assertSame( $total, $r['total_label'] );
 			$this->assertSame( 'Acme Ltd', $r['buyer']['name'] );
-			$this->assertSame( "1 Main St\nSpringfield", $r['buyer']['address'] );
+			$this->assertSame( "Ann Buyer\n1 Main St\nSpringfield\nUnited States", $r['buyer']['address'], 'The To block is the billing details, not the business blurb.' );
 			$this->assertSame( $this->email, $r['buyer']['email'] );
 			$this->assertArrayNotHasKey( 'note', $r, 'A receipt has no note (owner decision: instructions only where someone pays).' );
 			$this->assertNotSame( '', $r['date'] );

@@ -325,4 +325,42 @@ class Test_Member_Dashboard_Lane_C extends Pro_Test_Case {
 		$this->assertTrue( $saved->opted_out( 'low_balance' ), 'An unticked box opts out.' );
 		$this->assertFalse( $saved->opted_out( 'campaign_approved' ) );
 	}
+	/**
+	 * P0 (card 10578838872): online checkout refused every member with no
+	 * billing name or country, and no screen collected them. Profile >
+	 * Billing details saves where checkout reads; the top-up box starts from
+	 * the account and lists only what is still missing.
+	 */
+	public function test_profile_billing_details_are_what_checkout_reads(): void {
+		$user = (int) $this->advertiser->user_id;
+		wp_update_user(
+			array(
+				'ID'           => $user,
+				'display_name' => 'Jo Member',
+			)
+		);
+		foreach ( array( 'billing_first_name', 'billing_last_name', 'billing_country', 'first_name', 'last_name' ) as $key ) {
+			delete_user_meta( $user, $key );
+		}
+		delete_user_meta( $user, 'wbam_profile_extra' );
+
+		$details = \WBAM_Pro\Core\Credits_Bridge::billing_details( $user );
+		$this->assertSame( array( 'Jo', 'Member' ), array( $details['billing_first_name'], $details['billing_last_name'] ), 'Starts from the account name.' );
+		$this->assertSame( array( 'billing_country' ), \WBAM_Pro\Core\Credits_Bridge::billing_missing( $user ), 'Only the country is left to type.' );
+
+		$_POST = array(
+			'wbam_update_profile' => '1',
+			'wbam_profile_nonce'  => wp_create_nonce( 'wbam_update_profile' ),
+			'company_name'        => 'Jo Co',
+			'contact_email'       => 'jo@example.com',
+			'first_name'          => 'Joanna',
+			'last_name'           => 'Member',
+			'country'             => 'GB',
+		);
+		$html = $this->render_tab( 'render_tab_profile' );
+		$this->assertStringContainsString( 'Billing details', $html );
+		$this->assertSame( 'Joanna', get_user_meta( $user, 'billing_first_name', true ) );
+		$this->assertSame( 'GB', get_user_meta( $user, 'billing_country', true ) );
+		$this->assertSame( array(), \Wbcom\Credits\Billing::missing( \Wbcom\Credits\Billing::get( $user, 'wbam-pro' ), 'wbam-pro' ), 'The SDK checkout check now passes.' );
+	}
 }
