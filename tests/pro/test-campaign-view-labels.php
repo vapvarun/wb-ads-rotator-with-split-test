@@ -53,7 +53,7 @@ class Test_Campaign_View_Labels extends Pro_Test_Case {
 		$id   = $this->campaign_row( array( 'pricing_model' => 'flat' ) );
 		$html = $this->render( $id );
 
-		$this->assertStringContainsString( 'Flat Rate', $html );
+		$this->assertStringContainsString( 'Flat rate', $html );
 		$this->assertStringNotContainsString( '>Flat<', $html );
 	}
 

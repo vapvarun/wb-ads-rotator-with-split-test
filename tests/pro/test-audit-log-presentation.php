@@ -74,7 +74,9 @@ class Test_Audit_Log_Presentation extends Pro_Test_Case {
 		$this->assertStringNotContainsString( '>Profile<', $table->column_user( $item ), 'Profile is an icon link, not a second line.' );
 		$this->assertStringNotContainsString( 'Notes', $details );
 		$this->assertStringContainsString( 'Acme', $details );
-		$this->assertStringContainsString( 'Approved', $details );
+		// The submission's own status word from the shared map (matrix C11).
+		$this->assertStringContainsString( \WBAM_Pro\Core\Status_Labels::get_label( 'ad_submission', 'approved' ), $details );
+		$this->assertStringNotContainsString( '>Approved<', $details );
 		$this->assertSame( 'Local', $table->column_ip_address( $item ) );
 	}
 

@@ -358,11 +358,13 @@ class UX {
 		$args = wp_parse_args(
 			$args,
 			array(
-				'items'  => array(),
-				'label'  => '',
-				'title'  => '',
-				'meta'   => '',
-				'status' => '',
+				'items'        => array(),
+				'label'        => '',
+				'title'        => '',
+				'meta'         => '',
+				'status'       => '',
+				// The status's own word ("Waiting for review"), never the raw key.
+				'status_label' => '',
 			)
 		);
 
@@ -406,7 +408,7 @@ class UX {
 				<?php if ( '' !== $args['meta'] || '' !== $args['status'] ) : ?>
 					<p class="wbam-action-summary__meta">
 						<?php echo '' !== $args['meta'] ? esc_html( $args['meta'] ) : ''; ?>
-						<?php echo '' !== $args['status'] ? wp_kses_post( self::status_badge( $args['status'] ) ) : ''; ?>
+						<?php echo '' !== $args['status'] ? wp_kses_post( self::status_badge( $args['status'], '' !== $args['status_label'] ? $args['status_label'] : null ) ) : ''; ?>
 					</p>
 				<?php endif; ?>
 			</div>
