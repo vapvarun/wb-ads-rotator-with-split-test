@@ -18,7 +18,8 @@ class Test_Ledger_Display_Note extends Pro_Test_Case {
 		$this->assertSame( 'Paid top-up, WooCommerce order #73', Ledger_Row::display_note( 'Credits from WooCommerce order #73' ) );
 		$this->assertSame( 'Subscription payment, Gold, order #9', Ledger_Row::display_note( 'Credits from subscription Gold payment — order #9' ) );
 		$this->assertSame( 'Included with membership: Pro', Ledger_Row::display_note( 'Credits from PMPro membership: Pro' ) );
-		$this->assertSame( 'Paid top-up through Stripe', Ledger_Row::display_note( 'gateway:stripe:cs_test_123' ) );
+		$this->assertSame( 'Card payment (Stripe)', Ledger_Row::display_note( 'gateway:stripe:cs_test_123' ) );
+		$this->assertSame( 'PayPal payment', Ledger_Row::display_note( 'gateway:paypal:5O190127TN364715T' ) );
 		$this->assertSame( 'Top-up refunded through PayPal', Ledger_Row::display_note( 'gateway:paypal:refund:ABC' ) );
 		$this->assertSame( 'Top-up reversed, WooCommerce order #417 refunded or cancelled', Ledger_Row::display_note( 'Credits reversed: WooCommerce order #417 refunded or cancelled' ) );
 	}

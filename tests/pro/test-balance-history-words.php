@@ -122,4 +122,28 @@ class Test_Balance_History_Words extends Pro_Test_Case {
 		}
 		$this->assertSame( 'Package purchase: Gold', $page2['rows'][4]->get_note(), 'Oldest paid row last.' );
 	}
+	/**
+	 * QA walk (card 10578838872): after approval the "Held for review" row
+	 * still said Held. The ledger row is not rewritten; its word follows the
+	 * ad's submission, so an approved hold reads and counts as Paid.
+	 */
+	public function test_an_approved_hold_reads_as_paid(): void {
+		global $wpdb;
+		$ad = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad' ) );
+		Credits_Bridge::charge( $this->advertiser->id, 30, $ad, Ad_Submission_Manager::held_note( 'Summer sale' ), false, Revenue_Ledger::SOURCE_AD_PACKAGE );
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prefix . 'wbam_ad_submissions',
+			array(
+				'advertiser_id' => (int) $this->advertiser->id,
+				'ad_id'         => $ad,
+				'status'        => 'approved',
+			)
+		);
+
+		$all = Credits_Bridge::member_history( $this->advertiser->id );
+		$this->assertSame( 1, $all['counts']['held'], 'Only the hold still waiting counts as Held.' );
+		$this->assertSame( 2, $all['counts']['paid'] );
+		$this->assertSame( 'paid', $all['rows'][0]->member_kind() );
+		$this->assertSame( 'Paid: Summer sale', $all['rows'][0]->member_line( $all['rows'][0]->get_display_note() ) );
+	}
 }

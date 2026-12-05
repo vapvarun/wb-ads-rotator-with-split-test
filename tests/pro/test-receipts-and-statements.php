@@ -123,7 +123,7 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 		$released = $this->last_entry_id();
 
 		$cases = array(
-			$topup    => array( 'Paid top-up through Stripe', 'Stripe', '$50.00', 'Total paid' ),
+			$topup    => array( 'Card payment (Stripe)', 'Stripe', '$50.00', 'Total paid' ),
 			$offline  => array( 'Bank transfer WBAM-1-ABCD', 'Bank transfer', '$100.00', 'Total paid' ),
 			$gift     => array( 'Welcome gift', 'Complimentary', '$10.00', 'Total paid' ),
 			$held     => array( 'Held for review: Spring ad', 'Account balance', '$49.00', 'Total charged to balance' ),
