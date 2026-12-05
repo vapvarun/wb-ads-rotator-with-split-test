@@ -479,11 +479,15 @@ class Admin {
 			return;
 		}
 
-		// Only on its own screens, the All Ads list and Settings, not on top of
-		// every WB Ad Manager screen (card 10578496089).
-		$screen = get_current_screen();
-		$page   = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display routing only.
-		if ( ! $screen || ! ( ( 'edit-wbam-ad' === $screen->id && '' === $page ) || 'wbam-settings' === $page ) ) {
+		// Only on its own screens, the All Ads list and the Settings sections
+		// about showing ads (General, Ads & Display), not on top of every
+		// WB Ad Manager screen or Settings section (cards 10578496089,
+		// 10578521932).
+		$screen  = get_current_screen();
+		$page    = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display routing only.
+		$section = isset( $_GET['section'] ) ? sanitize_key( wp_unslash( $_GET['section'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display routing only.
+		$on_ads  = $screen && 'edit-wbam-ad' === $screen->id && '' === $page;
+		if ( ! $screen || ! ( $on_ads || ( 'wbam-settings' === $page && in_array( $section, array( '', 'general', 'ads-display' ), true ) ) ) ) {
 			return;
 		}
 

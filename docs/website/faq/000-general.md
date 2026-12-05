@@ -54,4 +54,4 @@ No, unless you opt in. Enable **Delete data on uninstall** under **Settings -> A
 
 ## What is in the Pro version?
 
-WB Ad Manager Pro adds an advertiser portal, balances and payments (Stripe, PayPal, WooCommerce or manual top-up), campaigns with budgets, a classifieds marketplace, advanced analytics, and A/B testing with traffic splitting. The free plugin's features keep working alongside it.
+WB Ad Manager Pro adds an advertiser portal, balances and payments (Stripe, PayPal, WooCommerce, or adding funds by hand), campaigns with budgets, a classifieds marketplace, advanced analytics, and A/B testing with traffic splitting. The free plugin's features keep working alongside it.

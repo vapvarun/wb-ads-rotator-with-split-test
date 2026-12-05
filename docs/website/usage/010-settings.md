@@ -42,7 +42,7 @@ A table of every placement: **On** decides whether the placement may show ads on
 |---------|--------------|---------|
 | Publisher ID | Your AdSense Publisher ID (`ca-pub-...`), the default for AdSense ads | (empty) |
 | Auto Ads | Google places ads across your site on its own. Needs the Publisher ID; without one it stays off. | Off |
-| Require Consent for AdSense | AdSense loads only after the visitor consents (works with common consent plugins) | Off |
+| Wait for cookie consent before loading AdSense | AdSense loads only after the visitor consents (works with common consent plugins). It gates AdSense only; counting ad views has its own consent switch in Pro, under Privacy & Data | Off |
 
 See [Google AdSense](../integrations/030-google-adsense.md).
 

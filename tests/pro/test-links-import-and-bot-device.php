@@ -33,7 +33,8 @@ class Test_Links_Import_And_Bot_Device extends Pro_Test_Case {
 	public function test_classifieds_mode_text_matches_what_it_turns_off(): void {
 		$text = \WBAM_Pro\Core\Site_Mode::descriptions()[ \WBAM_Pro\Core\Site_Mode::CLASSIFIEDS ];
 		$this->assertStringNotContainsString( 'link partnerships', $text );
-		$this->assertStringContainsString( 'Links Pro', $text );
+		// The module's own name, the same word the module list uses (card 10578521932).
+		$this->assertStringContainsString( \WBAM_Pro\Core\Settings_Helper::get_available_modules()['links_pro']['name'], $text );
 	}
 
 	/**

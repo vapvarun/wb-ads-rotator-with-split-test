@@ -793,6 +793,30 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 	.wbam-action-bar__cancel {
 		text-align: center;
 	}
+
+	/* The section switcher is the one select on a phone; "Jump to a card"
+	   under it read as the same control. */
+	.wbam-page-jump {
+		display: none;
+	}
+
+	/* Checkbox and radio rows get a 40px tap area (not toggle switches,
+	   which size themselves, nor labels around text fields). */
+	.wbam-settings-page .form-table td > label:not([class*="toggle"]):has(> input[type="checkbox"], > input[type="radio"]),
+	.wbam-settings-page .form-table td fieldset label:not([class*="toggle"]):has(> input[type="checkbox"], > input[type="radio"]),
+	.wbam-settings-page .wbam-card fieldset label:not([class*="toggle"]):has(> input[type="checkbox"], > input[type="radio"]) {
+		display:     inline-flex;
+		align-items: center;
+		gap:         var(--wbam-space-2);
+		min-height:  40px;
+	}
+
+	.wbam-settings-page .form-table td > label:not([class*="toggle"]) > input:is([type="checkbox"], [type="radio"]),
+	.wbam-settings-page .form-table td fieldset label:not([class*="toggle"]) > input:is([type="checkbox"], [type="radio"]),
+	.wbam-settings-page .wbam-card fieldset label:not([class*="toggle"]) > input:is([type="checkbox"], [type="radio"]) {
+		flex-shrink: 0;
+		margin:      0;
+	}
 }
 
 /* Demo_Data_Cleaner::render_clear_button() — the form sits inline next to
@@ -949,6 +973,15 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 
 .wbam-settings-content .wbam-card:last-child {
 	margin-bottom: 0;
+}
+
+/* One level of cards on every section: the form is not a second panel
+   around them (card 10578521932). */
+.wbam-settings-content .wbam-settings-form {
+	padding:       0;
+	background:    none;
+	border:        0;
+	border-radius: 0;
 }
 
 /* "On this page" jump row (UX::page_jump_nav()) — General, Ads & Display,

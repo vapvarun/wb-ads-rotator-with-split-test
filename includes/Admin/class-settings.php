@@ -459,13 +459,13 @@ class Settings {
 		// only gates AdSense's own script load.
 		add_settings_field(
 			'require_consent_adsense',
-			__( 'Require Consent for AdSense', 'wb-ads-rotator-with-split-test' ),
+			__( 'Wait for cookie consent before loading AdSense', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_checkbox_field' ),
 			'wbam-settings',
 			'wbam_adsense',
 			array(
 				'id'          => 'require_consent_adsense',
-				'description' => __( 'Only load AdSense scripts after user consent. Works with Cookie Notice, CookieYes, Complianz, and other consent plugins.', 'wb-ads-rotator-with-split-test' ),
+				'description' => __( 'Load AdSense only after the visitor accepts cookies. Works with Cookie Notice, CookieYes, Complianz and other consent plugins. This gates AdSense only; counting ad views has its own consent switch in Pro, under Privacy & Data.', 'wb-ads-rotator-with-split-test' ),
 			)
 		);
 
