@@ -25,7 +25,7 @@ class Test_Link_Keywords_Auto_Linking_Notice extends Pro_Test_Case {
 		Links_Pro_Module::get_instance()->render_keywords_page();
 		$html = ob_get_clean();
 
-		$this->assertStringContainsString( 'Auto-Linking is turned off', $html );
+		$this->assertStringContainsString( 'Auto-linking is turned off', $html );
 	}
 
 	public function test_no_warning_when_auto_linking_is_on(): void {
@@ -35,6 +35,6 @@ class Test_Link_Keywords_Auto_Linking_Notice extends Pro_Test_Case {
 		Links_Pro_Module::get_instance()->render_keywords_page();
 		$html = ob_get_clean();
 
-		$this->assertStringNotContainsString( 'Auto-Linking is turned off', $html );
+		$this->assertStringNotContainsString( 'Auto-linking is turned off', $html );
 	}
 }

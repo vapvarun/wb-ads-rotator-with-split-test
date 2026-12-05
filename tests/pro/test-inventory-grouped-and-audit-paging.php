@@ -107,12 +107,12 @@ class Test_Inventory_Grouped_And_Audit_Paging extends Pro_Test_Case {
 		$queries = static function () use ( $collect ) {
 			global $wpdb;
 			$before = $wpdb->num_queries;
-			$rollup = $collect->invoke( null, '7' );
+			$rollup = $collect->invoke( null, wbam_period_start( 7 )['day'], current_time( 'Y-m-d' ) );
 			return array( $wpdb->num_queries - $before, $rollup );
 		};
 		list( $few, $rollup ) = $queries();
 		$this->assertSame( 8, $rollup['header']['impressions'] );
-		$this->assertSame( 9, $rollup[ Analytics_Rollup::NO_PLACEMENT ]['impressions'] );
+		$this->assertArrayNotHasKey( Analytics_Rollup::NO_PLACEMENT, $rollup, 'Impressions with no placement credit no slot.' );
 
 		for ( $i = 0; $i < 40; $i++ ) {
 			$this->raw( $a, 'impression', 'slot-' . $i );
@@ -122,7 +122,7 @@ class Test_Inventory_Grouped_And_Audit_Paging extends Pro_Test_Case {
 		$this->assertSame( $few, $many, 'Not one query per placement.' );
 	}
 
-	public function test_overview_explains_the_unplaced_impressions_at_the_total(): void {
+	public function test_overview_total_adds_up_to_the_placements(): void {
 		$a = $this->ad();
 		$this->daily( $a, '', 9 );
 		$this->raw( $a, 'impression', 'header' );
@@ -132,11 +132,13 @@ class Test_Inventory_Grouped_And_Audit_Paging extends Pro_Test_Case {
 		$render->invoke( new Inventory_Dashboard() );
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'Includes 9 earlier impressions (placement not recorded), so the placements below add up to 1.', $html );
+		$this->assertStringNotContainsString( 'earlier impressions', $html, 'No footnote: the total is what the placements below add up to.' );
+		$this->assertMatchesRegularExpression( '#Total impressions</span>\s*<span class="wbam-stat-card__value">1</span>#', $html );
 		$this->assertStringContainsString( 'Placements in use', $html );
 		$this->assertStringNotContainsString( 'Fill rate', $html );
 		$this->assertStringNotContainsString( 'Before 3.2.0', $html );
-		$this->assertMatchesRegularExpression( '/<button type="submit" class="button">Apply<\/button>/', $html, 'The window select has a real Apply button.' );
+		$this->assertStringContainsString( 'class="wbam-report-filter"', $html, 'The shared report filter bar, not a Window select.' );
+		$this->assertStringNotContainsString( 'Window:', $html );
 	}
 
 	public function test_audit_pages_rows_and_totals_cover_the_whole_filter(): void {

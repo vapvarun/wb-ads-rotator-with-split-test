@@ -65,7 +65,7 @@ class Test_Admin_Screens_R2 extends Pro_Test_Case {
 		// This is exactly how Transactions_List_Table::column_created_at()
 		// derives the time shown on the Transactions screen.
 		$expected_timestamp = Revenue_Ledger::ledger_timestamp( $ledger_created_at );
-		$expected            = wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $expected_timestamp );
+		$expected            = wbam_format_moment( gmdate( 'Y-m-d H:i:s', $expected_timestamp ) );
 
 		$recent = Revenue_Query::recent( gmdate( 'Y-m-d', strtotime( '-1 day' ) ), gmdate( 'Y-m-d', strtotime( '+1 day' ) ) );
 		$this->assertNotEmpty( $recent, 'recent() must return the row just charged.' );
