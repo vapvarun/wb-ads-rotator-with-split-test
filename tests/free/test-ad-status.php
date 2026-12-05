@@ -61,7 +61,7 @@ class Test_Ad_Status extends WP_UnitTestCase {
 			)
 		);
 		$this->assertSame( Ad_Status::NOT_SHOWING, $no_slot['state'] );
-		$this->assertSame( 'Slot ID missing.', $no_slot['reason'] );
+		$this->assertSame( 'Ad unit ID missing.', $no_slot['reason'] );
 
 		$unplaced = Ad_Status::get( $this->ad( array( '_wbam_placements' => array() ) ) );
 		$this->assertSame( Ad_Status::LIVE, $unplaced['state'], 'A shortcode or block can still show it.' );

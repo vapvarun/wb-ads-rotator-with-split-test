@@ -12,8 +12,8 @@ WB Ad Manager has native AdSense support. It manages the AdSense script for you 
 
 1. **WB Ad Manager -> Ads -> Add New**.
 2. Ad type: **Google AdSense**.
-3. Enter your **Ad slot ID** (the Publisher ID defaults to your site setting).
-4. Choose an ad format (`auto`, horizontal, vertical, rectangle) and responsive vs fixed sizing.
+3. Enter your **AdSense ad unit ID** (the Publisher ID defaults to your site setting).
+4. Choose an **Ad unit type** (Auto, horizontal, vertical, rectangle, in-article, in-feed or multiplex), then set the size in the **Sizing** box: Responsive, or a fixed size for a fixed-size unit.
 5. Check placements and publish.
 
 You can also paste raw AdSense code into an **HTML/JS Code** ad if you prefer to manage the unit markup yourself.

@@ -16,16 +16,16 @@ If a picked ad cannot render, the next candidate is chosen until the pool is exh
 
 Open an ad, and in the **Ad Status** metabox drag the **Priority** slider (1-10). The higher the number, the bigger the share of impressions when ads compete for a placement.
 
-## Comparing ads (built-in A/B comparison)
+## Comparing ads
 
-When you edit an ad that has at least one placement, the **Ad Performance Comparison** metabox lists every other enabled ad sharing those placements, with impressions, clicks, and CTR side by side, and flags a current leader. Use it to spot which creative is winning and to disable weak performers.
+When you edit an ad, the line under the Priority slider in the **Ad Status** box says how many other ads share its placements and about what share of impressions this ad wins at its priority. The **Impressions** and **Clicks** columns on the Ads list give each ad's numbers side by side.
 
-To run a test:
+To compare two creatives:
 
 1. Create two or more ads with the same placement checked.
 2. Give them the same priority so they split traffic evenly.
-3. Let them run, then open any one of them and read the **Ad Performance Comparison** metabox.
-4. Disable the losers with the **Enabled** toggle in the Ad Status metabox.
+3. Let them run, then compare their **Impressions** and **Clicks** on the Ads list.
+4. Turn off the weaker ones with the **Enabled** toggle in the Ad Status box.
 
 ## What the free plugin does and does not do
 

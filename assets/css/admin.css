@@ -1782,77 +1782,35 @@
 	color: var(--wbam-text-muted);
 }
 
-/* Ad Performance Comparison metabox (moved from an inline <style>).
-   The table scrolls inside the box so a phone never scrolls the page. */
-.wbam-comparison-scroll {
-	overflow-x: auto;
-}
-
-.wbam-comparison-table {
-	width: 100%;
-	border-collapse: collapse;
-	margin-bottom: 15px;
-}
-
-.wbam-comparison-table th {
-	text-align: left;
-	padding: 10px;
-	border-bottom: 2px solid var(--wbam-border-subtle);
-}
-
-.wbam-comparison-table td {
-	padding: 10px;
-	border-bottom: 1px solid var(--wbam-border-subtle);
-}
-
-.wbam-comparison-table tr.wbam-current-ad {
-	background: var(--wbam-accent-light);
-}
-
-.wbam-ctr-bar {
-	min-width: 100px;
-	height: 20px;
-	overflow: hidden;
-	background: var(--wbam-border-subtle);
-	border-radius: var(--wbam-r-md);
-}
-
-.wbam-ctr-fill {
-	height: 100%;
-	background: var(--wbam-accent);
-	transition: width 0.3s;
-}
-
-.wbam-ctr-fill.winner {
-	background: var(--wbam-success);
-}
-
-.wbam-winner-badge,
-.wbam-current-badge {
-	margin-left: 5px;
-	padding: 2px 8px;
-	border-radius: var(--wbam-r-pill);
-	font-size: 11px;
-	font-weight: 600;
-}
-
-.wbam-winner-badge {
-	background: var(--wbam-success-bg);
-	color: var(--wbam-success-text);
-}
-
-.wbam-current-badge {
-	background: var(--wbam-accent-light);
-	color: var(--wbam-accent);
-}
-
-.wbam-comparison-note {
-	margin-top: 10px;
-	color: var(--wbam-text-muted);
-	font-style: italic;
-}
-
 /* AdSense ad: no global Publisher ID yet (card 10578437019). */
 .wbam-adsense-publisher-notice {
 	margin-block-start: var(--wbam-space-4, 15px);
+}
+
+/* Ad edit screen, stacked (WordPress stacks its two columns at 850px):
+   Publish first, then Ad Settings and Placements, then the other side
+   boxes, so the owner does not scroll past Status, Sizing and Schedule to
+   reach the ad itself. Only the ad edit screen. */
+@media screen and (max-width: 850px) {
+	body.post-type-wbam-ad #post-body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	body.post-type-wbam-ad #postbox-container-1,
+	body.post-type-wbam-ad #side-sortables {
+		display: contents;
+	}
+
+	body.post-type-wbam-ad #submitdiv {
+		order: 1;
+	}
+
+	body.post-type-wbam-ad #postbox-container-2 {
+		order: 2;
+	}
+
+	body.post-type-wbam-ad #side-sortables > .postbox:not(#submitdiv) {
+		order: 3;
+	}
 }

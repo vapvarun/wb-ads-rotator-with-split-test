@@ -45,7 +45,7 @@ class Test_AdSense_Incomplete_Stays_Draft extends WP_UnitTestCase {
 
 		$this->assertSame( 'draft', get_post_status( $ad_id ) );
 		$notices = get_transient( 'wbam_save_notice_' . get_current_user_id() . '_' . $ad_id );
-		$this->assertStringContainsString( 'Ad Slot ID', $notices[0]['message'] );
+		$this->assertStringContainsString( 'AdSense ad unit ID', $notices[0]['message'] );
 	}
 
 	public function test_no_publisher_id_anywhere_stays_a_draft(): void {
@@ -63,7 +63,7 @@ class Test_AdSense_Incomplete_Stays_Draft extends WP_UnitTestCase {
 		$ad = new AdSense_Ad();
 
 		$this->assertFalse( $ad->has_creative( $ad_id ) );
-		$this->assertSame( 'Slot ID missing', $ad->get_missing_label( $ad_id ) );
+		$this->assertSame( 'Ad unit ID missing', $ad->get_missing_label( $ad_id ) );
 	}
 
 	private function rest_create( array $body ): array {
@@ -76,7 +76,7 @@ class Test_AdSense_Incomplete_Stays_Draft extends WP_UnitTestCase {
 		$data = $this->rest_create( array( 'status' => 'publish', 'ad_data' => array( 'type' => 'adsense' ) ) );
 
 		$this->assertSame( 'draft', get_post_status( $data['id'] ) );
-		$this->assertStringContainsString( 'Ad Slot ID', $data['notice'] );
+		$this->assertStringContainsString( 'AdSense ad unit ID', $data['notice'] );
 	}
 
 	public function test_rest_complete_adsense_publishes(): void {
@@ -117,7 +117,7 @@ class Test_AdSense_Incomplete_Stays_Draft extends WP_UnitTestCase {
 		);
 
 		$this->assertSame( 'draft', get_post_status( $result['id'] ) );
-		$this->assertStringContainsString( 'Ad Slot ID', $result['notice'] );
+		$this->assertStringContainsString( 'AdSense ad unit ID', $result['notice'] );
 	}
 
 	public function test_an_empty_shortcode_hints_to_editors_and_shows_visitors_nothing(): void {

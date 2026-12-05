@@ -76,7 +76,7 @@ class Test_Ad_Edit_Screen_Layout extends \WP_UnitTestCase {
 		Admin::get_instance()->add_metaboxes();
 
 		$closed = apply_filters( 'get_user_option_closedpostboxes_wbam-ad', false );
-		$this->assertSame( array( 'wbam-ad-preview', 'wbam-ad-comparison' ), $closed );
+		$this->assertSame( array( 'wbam-ad-preview' ), $closed );
 
 		// A user who already made their own choice (a real array, even
 		// empty) is left alone — the filter only fills in the "never
@@ -166,6 +166,29 @@ class Test_Ad_Edit_Screen_Layout extends \WP_UnitTestCase {
 		$this->assertStringContainsString( 'name="wbam_is_responsive"', $html );
 		$this->assertStringContainsString( 'name="wbam_ad_format"', $html );
 		$this->assertStringNotContainsString( 'name="wbam_priority"', $html, 'Status fields stayed in the Ad Status box.' );
+	}
+
+	/**
+	 * Group D (card 10578521932): the box is titled "A/B test", and the
+	 * Ad Performance Comparison box (a capped 50-ad query on every editor
+	 * open) is gone; Ad Status names the competition instead.
+	 */
+	public function test_ab_test_box_title_and_no_comparison_box(): void {
+		global $post, $wp_meta_boxes;
+		add_action( 'wbam_ad_metabox_options', '__return_null' );
+		$wp_meta_boxes = array();
+		$post          = get_post( $this->ad() );
+		update_post_meta( $post->ID, '_wbam_placements', array( 'header' ) );
+
+		Admin::get_instance()->add_metaboxes();
+
+		$this->assertSame( 'A/B test', $wp_meta_boxes['wbam-ad']['side']['default']['wbam-ad-pro-options']['title'] );
+		foreach ( (array) $wp_meta_boxes['wbam-ad'] as $context ) {
+			foreach ( (array) $context as $boxes ) {
+				$this->assertArrayNotHasKey( 'wbam-ad-comparison', (array) $boxes );
+			}
+		}
+		$this->assertFalse( method_exists( Admin::get_instance(), 'render_comparison_metabox' ) );
 	}
 
 	public function test_pro_options_metabox_renders_whatever_is_hooked(): void {

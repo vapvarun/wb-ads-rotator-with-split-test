@@ -66,7 +66,6 @@ class Admin {
 		add_filter( 'manage_wbam-ad_posts_columns', array( $this, 'add_columns' ) );
 		add_filter( 'manage_edit-wbam-ad_sortable_columns', array( $this, 'sortable_columns' ) );
 		add_action( 'manage_wbam-ad_posts_custom_column', array( $this, 'render_column' ), 10, 2 );
-		add_action( 'admin_init', array( $this, 'handle_disable_ad' ) );
 		add_action( 'admin_init', array( $this, 'handle_row_toggle' ) );
 		add_action( 'admin_init', array( $this, 'handle_row_publish' ) );
 
@@ -804,57 +803,6 @@ class Admin {
 	}
 
 	/**
-	 * Handle disable ad from comparison view.
-	 */
-	public function handle_disable_ad() {
-		if ( ! isset( $_GET['wbam_disable'] ) || '1' !== $_GET['wbam_disable'] ) {
-			return;
-		}
-
-		if ( ! isset( $_GET['post'] ) ) {
-			return;
-		}
-
-		$post_id = absint( $_GET['post'] );
-
-		// Verify nonce.
-		if ( ! isset( $_GET['_wpnonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_GET['_wpnonce'] ) ), 'wbam_disable_ad_' . $post_id ) ) {
-			wp_die( esc_html__( 'Security check failed.', 'wb-ads-rotator-with-split-test' ) );
-		}
-
-		if ( ! current_user_can( 'edit_post', $post_id ) ) {
-			return;
-		}
-
-		$post = get_post( $post_id );
-		if ( ! $post || 'wbam-ad' !== $post->post_type ) {
-			return;
-		}
-
-		// Disable the ad.
-		update_post_meta( $post_id, '_wbam_enabled', '0' );
-
-		// Invalidate the placement cache so the ad stops serving now,
-		// not five minutes from now.
-		do_action( 'wbam_save_ad_meta', $post_id );
-
-		// Add admin notice.
-		add_action(
-			'admin_notices',
-			function () use ( $post ) {
-				printf(
-					'<div class="notice notice-success is-dismissible"><p>%s</p></div>',
-					sprintf(
-						/* translators: %s: Ad title */
-						esc_html__( 'Ad "%s" has been disabled.', 'wb-ads-rotator-with-split-test' ),
-						esc_html( $post->post_title )
-					)
-				);
-			}
-		);
-	}
-
-	/**
 	 * Flip the enabled/disabled flag from the inline row action link.
 	 * Back-end for the "Enable"/"Disable" entry added to each ad row.
 	 *
@@ -1508,38 +1456,22 @@ class Admin {
 		// content here. Only register the box when something is actually
 		// listening - has_action() is the zero-config way to know that
 		// without a settings field, so a Free-only site never sees an
-		// empty "Pro Options" box.
+		// empty box. Pro fills it with the ad's A/B test and campaign.
 		if ( has_action( 'wbam_ad_metabox_options' ) ) {
 			add_meta_box(
 				'wbam-ad-pro-options',
-				__( 'Pro Options', 'wb-ads-rotator-with-split-test' ),
+				__( 'A/B test', 'wb-ads-rotator-with-split-test' ),
 				array( $this, 'render_pro_options_metabox' ),
 				'wbam-ad',
 				'side',
 				'default'
 			);
 		}
-
-		// Only show comparison metabox for existing ads with placements.
-		global $post;
-		if ( $post && $post->ID ) {
-			$placements = get_post_meta( $post->ID, '_wbam_placements', true );
-			if ( ! empty( $placements ) ) {
-				add_meta_box(
-					'wbam-ad-comparison',
-					__( 'Ad Performance Comparison', 'wb-ads-rotator-with-split-test' ),
-					array( $this, 'render_comparison_metabox' ),
-					'wbam-ad',
-					'normal',
-					'default'
-				);
-			}
-		}
 	}
 
 	/**
 	 * On a fresh install, collapse the heaviest, least-essential metaboxes
-	 * on the Ad edit screen (Preview and the A/B comparison table) so the
+	 * on the Ad edit screen (Preview) so the
 	 * page doesn't require ~4000px of scrolling before the owner reaches
 	 * the bottom sections. Mirrors First_Install_Pointers' own gate: on for
 	 * new installs, off for upgrades, so nobody's already-arranged screen
@@ -1560,7 +1492,7 @@ class Admin {
 		add_filter(
 			'get_user_option_closedpostboxes_wbam-ad',
 			static function ( $value ) {
-				return false === $value ? array( 'wbam-ad-preview', 'wbam-ad-comparison' ) : $value;
+				return false === $value ? array( 'wbam-ad-preview' ) : $value;
 			}
 		);
 	}
@@ -2336,6 +2268,20 @@ class Admin {
 		$ad_height     = (int) get_post_meta( $post->ID, '_wbam_ad_height', true );
 		$format_labels = \WBAM\Core\Ad_Formats::all();
 
+		// An AdSense ad saved before 3.2.0 kept its size on the ad itself.
+		// Show that size here, so the next Update stores it in this box.
+		$ad_data_for_type = get_post_meta( $post->ID, '_wbam_ad_data', true );
+		$ad_data_for_type = is_array( $ad_data_for_type ) ? $ad_data_for_type : array();
+		$adsense_legacy   = isset( $ad_data_for_type['type'] ) && 'adsense' === $ad_data_for_type['type']
+			? \WBAM\Modules\AdTypes\AdSense_Ad::legacy_sizing( $ad_data_for_type )
+			: null;
+		if ( $adsense_legacy ) {
+			$is_responsive = $adsense_legacy['responsive'] ? '1' : '0';
+			$ad_format     = $adsense_legacy['format'];
+			$ad_width      = $adsense_legacy['width'];
+			$ad_height     = $adsense_legacy['height'];
+		}
+
 		// A1 fix: the sizing summary must answer "will THIS ad render in
 		// the placements the admin actually ticked", not "which placements
 		// accept this format" — see self::render_compat_summary().
@@ -2370,9 +2316,8 @@ class Admin {
 		// see self::ad_types_without_placements()) hides Sizing the same
 		// way it hides Placements, driven by the same live ad-type switch
 		// in render_settings_metabox()'s inline script.
-		$ad_data_for_type = get_post_meta( $post->ID, '_wbam_ad_data', true );
-		$current_ad_type  = is_array( $ad_data_for_type ) && ! empty( $ad_data_for_type['type'] ) ? (string) $ad_data_for_type['type'] : 'image';
-		$sizing_hidden    = in_array( $current_ad_type, self::ad_types_without_sizing(), true );
+		$current_ad_type = ! empty( $ad_data_for_type['type'] ) ? (string) $ad_data_for_type['type'] : 'image';
+		$sizing_hidden   = in_array( $current_ad_type, self::ad_types_without_sizing(), true );
 		?>
 		<div class="wbam-metabox">
 			<p class="wbam-sizing-unavailable-notice"<?php echo $sizing_hidden ? '' : ' hidden'; ?>>
@@ -2423,6 +2368,10 @@ class Admin {
 						<span class="wbam-sizing-units"><?php esc_html_e( 'px', 'wb-ads-rotator-with-split-test' ); ?></span>
 					</div>
 				</div>
+
+				<?php if ( $adsense_legacy ) : ?>
+					<p class="description"><?php esc_html_e( 'This is the size this AdSense ad was set to before. Update the ad to keep it here.', 'wb-ads-rotator-with-split-test' ); ?></p>
+				<?php endif; ?>
 
 				<p class="wbam-sizing-detect description" aria-live="polite" hidden></p>
 
@@ -2614,7 +2563,7 @@ class Admin {
 	}
 
 	/**
-	 * Render the "Pro Options" metabox. This is a thin wrapper around the
+	 * Render the "A/B test" metabox. This is a thin wrapper around the
 	 * existing wbam_ad_metabox_options action so anything already hooked
 	 * there (Pro's A/B testing + campaign link, or any third party) keeps
 	 * working unchanged - only registered when add_metaboxes() finds a
@@ -2782,8 +2731,8 @@ class Admin {
 		if ( '' === $pub ) {
 			$pub = (string) \WBAM\Core\Settings_Helper::get( 'adsense_publisher_id', '' );
 		}
-		$unit   = isset( $data['ad_unit_id'] ) ? (string) $data['ad_unit_id'] : '';
-		$format = isset( $data['format'] ) ? (string) $data['format'] : 'auto';
+		$unit   = isset( $data['slot_id'] ) ? (string) $data['slot_id'] : '';
+		$format = isset( $data['ad_format'] ) ? (string) $data['ad_format'] : 'auto';
 
 		echo '<div style="padding:28px 20px;background:#fff;border:1px dashed #c3c4c7;border-radius:4px;text-align:center;">';
 		echo '<div style="font-weight:600;color:#1d2327;margin-bottom:6px;">' . esc_html__( 'Google AdSense', 'wb-ads-rotator-with-split-test' ) . '</div>';
@@ -2845,201 +2794,6 @@ class Admin {
 		}
 		echo '</div>';
 		unset( $post_id );
-	}
-
-	/**
-	 * Render comparison metabox.
-	 *
-	 * Shows performance comparison of all ads sharing the same placements.
-	 *
-	 * @param \WP_Post $post Post.
-	 */
-	public function render_comparison_metabox( $post ) {
-		$current_placements = get_post_meta( $post->ID, '_wbam_placements', true );
-		if ( empty( $current_placements ) || ! is_array( $current_placements ) ) {
-			echo '<p>' . esc_html__( 'No placements assigned to this ad.', 'wb-ads-rotator-with-split-test' ) . '</p>';
-			return;
-		}
-
-		// Find all ads that share at least one placement with current ad.
-		$all_ads = get_posts(
-			array(
-				'post_type'      => 'wbam-ad',
-				'posts_per_page' => 50,
-				'post_status'    => 'publish',
-				// phpcs:ignore WordPressVIPMinimum.Performance.WPQueryParams.PostNotIn_post__not_in -- Bounded exclusion set on an admin screen.
-				'post__not_in'   => array( $post->ID ),
-				// phpcs:ignore WordPress.DB.SlowDBQuery.slow_db_query_meta_query -- Admin-only query; cost acceptable.
-				'meta_query'     => array(
-					array(
-						'key'     => '_wbam_enabled',
-						'value'   => '1',
-						'compare' => '=',
-					),
-				),
-			)
-		);
-
-		// Filter to only ads sharing placements.
-		$competing_ads = array();
-		foreach ( $all_ads as $ad ) {
-			$ad_placements = get_post_meta( $ad->ID, '_wbam_placements', true );
-			if ( ! empty( $ad_placements ) && is_array( $ad_placements ) ) {
-				$shared = array_intersect( $current_placements, $ad_placements );
-				if ( ! empty( $shared ) ) {
-					$competing_ads[] = $ad;
-				}
-			}
-		}
-
-		if ( empty( $competing_ads ) ) {
-			echo '<p>' . esc_html__( 'No other enabled ads are using the same placements. Enable more ads to compare performance.', 'wb-ads-rotator-with-split-test' ) . '</p>';
-			return;
-		}
-
-		// Add current ad to comparison.
-		array_unshift( $competing_ads, $post );
-
-		// Get stats for all ads (lifetime, same totals as the ads list).
-		$stats = array();
-		foreach ( $competing_ads as $ad ) {
-			$impressions = $this->get_event_total( $ad->ID, 'impression' );
-			$clicks      = $this->get_event_total( $ad->ID, 'click' );
-
-			$ctr = $impressions > 0 ? ( $clicks / $impressions ) * 100 : 0;
-
-			$stats[ $ad->ID ] = array(
-				'id'          => $ad->ID,
-				'title'       => $ad->post_title,
-				'impressions' => $impressions,
-				'clicks'      => $clicks,
-				'ctr'         => $ctr,
-				'is_current'  => $ad->ID === $post->ID,
-			);
-		}
-
-		// Sort by CTR descending.
-		usort(
-			$stats,
-			function ( $a, $b ) {
-				return $b['ctr'] <=> $a['ctr'];
-			}
-		);
-
-		// Find a credible winner. "Credible" = top ad by CTR among those
-		// with enough impressions, AND a meaningful lead over the runner-up
-		// so we don't declare a winner when two variants are within noise
-		// of each other. The old rule ("top CTR with ≥100 impressions")
-		// flagged a winner even on a 0.05% CTR gap, which misled customers
-		// into disabling variants that were statistically identical.
-		$min_samples   = 100; // Impressions required on every contender.
-		$min_lead      = 0.20; // Winner's CTR must be 20% higher than runner-up.
-		$min_abs_lead  = 1.0;  // ...or at least 1 percentage point above, for low-CTR tests.
-		$eligible      = array_values(
-			array_filter(
-				$stats,
-				static function ( $s ) use ( $min_samples ) {
-					return $s['impressions'] >= $min_samples;
-				}
-			)
-		);
-		$winner_id     = 0;
-		$winner_reason = '';
-
-		if ( count( $eligible ) === 1 ) {
-			$winner_id     = $eligible[0]['id'];
-			$winner_reason = 'only_eligible';
-		} elseif ( count( $eligible ) >= 2 ) {
-			$leader     = $eligible[0];
-			$runner_up  = $eligible[1];
-			$lead_ratio = $runner_up['ctr'] > 0
-				? ( $leader['ctr'] - $runner_up['ctr'] ) / $runner_up['ctr']
-				: 1.0;
-			$lead_abs   = $leader['ctr'] - $runner_up['ctr'];
-
-			if ( $lead_ratio >= $min_lead || $lead_abs >= $min_abs_lead ) {
-				$winner_id     = $leader['id'];
-				$winner_reason = 'clear_lead';
-			} else {
-				$winner_reason = 'too_close';
-			}
-		}
-
-		// Find max CTR for bar scaling.
-		$max_ctr = max( array_column( $stats, 'ctr' ) );
-		$max_ctr = $max_ctr > 0 ? $max_ctr : 1;
-		?>
-		<div class="wbam-comparison-scroll">
-		<table class="wbam-comparison-table">
-			<thead>
-				<tr>
-					<th><?php esc_html_e( 'Ad', 'wb-ads-rotator-with-split-test' ); ?></th>
-					<th><?php esc_html_e( 'Impressions', 'wb-ads-rotator-with-split-test' ); ?></th>
-					<th><?php esc_html_e( 'Clicks', 'wb-ads-rotator-with-split-test' ); ?></th>
-					<th><?php esc_html_e( 'CTR', 'wb-ads-rotator-with-split-test' ); ?></th>
-					<th><?php esc_html_e( 'Performance', 'wb-ads-rotator-with-split-test' ); ?></th>
-					<th></th>
-				</tr>
-			</thead>
-			<tbody>
-				<?php foreach ( $stats as $stat ) : ?>
-					<tr class="<?php echo $stat['is_current'] ? 'wbam-current-ad' : ''; ?>">
-						<td>
-							<?php if ( $stat['is_current'] ) : ?>
-								<strong><?php echo esc_html( $stat['title'] ); ?></strong>
-								<span class="wbam-current-badge"><?php esc_html_e( 'This Ad', 'wb-ads-rotator-with-split-test' ); ?></span>
-							<?php elseif ( get_edit_post_link( $stat['id'] ) ) : ?>
-								<a href="<?php echo esc_url( get_edit_post_link( $stat['id'] ) ); ?>">
-									<?php echo esc_html( $stat['title'] ); ?>
-								</a>
-							<?php else : ?>
-								<?php echo esc_html( $stat['title'] ); ?>
-							<?php endif; ?>
-							<?php if ( $winner_id === $stat['id'] ) : ?>
-								<span class="wbam-winner-badge"><?php esc_html_e( 'Winner', 'wb-ads-rotator-with-split-test' ); ?></span>
-							<?php endif; ?>
-						</td>
-						<td><?php echo esc_html( number_format_i18n( $stat['impressions'] ) ); ?></td>
-						<td><?php echo esc_html( number_format_i18n( $stat['clicks'] ) ); ?></td>
-						<td><?php echo esc_html( number_format( $stat['ctr'], 2 ) ); ?>%</td>
-						<td>
-							<div class="wbam-ctr-bar">
-								<div class="wbam-ctr-fill <?php echo $winner_id === $stat['id'] ? 'winner' : ''; ?>"
-									style="width: <?php echo esc_attr( ( $stat['ctr'] / $max_ctr ) * 100 ); ?>%"></div>
-							</div>
-						</td>
-						<td>
-							<?php if ( ! $stat['is_current'] && $winner_id !== $stat['id'] ) : ?>
-								<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'post.php?post=' . $stat['id'] . '&action=edit&wbam_disable=1' ), 'wbam_disable_ad_' . $stat['id'] ) ); ?>"
-									class="wbam-admin-btn wbam-admin-btn--sm wbam-admin-btn--danger"
-									data-wbam-confirm="<?php echo esc_attr__( 'Disable this underperforming ad? Visitors will stop seeing it in this placement.', 'wb-ads-rotator-with-split-test' ); ?>"
-									data-wbam-confirm-tone="warning">
-									<?php esc_html_e( 'Disable this ad', 'wb-ads-rotator-with-split-test' ); ?>
-								</a>
-							<?php endif; ?>
-						</td>
-					</tr>
-				<?php endforeach; ?>
-			</tbody>
-		</table>
-		</div>
-
-		<p class="wbam-comparison-note">
-			<?php
-			if ( 0 === $winner_id ) {
-				if ( 'too_close' === $winner_reason ) {
-					esc_html_e( 'The top two ads are still within noise of each other. Keep the test running until one pulls clearly ahead.', 'wb-ads-rotator-with-split-test' );
-				} else {
-					esc_html_e( 'No winner yet. Each ad needs at least 100 impressions before a fair comparison.', 'wb-ads-rotator-with-split-test' );
-				}
-			} elseif ( 'only_eligible' === $winner_reason ) {
-				esc_html_e( 'Only one ad has enough data so far. Keep the rotation running to compare against the others.', 'wb-ads-rotator-with-split-test' );
-			} else {
-				esc_html_e( 'Winner has a clear lead in CTR over the runner-up with enough data to trust the result.', 'wb-ads-rotator-with-split-test' );
-			}
-			?>
-		</p>
-		<?php
 	}
 
 	/**

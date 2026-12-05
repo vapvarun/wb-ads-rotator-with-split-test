@@ -13,12 +13,12 @@ When you add or edit an ad you get these metaboxes:
 | Ad Settings | The ad type and its creative fields |
 | Preview | A live preview (appears after the first save) |
 | Placements | Checkboxes for every location the ad may appear |
-| Ad Status (sidebar) | Enabled toggle, Priority (1-10), max views per visitor per day, impression cap |
+| Ad Status (sidebar) | Enabled toggle, Priority (1-10) with the share of impressions it wins, max views per visitor per day, impression cap |
+| Sizing (sidebar) | Responsive or a fixed size; for AdSense ads this is the unit's size |
 | Display Rules | Which pages the ad may show on |
 | Visitor Conditions | Device, login status, and role targeting |
 | Schedule | Start/end dates, days of week, time of day |
 | Geo Targeting | Country include/exclude |
-| Ad Performance Comparison | Side-by-side stats for ads sharing the same placements |
 
 ## Create an ad
 
@@ -42,7 +42,7 @@ Ads support a flat **Ad Tags** taxonomy (**WB Ad Manager -> Ad Tags**). Tag ads 
 
 ## Track performance
 
-The Ads list shows impressions and clicks per ad. For deeper numbers, open an ad and read the **Ad Performance Comparison** metabox, or use the [Analytics REST endpoints](../developer-guide/000-rest-api.md).
+The Ads list shows impressions and clicks per ad. The **Ad Status** box on each ad says how many ads share its placements and its share of impressions. For deeper numbers use **Analytics** in WB Ad Manager Pro, or the [Analytics REST endpoints](../developer-guide/000-rest-api.md).
 
 An impression is counted when at least half of the ad is on screen for one second, once per page view, and a click once per ad per page view. A hidden ad (a sidebar the theme hides on phones, a popup that never opens) is never counted, and neither are your own views as an administrator or search engine bots. Views over the per-visitor hourly limit are left out of every report. Days counted before version 3.2.0 recorded no placement, so per-placement reports show them as **Before 3.2.0 (placement not recorded)**.
 

@@ -18,7 +18,7 @@ When several ads share a placement, the plugin picks one at weighted random base
 
 ## Can I A/B test ads?
 
-Yes. Run two or more ads on the same placement at equal priority, then read the **Ad Performance Comparison** metabox on any of them to see impressions, clicks, and CTR side by side. WB Ad Manager Pro adds true A/B tests with a traffic split between an original ad and its variants, plus a statistical significance readout to help you pick the winner.
+Yes. Run two or more ads on the same placement at equal priority, then compare their impressions and clicks on the Ads list. The **Ad Status** box on each ad says how many ads share its placements and its share of impressions. WB Ad Manager Pro adds true A/B tests with a traffic split between an original ad and its variants, plus a statistical significance readout to help you pick the winner.
 
 ## Does this support Google AdSense?
 

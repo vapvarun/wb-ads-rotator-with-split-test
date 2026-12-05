@@ -51,11 +51,12 @@ Native AdSense support with the script managed for you (loaded once per page).
 
 | Field | What it does |
 |-------|--------------|
-| Ad slot ID | Your AdSense ad-unit slot |
+| AdSense ad unit ID | The ad unit ID from your AdSense account |
 | Publisher ID | Defaults to the site Publisher ID from Settings |
-| Ad format | `auto` (default), horizontal, vertical, rectangle |
-| Responsive | Toggle responsive vs fixed sizing |
-| Fixed width / height | Used when responsive is off |
+| Ad unit type | Auto (default), horizontal, vertical, rectangle, in-article, in-feed, multiplex |
+| Full-width responsive | For Auto units: let the unit fill the screen width on phones |
+
+The unit's size comes from the ad's **Sizing** box: Responsive lets AdSense fit the space, a fixed size makes a fixed-size unit. AdSense ads saved before 3.2.0 keep the size they had; the Sizing box shows it, and the next Update stores it there.
 
 Set your site-wide Publisher ID once under **Settings -> Google AdSense** (see [Google AdSense](../integrations/030-google-adsense.md)).
 

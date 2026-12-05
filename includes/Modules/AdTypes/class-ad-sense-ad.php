@@ -19,6 +19,7 @@ namespace WBAM\Modules\AdTypes;
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+use WBAM\Core\Ad_Formats;
 use WBAM\Core\Settings_Helper;
 use WBAM\Core\Privacy_Helper;
 
@@ -154,7 +155,7 @@ class AdSense_Ad implements Ad_Type_Interface {
 
 	/**
 	 * What this ad still needs before it can show, or '' when complete.
-	 * Without a Slot ID, or a Publisher ID on the ad or in Settings, the
+	 * Without an ad unit ID, or a Publisher ID on the ad or in Settings, the
 	 * unit renders nothing (owner decision, card 10344381767).
 	 *
 	 * @param array<string, mixed> $data Ad data (stored, or as posted on save).
@@ -162,7 +163,7 @@ class AdSense_Ad implements Ad_Type_Interface {
 	 */
 	public function missing_setting( array $data ) {
 		if ( empty( $data['slot_id'] ) ) {
-			return __( 'Add the Ad Slot ID from your AdSense account to publish this ad.', 'wb-ads-rotator-with-split-test' );
+			return __( 'Add the AdSense ad unit ID from your AdSense account to publish this ad.', 'wb-ads-rotator-with-split-test' );
 		}
 		if ( '' === $this->get_publisher_id( $data ) ) {
 			return __( 'Add a Publisher ID on this ad, or in Settings > Ads & Display > Google AdSense, to publish this ad.', 'wb-ads-rotator-with-split-test' );
@@ -190,7 +191,7 @@ class AdSense_Ad implements Ad_Type_Interface {
 	public function get_missing_label( $ad_id ) {
 		$data = get_post_meta( $ad_id, '_wbam_ad_data', true );
 		return empty( $data['slot_id'] )
-			? __( 'Slot ID missing', 'wb-ads-rotator-with-split-test' )
+			? __( 'Ad unit ID missing', 'wb-ads-rotator-with-split-test' )
 			: __( 'Publisher ID missing', 'wb-ads-rotator-with-split-test' );
 	}
 
@@ -222,11 +223,16 @@ class AdSense_Ad implements Ad_Type_Interface {
 			self::$ad_rendered = $publisher_id;
 		}
 
-		$ad_format    = isset( $data['ad_format'] ) ? $data['ad_format'] : 'auto';
-		$ad_layout    = isset( $data['ad_layout'] ) ? $data['ad_layout'] : '';
-		$responsive   = isset( $data['responsive'] ) ? $data['responsive'] : true;
-		$fixed_width  = isset( $data['fixed_width'] ) ? absint( $data['fixed_width'] ) : 0;
-		$fixed_height = isset( $data['fixed_height'] ) ? absint( $data['fixed_height'] ) : 0;
+		$ad_format  = isset( $data['ad_format'] ) ? $data['ad_format'] : 'auto';
+		$ad_layout  = isset( $data['ad_layout'] ) ? $data['ad_layout'] : '';
+		$responsive = isset( $data['responsive'] ) ? $data['responsive'] : true;
+		$size       = self::unit_size( (int) $ad_id, is_array( $data ) ? $data : array() );
+
+		// A fixed-size unit carries no data-ad-format (Google's fixed-size
+		// markup). An ad saved before 3.2.0 keeps the markup it had.
+		if ( $size['width'] && ! self::is_pre_320( is_array( $data ) ? $data : array() ) ) {
+			$ad_format = '';
+		}
 
 		$classes = array( 'wbam-ad', 'wbam-ad-adsense' );
 		if ( ! empty( $options['class'] ) ) {
@@ -237,8 +243,8 @@ class AdSense_Ad implements Ad_Type_Interface {
 
 		// Build style attribute.
 		$style = 'display:block;';
-		if ( ! $responsive && $fixed_width && $fixed_height ) {
-			$style .= sprintf( 'width:%dpx;height:%dpx;', $fixed_width, $fixed_height );
+		if ( $size['width'] && $size['height'] ) {
+			$style .= sprintf( 'width:%dpx;height:%dpx;', $size['width'], $size['height'] );
 		}
 
 		// Build ins attributes.
@@ -292,16 +298,14 @@ class AdSense_Ad implements Ad_Type_Interface {
 		$ad_format    = isset( $data['ad_format'] ) ? $data['ad_format'] : 'auto';
 		$ad_layout    = isset( $data['ad_layout'] ) ? $data['ad_layout'] : '';
 		$responsive   = isset( $data['responsive'] ) ? $data['responsive'] : true;
-		$fixed_width  = isset( $data['fixed_width'] ) ? $data['fixed_width'] : '';
-		$fixed_height = isset( $data['fixed_height'] ) ? $data['fixed_height'] : '';
 
 		$global_publisher_id = $this->get_publisher_id();
 		?>
 		<div class="wbam-field">
-			<label for="wbam_adsense_slot_id"><?php esc_html_e( 'Ad Slot ID', 'wb-ads-rotator-with-split-test' ); ?> <span class="required">*</span></label>
+			<label for="wbam_adsense_slot_id"><?php esc_html_e( 'AdSense ad unit ID', 'wb-ads-rotator-with-split-test' ); ?> <span class="required">*</span></label>
 			<div class="wbam-field-input">
 				<input type="text" id="wbam_adsense_slot_id" name="wbam_data[slot_id]" value="<?php echo esc_attr( $slot_id ); ?>" class="regular-text" placeholder="1234567890" />
-				<p class="description"><?php esc_html_e( 'Enter the Ad Slot ID from your AdSense account (e.g., 1234567890).', 'wb-ads-rotator-with-split-test' ); ?></p>
+				<p class="description"><?php esc_html_e( 'The ad unit ID from your AdSense account (for example 1234567890).', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 		</div>
 
@@ -326,7 +330,7 @@ class AdSense_Ad implements Ad_Type_Interface {
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_adsense_format"><?php esc_html_e( 'Ad Format', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_adsense_format"><?php esc_html_e( 'Ad unit type', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<select id="wbam_adsense_format" name="wbam_data[ad_format]">
 					<option value="auto" <?php selected( $ad_format, 'auto' ); ?>><?php esc_html_e( 'Auto (Responsive)', 'wb-ads-rotator-with-split-test' ); ?></option>
@@ -336,8 +340,8 @@ class AdSense_Ad implements Ad_Type_Interface {
 					<option value="in-article" <?php selected( $ad_format, 'in-article' ); ?>><?php esc_html_e( 'In-Article', 'wb-ads-rotator-with-split-test' ); ?></option>
 					<option value="in-feed" <?php selected( $ad_format, 'in-feed' ); ?>><?php esc_html_e( 'In-Feed', 'wb-ads-rotator-with-split-test' ); ?></option>
 					<option value="multiplex" <?php selected( $ad_format, 'multiplex' ); ?>><?php esc_html_e( 'Multiplex', 'wb-ads-rotator-with-split-test' ); ?></option>
-					<option value="fixed" <?php selected( $ad_format, 'fixed' ); ?>><?php esc_html_e( 'Fixed Size', 'wb-ads-rotator-with-split-test' ); ?></option>
 				</select>
+				<p class="description"><?php esc_html_e( 'The size comes from the Sizing box. A fixed size there makes this a fixed-size unit; Responsive lets AdSense fit the space.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 		</div>
 
@@ -349,17 +353,7 @@ class AdSense_Ad implements Ad_Type_Interface {
 			</div>
 		</div>
 
-		<div class="wbam-field wbam-adsense-fixed" <?php echo 'fixed' !== $ad_format ? 'style="display:none;"' : ''; ?>>
-			<label><?php esc_html_e( 'Fixed Dimensions', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<div class="wbam-field-input wbam-dimensions">
-				<input type="number" name="wbam_data[fixed_width]" value="<?php echo esc_attr( $fixed_width ); ?>" placeholder="<?php esc_attr_e( 'Width', 'wb-ads-rotator-with-split-test' ); ?>" aria-label="<?php esc_attr_e( 'Fixed width in pixels', 'wb-ads-rotator-with-split-test' ); ?>" min="0" style="width:100px;" />
-				<span>×</span>
-				<input type="number" name="wbam_data[fixed_height]" value="<?php echo esc_attr( $fixed_height ); ?>" placeholder="<?php esc_attr_e( 'Height', 'wb-ads-rotator-with-split-test' ); ?>" aria-label="<?php esc_attr_e( 'Fixed height in pixels', 'wb-ads-rotator-with-split-test' ); ?>" min="0" style="width:100px;" />
-				<span>px</span>
-			</div>
-		</div>
-
-		<div class="wbam-field wbam-adsense-responsive" <?php echo 'fixed' === $ad_format ? 'style="display:none;"' : ''; ?>>
+		<div class="wbam-field wbam-adsense-responsive" <?php echo 'auto' !== $ad_format ? 'style="display:none;"' : ''; ?>>
 			<label>
 				<input type="checkbox" name="wbam_data[responsive]" value="1" <?php checked( $responsive ); ?> />
 				<?php esc_html_e( 'Enable full-width responsive', 'wb-ads-rotator-with-split-test' ); ?>
@@ -371,8 +365,7 @@ class AdSense_Ad implements Ad_Type_Interface {
 			$('#wbam_adsense_format').on('change', function() {
 				var format = $(this).val();
 				$('.wbam-adsense-layout').toggle(format === 'in-feed');
-				$('.wbam-adsense-fixed').toggle(format === 'fixed');
-				$('.wbam-adsense-responsive').toggle(format !== 'fixed');
+				$('.wbam-adsense-responsive').toggle(format === 'auto');
 			});
 		});
 		</script>
@@ -413,8 +406,92 @@ class AdSense_Ad implements Ad_Type_Interface {
 			'ad_format'    => isset( $data['ad_format'] ) ? sanitize_key( $data['ad_format'] ) : 'auto',
 			'ad_layout'    => isset( $data['ad_layout'] ) ? sanitize_text_field( $data['ad_layout'] ) : '',
 			'responsive'   => isset( $data['responsive'] ) ? true : false,
-			'fixed_width'  => isset( $data['fixed_width'] ) ? absint( $data['fixed_width'] ) : 0,
-			'fixed_height' => isset( $data['fixed_height'] ) ? absint( $data['fixed_height'] ) : 0,
+			// Ad data is merged on save, so the old fixed_width stays; this
+			// says the size now comes from the Sizing box.
+			'size_from'    => 'sizing',
+		);
+	}
+
+	/**
+	 * Whether this AdSense ad was last saved before 3.2.0, when it kept its
+	 * own Fixed Size fields.
+	 *
+	 * @param array<string, mixed> $data Stored ad data.
+	 * @return bool
+	 */
+	private static function is_pre_320( array $data ) {
+		return array_key_exists( 'fixed_width', $data ) && empty( $data['size_from'] );
+	}
+
+	/**
+	 * The size an AdSense unit renders at, in pixels; zeros for a responsive
+	 * or fluid unit.
+	 *
+	 * Since 3.2.0 the size comes from the ad's Sizing box. An ad saved
+	 * before that kept its own Fixed Size fields: it renders exactly as it did until it is saved again, when the
+	 * Sizing box carries that size (see legacy_sizing()).
+	 *
+	 * @since 3.2.0
+	 * @param int                  $ad_id Ad ID.
+	 * @param array<string, mixed> $data  Stored ad data.
+	 * @return array{width:int, height:int}
+	 */
+	public static function unit_size( $ad_id, array $data ) {
+		$none = array(
+			'width'  => 0,
+			'height' => 0,
+		);
+
+		if ( self::is_pre_320( $data ) ) {
+			$responsive = isset( $data['responsive'] ) ? $data['responsive'] : true;
+			$width      = absint( $data['fixed_width'] );
+			$height     = isset( $data['fixed_height'] ) ? absint( $data['fixed_height'] ) : 0;
+			return ! $responsive && $width && $height ? array(
+				'width'  => $width,
+				'height' => $height,
+			) : $none;
+		}
+
+		// In-article, in-feed and multiplex units are fluid by design.
+		$format = isset( $data['ad_format'] ) ? (string) $data['ad_format'] : 'auto';
+		if ( ! in_array( $format, array( 'auto', 'horizontal', 'vertical', 'rectangle' ), true ) ) {
+			return $none;
+		}
+
+		$size = Ad_Formats::get_resolved_dimensions( $ad_id );
+		return $size['width'] && $size['height'] ? $size : $none;
+	}
+
+	/**
+	 * The Sizing box values an AdSense ad saved before 3.2.0 implies, so the
+	 * editor shows (and the next save keeps) the size the ad had: its Fixed
+	 * Size width x height, otherwise Responsive. null for an ad saved since.
+	 *
+	 * @since 3.2.0
+	 * @param array<string, mixed> $data Stored ad data.
+	 * @return array{responsive:bool, format:string, width:int, height:int}|null
+	 */
+	public static function legacy_sizing( array $data ) {
+		if ( ! self::is_pre_320( $data ) ) {
+			return null;
+		}
+
+		$width  = absint( $data['fixed_width'] );
+		$height = isset( $data['fixed_height'] ) ? absint( $data['fixed_height'] ) : 0;
+		if ( 'fixed' !== ( isset( $data['ad_format'] ) ? $data['ad_format'] : '' ) || ! $width || ! $height ) {
+			return array(
+				'responsive' => true,
+				'format'     => Ad_Formats::RESPONSIVE,
+				'width'      => 0,
+				'height'     => 0,
+			);
+		}
+
+		return array(
+			'responsive' => false,
+			'format'     => Ad_Formats::detect_by_dimensions( $width, $height ),
+			'width'      => $width,
+			'height'     => $height,
 		);
 	}
 }
