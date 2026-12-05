@@ -76,9 +76,6 @@ class Link_Manager {
 			'slug'             => '',
 			'link_type'        => 'affiliate',
 			'cloaking_enabled' => 1,
-			'nofollow'         => 1,
-			'sponsored'        => 1,
-			'new_tab'          => 1,
 			'category_id'      => 0,
 			'description'      => '',
 			'parameters'       => '',
@@ -94,7 +91,9 @@ class Link_Manager {
 			'created_by'       => get_current_user_id(),
 		);
 
-		$data = wp_parse_args( $data, $defaults );
+		// rel / target flags not given start from the link type (internal = follow, same tab).
+		$defaults = array_merge( $defaults, Link::default_flags( isset( $data['link_type'] ) ? $data['link_type'] : $defaults['link_type'] ) );
+		$data     = wp_parse_args( $data, $defaults );
 
 		// Generate slug if empty.
 		if ( empty( $data['slug'] ) && ! empty( $data['name'] ) ) {

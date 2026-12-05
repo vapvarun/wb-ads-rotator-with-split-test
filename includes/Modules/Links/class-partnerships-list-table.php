@@ -1,6 +1,6 @@
 <?php
 /**
- * Partnership inquiries list table.
+ * Partnership requests list table.
  *
  * @package WB_Ad_Manager
  * @since   3.2.0
@@ -74,7 +74,7 @@ class Partnerships_List_Table extends \WP_List_Table {
 	/**
 	 * Columns.
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	public function get_columns() {
 		return array(
@@ -91,7 +91,7 @@ class Partnerships_List_Table extends \WP_List_Table {
 	/**
 	 * Sortable columns.
 	 *
-	 * @return array
+	 * @return array<string, array<int, string|bool>>
 	 */
 	protected function get_sortable_columns() {
 		// Date only: created_at is indexed, name is not.
@@ -149,7 +149,7 @@ class Partnerships_List_Table extends \WP_List_Table {
 			$actions[ 'wbam_' . $action ] = sprintf(
 				'<a href="%s"%s>%s</a>',
 				esc_url( $url ),
-				'delete' === $action ? ' class="submitdelete" data-wbam-confirm="' . esc_attr__( 'Are you sure you want to delete this inquiry?', 'wb-ads-rotator-with-split-test' ) . '" data-wbam-confirm-tone="danger"' : '',
+				'delete' === $action ? ' class="submitdelete" data-wbam-confirm="' . esc_attr__( 'Are you sure you want to delete this request?', 'wb-ads-rotator-with-split-test' ) . '" data-wbam-confirm-tone="danger"' : '',
 				esc_html( $label )
 			);
 		}
@@ -234,7 +234,7 @@ class Partnerships_List_Table extends \WP_List_Table {
 	/**
 	 * Status views with counts.
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	protected function get_views() {
 		$current = $this->current_status();
@@ -256,7 +256,7 @@ class Partnerships_List_Table extends \WP_List_Table {
 	/**
 	 * Bulk actions; handled by Partnership_Admin::handle_actions().
 	 *
-	 * @return array
+	 * @return array<string, string>
 	 */
 	protected function get_bulk_actions() {
 		return array(
@@ -290,7 +290,9 @@ class Partnerships_List_Table extends \WP_List_Table {
 	}
 
 	/**
-	 * Read one page of inquiries.
+	 * Read one page of requests.
+	 *
+	 * @return void
 	 */
 	public function prepare_items() {
 		$this->_column_headers = array( $this->get_columns(), array(), $this->get_sortable_columns() );
@@ -324,6 +326,8 @@ class Partnerships_List_Table extends \WP_List_Table {
 
 	/**
 	 * Empty state: nothing yet, or nothing for this filter.
+	 *
+	 * @return void
 	 */
 	public function no_items() {
 		echo wp_kses_post(

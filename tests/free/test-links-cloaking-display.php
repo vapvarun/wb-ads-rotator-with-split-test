@@ -58,7 +58,7 @@ class Test_Links_Cloaking_Display extends \WP_UnitTestCase {
 
 		$this->assertStringNotContainsString( $cloaked, $html, 'A cloaked URL that is not served must not be advertised anywhere on the page.' );
 		$this->assertStringContainsString( 'Destination URL', $html );
-		$this->assertStringNotContainsString( '1. Cloaked URL', $html );
+		$this->assertStringNotContainsString( 'id="wbam-short-url"', $html );
 	}
 
 	public function test_enabled_cloaking_still_offers_both_options(): void {
@@ -68,7 +68,24 @@ class Test_Links_Cloaking_Display extends \WP_UnitTestCase {
 		$cloaked = home_url( '/' . $link->get_cloak_prefix() . '/' . $link->slug );
 
 		$this->assertStringContainsString( $cloaked, $html );
-		$this->assertStringContainsString( '1. Cloaked URL', $html );
-		$this->assertStringContainsString( '2. Shortcode', $html );
+		$this->assertStringContainsString( 'id="wbam-short-url"', $html );
+		$this->assertStringContainsString( 'id="wbam-link-shortcode"', $html );
+	}
+
+	/**
+	 * Card 10578521932 (group H): the short URL and the shortcode are shown
+	 * once each, in full (wrapping fields), not again in a Link Information
+	 * panel with its own Copy buttons.
+	 */
+	public function test_short_url_and_shortcode_are_shown_once(): void {
+		$link = $this->make_link( true );
+		$html = $this->render_edit_screen( (int) $link->id );
+
+		$this->assertSame( 1, substr_count( $html, 'Copy URL' ) );
+		$this->assertSame( 1, substr_count( $html, 'Copy Shortcode' ) );
+		$this->assertStringNotContainsString( 'Link Information', $html );
+		$this->assertStringNotContainsString( 'wbam-copy-url', $html );
+		$this->assertMatchesRegularExpression( '#<textarea id="wbam-link-shortcode"[^>]*>\[wbam_link id=&quot;' . (int) $link->id . '&quot;\]#', $html, 'The shortcode sits in a wrapping field, never cut off.' );
+		$this->assertStringContainsString( 'Clicks: 0.', $html, 'Clicks and dates stay, as one line under Update.' );
 	}
 }

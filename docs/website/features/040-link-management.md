@@ -16,8 +16,9 @@ Instead of pasting a raw affiliate URL like `amazon.com/gp/product/B07XYZ?ref=af
 
 1. Go to **WB Ad Manager -> Links -> Add New**.
 2. Enter a **Name** (used as default anchor text) and the **Destination URL**.
-3. Optionally set a slug, category, SEO attributes (nofollow/sponsored), and open-in-new-tab.
-4. Save. The cloaked URL uses your cloak prefix, for example `yoursite.com/go/your-slug`.
+3. Pick a **Link Type**. It sets the starting link options: an **Internal** link starts as a normal followed link that opens in the same tab; every other type starts with `rel="nofollow"`, `rel="sponsored"` and open-in-new-tab. You can change each box before saving.
+4. Optionally set a slug and a category.
+5. Save. The edit screen shows the **Short URL** (your cloak prefix, for example `yoursite.com/go/your-slug`) and the shortcode once each, in full, with a Copy button, plus the link's clicks and dates.
 
 ## Link categories
 

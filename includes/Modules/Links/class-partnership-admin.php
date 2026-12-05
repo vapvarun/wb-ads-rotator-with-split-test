@@ -2,7 +2,7 @@
 /**
  * Partnership Admin Class
  *
- * Admin interface for managing link partnership inquiries.
+ * Admin interface for managing link partnership requests.
  *
  * @package WB_Ad_Manager
  * @since   2.2.0
@@ -71,8 +71,8 @@ class Partnership_Admin {
 
 		$this->page_hook = add_submenu_page(
 			'edit.php?post_type=wbam-ad',
-			__( 'Partnership Inquiries', 'wb-ads-rotator-with-split-test' ),
-			__( 'Partnerships', 'wb-ads-rotator-with-split-test' ),
+			__( 'Partnership requests', 'wb-ads-rotator-with-split-test' ),
+			__( 'Partnership requests', 'wb-ads-rotator-with-split-test' ),
 			'manage_options',
 			'wbam-partnerships',
 			array( $this, 'render_page' )
@@ -264,7 +264,7 @@ class Partnership_Admin {
 			<?php
 			\WBAM\Admin\UX::page_header(
 				array(
-					'title' => __( 'Partnerships', 'wb-ads-rotator-with-split-test' ),
+					'title' => __( 'Partnership requests', 'wb-ads-rotator-with-split-test' ),
 					'desc'  => __( 'Requests submitted through your partnership form.', 'wb-ads-rotator-with-split-test' ),
 				)
 			);
@@ -278,7 +278,7 @@ class Partnership_Admin {
 				if ( '' !== $status ) {
 					printf( '<input type="hidden" name="status" value="%s">', esc_attr( $status ) );
 				}
-				$list_table->search_box( __( 'Search inquiries', 'wb-ads-rotator-with-split-test' ), 'partnership' );
+				$list_table->search_box( __( 'Search requests', 'wb-ads-rotator-with-split-test' ), 'partnership' );
 				$list_table->display();
 				?>
 			</form>
@@ -302,7 +302,7 @@ class Partnership_Admin {
 		if ( 0 === $total_all ) {
 			return array(
 				'icon'    => 'handshake',
-				'title'   => __( 'No partnership inquiries yet', 'wb-ads-rotator-with-split-test' ),
+				'title'   => __( 'No partnership requests yet', 'wb-ads-rotator-with-split-test' ),
 				'message' => __( 'Requests submitted through your partnership form will show up here.', 'wb-ads-rotator-with-split-test' ),
 			);
 		}
@@ -344,7 +344,7 @@ class Partnership_Admin {
 			<?php
 			\WBAM\Admin\UX::page_header(
 				array(
-					'title'      => __( 'Partnership inquiry details', 'wb-ads-rotator-with-split-test' ),
+					'title'      => __( 'Partnership request', 'wb-ads-rotator-with-split-test' ),
 					'back_url'   => admin_url( 'admin.php?page=wbam-partnerships' ),
 					'back_label' => __( 'Back to list', 'wb-ads-rotator-with-split-test' ),
 				)
@@ -476,7 +476,7 @@ class Partnership_Admin {
 							</div>
 
 							<div class="wbam-form-actions">
-								<?php // One primary action: Accept while the inquiry waits, Save otherwise. ?>
+								<?php // One primary action: Accept while the request waits, Save otherwise. ?>
 								<button type="submit" name="wbam_update_partnership" class="button<?php echo $partnership->is_pending() ? '' : ' button-primary'; ?>">
 									<?php esc_html_e( 'Save Notes', 'wb-ads-rotator-with-split-test' ); ?>
 								</button>
@@ -492,11 +492,12 @@ class Partnership_Admin {
 									</a>
 								<?php endif; ?>
 
-								<a href="mailto:<?php echo esc_attr( $partnership->email ); ?>?subject=<?php echo esc_attr( rawurlencode( __( 'Re: Partnership Inquiry', 'wb-ads-rotator-with-split-test' ) ) ); ?>" class="button">
+								<a href="mailto:<?php echo esc_attr( $partnership->email ); ?>?subject=<?php echo esc_attr( rawurlencode( __( 'Re: Your partnership request', 'wb-ads-rotator-with-split-test' ) ) ); ?>" class="button">
 									<?php echo wbam_icon( 'mail', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?>
 									<?php esc_html_e( 'Email Requester', 'wb-ads-rotator-with-split-test' ); ?>
 								</a>
 							</div>
+							<p class="description"><?php esc_html_e( 'Accepting or rejecting emails the requester.', 'wb-ads-rotator-with-split-test' ); ?></p>
 						</form>
 					</div>
 				</div>
@@ -516,23 +517,23 @@ class Partnership_Admin {
 		}
 
 		$messages = array(
-			'accepted' => array( 'success', __( 'Partnership inquiry accepted.', 'wb-ads-rotator-with-split-test' ) ),
-			'rejected' => array( 'success', __( 'Partnership inquiry rejected.', 'wb-ads-rotator-with-split-test' ) ),
-			'spam'     => array( 'success', __( 'Partnership inquiry marked as spam.', 'wb-ads-rotator-with-split-test' ) ),
-			'deleted'  => array( 'success', __( 'Partnership inquiry deleted.', 'wb-ads-rotator-with-split-test' ) ),
-			'updated'  => array( 'success', __( 'Partnership inquiry updated.', 'wb-ads-rotator-with-split-test' ) ),
+			'accepted' => array( 'success', __( 'Partnership request accepted.', 'wb-ads-rotator-with-split-test' ) ),
+			'rejected' => array( 'success', __( 'Partnership request rejected.', 'wb-ads-rotator-with-split-test' ) ),
+			'spam'     => array( 'success', __( 'Partnership request marked as spam.', 'wb-ads-rotator-with-split-test' ) ),
+			'deleted'  => array( 'success', __( 'Partnership request deleted.', 'wb-ads-rotator-with-split-test' ) ),
+			'updated'  => array( 'success', __( 'Partnership request updated.', 'wb-ads-rotator-with-split-test' ) ),
 		);
 
 		$count = isset( $_GET['count'] ) ? absint( $_GET['count'] ) : 0;
-		/* translators: %s: number of inquiries */
-		$messages['bulk_accept'] = array( 'success', sprintf( _n( '%s inquiry accepted.', '%s inquiries accepted.', $count, 'wb-ads-rotator-with-split-test' ), number_format_i18n( $count ) ) );
-		/* translators: %s: number of inquiries */
-		$messages['bulk_reject'] = array( 'success', sprintf( _n( '%s inquiry rejected.', '%s inquiries rejected.', $count, 'wb-ads-rotator-with-split-test' ), number_format_i18n( $count ) ) );
-		/* translators: %s: number of inquiries */
-		$messages['bulk_spam'] = array( 'success', sprintf( _n( '%s inquiry marked as spam.', '%s inquiries marked as spam.', $count, 'wb-ads-rotator-with-split-test' ), number_format_i18n( $count ) ) );
-		/* translators: %s: number of inquiries */
-		$messages['bulk_delete'] = array( 'success', sprintf( _n( '%s inquiry deleted.', '%s inquiries deleted.', $count, 'wb-ads-rotator-with-split-test' ), number_format_i18n( $count ) ) );
-		$messages['bulk_none']   = array( 'warning', __( 'Pick a bulk action and at least one inquiry.', 'wb-ads-rotator-with-split-test' ) );
+		/* translators: %s: number of requests */
+		$messages['bulk_accept'] = array( 'success', sprintf( _n( '%s request accepted.', '%s requests accepted.', $count, 'wb-ads-rotator-with-split-test' ), number_format_i18n( $count ) ) );
+		/* translators: %s: number of requests */
+		$messages['bulk_reject'] = array( 'success', sprintf( _n( '%s request rejected.', '%s requests rejected.', $count, 'wb-ads-rotator-with-split-test' ), number_format_i18n( $count ) ) );
+		/* translators: %s: number of requests */
+		$messages['bulk_spam'] = array( 'success', sprintf( _n( '%s request marked as spam.', '%s requests marked as spam.', $count, 'wb-ads-rotator-with-split-test' ), number_format_i18n( $count ) ) );
+		/* translators: %s: number of requests */
+		$messages['bulk_delete'] = array( 'success', sprintf( _n( '%s request deleted.', '%s requests deleted.', $count, 'wb-ads-rotator-with-split-test' ), number_format_i18n( $count ) ) );
+		$messages['bulk_none']   = array( 'warning', __( 'Pick a bulk action and at least one request.', 'wb-ads-rotator-with-split-test' ) );
 
 		$message_key = sanitize_text_field( wp_unslash( $_GET['message'] ) );
 		// phpcs:enable

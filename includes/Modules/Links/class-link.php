@@ -291,6 +291,25 @@ class Link {
 	}
 
 	/**
+	 * Starting rel / target flags for a new link of this type. An internal
+	 * link points at your own site, so it is a normal followed link that
+	 * opens in the same tab; every other type starts nofollow, sponsored
+	 * and in a new tab. Explicit values always win (create() and the form).
+	 *
+	 * @param string $link_type Link type.
+	 * @return array{nofollow: int, sponsored: int, new_tab: int}
+	 */
+	public static function default_flags( $link_type ) {
+		$on = 'internal' === (string) $link_type ? 0 : 1;
+
+		return array(
+			'nofollow'  => $on,
+			'sponsored' => $on,
+			'new_tab'   => $on,
+		);
+	}
+
+	/**
 	 * Get HTML link attributes.
 	 *
 	 * @return array
