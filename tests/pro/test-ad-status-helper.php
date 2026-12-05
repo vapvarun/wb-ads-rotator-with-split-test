@@ -335,14 +335,14 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 
 		Site_Mode::apply( Site_Mode::CLASSIFIEDS );
 		$html = do_shortcode( '[wbam_advertiser_dashboard]' );
-		$this->assertStringNotContainsString( 'create ads once approved', $html );
+		$this->assertStringNotContainsString( 'reviews new advertiser accounts by hand', $html );
 		$this->assertStringContainsString( 'Post your first', $html );
 
 		// The same applicant on a site that sells ads still sees the note (the check can fail).
 		Site_Mode::apply( Site_Mode::FULL );
 		$html = do_shortcode( '[wbam_advertiser_dashboard]' );
 		unset( $_GET['tab'] );
-		$this->assertStringContainsString( 'create ads once approved', $html );
+		$this->assertStringContainsString( 'reviews new advertiser accounts by hand', $html );
 		$this->assertStringNotContainsString( 'Post your first', $html );
 	}
 }

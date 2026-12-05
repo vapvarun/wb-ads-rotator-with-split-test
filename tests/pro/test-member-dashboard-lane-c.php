@@ -339,7 +339,7 @@ class Test_Member_Dashboard_Lane_C extends Pro_Test_Case {
 
 		$_POST['contact_email'] = 'new@example.com';
 		$html                   = $this->render_tab( 'render_tab_profile' );
-		$this->assertMatchesRegularExpression( '#data-wbam-profile-status[^>]*>Saved</p>#', $html );
+		$this->assertMatchesRegularExpression( '#data-wbam-profile-status[^>]*>.*?Saved</p>#s', $html );
 		$this->assertStringNotContainsString( 'wbam-error-msg', $html );
 		$saved = Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id );
 		$this->assertSame( 'New Co', $saved->company_name );

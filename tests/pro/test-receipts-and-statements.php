@@ -231,7 +231,7 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 			'sig'     => $sign->invoke( null, 'receipt', $id, $past ),
 		);
 		$html = Advertiser_Documents::render_in_dashboard( false, 'wbam_advertiser_dashboard' );
-		$this->assertStringContainsString( 'This link has expired', $html );
+		$this->assertStringContainsString( 'This link is not valid or has expired', $html );
 		$this->assertStringNotContainsString( 'WBAM-1-ABCD', $html );
 	}
 
