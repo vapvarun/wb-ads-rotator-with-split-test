@@ -39,4 +39,18 @@ class Test_Portal_Small_Fixes extends Pro_Test_Case {
 		$status = $manager->pending_ad_status( array( 'state' => \WBAM\Core\Ad_Status::PENDING, 'label' => '', 'reason' => 'Waiting for review.' ), $ad_id );
 		$this->assertStringContainsString( 'Submissions', $status['reason'] );
 	}
+
+	public function test_placement_cards_name_their_sizes_for_the_chosen_shape(): void {
+		$tpl = (string) file_get_contents( WBAM_PRO_PATH . 'templates/portal/ad-form.php' );
+		$css = (string) file_get_contents( WBAM_PRO_PATH . 'assets/css/portal.css' );
+		$this->assertStringContainsString( 'class="wbam-placement-size" data-shape=', $tpl, 'Each card carries a size line per shape (card 10578257526).' );
+		$this->assertStringNotContainsString( '.wbam-shape-picker ~ .wbam-placements-grid .wbam-placement-size {', $css, 'Card sizes must not be hidden wholesale.' );
+	}
+
+	public function test_step_header_never_wraps_and_follows_the_form_width(): void {
+		$css = (string) file_get_contents( WBAM_PRO_PATH . 'assets/css/portal.css' );
+		$this->assertMatchesRegularExpression( '/\.wbam-wizard-form \.wbam-steps \{[^}]*flex-flow:\s*row nowrap/', $css );
+		$this->assertStringContainsString( '@container wbam-wizard', $css, 'A theme sidebar narrows the form, not the viewport.' );
+	}
 }
+
