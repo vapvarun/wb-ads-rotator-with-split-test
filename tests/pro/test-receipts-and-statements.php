@@ -334,7 +334,7 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 		$this->assertStringContainsString( 'S-' . $id, $html );
 		$this->assertStringContainsString( '$49.00', $html );
 		$this->assertStringContainsString( 'Acme Ltd', $html );
-		$this->assertStringContainsString( '8 of 1,000 impressions counted', $html );
+		$this->assertStringContainsString( '8 of 1,000 views counted', $html );
 		$this->assertStringContainsString( 'The package count is what billing counted.', $html, 'The two figures are labelled when they differ.' );
 		$this->assertStringNotContainsString( 'Amount charged', $html, 'The list words: Paid and Held (matrix D6).' );
 		$this->assertSame( 49.0, $data['spent'] );

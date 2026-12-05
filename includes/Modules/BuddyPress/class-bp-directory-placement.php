@@ -42,25 +42,25 @@ class BP_Directory_Placement {
 			array(
 				'id'          => 'bp_before_members',
 				'name'        => __( 'Before the members list', 'wb-ads-rotator-with-split-test' ),
-				'description' => __( 'Display ads above the BuddyPress members directory loop.', 'wb-ads-rotator-with-split-test' ),
+				'description' => __( 'Above the list of members in the Members directory.', 'wb-ads-rotator-with-split-test' ),
 				'hook'        => 'bp_before_members_loop',
 			),
 			array(
 				'id'          => 'bp_after_members',
 				'name'        => __( 'After the members list', 'wb-ads-rotator-with-split-test' ),
-				'description' => __( 'Display ads below the BuddyPress members directory loop.', 'wb-ads-rotator-with-split-test' ),
+				'description' => __( 'Below the list of members in the Members directory.', 'wb-ads-rotator-with-split-test' ),
 				'hook'        => 'bp_after_members_loop',
 			),
 			array(
 				'id'          => 'bp_before_groups',
 				'name'        => __( 'Before the groups list', 'wb-ads-rotator-with-split-test' ),
-				'description' => __( 'Display ads above the BuddyPress groups directory loop.', 'wb-ads-rotator-with-split-test' ),
+				'description' => __( 'Above the list of groups in the Groups directory.', 'wb-ads-rotator-with-split-test' ),
 				'hook'        => 'bp_before_groups_loop',
 			),
 			array(
 				'id'          => 'bp_after_groups',
 				'name'        => __( 'After the groups list', 'wb-ads-rotator-with-split-test' ),
-				'description' => __( 'Display ads below the BuddyPress groups directory loop.', 'wb-ads-rotator-with-split-test' ),
+				'description' => __( 'Below the list of groups in the Groups directory.', 'wb-ads-rotator-with-split-test' ),
 				'hook'        => 'bp_after_groups_loop',
 			),
 		);

@@ -152,13 +152,13 @@ class Test_Campaign_Money extends Pro_Test_Case {
 
 		$progress = $campaign->progress();
 		$this->assertSame( '<1%', $progress['label'] );
-		$this->assertSame( 'Delivered 1 of 10,000 impressions', $progress['text'] );
+		$this->assertSame( 'Delivered 1 of 10,000 views', $progress['text'] );
 
 		$campaign->impressions = 18707;
 		$campaign->impressions_limit = 5000;
 		$progress = $campaign->progress();
 		$this->assertSame( 100.0, $progress['percent'] );
-		$this->assertSame( 'Delivered 18,707 of 5,000 impressions (complete)', $progress['text'] );
+		$this->assertSame( 'Delivered 18,707 of 5,000 views (complete)', $progress['text'] );
 	}
 
 	/** A package with no impression limit runs by days. */
@@ -197,6 +197,6 @@ class Test_Campaign_Money extends Pro_Test_Case {
 		$html = ob_get_clean();
 
 		$this->assertStringContainsString( 'Your live ads', $html );
-		$this->assertStringContainsString( 'Delivered 1 of 10,000 impressions', $html );
+		$this->assertStringContainsString( 'Delivered 1 of 10,000 views', $html );
 	}
 }

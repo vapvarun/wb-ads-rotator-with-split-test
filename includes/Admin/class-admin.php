@@ -2372,6 +2372,12 @@ class Admin {
 			$ad_width      = $adsense_legacy['width'];
 			$ad_height     = $adsense_legacy['height'];
 		}
+		// Never sized yet: an ad with no image starts Responsive; only an image
+		// ad can take its fixed size from the file (matrix A8).
+		$sizing_unset = '' === (string) $is_responsive && '' === (string) $ad_format && ! $adsense_legacy;
+		if ( $sizing_unset && 'image' !== $ad_type ) {
+			$is_responsive = '1';
+		}
 
 		// A1 fix: the sizing summary must answer "will THIS ad render in
 		// the placements the admin actually ticked", not "which placements
@@ -2416,7 +2422,7 @@ class Admin {
 				<?php esc_html_e( 'This ad type sizes itself to fit where it shows, so it has no fixed size.', 'wb-ads-rotator-with-split-test' ); ?>
 			</p>
 
-			<div class="wbam-sizing-section" data-no-sizing-types="<?php echo esc_attr( (string) wp_json_encode( array_values( self::ad_types_without_sizing() ) ) ); ?>"<?php echo $sizing_hidden ? ' hidden' : ''; ?>>
+			<div class="wbam-sizing-section" data-sizing-unset="<?php echo $sizing_unset ? '1' : '0'; ?>" data-no-sizing-types="<?php echo esc_attr( (string) wp_json_encode( array_values( self::ad_types_without_sizing() ) ) ); ?>"<?php echo $sizing_hidden ? ' hidden' : ''; ?>>
 				<p class="wbam-sizing-section__hint description">
 					<?php esc_html_e( 'Controls where this ad can render.', 'wb-ads-rotator-with-split-test' ); ?><?php echo Field_Tooltips::tip_for( 'sizing_mode' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped HTML. ?>
 				</p>
@@ -2938,6 +2944,14 @@ class Admin {
 		// consumers (wrapper CSS, REST exposure, etc.).
 		$mode_input    = isset( $_POST['wbam_sizing_mode'] ) ? sanitize_key( wp_unslash( $_POST['wbam_sizing_mode'] ) ) : '';
 		$is_responsive = 'responsive' === $mode_input || ! empty( $_POST['wbam_is_responsive'] ) ? '1' : '0';
+		// "Fixed" with no format and no size has nothing to fix to. Only an image
+		// ad fills that in from its file; any other type is saved Responsive (matrix A8).
+		$posted_type   = isset( $_POST['wbam_data']['type'] ) ? sanitize_key( wp_unslash( $_POST['wbam_data']['type'] ) ) : 'image';
+		$posted_format = isset( $_POST['wbam_ad_format'] ) ? sanitize_key( wp_unslash( $_POST['wbam_ad_format'] ) ) : '';
+		$posted_width  = isset( $_POST['wbam_ad_width'] ) ? absint( $_POST['wbam_ad_width'] ) : 0;
+		if ( '0' === $is_responsive && 'image' !== $posted_type && '' === $posted_format && 0 === $posted_width ) {
+			$is_responsive = '1';
+		}
 		update_post_meta( $post_id, '_wbam_is_responsive', $is_responsive );
 
 		// Save ad data FIRST: the size auto-detect below and the placement

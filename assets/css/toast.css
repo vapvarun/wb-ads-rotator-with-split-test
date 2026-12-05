@@ -94,7 +94,8 @@
 .wbam-confirm-overlay {
 	position: fixed;
 	inset: 0;
-	background: rgba(0, 0, 0, 0.4);
+	/* Dim the page enough that the dialog reads as the one thing to answer (matrix B18). */
+	background: var(--wbam-overlay-dark, rgba(0, 0, 0, 0.6));
 	z-index: 100030;
 	opacity: 0;
 	transition: opacity 0.2s ease;

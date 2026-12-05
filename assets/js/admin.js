@@ -106,6 +106,12 @@
 		$(document).on('change', '.wbam-adtype-radio', function() {
 			var $opt = $('#wbam_ad_format option[value=""]');
 			$opt.text($opt.data('image' === this.value ? 'image-label' : 'other-label'));
+			// An ad with no image has no size to read: until the owner picks a size,
+			// it starts Responsive, not a fixed size with nothing in it (matrix A8).
+			var $section = $('.wbam-sizing-section');
+			if ('image' !== this.value && '1' === String($section.data('sizing-unset')) && !$('#wbam_ad_format').val()) {
+				$('input[name="wbam_sizing_mode"][value="responsive"]').prop('checked', true).trigger('change');
+			}
 			// Recompute the fit line for the new type.
 			$('#wbam_ad_format').trigger('change');
 		});

@@ -103,8 +103,8 @@ class Slot_Placement implements Placement_Interface {
 
 		return sprintf(
 			/* translators: %s: shape name, e.g. Box. */
-			__( '%s size, named by this site.', 'wb-ads-rotator-with-split-test' ),
-			$labels[ $this->shape ] ?? $this->shape
+			__( 'A %s-shaped spot that this site places on its pages.', 'wb-ads-rotator-with-split-test' ),
+			strtolower( (string) ( $labels[ $this->shape ] ?? $this->shape ) )
 		);
 	}
 

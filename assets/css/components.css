@@ -1139,13 +1139,10 @@ a.wbam-metric:focus-visible {
 }
 
 @container (max-width: 640px) {
-	/* Pills: one row that scrolls sideways, the first item stays in view. */
+	/* Pills wrap onto a second row rather than scroll out of sight: a
+	   sideways scroll had no cue and clipped the last pills (matrix B34). */
 	.wbam-filter-tabs {
-		flex-wrap: nowrap;
-		overflow-x: auto;
 		max-width: 100%;
-		padding-block-end: 4px;
-		scrollbar-width: thin;
 	}
 
 	.wbam-filter-tab {

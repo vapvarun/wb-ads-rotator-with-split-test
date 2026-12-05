@@ -339,7 +339,7 @@ class AdSense_Ad implements Ad_Type_Interface {
 			<label for="wbam_adsense_format"><?php esc_html_e( 'Ad unit type', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<select id="wbam_adsense_format" name="wbam_data[ad_format]">
-					<option value="auto" <?php selected( $ad_format, 'auto' ); ?>><?php esc_html_e( 'Auto (Responsive)', 'wb-ads-rotator-with-split-test' ); ?></option>
+					<option value="auto" <?php selected( $ad_format, 'auto' ); ?>><?php esc_html_e( 'Display (size from the Sizing box)', 'wb-ads-rotator-with-split-test' ); ?></option>
 					<option value="horizontal" <?php selected( $ad_format, 'horizontal' ); ?>><?php esc_html_e( 'Horizontal banner', 'wb-ads-rotator-with-split-test' ); ?></option>
 					<option value="vertical" <?php selected( $ad_format, 'vertical' ); ?>><?php esc_html_e( 'Vertical banner', 'wb-ads-rotator-with-split-test' ); ?></option>
 					<option value="rectangle" <?php selected( $ad_format, 'rectangle' ); ?>><?php esc_html_e( 'Rectangle', 'wb-ads-rotator-with-split-test' ); ?></option>

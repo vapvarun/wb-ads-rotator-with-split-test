@@ -53,7 +53,7 @@ class Before_Archive_Placement implements Placement_Interface {
 	 * @return string
 	 */
 	public function get_description() {
-		return __( 'Display ads before the posts loop on archive/blog pages.', 'wb-ads-rotator-with-split-test' );
+		return __( 'Before the list of posts on blog and category pages.', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**
