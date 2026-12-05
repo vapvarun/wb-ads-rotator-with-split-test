@@ -40,12 +40,7 @@ class Test_Links_Import_And_Bot_Device extends Pro_Test_Case {
 	 * @dataProvider os_agents
 	 */
 	public function test_link_clicks_record_the_right_os( string $ua, string $os ): void {
-		$saved                      = $_SERVER['HTTP_USER_AGENT'] ?? null;
-		$_SERVER['HTTP_USER_AGENT'] = $ua;
-		$detect                     = new \ReflectionMethod( \WBAM_Pro\Modules\Links\Link_Tracker::class, 'detect_os' );
-		$detect->setAccessible( true );
-		$this->assertSame( $os, $detect->invoke( \WBAM_Pro\Modules\Links\Link_Tracker::get_instance() ), $ua );
-		$_SERVER['HTTP_USER_AGENT'] = $saved;
+		$this->assertSame( $os, \WBAM\Core\Device::os( $ua ), $ua );
 	}
 
 	public static function os_agents(): array {
