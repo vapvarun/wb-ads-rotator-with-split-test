@@ -957,6 +957,15 @@ a.wbam-metric:focus-visible {
 	container-type: inline-size;
 }
 
+/* Our own controls follow the dark palette's native parts too: without it
+   the date picker's calendar icon drew dark on a dark field (card
+   10578491753). Scoped to our controls, never the theme's. */
+.wbam-form input,
+.wbam-form select,
+.wbam-form textarea {
+	color-scheme: var(--wbam-color-scheme, light);
+}
+
 .wbam-form .wbam-form-row {
 	margin: 0 0 var(--wbam-form-gap);
 }

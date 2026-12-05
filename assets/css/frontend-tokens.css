@@ -18,6 +18,7 @@
    ========================================================================== */
 
 :root {
+	--wbam-color-scheme: light;
 	/* ── Semantic tokens — chained through the active host theme ──
 	   BuddyX 5.1 (--bx-color-*) wins first, then Reign (--reign-*), then the
 	   plugin's own literal fallback. On a BuddyX/Reign dark theme these tokens
@@ -158,6 +159,9 @@ html.dark,
 [data-theme="dark"],
 .buddyx-dark-mode,
 .bb-dark-mode {
+	/* Native control parts (the date picker's calendar icon, select arrows)
+	   draw for a dark field. Applied to our own controls only. */
+	--wbam-color-scheme:  dark;
 	--wbam-bg:            #16191f;
 	--wbam-surface:       #1f2430;
 	--wbam-card-bg:       #1f2430;

@@ -89,4 +89,13 @@ class Test_Member_Form_Layout extends Pro_Test_Case {
 			$this->assertDoesNotMatchRegularExpression( '/wbam-(field-half|form-row-inline|profile-grid|field-help)\b/', $markup, basename( $path ) . ' uses the shared pair and hint classes.' );
 		}
 	}
+
+	public function test_controls_draw_native_parts_for_a_dark_field(): void {
+		$root   = dirname( __DIR__, 2 );
+		$tokens = (string) file_get_contents( $root . '/assets/css/frontend-tokens.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$this->assertMatchesRegularExpression( '/--wbam-color-scheme:\s*light;/', $tokens );
+		$this->assertMatchesRegularExpression( '/--wbam-color-scheme:\s*dark;/', $tokens, 'The dark block flips it (date picker icon on a dark field, card 10578491753).' );
+		$components = (string) file_get_contents( $root . '/assets/css/components.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$this->assertMatchesRegularExpression( '/\.wbam-form input,\s*\.wbam-form select,\s*\.wbam-form textarea \{\s*color-scheme:\s*var\(--wbam-color-scheme/', $components );
+	}
 }
