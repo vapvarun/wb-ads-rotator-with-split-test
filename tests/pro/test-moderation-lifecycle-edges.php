@@ -580,7 +580,7 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 
 		$this->assertSame( 'pending', $updated->status );
 		$this->assertSame( 'pending', get_post_status( (int) $classified->post_id ) );
-		$this->assertNotEmpty( preg_grep( '/ to review: /', (array) $subjects ), 'The admin is told it needs review.' );
+		$this->assertNotEmpty( preg_grep( '/" to review$/', (array) $subjects ), 'The admin is told it needs review.' );
 		$this->assertEquals( 1, $updated->get_meta( 'followers_notified' ), 'Followers were told at first approval; re-approval must not tell them again.' );
 
 		$this->set_require_approval( false );
@@ -612,7 +612,7 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 		);
 
 		$this->assertSame( 'active', $classified->status );
-		$this->assertEmpty( preg_grep( '/ to review: /', (array) $subjects ), 'Emails: ' . implode( ' | ', (array) $subjects ) );
+		$this->assertEmpty( preg_grep( '/" to review$/', (array) $subjects ), 'Emails: ' . implode( ' | ', (array) $subjects ) );
 	}
 
 	/**
@@ -629,7 +629,7 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 
 		$this->assertNotWPError( $days );
 		$this->assertSame( 'pending', $manager->get( (int) $classified->id )->status );
-		$this->assertNotEmpty( preg_grep( '/ to review: /', (array) $subjects ), 'Emails: ' . implode( ' | ', (array) $subjects ) );
+		$this->assertNotEmpty( preg_grep( '/" to review$/', (array) $subjects ), 'Emails: ' . implode( ' | ', (array) $subjects ) );
 	}
 
 	/**
@@ -1047,7 +1047,7 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 		// classifieds label, default "classified", not a hard-coded "listing".
 		$subjects = $this->mail_subjects();
 		$this->listing( 'Approved live listing' );
-		$this->assertNotEmpty( preg_grep( '/Your classified is live: Approved live listing/', (array) $subjects ), 'Emails: ' . implode( ' | ', (array) $subjects ) );
+		$this->assertNotEmpty( preg_grep( '/Your classified "Approved live listing" is live/', (array) $subjects ), 'Emails: ' . implode( ' | ', (array) $subjects ) );
 		$this->assertEmpty( preg_grep( '/classified listing is now live/', (array) $subjects ) );
 	}
 }

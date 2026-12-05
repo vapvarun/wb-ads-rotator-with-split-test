@@ -74,7 +74,7 @@ class Test_Email_Field_Values extends Pro_Test_Case {
 			)
 		);
 
-		$this->assertStringContainsString( 'inquiry about: Blue bike', $this->mail_about( 'inquiry about' )['subject'] );
+		$this->assertStringContainsString( 'inquiry about "Blue bike"', $this->mail_about( 'inquiry about' )['subject'] );
 	}
 
 	/**

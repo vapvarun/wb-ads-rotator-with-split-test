@@ -42,7 +42,7 @@ class Test_Ad_Rejected_Email_Copy extends Pro_Test_Case {
 		$reflection->invoke( Advertiser_Email_Notifications::get_instance(), $advertiser, get_post( $post_id ), 'Broken destination link.' );
 
 		$this->assertNotNull( $captured, 'wbam_email_before_send never fired.' );
-		$this->assertStringContainsString( 'was rejected', $captured['subject'] );
+		$this->assertStringContainsString( 'was not approved', $captured['subject'] );
 		$this->assertStringNotContainsString( 'requires changes', $captured['subject'] );
 		$this->assertStringContainsString( 'Not approved', $captured['message'] );
 		$this->assertStringNotContainsString( 'Changes Required', $captured['message'] );

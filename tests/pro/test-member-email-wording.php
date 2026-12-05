@@ -157,7 +157,7 @@ class Test_Member_Email_Wording extends Pro_Test_Case {
 
 		$this->assertTrue( Ad_Submission_Manager::get_instance()->approve( $submission->id ) );
 
-		$mail = $this->mail_about( 'Your ad is live' );
+		$mail = $this->mail_about( '" is live' );
 		$this->assertStringContainsString( 'Your ad is live', $mail['message'] );
 		$this->assertStringContainsString( '>Live<', $mail['message'] );
 		$this->assertStringContainsString( 'Paid: the ' . wbam_format_price( 49 ) . ' held since the ad was sent', $mail['message'] );
@@ -175,7 +175,7 @@ class Test_Member_Email_Wording extends Pro_Test_Case {
 
 		$mail = $this->mail_about( 'was not approved' );
 		$this->assertStringContainsString( '>Not approved<', $mail['message'] );
-		$this->assertStringContainsString( 'Released: ' . wbam_format_price( 49 ) . ' went back to your Balance.', $mail['message'] );
+		$this->assertStringContainsString( wbam_format_price( 49 ) . ' is back in your Balance.', $mail['message'] );
 		$this->assertStringContainsString( 'Image text too small.', $mail['message'] );
 		$this->assertStringContainsString( 'href="' . $this->tab_url( 'ads', array( 'action' => 'new' ) ) . '"', $mail['message'] );
 		// The member's word comes from Status_Labels' ad map, not the admin one.
@@ -185,7 +185,7 @@ class Test_Member_Email_Wording extends Pro_Test_Case {
 
 		// The owner's notice after the reject names whose Balance, not "your".
 		$owner_line = Ad_Submission_Manager::money_line( $submission->id, true );
-		$this->assertStringContainsString( "went back to the advertiser's Balance.", $owner_line );
+		$this->assertStringContainsString( 'is back in their Balance.', $owner_line );
 		$this->assertStringNotContainsString( 'your Balance', $owner_line );
 	}
 

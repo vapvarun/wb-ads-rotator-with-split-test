@@ -6,6 +6,8 @@
  * - C20: an inactive plan could not be activated again.
  * - C7: the Add new advertiser search offered users who already are advertisers.
  * - D17: the top menu carried no total of its sub-items' waiting counts.
+ * - Round 3: an owner's deduction read Paid; an unapproved hold read Paid on
+ *   Transactions; a short Balance quoted a negative Balance after.
  *
  * @package WBAM\Tests
  */
@@ -56,5 +58,54 @@ class Test_Admin_Money_Journey extends Pro_Test_Case {
 		$label = $menu[26][0];
 		list( $menu, $submenu ) = $saved; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited
 		$this->assertStringContainsString( '<span class="pending-count">5</span>', $label );
+	}
+
+	private function row( array $fields ): \WBAM_Pro\Core\Ledger_Row {
+		return new \WBAM_Pro\Core\Ledger_Row( (object) array_merge( array( 'id' => 1, 'user_id' => 1, 'item_id' => 0, 'created_at' => '2026-12-01 10:00:00', 'revenue_source' => '' ), $fields ) );
+	}
+
+	/**
+	 * Round 3: an owner's deduction reads "Correction" everywhere Revenue does.
+	 */
+	public function test_owner_deduction_reads_correction_on_every_screen(): void {
+		$row = $this->row( array( 'entry_type' => 'deduction', 'amount' => -10, 'note' => 'QA X4 deduct', 'revenue_source' => \WBAM_Pro\Core\Revenue_Ledger::SOURCE_CORRECTION ) );
+		$this->assertSame( 'Correction', $row->get_type_label() );
+		$this->assertSame( 'Correction by the site owner: QA X4 deduct', $row->member_line( $row->get_display_note() ) );
+		$this->assertSame( 'Correction', \WBAM_Pro\Modules\Advertisers\Advertiser_Documents::receipt_data( $row )['type_label'] );
+	}
+
+	/**
+	 * Round 3: a hold whose ad was never approved reads Held (not Paid) on
+	 * Transactions, and a row never says its kind twice there.
+	 */
+	public function test_unapproved_hold_reads_held_and_notes_drop_the_kind_word(): void {
+		$ad   = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad' ) );
+		$hold = $this->row( array( 'entry_type' => 'deduction', 'amount' => -49, 'item_id' => $ad, 'note' => \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::held_note( 'QA ad' ) ) );
+		$this->assertSame( 'Held', $hold->get_type_label() );
+		$this->assertSame( 'QA ad', $hold->note_after_type() );
+		$this->assertSame( 'Held for review: QA ad', $hold->member_line( $hold->get_display_note() ), 'The member line keeps its word.' );
+
+		$released = $this->row( array( 'entry_type' => 'topup', 'amount' => 49, 'item_id' => $ad, 'note' => \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::released_note( 'QA ad', 'rejected' ) ) );
+		$this->assertSame( 'Released', $released->get_type_label() );
+		$this->assertSame( 'QA ad not approved', $released->note_after_type() );
+	}
+
+	/**
+	 * Round 3: a Balance short of the plan quotes what to add, never a
+	 * negative "Balance after".
+	 */
+	public function test_short_balance_quotes_what_to_add(): void {
+		$user       = (int) self::factory()->user->create();
+		$advertiser = Advertiser_Manager::get_instance()->get_or_create( $user );
+		\WBAM_Pro\Core\Credits_Bridge::topup( (int) $advertiser->id, 8.2, 'Funds' );
+		$plan  = (object) array( 'price' => 9.0, 'billing_cycle' => 'monthly' );
+		$quote = Membership_Manager::get_instance()->subscribe_quote( $advertiser, $plan );
+		$this->assertSame( '', $quote['balance_after'] );
+		$this->assertSame( wbam_format_price( 0.8 ), $quote['short'] );
+
+		\WBAM_Pro\Core\Credits_Bridge::topup( (int) $advertiser->id, 10, 'Funds' );
+		$quote = Membership_Manager::get_instance()->subscribe_quote( $advertiser, $plan );
+		$this->assertSame( '', $quote['short'] );
+		$this->assertSame( wbam_format_price( 9.2 ), $quote['balance_after'] );
 	}
 }

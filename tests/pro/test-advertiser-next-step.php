@@ -92,7 +92,7 @@ class Test_Advertiser_Next_Step extends Pro_Test_Case {
 		$manager->reject( (int) $second->id, 'Off-topic' );
 		$line = $manager->next_step( $manager->get( (int) $second->id ), 'rejected' );
 		$this->assertStringContainsString( '"Off-topic"', $line );
-		$this->assertStringContainsString( 'went back to your Balance', $line );
+		$this->assertStringContainsString( 'back in your Balance', $line );
 	}
 
 	public function test_approved_ad_reads_live_since_and_ended_campaign_reads_ended(): void {

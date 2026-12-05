@@ -197,7 +197,7 @@ class Test_Manual_Topup_Requests extends Pro_Test_Case {
 		$this->assertSame( 10000, $this->balance() );
 		$this->assertContains( 'Released: Rejected ad not approved', $this->notes() );
 		$line = Ad_Submission_Manager::get_instance()->next_step( Ad_Submission_Manager::get_instance()->get( $submission->id ), 'rejected' );
-		$this->assertStringContainsString( 'Released: $49.00 went back', $line );
+		$this->assertStringContainsString( '$49.00 is back in your Balance', $line );
 		$this->assert_reconciles();
 	}
 

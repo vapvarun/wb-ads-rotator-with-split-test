@@ -75,6 +75,46 @@ class Test_Confirms_Name_The_Item extends \WP_UnitTestCase {
 	}
 
 	/**
+	 * The same rule for the confirm texts written in the portal and admin
+	 * scripts, fallbacks included (QA round 3: the portal's ad delete
+	 * fallback "Delete this ad permanently?" named nothing).
+	 */
+	public function test_script_confirms_name_the_item(): void {
+		$roots = array( dirname( __DIR__, 2 ) );
+		if ( defined( 'WBAM_PRO_PATH' ) ) {
+			$roots[] = rtrim( WBAM_PRO_PATH, '/' );
+		}
+		$patterns = array(
+			// A literal handed to confirm() / wbamToast.confirm().
+			"/confirm\\(\\s*'([^']*)'/",
+			// A fallback or literal that asks about "this" one row.
+			"/'((?:Delete|Remove|Dismiss|Trash|Cancel|Reject|Approve) this [^']*\\?[^']*)'/",
+		);
+		$bad = array();
+		foreach ( $roots as $root ) {
+			foreach ( (array) glob( $root . '/assets/js/*.js' ) as $file ) {
+				if ( str_ends_with( $file, '.min.js' ) ) {
+					continue;
+				}
+				foreach ( file( $file ) as $n => $line ) {
+					foreach ( $patterns as $pattern ) {
+						if ( ! preg_match_all( $pattern, $line, $m ) ) {
+							continue;
+						}
+						foreach ( $m[1] as $text ) {
+							if ( '' === $text || false !== strpos( $text, '%' ) || isset( self::ALLOWED[ $text ] ) ) {
+								continue;
+							}
+							$bad[] = basename( $file ) . ':' . ( $n + 1 ) . ' ' . $text;
+						}
+					}
+				}
+			}
+		}
+		$this->assertSame( array(), $bad, "Script confirms that don't name their item:\n" . implode( "\n", $bad ) );
+	}
+
+	/**
 	 * A row action that approves, deletes or trashes asks first (QA: an
 	 * Approve with no confirm sent a submission live by accident). A link
 	 * that opens a form (reject with a reason) is its own confirm step.

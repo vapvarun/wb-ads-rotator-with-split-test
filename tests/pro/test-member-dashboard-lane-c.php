@@ -314,7 +314,7 @@ class Test_Member_Dashboard_Lane_C extends Pro_Test_Case {
 		$this->assertStringNotContainsString( 'wbam-profile-nav', $html );
 		$this->assertStringNotContainsString( 'data-wbam-profile-jump', $html );
 		$this->assertSame( 4, substr_count( $html, 'class="wbam-card wbam-profile-section"' ) );
-		foreach ( array( 'Ad approved or not approved', 'Low Balance', 'Budget used up', 'Weekly performance report' ) as $label ) {
+		foreach ( array( 'Ad approved or not approved', 'Balance running low', 'Budget used up', 'Weekly performance report' ) as $label ) {
 			$this->assertStringContainsString( $label, $html );
 		}
 		$this->assertStringNotContainsString( 'Campaign approved', $html );
