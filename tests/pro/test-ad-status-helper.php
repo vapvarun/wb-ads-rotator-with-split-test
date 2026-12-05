@@ -200,8 +200,11 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$this->assertSame( 'Held', Campaign_Manager::flat_money_label( $pending, 49.0 ) );
 		$this->assertSame( 'Released', Campaign_Manager::flat_money_label( $gone, 0.0 ) );
 
-		$states = $this->states( array( $ad ) );
-		$this->assertStringNotContainsString( 'Not charged', $states[ $ad ]['money'] );
+		// A running package charged before the revenue rows existed reads Paid.
+		$old_run = $this->ad( 'publish' );
+		$this->campaign( $old_run, 'active' );
+		$states = $this->states( array( $old_run ) );
+		$this->assertStringStartsWith( 'Paid', $states[ $old_run ]['money'] );
 	}
 
 	/**
@@ -277,5 +280,69 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$html = (string) Template_Loader::load_template( 'portal/tabs/overview', array( 'advertiser' => $this->advertiser ), true );
 		$this->assertStringContainsString( 'Live ads', $html );
 		$this->assertStringContainsString( 'Visible ad title', $html );
+	}
+
+	/**
+	 * QA bounce (card 10578491753): an ad sent before holds existed and
+	 * rejected unpaid has its flat campaign cancelled with no charge row. Its
+	 * row read "Released $49.00" beside "Nothing was charged". Released needs
+	 * a hold row for the ad.
+	 */
+	public function test_released_only_when_a_hold_row_exists(): void {
+		global $wpdb;
+		$never_held = $this->ad( 'publish' );
+		$this->campaign( $never_held, 'cancelled' );
+		$held = $this->ad( 'publish' );
+		$this->campaign( $held, 'cancelled' );
+		foreach ( array( 4900, -4900 ) as $i => $amount ) {
+			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
+				$wpdb->prefix . 'wbam_revenue',
+				array(
+					'ledger_id'     => 900000 + $held * 10 + $i,
+					'advertiser_id' => (int) $this->advertiser->id,
+					'source'        => 'ad_package',
+					'item_type'     => 'ad',
+					'item_id'       => $held,
+					'amount'        => $amount,
+					'created_at'    => gmdate( 'Y-m-d H:i:s' ),
+				)
+			);
+		}
+
+		$states = $this->states( array( $never_held, $held ) );
+		$this->assertSame( 'Not charged', $states[ $never_held ]['money'] );
+		$this->assertStringStartsWith( 'Released', $states[ $held ]['money'] );
+	}
+
+	/**
+	 * QA bounce (card 10578491753): on a classifieds-only site a member whose
+	 * old advertiser application is still pending saw "You will be able to
+	 * create ads once approved" and four zero stats instead of the
+	 * "Post your first" card.
+	 */
+	public function test_classifieds_only_pending_applicant_gets_the_first_run_card(): void {
+		$this->snapshot_options( array( 'wbam_pro_classifieds_settings' ) );
+		$settings                       = (array) get_option( 'wbam_pro_classifieds_settings', array() );
+		$settings['allow_user_posting'] = 1;
+		$settings['user_posting_roles'] = array( 'subscriber' );
+		update_option( 'wbam_pro_classifieds_settings', $settings );
+
+		$user = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$row  = Advertiser_Manager::get_instance()->get_or_create( $user );
+		Advertiser_Manager::get_instance()->update_status( $row->id, 'pending' );
+		wp_set_current_user( $user );
+		$_GET['tab'] = 'overview';
+
+		Site_Mode::apply( Site_Mode::CLASSIFIEDS );
+		$html = do_shortcode( '[wbam_advertiser_dashboard]' );
+		$this->assertStringNotContainsString( 'create ads once approved', $html );
+		$this->assertStringContainsString( 'Post your first', $html );
+
+		// The same applicant on a site that sells ads still sees the note (the check can fail).
+		Site_Mode::apply( Site_Mode::FULL );
+		$html = do_shortcode( '[wbam_advertiser_dashboard]' );
+		unset( $_GET['tab'] );
+		$this->assertStringContainsString( 'create ads once approved', $html );
+		$this->assertStringNotContainsString( 'Post your first', $html );
 	}
 }
