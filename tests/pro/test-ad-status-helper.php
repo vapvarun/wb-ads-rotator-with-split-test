@@ -121,7 +121,7 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$draft   = $this->ad( 'draft' );
 		$paused  = $this->ad( 'publish', array( '_wbam_status' => 'paused' ) );
 		$this->campaign( $live, 'active' );
-		$this->campaign( $ended, 'completed', array( 'spent' => 49 ) );
+		$this->campaign( $ended, 'completed', array( 'pricing_model' => 'cpc', 'spent' => 49 ) );
 
 		$states = $this->states( array( $live, $ended, $drafted, $waiting, $draft, $paused ) );
 

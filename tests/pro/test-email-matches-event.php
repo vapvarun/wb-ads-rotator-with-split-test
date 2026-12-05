@@ -67,6 +67,7 @@ class Test_Email_Matches_Event extends Pro_Test_Case {
 		$campaign->advertiser_id = (int) $this->advertiser->id;
 		$campaign->name          = 'Spent campaign';
 		$campaign->budget        = 10;
+		$campaign->pricing_model = 'cpc';
 		$campaign->status        = 'active';
 		$campaign->save();
 		global $wpdb;

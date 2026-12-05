@@ -42,7 +42,9 @@ class Test_Campaign_Status_Truth extends Pro_Test_Case {
 		$this->assertSame( 'Ended: date passed', Status_Labels::campaign( $this->row( array( 'end_date' => '2020-01-01 00:00:00' ) ) )['label'] );
 		$this->assertSame( 'Ended: views delivered', Status_Labels::campaign( $this->row( array( 'impressions' => 10, 'impressions_limit' => 10 ) ) )['label'] );
 		$this->assertSame( 'Ended: clicks delivered', Status_Labels::campaign( $this->row( array( 'clicks' => 5, 'clicks_limit' => 5 ) ) )['label'] );
-		$this->assertSame( 'Ended: budget spent', Status_Labels::campaign( $this->row( array( 'budget' => 50, 'spent' => 50 ) ) )['label'] );
+		$this->assertSame( 'Ended: budget spent', Status_Labels::campaign( $this->row( array( 'pricing_model' => 'cpc', 'budget' => 50, 'spent' => 50 ) ) )['label'] );
+		// A paid flat package (spent = budget from day one) is payment, not a spent budget (card 10578838872).
+		$this->assertSame( 'Live', Status_Labels::campaign( $this->row( array( 'pricing_model' => 'flat', 'budget' => 50, 'spent' => 50 ) ) )['label'] );
 		$this->assertStringStartsWith( 'Scheduled (starts', Status_Labels::campaign( $this->row( array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS ) ) ) )['label'] );
 		$this->assertSame( 'Paused', Status_Labels::campaign( $this->row( array( 'status' => 'paused' ) ) )['label'] );
 	}
