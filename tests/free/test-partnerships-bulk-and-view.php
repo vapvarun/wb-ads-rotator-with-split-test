@@ -42,7 +42,7 @@ class Test_Partnerships_Bulk_And_View extends WP_UnitTestCase {
 		$ids = array( $this->inquiry( 'Ann' ), $this->inquiry( 'Bob' ) );
 
 		$_GET['page']            = 'wbam-partnerships';
-		$_GET['bulk_action']     = 'accept';
+		$_GET['action']          = 'accept';
 		$_GET['partnership_ids'] = array_map( 'strval', $ids );
 		$_GET['_wpnonce']        = wp_create_nonce( 'bulk-partnerships' );
 		$_REQUEST['_wpnonce']    = $_GET['_wpnonce'];
@@ -75,5 +75,29 @@ class Test_Partnerships_Bulk_And_View extends WP_UnitTestCase {
 		$this->assertDoesNotMatchRegularExpression( '/[a-f0-9]{64}/', $html );
 		$this->assertSame( 1, substr_count( $html, 'button-primary' ) );
 		$this->assertStringNotContainsString( 'style="background', $html );
+	}
+
+	public function test_list_is_a_paged_list_table_with_views_search_and_bulk(): void {
+		foreach ( range( 1, 25 ) as $i ) {
+			$this->inquiry( 'Page' . $i );
+		}
+
+		set_current_screen( 'wbam-ad_page_wbam-partnerships' );
+		$table = new \WBAM\Modules\Links\Partnerships_List_Table();
+		$_REQUEST['paged'] = 2;
+		$table->prepare_items();
+		unset( $_REQUEST['paged'] );
+
+		$this->assertSame( 25, $table->get_pagination_arg( 'total_items' ) );
+		$this->assertCount( 5, $table->items, 'Page 2 of 20-per-page holds the last 5 inquiries.' );
+
+		ob_start();
+		$table->views();
+		$table->display();
+		$html = (string) ob_get_clean();
+		$this->assertStringContainsString( 'subsubsub', $html );
+		$this->assertStringContainsString( 'value="accept"', $html, 'Bulk actions render.' );
+		$this->assertStringContainsString( 'name="partnership_ids[]"', $html );
+		set_current_screen( 'front' );
 	}
 }

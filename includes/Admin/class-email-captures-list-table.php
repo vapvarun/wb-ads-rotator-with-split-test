@@ -205,7 +205,7 @@ class Email_Captures_List_Table extends \WP_List_Table {
 		$this->_column_headers = array( $this->get_columns(), array(), $this->get_sortable_columns() );
 
 		$args     = Email_Captures::request_args();
-		$per_page = Email_Captures::PER_PAGE;
+		$per_page = $this->get_items_per_page( 'wbam_email_captures_per_page', Email_Captures::PER_PAGE );
 		$total    = $this->captures->count( $args );
 
 		$this->items = $this->captures->get_page( $this->get_pagenum(), $per_page, $args );

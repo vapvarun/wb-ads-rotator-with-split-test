@@ -45,6 +45,7 @@ class Links_Admin {
 		add_action( 'admin_menu', array( $this, 'add_submenu' ), 21 );
 		add_action( 'admin_init', array( $this, 'handle_actions' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
+		\WBAM\Admin\Screen_Options::register( 'wbam-links', 'wbam_links_per_page', 20 );
 	}
 
 	/**

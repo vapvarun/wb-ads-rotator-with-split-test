@@ -209,7 +209,7 @@ class Links_List_Table extends \WP_List_Table {
 	 * Prepare items for display.
 	 */
 	public function prepare_items() {
-		$per_page = 20;
+		$per_page = $this->get_items_per_page( 'wbam_links_per_page', 20 );
 		$columns  = $this->get_columns();
 		$hidden   = array();
 		$sortable = $this->get_sortable_columns();

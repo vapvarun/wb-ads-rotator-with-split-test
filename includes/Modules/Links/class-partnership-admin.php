@@ -55,6 +55,7 @@ class Partnership_Admin {
 		add_action( 'admin_menu', array( $this, 'add_admin_menu' ), 22 ); // After Links Admin (21).
 		add_action( 'admin_init', array( $this, 'handle_actions' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
+		\WBAM\Admin\Screen_Options::register( 'wbam-partnerships', 'wbam_partnerships_per_page', 20 );
 
 		// Add pending count to menu.
 		add_action( 'admin_menu', array( $this, 'add_pending_count_bubble' ), 99 );
@@ -138,14 +139,14 @@ class Partnership_Admin {
 			return;
 		}
 
-		// Bulk actions from the list: bulk_action (top) or bulk_action2
-		// (bottom) + partnership_ids[].
+		// Bulk actions from the list + partnership_ids[].
 		if ( isset( $_GET['partnership_ids'], $_GET['_wpnonce'] ) ) {
 			check_admin_referer( 'bulk-partnerships' );
 
-			$bulk = isset( $_GET['bulk_action'] ) && '-1' !== $_GET['bulk_action'] ? sanitize_key( wp_unslash( $_GET['bulk_action'] ) ) : '';
-			if ( '' === $bulk && isset( $_GET['bulk_action2'] ) ) {
-				$bulk = sanitize_key( wp_unslash( $_GET['bulk_action2'] ) );
+			// WP_List_Table's two bulk pickers: action (top), action2 (bottom).
+			$bulk = isset( $_GET['action'] ) && '-1' !== $_GET['action'] ? sanitize_key( wp_unslash( $_GET['action'] ) ) : '';
+			if ( '' === $bulk && isset( $_GET['action2'] ) ) {
+				$bulk = sanitize_key( wp_unslash( $_GET['action2'] ) );
 			}
 			$methods = array(
 				'accept' => 'accept',
@@ -256,27 +257,11 @@ class Partnership_Admin {
 			return;
 		}
 
-		// Get filters.
-		$current_status = isset( $_GET['status'] ) ? sanitize_text_field( wp_unslash( $_GET['status'] ) ) : '';
-		$search         = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
-		$paged          = isset( $_GET['paged'] ) ? max( 1, absint( $_GET['paged'] ) ) : 1;
-		$per_page       = 20;
 		// phpcs:enable
 
-		// Get data.
-		$args = array(
-			'status' => $current_status,
-			'search' => $search,
-			'limit'  => $per_page,
-			'offset' => ( $paged - 1 ) * $per_page,
-		);
+		$list_table = new Partnerships_List_Table();
+		$list_table->prepare_items();
 
-		$partnerships = $this->manager->get_partnerships( $args );
-		$total        = $this->manager->count_partnerships( $args );
-		$total_pages  = ceil( $total / $per_page );
-		$counts       = $this->manager->get_status_counts();
-
-		// Show notices.
 		$this->show_notices();
 		?>
 		<div class="wrap wbam-admin wbam-partnerships-wrap">
@@ -287,194 +272,20 @@ class Partnership_Admin {
 					'desc'  => __( 'Requests submitted through your partnership form.', 'wb-ads-rotator-with-split-test' ),
 				)
 			);
+			$list_table->views();
 			?>
-
-			<div class="wbam-list-toolbar">
-				<!-- Status Filter Tabs -->
-				<ul class="subsubsub">
-					<li>
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=wbam-partnerships' ) ); ?>" class="<?php echo '' === $current_status ? 'current' : ''; ?>">
-							<?php esc_html_e( 'All', 'wb-ads-rotator-with-split-test' ); ?>
-							<span class="count">(<?php echo esc_html( $counts['all'] ); ?>)</span>
-						</a> |
-					</li>
-					<li>
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=wbam-partnerships&status=pending' ) ); ?>" class="<?php echo 'pending' === $current_status ? 'current' : ''; ?>">
-							<?php echo esc_html( Partnership::get_statuses()['pending'] ); ?>
-							<span class="count">(<?php echo esc_html( $counts['pending'] ); ?>)</span>
-						</a> |
-					</li>
-					<li>
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=wbam-partnerships&status=accepted' ) ); ?>" class="<?php echo 'accepted' === $current_status ? 'current' : ''; ?>">
-							<?php esc_html_e( 'Accepted', 'wb-ads-rotator-with-split-test' ); ?>
-							<span class="count">(<?php echo esc_html( $counts['accepted'] ); ?>)</span>
-						</a> |
-					</li>
-					<li>
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=wbam-partnerships&status=rejected' ) ); ?>" class="<?php echo 'rejected' === $current_status ? 'current' : ''; ?>">
-							<?php esc_html_e( 'Rejected', 'wb-ads-rotator-with-split-test' ); ?>
-							<span class="count">(<?php echo esc_html( $counts['rejected'] ); ?>)</span>
-						</a> |
-					</li>
-					<li>
-						<a href="<?php echo esc_url( admin_url( 'admin.php?page=wbam-partnerships&status=spam' ) ); ?>" class="<?php echo 'spam' === $current_status ? 'current' : ''; ?>">
-							<?php esc_html_e( 'Spam', 'wb-ads-rotator-with-split-test' ); ?>
-							<span class="count">(<?php echo esc_html( $counts['spam'] ); ?>)</span>
-						</a>
-					</li>
-				</ul>
-
-				<!-- Search Box -->
-				<form method="get" class="search-box">
-					<input type="hidden" name="page" value="wbam-partnerships">
-					<?php if ( $current_status ) : ?>
-						<input type="hidden" name="status" value="<?php echo esc_attr( $current_status ); ?>">
-					<?php endif; ?>
-					<label class="screen-reader-text" for="partnership-search-input"><?php esc_html_e( 'Search', 'wb-ads-rotator-with-split-test' ); ?></label>
-					<input type="search" id="partnership-search-input" name="s" value="<?php echo esc_attr( $search ); ?>">
-					<input type="submit" id="search-submit" class="button" value="<?php esc_attr_e( 'Search', 'wb-ads-rotator-with-split-test' ); ?>">
-				</form>
-			</div>
-
-			<!-- Partnerships Table -->
-			<?php // Not .wp-list-table: core's responsive rules for real list tables mangled this hand-built one on phones. ?>
-			<form method="get" class="wbam-partnerships-bulk">
-			<input type="hidden" name="page" value="wbam-partnerships">
-			<?php wp_nonce_field( 'bulk-partnerships' ); ?>
-			<?php $this->render_bulk_select( 'bulk_action' ); ?>
-			<div class="wbam-partnerships-scroll">
-			<table class="widefat striped wbam-partnerships-table">
-				<thead>
-					<tr>
-						<td class="manage-column check-column"><label class="screen-reader-text" for="wbam-partnerships-select-all"><?php esc_html_e( 'Select all', 'wb-ads-rotator-with-split-test' ); ?></label><input type="checkbox" id="wbam-partnerships-select-all" class="wbam-select-all"></td>
-						<th class="wbam-col-contact"><?php esc_html_e( 'Contact', 'wb-ads-rotator-with-split-test' ); ?></th>
-						<th class="wbam-col-website"><?php esc_html_e( 'Website', 'wb-ads-rotator-with-split-test' ); ?></th>
-						<th class="wbam-col-type"><?php esc_html_e( 'Type', 'wb-ads-rotator-with-split-test' ); ?></th>
-						<th class="wbam-col-budget"><?php esc_html_e( 'Budget', 'wb-ads-rotator-with-split-test' ); ?></th>
-						<th class="wbam-col-status"><?php esc_html_e( 'Status', 'wb-ads-rotator-with-split-test' ); ?></th>
-						<th class="wbam-col-date"><?php esc_html_e( 'Date', 'wb-ads-rotator-with-split-test' ); ?></th>
-						<th class="wbam-col-actions"><?php esc_html_e( 'Actions', 'wb-ads-rotator-with-split-test' ); ?></th>
-					</tr>
-				</thead>
-				<tbody>
-					<?php if ( empty( $partnerships ) ) : ?>
-						<tr>
-							<td colspan="8" class="no-items">
-								<?php
-								echo wp_kses_post(
-									\WBAM\Admin\UX::empty_state(
-										$this->partnerships_empty_state_args( $current_status, $search, (int) $counts['all'] )
-									)
-								);
-								?>
-							</td>
-						</tr>
-					<?php else : ?>
-						<?php foreach ( $partnerships as $partnership ) : ?>
-							<tr>
-								<th scope="row" class="check-column">
-									<label class="screen-reader-text" for="wbam-partnership-<?php echo esc_attr( $partnership->id ); ?>">
-										<?php
-										/* translators: %s: name of the item being selected */
-										echo esc_html( sprintf( __( 'Select %s', 'wb-ads-rotator-with-split-test' ), $partnership->name ) );
-										?>
-									</label>
-									<input type="checkbox" id="wbam-partnership-<?php echo esc_attr( $partnership->id ); ?>" name="partnership_ids[]" value="<?php echo esc_attr( $partnership->id ); ?>">
-								</th>
-								<td>
-									<strong>
-										<a href="<?php echo esc_url( admin_url( 'admin.php?page=wbam-partnerships&view=' . $partnership->id ) ); ?>">
-											<?php echo esc_html( $partnership->name ); ?>
-										</a>
-									</strong>
-									<br>
-									<small><a href="mailto:<?php echo esc_attr( $partnership->email ); ?>"><?php echo esc_html( $partnership->email ); ?></a></small>
-								</td>
-								<td>
-									<a href="<?php echo esc_url( $partnership->website_url ); ?>" target="_blank" rel="noopener">
-										<?php echo esc_html( wp_parse_url( $partnership->website_url, PHP_URL_HOST ) ); ?>
-										<?php echo wbam_icon( 'external-link', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?>
-									</a>
-								</td>
-								<td>
-									<span class="wbam-type-badge wbam-type-<?php echo esc_attr( $partnership->partnership_type ); ?>">
-										<?php echo esc_html( $partnership->get_type_label() ); ?>
-									</span>
-								</td>
-								<td><?php echo esc_html( $partnership->get_budget_range() ); ?></td>
-								<td>
-									<?php echo wp_kses_post( \WBAM\Admin\UX::status_badge( $partnership->status, $partnership->get_status_label() ) ); ?>
-								</td>
-								<td>
-									<span title="<?php echo esc_attr( wbam_format_datetime( $partnership->created_at ) ); ?>">
-										<?php
-										$time_ago = $partnership->get_time_ago();
-										if ( '' !== $time_ago ) {
-											/* translators: %s: human-readable time diff, e.g. "3 hours" */
-											printf( esc_html__( '%s ago', 'wb-ads-rotator-with-split-test' ), esc_html( $time_ago ) );
-										} else {
-											echo esc_html( wbam_format_datetime( $partnership->created_at ) );
-										}
-										?>
-									</span>
-								</td>
-								<td class="wbam-actions-cell">
-									<?php $this->render_row_actions( $partnership ); ?>
-								</td>
-							</tr>
-						<?php endforeach; ?>
-					<?php endif; ?>
-				</tbody>
-			</table>
-			</div>
-			<?php $this->render_bulk_select( 'bulk_action2' ); ?>
+			<form method="get">
+				<input type="hidden" name="page" value="wbam-partnerships">
+				<?php
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view state carried through search/paging.
+				$status = isset( $_GET['status'] ) ? sanitize_key( wp_unslash( $_GET['status'] ) ) : '';
+				if ( '' !== $status ) {
+					printf( '<input type="hidden" name="status" value="%s">', esc_attr( $status ) );
+				}
+				$list_table->search_box( __( 'Search inquiries', 'wb-ads-rotator-with-split-test' ), 'partnership' );
+				$list_table->display();
+				?>
 			</form>
-
-			<!-- Pagination -->
-			<?php if ( $total_pages > 1 ) : ?>
-				<div class="tablenav bottom">
-					<div class="tablenav-pages">
-						<?php
-						$pagination_args = array(
-							'page'   => 'wbam-partnerships',
-							'status' => $current_status,
-							's'      => $search,
-						);
-						$base_url        = add_query_arg( array_filter( $pagination_args ), admin_url( 'admin.php' ) );
-						?>
-						<span class="displaying-num">
-							<?php
-							printf(
-								/* translators: %s: Number of items */
-								esc_html( _n( '%s item', '%s items', $total, 'wb-ads-rotator-with-split-test' ) ),
-								esc_html( number_format_i18n( $total ) )
-							);
-							?>
-						</span>
-						<span class="pagination-links">
-							<?php if ( $paged > 1 ) : ?>
-								<a class="prev-page button" href="<?php echo esc_url( add_query_arg( 'paged', $paged - 1, $base_url ) ); ?>">
-									<span aria-hidden="true">&lsaquo;</span>
-								</a>
-							<?php else : ?>
-								<span class="tablenav-pages-navspan button disabled" aria-hidden="true">&lsaquo;</span>
-							<?php endif; ?>
-
-							<span class="paging-input">
-								<?php echo esc_html( $paged ); ?> <?php esc_html_e( 'of', 'wb-ads-rotator-with-split-test' ); ?> <span class="total-pages"><?php echo esc_html( $total_pages ); ?></span>
-							</span>
-
-							<?php if ( $paged < $total_pages ) : ?>
-								<a class="next-page button" href="<?php echo esc_url( add_query_arg( 'paged', $paged + 1, $base_url ) ); ?>">
-									<span aria-hidden="true">&rsaquo;</span>
-								</a>
-							<?php else : ?>
-								<span class="tablenav-pages-navspan button disabled" aria-hidden="true">&rsaquo;</span>
-							<?php endif; ?>
-						</span>
-					</div>
-				</div>
-			<?php endif; ?>
 		</div>
 		<?php
 	}
@@ -491,7 +302,7 @@ class Partnership_Admin {
 	 * @param int    $total_all Total partnerships regardless of filter.
 	 * @return array<string, string>
 	 */
-	private function partnerships_empty_state_args( $status, $search, $total_all ) {
+	public function partnerships_empty_state_args( $status, $search, $total_all ) {
 		if ( 0 === $total_all ) {
 			return array(
 				'icon'    => 'handshake',
@@ -519,83 +330,6 @@ class Partnership_Admin {
 			'icon'  => 'handshake',
 			'title' => isset( $status_titles[ $status ] ) ? $status_titles[ $status ] : __( 'No results match', 'wb-ads-rotator-with-split-test' ),
 		);
-	}
-
-	/**
-	 * Bulk action picker above/below the list.
-	 *
-	 * @param string $name Field name (bulk_action or bulk_action2).
-	 * @return void
-	 */
-	private function render_bulk_select( $name ) {
-		?>
-		<div class="tablenav wbam-partnerships-bulk-bar">
-			<label for="wbam-<?php echo esc_attr( $name ); ?>" class="screen-reader-text"><?php esc_html_e( 'Bulk action', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<select name="<?php echo esc_attr( $name ); ?>" id="wbam-<?php echo esc_attr( $name ); ?>">
-				<option value="-1"><?php esc_html_e( 'Bulk actions', 'wb-ads-rotator-with-split-test' ); ?></option>
-				<option value="accept"><?php esc_html_e( 'Accept', 'wb-ads-rotator-with-split-test' ); ?></option>
-				<option value="reject"><?php esc_html_e( 'Reject', 'wb-ads-rotator-with-split-test' ); ?></option>
-				<option value="spam"><?php esc_html_e( 'Mark as spam', 'wb-ads-rotator-with-split-test' ); ?></option>
-				<option value="delete"><?php esc_html_e( 'Delete', 'wb-ads-rotator-with-split-test' ); ?></option>
-			</select>
-			<?php submit_button( __( 'Apply', 'wb-ads-rotator-with-split-test' ), 'action', '', false ); ?>
-		</div>
-		<?php
-	}
-
-	/**
-	 * Render row actions.
-	 *
-	 * @param Partnership $partnership Partnership object.
-	 */
-	private function render_row_actions( $partnership ) {
-		$actions = array();
-
-		// View.
-		$actions['view'] = sprintf(
-			'<a href="%s" title="%s" class="wbam-icon-link">%s</a>',
-			esc_url( admin_url( 'admin.php?page=wbam-partnerships&view=' . $partnership->id ) ),
-			esc_attr__( 'View Details', 'wb-ads-rotator-with-split-test' ),
-			wbam_icon( 'eye', array( 'size' => 'sm' ) )
-		);
-
-		// Accept (if pending).
-		if ( $partnership->is_pending() ) {
-			$actions['accept'] = sprintf(
-				'<a href="%s" title="%s" class="wbam-icon-link wbam-action-accept">%s</a>',
-				esc_url( wp_nonce_url( admin_url( 'admin.php?page=wbam-partnerships&action=accept&partnership_id=' . $partnership->id ), 'wbam_partnership_accept_' . $partnership->id ) ),
-				esc_attr__( 'Accept', 'wb-ads-rotator-with-split-test' ),
-				wbam_icon( 'check-circle', array( 'size' => 'sm' ) )
-			);
-
-			$actions['reject'] = sprintf(
-				'<a href="%s" title="%s" class="wbam-icon-link wbam-action-reject">%s</a>',
-				esc_url( wp_nonce_url( admin_url( 'admin.php?page=wbam-partnerships&action=reject&partnership_id=' . $partnership->id ), 'wbam_partnership_reject_' . $partnership->id ) ),
-				esc_attr__( 'Reject', 'wb-ads-rotator-with-split-test' ),
-				wbam_icon( 'x', array( 'size' => 'sm' ) )
-			);
-		}
-
-		// Spam (if not already spam).
-		if ( 'spam' !== $partnership->status ) {
-			$actions['spam'] = sprintf(
-				'<a href="%s" title="%s" class="wbam-icon-link wbam-action-spam">%s</a>',
-				esc_url( wp_nonce_url( admin_url( 'admin.php?page=wbam-partnerships&action=spam&partnership_id=' . $partnership->id ), 'wbam_partnership_spam_' . $partnership->id ) ),
-				esc_attr__( 'Mark as Spam', 'wb-ads-rotator-with-split-test' ),
-				wbam_icon( 'flag', array( 'size' => 'sm' ) )
-			);
-		}
-
-		// Delete.
-		$actions['delete'] = sprintf(
-			'<a href="%s" title="%s" class="wbam-icon-link wbam-action-delete" data-wbam-confirm="%s" data-wbam-confirm-tone="danger">%s</a>',
-			esc_url( wp_nonce_url( admin_url( 'admin.php?page=wbam-partnerships&action=delete&partnership_id=' . $partnership->id ), 'wbam_partnership_delete_' . $partnership->id ) ),
-			esc_attr__( 'Delete', 'wb-ads-rotator-with-split-test' ),
-			esc_attr__( 'Are you sure you want to delete this inquiry?', 'wb-ads-rotator-with-split-test' ),
-			wbam_icon( 'trash-2', array( 'size' => 'sm' ) )
-		);
-
-		echo implode( ' ', $actions ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
 	}
 
 	/**

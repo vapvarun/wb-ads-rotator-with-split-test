@@ -42,6 +42,7 @@ class Email_Captures {
 		add_action( 'admin_post_wbam_export_email_captures', array( $this, 'handle_export' ) );
 		add_action( 'admin_post_wbam_delete_email_capture', array( $this, 'handle_delete' ) );
 		add_action( 'admin_init', array( $this, 'handle_bulk_delete' ) );
+		Screen_Options::register( 'wbam-email-captures', 'wbam_email_captures_per_page', self::PER_PAGE );
 	}
 
 	/**

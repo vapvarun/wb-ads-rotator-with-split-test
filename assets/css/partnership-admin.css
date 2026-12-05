@@ -5,83 +5,6 @@
  * @since   2.2.0
  */
 
-/* Partnerships List */
-.wbam-partnerships-wrap .search-box {
-	float: right;
-	margin: 0 0 20px 0;
-}
-
-.wbam-partnerships-scroll {
-	clear: both; /* sits after the floated search box; overflow would otherwise shrink it beside the float */
-	margin-top: 10px;
-	overflow-x: auto;
-}
-
-.wbam-partnerships-table {
-	min-width: 760px;
-	table-layout: auto;
-}
-
-.wbam-partnerships-table .wbam-col-status,
-.wbam-partnerships-table .wbam-col-date {
-	width: 9em;
-}
-
-/* Fits all five row actions: none may be clipped. */
-.wbam-partnerships-table .wbam-col-actions {
-	width: 180px;
-}
-
-.wbam-partnerships-table td {
-	vertical-align: middle;
-}
-
-.wbam-actions-cell {
-	white-space: nowrap;
-}
-
-.wbam-actions-cell a {
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 32px;
-	height: 32px;
-	border-radius: var(--wbam-r-md);
-	text-decoration: none;
-	color: var(--wbam-accent);
-}
-
-.wbam-actions-cell a:hover,
-.wbam-actions-cell a:focus-visible {
-	background: var(--wbam-surface-alt);
-}
-
-.wbam-actions-cell a:hover {
-	color: var(--wbam-accent-hover);
-}
-
-.wbam-actions-cell .wbam-action-accept {
-	color: #46b450;
-}
-
-.wbam-actions-cell .wbam-action-reject {
-	color: #dc3232;
-}
-
-.wbam-actions-cell .wbam-action-spam {
-	color: #826eb4;
-}
-
-.wbam-actions-cell .wbam-action-delete {
-	color: #a00;
-}
-
-.wbam-actions-cell .dashicons {
-	font-size: var(--wbam-font-size-lg);
-	width: 18px;
-	height: 18px;
-}
-
 /* Status renders the shared .wbam-status-badge component (UX::status_badge()) —
    no per-screen colour rules needed here any more. */
 
@@ -215,22 +138,8 @@
 	height: 16px;
 }
 
-/* Pagination */
-.wbam-partnerships-wrap .tablenav .tablenav-pages {
-	float: right;
-}
-
-.wbam-partnerships-wrap .displaying-num {
-	margin-right: 10px;
-}
-
 /* Responsive */
 @media screen and (max-width: 782px) {
-	.wbam-partnerships-wrap .search-box {
-		float: none;
-		margin-bottom: 10px;
-	}
-
 	.wbam-details-table th {
 		width: 100px;
 	}
@@ -239,18 +148,6 @@
 		flex-direction: column;
 		align-items: flex-start;
 	}
-}
-
-/* Bulk selection. */
-.wbam-partnerships-table .check-column {
-	width: 2.2em;
-}
-
-.wbam-partnerships-bulk-bar {
-	display: flex;
-	gap: var(--wbam-space-2);
-	align-items: center;
-	margin-block: var(--wbam-space-2);
 }
 
 .wbam-partnership-view .wbam-button-reject {

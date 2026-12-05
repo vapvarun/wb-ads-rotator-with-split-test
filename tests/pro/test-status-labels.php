@@ -20,7 +20,7 @@ use WBAM_Pro\Core\Status_Labels;
 class Test_Status_Labels extends Pro_Test_Case {
 
 	public function test_ad_submission_statuses_map_to_the_owner_set(): void {
-		$this->assertSame( 'Pending review', Status_Labels::get_label( 'ad_submission', 'pending' ) );
+		$this->assertSame( 'Waiting for review', Status_Labels::get_label( 'ad_submission', 'pending' ) );
 		$this->assertSame( 'Live', Status_Labels::get_label( 'ad_submission', 'approved' ) );
 		$this->assertSame( 'Rejected', Status_Labels::get_label( 'ad_submission', 'rejected' ) );
 		$this->assertSame( 'Changes requested', Status_Labels::get_label( 'ad_submission', 'changes_requested' ) );
@@ -30,7 +30,7 @@ class Test_Status_Labels extends Pro_Test_Case {
 	public function test_ad_statuses_map_to_the_owner_set(): void {
 		$this->assertSame( 'Live', Status_Labels::get_label( 'ad', 'active' ) );
 		$this->assertSame( 'Paused', Status_Labels::get_label( 'ad', 'paused' ) );
-		$this->assertSame( 'Pending review', Status_Labels::get_label( 'ad', 'pending' ) );
+		$this->assertSame( 'Waiting for review', Status_Labels::get_label( 'ad', 'pending' ) );
 		$this->assertSame( 'Draft', Status_Labels::get_label( 'ad', 'draft' ) );
 		$this->assertSame( 'Rejected', Status_Labels::get_label( 'ad', 'rejected' ) );
 		$this->assertSame( 'Changes requested', Status_Labels::get_label( 'ad', 'changes_requested' ) );
@@ -38,7 +38,7 @@ class Test_Status_Labels extends Pro_Test_Case {
 
 	public function test_campaign_statuses_map_to_the_owner_set(): void {
 		$this->assertSame( 'Draft', Status_Labels::get_label( 'campaign', 'draft' ) );
-		$this->assertSame( 'Pending review', Status_Labels::get_label( 'campaign', 'pending' ) );
+		$this->assertSame( 'Waiting for review', Status_Labels::get_label( 'campaign', 'pending' ) );
 		$this->assertSame( 'Live', Status_Labels::get_label( 'campaign', 'active' ) );
 		$this->assertSame( 'Paused', Status_Labels::get_label( 'campaign', 'paused' ) );
 		$this->assertSame( 'Cancelled', Status_Labels::get_label( 'campaign', 'cancelled' ) );
@@ -62,7 +62,7 @@ class Test_Status_Labels extends Pro_Test_Case {
 	public function test_classified_statuses_use_the_ad_words(): void {
 		// Owner decision (card 10343726476, wave 6): listings say Live and
 		// Ended like ads and campaigns; Sold stays, buyers need the reason.
-		$this->assertSame( 'Pending review', Status_Labels::get_label( 'classified', 'pending' ) );
+		$this->assertSame( 'Waiting for review', Status_Labels::get_label( 'classified', 'pending' ) );
 		$this->assertSame( 'Live', Status_Labels::get_label( 'classified', 'active' ) );
 		$this->assertSame( 'Sold', Status_Labels::get_label( 'classified', 'sold' ) );
 		$this->assertSame( 'Ended', Status_Labels::get_label( 'classified', 'expired' ) );
@@ -104,7 +104,7 @@ class Test_Status_Labels extends Pro_Test_Case {
 	public function test_all_returns_the_full_map_for_a_domain(): void {
 		$this->assertSame(
 			array(
-				'pending'           => 'Pending review',
+				'pending'           => 'Waiting for review',
 				'approved'          => 'Live',
 				'rejected'          => 'Rejected',
 				'changes_requested' => 'Changes requested',

@@ -111,11 +111,13 @@ class Test_AB_Testing_List_Scale extends Pro_Test_Case {
 		$method->invoke( $admin );
 		$page_1_html = ob_get_clean();
 
-		$_GET['paged'] = 2;
+		// WP_List_Table reads the page from $_REQUEST, as a real request has it.
+		$_GET['paged']     = 2;
+		$_REQUEST['paged'] = 2;
 		ob_start();
 		$method->invoke( $admin );
 		$page_2_html = ob_get_clean();
-		unset( $_GET['paged'] );
+		unset( $_GET['paged'], $_REQUEST['paged'] );
 
 		preg_match_all( '/test_id=(\d+)/', $page_1_html, $page_1_matches );
 		preg_match_all( '/test_id=(\d+)/', $page_2_html, $page_2_matches );
