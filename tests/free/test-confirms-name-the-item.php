@@ -73,4 +73,35 @@ class Test_Confirms_Name_The_Item extends \WP_UnitTestCase {
 		}
 		$this->assertSame( array(), $bad, "Confirms that don't name their item:\n" . implode( "\n", $bad ) );
 	}
+
+	/**
+	 * A row action that approves, deletes or trashes asks first (QA: an
+	 * Approve with no confirm sent a submission live by accident). A link
+	 * that opens a form (reject with a reason) is its own confirm step.
+	 */
+	public function test_destructive_row_actions_ask_first(): void {
+		$roots = array( dirname( __DIR__, 2 ) );
+		if ( defined( 'WBAM_PRO_PATH' ) ) {
+			$roots[] = rtrim( WBAM_PRO_PATH, '/' );
+		}
+		$bad = array();
+		foreach ( $roots as $root ) {
+			foreach ( new \RecursiveIteratorIterator( new \RecursiveDirectoryIterator( $root . '/includes' ) ) as $file ) {
+				if ( 'php' !== $file->getExtension() ) {
+					continue;
+				}
+				$lines = file( $file->getPathname() );
+				foreach ( $lines as $n => $line ) {
+					if ( ! preg_match( "/\\\$actions\\[\\s*'((?:approve|delete|trash)[a-z_]*)'\\s*\\]\\s*=\\s*sprintf\\(/", $line, $m ) ) {
+						continue;
+					}
+					$format = $line . ( $lines[ $n + 1 ] ?? '' );
+					if ( false === strpos( $format, 'data-wbam-confirm' ) && false === strpos( $format, '<button' ) ) {
+						$bad[] = basename( $file->getPathname() ) . ':' . ( $n + 1 ) . ' ' . $m[1];
+					}
+				}
+			}
+		}
+		$this->assertSame( array(), $bad, "Approve/delete row actions with no confirm:\n" . implode( "\n", $bad ) );
+	}
 }

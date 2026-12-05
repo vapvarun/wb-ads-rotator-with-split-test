@@ -2400,7 +2400,8 @@ class Admin {
 			(string) $is_responsive,
 			(string) $ad_format,
 			$ad_width,
-			$ad_height
+			$ad_height,
+			$ad_type
 		);
 
 		// A3 fix: an ad type that doesn't use fixed dimensions (video ads —
@@ -2552,7 +2553,7 @@ class Admin {
 
 				if ( mode === 'fixed' && format === 'auto' ) {
 					$compatLabel.text( i18n.labelPending );
-					$compat.text( i18n.autoDetect );
+					$compat.text( 'image' === ( $( '.wbam-adtype-radio:checked' ).val() || 'image' ) ? i18n.autoDetect : i18n.chooseFormat );
 					return;
 				}
 
@@ -3311,6 +3312,8 @@ class Admin {
 	private static function compat_i18n() {
 		return array(
 			'autoDetect'      => __( 'Auto-detected from your image on save.', 'wb-ads-rotator-with-split-test' ),
+			// Only an image ad reads its size from the file (matrix A8).
+			'chooseFormat'    => __( 'Choose a format to see where this ad fits.', 'wb-ads-rotator-with-split-test' ),
 			'enterDims'       => __( 'Enter width x height to see matches.', 'wb-ads-rotator-with-split-test' ),
 			// Read from the image in the browser (owner decision, card
 			// 10344381767): Media Library and pasted URLs alike.
@@ -3357,9 +3360,10 @@ class Admin {
 	 * @param string                                                                $ad_format  Raw `_wbam_ad_format` meta value ('' = auto-detect, 'custom', or a named slug).
 	 * @param int                                                                   $ad_width   Persisted custom width, if any.
 	 * @param int                                                                   $ad_height  Persisted custom height, if any.
+	 * @param string                                                                $ad_type    The ad's type; only an image reads its size from the file.
 	 * @return array{label:string, value:string}
 	 */
-	private static function initial_compat_summary( array $registry, array $selected, $responsive, $ad_format, $ad_width, $ad_height ) {
+	private static function initial_compat_summary( array $registry, array $selected, $responsive, $ad_format, $ad_width, $ad_height, $ad_type = 'image' ) {
 		$i18n = self::compat_i18n();
 
 		if ( '1' === (string) $responsive ) {
@@ -3367,7 +3371,7 @@ class Admin {
 		} elseif ( '' === (string) $ad_format ) {
 			return array(
 				'label' => $i18n['labelPending'],
-				'value' => $i18n['autoDetect'],
+				'value' => 'image' === $ad_type ? $i18n['autoDetect'] : $i18n['chooseFormat'],
 			);
 		} elseif ( \WBAM\Core\Ad_Formats::CUSTOM === $ad_format ) {
 			if ( $ad_width <= 0 || $ad_height <= 0 ) {

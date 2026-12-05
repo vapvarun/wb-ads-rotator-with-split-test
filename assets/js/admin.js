@@ -106,6 +106,8 @@
 		$(document).on('change', '.wbam-adtype-radio', function() {
 			var $opt = $('#wbam_ad_format option[value=""]');
 			$opt.text($opt.data('image' === this.value ? 'image-label' : 'other-label'));
+			// Recompute the fit line for the new type.
+			$('#wbam_ad_format').trigger('change');
 		});
 
 		// The owner's own format choice ends auto-detection (a trigger() from
