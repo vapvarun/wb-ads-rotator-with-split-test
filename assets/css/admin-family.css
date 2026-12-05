@@ -34,10 +34,16 @@
 	margin:          0 0 var(--wbam-space-5);
 	padding-bottom:  var(--wbam-space-4);
 	border-bottom:   1px solid var(--wbam-border);
-	/* A flex box shrinks beside WordPress's floated Screen Options tab
-	   (list screens only), so the header and its divider stopped ~150px
-	   short of the table; clearing it spans the wrap on every screen. */
-	clear:           both;
+}
+
+/* A flex box shrinks beside WordPress's floated Screen Options tab (list
+   screens only), so the header and its divider stopped ~150px short of the
+   table. Clear only inside #wpbody-content: WordPress floats that box, so the
+   clear sees the Screen Options float alone. A header printed before
+   #wpbody (the All Ads screen) would otherwise clear the admin menu and push
+   the list below it. */
+#wpbody-content .wbam-page-header {
+	clear: both;
 }
 
 .wbam-page-header__left {

@@ -27,6 +27,9 @@ class Test_Admin_Table_Numbers extends \WP_UnitTestCase {
 	}
 
 	public function test_page_header_clears_the_screen_options_float(): void {
-		$this->assertMatchesRegularExpression( '/\.wbam-page-header \{[^}]*clear:\s*both/', $this->css() );
+		$css = $this->css();
+		$this->assertMatchesRegularExpression( '/#wpbody-content \.wbam-page-header \{\s*clear:\s*both/', $css );
+		// Never unscoped: a header before #wpbody would clear the admin menu (All Ads went blank).
+		$this->assertDoesNotMatchRegularExpression( '/(^|\})\s*\.wbam-page-header \{[^}]*clear:/', $css );
 	}
 }
