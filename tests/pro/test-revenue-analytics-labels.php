@@ -30,7 +30,12 @@ class Test_Revenue_Analytics_Labels extends Pro_Test_Case {
 		$method->invoke( new Pro_Admin(), $advertiser->id );
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'Total Spent (all time)', $html );
+		// The four figures and words the advertiser's Balance tab shows (card 10578496089).
+		foreach ( array( 'Balance', 'Held for review', 'Held for running campaigns', 'Spent' ) as $label ) {
+			$this->assertMatchesRegularExpression( '/<th>\s*' . preg_quote( $label, '/' ) . '\b/', $html );
+		}
+		$this->assertStringContainsString( 'with no date limit', $html );
+		$this->assertStringNotContainsString( 'Reserved', $html );
 		$this->assertStringContainsString( 'Revenue report', $html, 'The tip should explain why this can differ from the Revenue report figure for the same advertiser.' );
 	}
 

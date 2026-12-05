@@ -37,6 +37,7 @@ class Test_Submissions_Package_Price extends Pro_Test_Case {
 		$table = new Ad_Submissions_List_Table();
 		$html  = $table->column_package( (object) array( 'package_id' => (int) $wpdb->insert_id ) );
 
-		$this->assertStringContainsString( '$50.00 reserved', $html );
+		// Not charged yet, so it is the package's budget, not money held (card 10578496089).
+		$this->assertStringContainsString( '$50.00 budget', $html );
 	}
 }

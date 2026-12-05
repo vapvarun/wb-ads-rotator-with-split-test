@@ -469,7 +469,7 @@ class Admin {
 	 * One-time notice after the 3.2.0 update: ads are now counted in the
 	 * browser with a slot key, so pages cached before the update are not
 	 * counted until the page cache is purged (QA change 5, card
-	 * 10342761510). Shown to admins on WB Ad Manager screens until one
+	 * 10342761510). Shown to admins on the All Ads list and Settings until one
 	 * dismisses it.
 	 *
 	 * @since 3.2.0
@@ -480,8 +480,11 @@ class Admin {
 			return;
 		}
 
+		// Only on its own screens, the All Ads list and Settings, not on top of
+		// every WB Ad Manager screen (card 10578496089).
 		$screen = get_current_screen();
-		if ( ! $screen || ( 'wbam-ad' !== $screen->post_type && false === strpos( (string) $screen->id, 'wbam' ) ) ) {
+		$page   = isset( $_GET['page'] ) ? sanitize_key( wp_unslash( $_GET['page'] ) ) : ''; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- display routing only.
+		if ( ! $screen || ! ( ( 'edit-wbam-ad' === $screen->id && '' === $page ) || 'wbam-settings' === $page ) ) {
 			return;
 		}
 
