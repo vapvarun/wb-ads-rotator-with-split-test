@@ -93,6 +93,10 @@ class Test_Slashing_Round_Trip_Pro extends Pro_Test_Case {
 		$enabled['custom_fields'] = true;
 		Settings_Helper::update( 'enabled_modules', $enabled );
 		$this->assertTrue( Settings_Helper::is_module_enabled( 'custom_fields' ) );
+		// An edit stores only the fields the owner defined (Classified_Manager::update_by_seller()).
+		$fields = \WBAM_Pro\Modules\CustomFields\Custom_Field_Manager::get_instance();
+		$fields->save_field( array( 'field_key' => 'seller', 'field_label' => 'Seller', 'field_type' => 'checkbox' ) );
+		$fields->save_field( array( 'field_key' => 'note', 'field_label' => 'Note' ) );
 
 		$term       = wp_insert_term( 'Slash ' . wp_generate_password( 6, false ), Classified_Manager::TAXONOMY_CATEGORY );
 		$classified = Classified_Manager::get_instance()->submit(

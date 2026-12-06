@@ -109,7 +109,7 @@ class Test_Classified_Rejection_Refund extends Pro_Test_Case {
 		$refund = new \ReflectionMethod( Classified_Manager::class, 'process_rejection_refund' );
 		$second = $refund->invoke( $manager, $manager->get( (int) $ctx['classified']->id ) );
 
-		$this->assertFalse( $second, 'A settled listing must not refund twice.' );
+		$this->assertSame( 0.0, $second, 'A settled listing must not refund twice.' );
 		$this->assertSame( $settled, \Wbcom\Credits\Credits::get_balance( 'wbam-pro', $ctx['user'] ) );
 	}
 }
