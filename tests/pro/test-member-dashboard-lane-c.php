@@ -115,14 +115,14 @@ class Test_Member_Dashboard_Lane_C extends Pro_Test_Case {
 		$html = $this->render_tab( 'render_tab_classifieds' );
 
 		$far = $this->row( $html, 'Far away' );
-		$this->assertStringNotContainsString( 'wbam-renew', $far, 'No Renew a month before the end.' );
+		$this->assertStringNotContainsString( 'action=renew', $far, 'No Renew a month before the end.' );
 		$this->assertMatchesRegularExpression( '#class="wbam-more__menu">.*Mark sold#s', $far, 'Mark sold sits in More.' );
 
 		$soon = $this->row( $html, 'Ends soon' );
-		$this->assertStringContainsString( 'wbam-renew', $soon );
+		$this->assertStringContainsString( 'action=renew', $soon );
 		$this->assertStringContainsString( 'Renew to keep it listed.', $soon );
 
-		$this->assertStringContainsString( 'wbam-renew', $this->row( $html, 'Gone' ) );
+		$this->assertStringContainsString( 'action=renew', $this->row( $html, 'Gone' ) );
 	}
 
 	public function test_at_most_two_visible_actions_per_row(): void {

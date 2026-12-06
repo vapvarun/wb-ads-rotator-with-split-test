@@ -148,4 +148,35 @@ class Test_Classified_Pay_Online extends Pro_Test_Case {
 		$this->fund( 5000 );
 		$this->assertSame( 5100, $this->balance() );
 	}
+
+	public function test_renew_offers_package_lengths_and_a_short_renewal_is_paid_then_renewed_once(): void {
+		global $wpdb;
+		$this->fund( 10000 );
+		$listing = $this->send( 'Renew lamp' );
+		$manager = Classified_Manager::get_instance();
+		$wpdb->update( $wpdb->prefix . 'wbam_classifieds', array( 'status' => 'active', 'expires_at' => gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ) ), array( 'id' => (int) $listing->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$listing = $manager->get( (int) $listing->id );
+		$before  = $this->balance();
+
+		// The 90-day package: its days and its $15, charged once.
+		$this->assertSame( 90, $manager->renew_by_seller( (int) $listing->id, (int) $this->advertiser->id, 2 ) );
+		$this->assertSame( $before - 1500, $this->balance() );
+
+		// Short of Balance: nothing charged, the checkout for the rest, renewed once when it lands.
+		\WBAM_Pro\Core\Credits_Bridge::charge( (int) $this->advertiser->id, $this->balance() / 100 - 3, 0, 'drain', true, Revenue_Ledger::SOURCE_UNCLASSIFIED );
+		$expires = $manager->get( (int) $listing->id )->expires_at;
+		$short   = $manager->renew_by_seller( (int) $listing->id, (int) $this->advertiser->id, 1 );
+		$this->assertWPError( $short );
+		$this->assertSame( 'awaiting_payment', $short->get_error_code() );
+		$this->assertSame( 2.0, $short->get_error_data()['pay']['short'] );
+		$this->assertSame( 10.0, $short->get_error_data()['pay']['amount'], 'At least the $10 minimum.' );
+		$this->assertSame( 300, $this->balance() );
+		$this->assertSame( $expires, $manager->get( (int) $listing->id )->expires_at );
+
+		$this->fund( 1000 );
+		$this->assertSame( 800, $this->balance(), 'The 60-day $5 renewal charged once.' );
+		$this->assertSame( strtotime( $expires . ' UTC' ) + 60 * DAY_IN_SECONDS, strtotime( $manager->get( (int) $listing->id )->expires_at . ' UTC' ) );
+		$this->fund( 1000 );
+		$this->assertSame( 1800, $this->balance(), 'A second webhook renews nothing more.' );
+	}
 }
