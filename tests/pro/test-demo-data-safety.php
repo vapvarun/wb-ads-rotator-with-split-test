@@ -346,7 +346,8 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 
 		$this->assert_real_content_survives();
 		$this->assertNull( get_post( $legacy_ad ), 'A flagged legacy demo ad is still removed.' );
-		$this->assertGreaterThanOrEqual( 6, $generator->skipped_count, 'Pages, user, advertiser, package and link are kept and reported.' );
+		$this->assertGreaterThanOrEqual( 5, $generator->skipped_count, 'Pages, user (with its advertiser row), package and link are kept and reported.' );
+		$this->assertSame( count( $generator->kept ), $generator->skipped_count, 'One count per named line.' );
 		$this->assertFalse( get_option( \WBAM_Demo_Data_Generator::LEGACY_IDS_OPTION ), 'The parked registry is cleared too.' );
 	}
 
@@ -531,12 +532,13 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 		$bridge = \WBAM_Pro\Core\Credits_Bridge::class;
 		$spend  = \WBAM_Pro\Core\Revenue_Ledger::SOURCE_CAMPAIGN_SPEND;
 		$ledger = \Wbcom\Credits\Ledger::table_name( $bridge::PREFIX );
-		$owner  = static function ( string $login ) {
-			$user_id = (int) wp_create_user( $login . wp_generate_password( 4, false ), 'own-' . wp_generate_password( 12, false ), $login . '@realmail.test' );
+		$owner  = static function ( string $login, string $email ) {
+			$user_id = (int) wp_create_user( $login . wp_generate_password( 4, false ), 'own-' . wp_generate_password( 12, false ), $email );
 			return array( $user_id, Advertiser_Manager::get_instance()->get_or_create( $user_id ) );
 		};
-		list( $fit, $fit_adv )   = $owner( 'fitness' );
-		list( $shop, $shop_adv ) = $owner( 'shop' );
+		list( $fit, $fit_adv )   = $owner( 'fitness', 'coach@realmail.test' );
+		// Still on the address 3.1.x seeded: a sample account the owner took over.
+		list( $shop, $shop_adv ) = $owner( 'shop', 'marketing@localshop.demo' );
 
 		$sample_ad = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_title' => 'Old sample ad' ) );
 		update_post_meta( $sample_ad, '_wbam_is_demo', 1 );
@@ -575,7 +577,8 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 
 		$lines = array_map( array( \WBAM_Pro\Core\Pro_Admin::class, 'demo_kept_line' ), $generator->kept );
 		$this->assertContains( get_userdata( $fit )->user_login . ' (the import did not create it) Its sample top-up and charges were removed.', $lines );
-		$this->assertContains( get_userdata( $shop )->user_login . ' (the import did not create it) It has spent the sample top-up on its own ads, so the sample top-up was kept.', $lines );
+		$this->assertContains( get_userdata( $shop )->user_login . ' (a sample account you changed) It has spent the sample top-up on its own ads, so the sample top-up was kept.', $lines );
+		$this->assertSame( count( $generator->kept ), $generator->skipped_count, 'The kept count is the named list.' );
 	}
 
 	/**
@@ -609,5 +612,26 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 		$this->assertNotContains( $shop, array_map( 'intval', $this->registry()['users'] ) );
 		$this->assertNotFalse( get_user_by( 'login', 'fitnessguru_wbamdemo' ), 'The import used its own login instead.' );
 		$this->assertSame( '', (string) get_user_meta( $fitness, \WBAM_Demo_Data_Generator::USER_MARKER, true ) );
+	}
+
+	/**
+	 * 3.1.x attached its sample images to the sample ads and recorded none
+	 * of them. Removing those ads takes their images too, and the count is
+	 * what is really gone; an image on a real post stays (card 10579048295).
+	 */
+	public function test_removal_takes_31_images_of_deleted_sample_posts_only(): void {
+		$sample_ad = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_title' => 'Old sample ad' ) );
+		update_post_meta( $sample_ad, '_wbam_is_demo', 1 );
+		$real_post = (int) self::factory()->post->create( array( 'post_title' => 'A real post' ) );
+		$sample_image = (int) self::factory()->attachment->create( array( 'post_parent' => $sample_ad, 'post_mime_type' => 'image/jpeg' ) );
+		$real_image   = (int) self::factory()->attachment->create( array( 'post_parent' => $real_post, 'post_mime_type' => 'image/jpeg' ) );
+		update_option( \WBAM_Demo_Data_Generator::DEMO_IDS_OPTION, array( 'ads' => array( $sample_ad ) ) );
+
+		$generator = new \WBAM_Demo_Data_Generator();
+		$generator->delete_tracked_demo_data();
+
+		$this->assertNull( get_post( $sample_image ), 'The sample ad\'s image goes with it.' );
+		$this->assertNotNull( get_post( $real_image ), 'An image on a real post stays.' );
+		$this->assertSame( 1, $generator->removed_by_kind['attachments'] ?? 0, 'The count is what is gone.' );
 	}
 }
