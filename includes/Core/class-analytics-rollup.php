@@ -483,13 +483,14 @@ class Analytics_Rollup {
 					'scope_sql'   => $wpdb->prepare( ' AND campaign_id = %d', (int) $campaign_id ),
 				)
 			);
-			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- plugin table; WHERE prepared by raw_events_where().
+			// phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- plugin table; WHERE prepared by raw_events_where().
 			$parts[] = $wpdb->prepare(
 				"( SELECT id, ad_id, campaign_id, event_type, COALESCE( placement, '' ) AS placement, created_at,
 					COALESCE( NULLIF( visitor_hash, '' ), ip_hash, '' ) AS visitor_hash, invalid
 				FROM {$wpdb->prefix}wbam_analytics WHERE {$where} ORDER BY created_at DESC, id DESC LIMIT %d )",
 				min( 500, max( 1, (int) $limit ) )
 			);
+			// phpcs:enable
 		}
 
 		$out = array_fill_keys( array_map( 'intval', array_keys( $types ) ), array() );
