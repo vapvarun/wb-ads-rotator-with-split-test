@@ -38,6 +38,15 @@ class Ad_Formats {
 	const CUSTOM = 'custom';
 
 	/**
+	 * Scales a creative may be exported at and still be a named format:
+	 * 1x, and the 2x / 3x a designer exports for sharp screens.
+	 * assets/js/format-match.js uses the same list.
+	 *
+	 * @since 3.2.0
+	 */
+	const HIGH_RES_SCALES = array( 1, 2, 3 );
+
+	/**
 	 * Canonical format registry.
 	 *
 	 * Keys are the slugs stored in post meta and passed between layers.
@@ -181,6 +190,11 @@ class Ad_Formats {
 	 * Tolerance is exact by default; filter `wbam_format_fit_tolerance`
 	 * to allow fuzzy matching on sites that want it.
 	 *
+	 * A high-resolution export (an exact 2x or 3x of a named size, e.g.
+	 * 1456x180 for 728x90) is that format: it renders in the format's 1x
+	 * box (get_resolved_dimensions()). assets/js/format-match.js is the
+	 * same rule for the browser.
+	 *
 	 * @param int $width  Pixel width.
 	 * @param int $height Pixel height.
 	 * @return string Format slug (one of the taxonomy keys, or CUSTOM).
@@ -202,16 +216,20 @@ class Ad_Formats {
 		 */
 		$tolerance = (int) apply_filters( 'wbam_format_fit_tolerance', 0 );
 
-		foreach ( self::all() as $slug => $meta ) {
-			if ( empty( $meta['width'] ) || empty( $meta['height'] ) ) {
-				continue; // responsive / custom have no fixed dims.
-			}
+		// 1x first, so a size that is both a named format and a multiple of
+		// another (none today) stays the named one.
+		foreach ( self::HIGH_RES_SCALES as $scale ) {
+			foreach ( self::all() as $slug => $meta ) {
+				if ( empty( $meta['width'] ) || empty( $meta['height'] ) ) {
+					continue; // responsive / custom have no fixed dims.
+				}
 
-			if (
-				abs( $meta['width'] - $width ) <= $tolerance
-				&& abs( $meta['height'] - $height ) <= $tolerance
-			) {
-				return $slug;
+				if (
+					abs( $meta['width'] * $scale - $width ) <= $tolerance * $scale
+					&& abs( $meta['height'] * $scale - $height ) <= $tolerance * $scale
+				) {
+					return $slug;
+				}
 			}
 		}
 

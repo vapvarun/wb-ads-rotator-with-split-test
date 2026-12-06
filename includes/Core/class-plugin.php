@@ -360,6 +360,18 @@ class Plugin {
 			wp_set_script_translations( 'wbam-toast', 'wb-ads-rotator-with-split-test', WBAM_PATH . 'languages' );
 		}
 
+		// Ad format matching (Ad_Formats::detect_by_dimensions() for the
+		// browser): the ad editor and Pro's portal both size-check with it.
+		if ( ! wp_script_is( 'wbam-format-match', 'registered' ) ) {
+			wp_register_script(
+				'wbam-format-match',
+				wbam_asset_url( 'js/format-match.js' ),
+				array(),
+				WBAM_VERSION,
+				true
+			);
+		}
+
 		// The frontend palette: frontend.css (ads) and Pro's portal both
 		// build on it, and frontend.css only loads where an ad renders.
 		if ( ! wp_style_is( 'wbam-frontend-tokens', 'registered' ) ) {

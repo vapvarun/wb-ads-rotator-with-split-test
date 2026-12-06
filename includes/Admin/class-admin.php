@@ -1299,7 +1299,7 @@ class Admin {
 		wp_enqueue_script(
 			'wbam-admin',
 			wbam_asset_url( 'js/admin.js' ),
-			array( 'jquery', 'media-editor', 'wbam-toast' ),
+			array( 'jquery', 'media-editor', 'wbam-toast', 'wbam-format-match' ),
 			WBAM_VERSION,
 			true
 		);
@@ -1896,14 +1896,7 @@ class Admin {
 			var i18n = wbamFormatData.i18n || {};
 
 			function detectFormat( w, h ) {
-				var found = 'custom';
-				$.each( wbamFormatData.formats, function( slug, dims ) {
-					if ( dims.w === w && dims.h === h ) {
-						found = slug;
-						return false;
-					}
-				} );
-				return found;
+				return window.wbamFormatMatch( wbamFormatData.formats, w, h );
 			}
 
 			// Mirrors Ad_Formats::fits() (PHP): responsive always fits: an
@@ -2636,14 +2629,7 @@ class Admin {
 			}
 
 			function detectFormat(w, h) {
-				var found = 'custom';
-				$.each( wbamFormatData.formats, function( slug, dims ) {
-					if ( dims.w === w && dims.h === h ) {
-						found = slug;
-						return false;
-					}
-				} );
-				return found;
+				return window.wbamFormatMatch( wbamFormatData.formats, w, h );
 			}
 
 			$modeRadios.on('change', syncMode);

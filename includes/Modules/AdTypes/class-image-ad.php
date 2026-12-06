@@ -112,10 +112,13 @@ class Image_Ad implements Ad_Type_Interface {
 		}
 
 		// Known dimensions reserve the slot's space before the image loads
-		// (no layout shift); CSS keeps it fluid with height:auto.
-		$width  = (int) get_post_meta( $ad_id, '_wbam_ad_width', true );
-		$height = (int) get_post_meta( $ad_id, '_wbam_ad_height', true );
-		$size   = $width > 0 && $height > 0 ? sprintf( ' width="%d" height="%d"', $width, $height ) : '';
+		// (no layout shift); CSS keeps it fluid with height:auto. A named
+		// format's own size wins, so a 2x/3x export renders in its 1x box.
+		$dims = \WBAM\Core\Ad_Formats::get_resolved_dimensions( $ad_id );
+		if ( ! $dims['width'] || ! $dims['height'] ) {
+			$dims = \WBAM\Core\Ad_Formats::get_ad_dimensions( $ad_id );
+		}
+		$size = $dims['width'] > 0 && $dims['height'] > 0 ? sprintf( ' width="%d" height="%d"', $dims['width'], $dims['height'] ) : '';
 
 		$html .= '<img src="' . esc_url( $image_url ) . '" alt="' . esc_attr( $alt_text ) . '"' . $size . ' />';
 

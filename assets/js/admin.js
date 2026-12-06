@@ -85,14 +85,11 @@
 				$('input[name="wbam_ad_height"]').val(img.naturalHeight);
 				// A size that is a named format shows its name now, not only
 				// after save (matrix A15: 728x90 read "Custom size" until saved).
-				var named   = 'custom',
-					formats = window.wbamFormatData.formats || {};
-				$.each(formats, function(slug, f) {
-					if ('custom' !== slug && f.w === img.naturalWidth && f.h === img.naturalHeight && $format.find('option[value="' + slug + '"]').length) {
-						named = slug;
-						return false;
-					}
-				});
+				// A 2x or 3x export of a named size is that size (format-match.js).
+				var named = window.wbamFormatMatch(window.wbamFormatData.formats || {}, img.naturalWidth, img.naturalHeight);
+				if (!$format.find('option[value="' + named + '"]').length) {
+					named = 'custom';
+				}
 				$format.val(named).data('wbamDetected', true).trigger('change');
 				$note.text(i18n.detected.replace('%1$d', img.naturalWidth).replace('%2$d', img.naturalHeight)).prop('hidden', false);
 			};
