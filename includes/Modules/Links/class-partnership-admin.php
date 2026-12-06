@@ -72,7 +72,8 @@ class Partnership_Admin {
 		$this->page_hook = add_submenu_page(
 			'edit.php?post_type=wbam-ad',
 			__( 'Partnership Requests', 'wb-ads-rotator-with-split-test' ),
-			__( 'Partnership Requests', 'wb-ads-rotator-with-split-test' ),
+			// Menu label kept short so the pending-count badge does not wrap.
+			__( 'Partnerships', 'wb-ads-rotator-with-split-test' ),
 			'manage_options',
 			'wbam-partnerships',
 			array( $this, 'render_page' )

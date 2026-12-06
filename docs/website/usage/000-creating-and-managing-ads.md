@@ -1,6 +1,6 @@
 # Creating and Managing Ads
 
-This is the full ad edit workflow. Ads live under **WB Ad Manager -> Ads** and behave like a custom post type - each ad is one post with its own metaboxes.
+This is the full ad edit workflow. Ads live under **Ad Manager -> Ads** and behave like a custom post type - each ad is one post with its own metaboxes.
 
 ![The Ads list with impressions, clicks, and status](../images/ads-list.webp)
 
@@ -22,7 +22,7 @@ When you add or edit an ad you get these metaboxes:
 
 ## Create an ad
 
-1. **WB Ad Manager -> Ads -> Add New**.
+1. **Ad Manager -> Ads -> Add New**.
 2. Enter a **Title** (internal reference).
 3. Choose an ad type and fill in its content - see [Ad Types](../features/000-ad-types.md).
 4. Check placements.
@@ -38,7 +38,7 @@ When you add or edit an ad you get these metaboxes:
 
 ## Organize ads with Ad Tags
 
-Ads support a flat **Ad Tags** taxonomy (**WB Ad Manager -> Ad Tags**). Tag ads by sponsor, season, or campaign so you can find, pause, or hand off a sponsor's whole set at once. Tags are admin-only and have no public archive.
+Ads support a flat **Ad Tags** taxonomy (**Ad Manager -> Ad Tags**). Tag ads by sponsor, season, or campaign so you can find, pause, or hand off a sponsor's whole set at once. Tags are admin-only and have no public archive.
 
 ## Track performance
 

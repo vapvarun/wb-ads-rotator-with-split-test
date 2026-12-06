@@ -407,7 +407,8 @@ class Plugin {
 		$labels = array(
 			'name'               => _x( 'Ads', 'Post Type General Name', 'wb-ads-rotator-with-split-test' ),
 			'singular_name'      => _x( 'Ad', 'Post Type Singular Name', 'wb-ads-rotator-with-split-test' ),
-			'menu_name'          => __( 'WB Ad Manager', 'wb-ads-rotator-with-split-test' ),
+			// Short so the pending-count badge stays on the label's line in the 160px menu.
+			'menu_name'          => __( 'Ad Manager', 'wb-ads-rotator-with-split-test' ),
 			'all_items'          => __( 'All Ads', 'wb-ads-rotator-with-split-test' ),
 			'add_new_item'       => __( 'Add New Ad', 'wb-ads-rotator-with-split-test' ),
 			'add_new'            => __( 'Add New Ad', 'wb-ads-rotator-with-split-test' ),

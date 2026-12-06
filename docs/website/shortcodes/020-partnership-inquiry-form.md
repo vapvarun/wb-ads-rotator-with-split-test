@@ -1,6 +1,6 @@
 # Partnership Inquiry Form
 
-Accept inbound link-partnership requests (paid link, link exchange, sponsored post) through a structured on-site form instead of email back-and-forth. Submissions land in **WB Ad Manager -> Links -> Partnership requests**, where you accept or reject each one and automatic emails are sent.
+Accept inbound link-partnership requests (paid link, link exchange, sponsored post) through a structured on-site form instead of email back-and-forth. Submissions land in **Ad Manager -> Partnerships**, where you accept or reject each one and automatic emails are sent.
 
 ## Add the form
 

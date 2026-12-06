@@ -76,7 +76,7 @@ An inline newsletter/subscribe form rendered as an ad.
 | Privacy text | Small print under the form | - |
 | Background / text / button colour | Form styling | `#ffffff` / `#1d2327` / `#2271b1` |
 
-Captured leads are stored and viewable/exportable under **WB Ad Manager -> Email Captures**. See [Email Capture](050-email-capture.md).
+Captured leads are stored and viewable/exportable under **Ad Manager -> Email Captures**. See [Email Capture](050-email-capture.md).
 
 ## Next steps
 

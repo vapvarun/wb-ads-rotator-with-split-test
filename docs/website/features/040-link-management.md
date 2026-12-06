@@ -1,6 +1,6 @@
 # Link Management
 
-The Links module turns long, messy outbound URLs into clean branded links on your own domain, tracks every click, and lets you manage SEO attributes in one place. Find it under **WB Ad Manager -> Links** (enable the Links module under **Settings -> Features** if the menu is hidden).
+The Links module turns long, messy outbound URLs into clean branded links on your own domain, tracks every click, and lets you manage SEO attributes in one place. Find it under **Ad Manager -> Links** (enable the Links module under **Settings -> Features** if the menu is hidden).
 
 ## Why short links
 
@@ -14,7 +14,7 @@ Instead of pasting a raw affiliate URL like `amazon.com/gp/product/B07XYZ?ref=af
 
 ## Create a link
 
-1. Go to **WB Ad Manager -> Links -> Add New**.
+1. Go to **Ad Manager -> Links -> Add New**.
 2. Enter a **Name** (used as default anchor text) and the **Destination URL**.
 3. Pick a **Link Type**. It sets the starting link options: an **Internal** link starts as a normal followed link that opens in the same tab; every other type starts with `rel="nofollow"`, `rel="sponsored"` and open-in-new-tab. You can change each box before saving.
 4. Optionally set a slug and a category.
@@ -22,7 +22,7 @@ Instead of pasting a raw affiliate URL like `amazon.com/gp/product/B07XYZ?ref=af
 
 ## Link categories
 
-Group links under **WB Ad Manager -> Links -> Categories** (for example: sponsors, partners, resources, affiliates). Categories can be used to render link lists with `[wbam_links]`.
+Group links under **Ad Manager -> Links -> Categories** (for example: sponsors, partners, resources, affiliates). Categories can be used to render link lists with `[wbam_links]`.
 
 ## Link prefix and inactive links
 

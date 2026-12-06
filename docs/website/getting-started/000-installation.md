@@ -36,7 +36,7 @@ On first activation the plugin:
 
 ## After activation
 
-You will see a **WB Ad Manager** menu in the admin sidebar with:
+You will see an **Ad Manager** menu in the admin sidebar with:
 
 - **Ads** - create and manage advertisements
 - **Ad Tags** - group ads by sponsor, season, or campaign

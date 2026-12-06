@@ -4,13 +4,13 @@ WB Ad Manager has native AdSense support. It manages the AdSense script for you 
 
 ## Set your Publisher ID once
 
-1. Go to **WB Ad Manager -> Settings -> Google AdSense**.
+1. Go to **Ad Manager -> Settings -> Google AdSense**.
 2. Paste your **Publisher ID** (`ca-pub-...`) from your AdSense account.
 3. Save. This becomes the default for every AdSense ad.
 
 ## Create an AdSense ad
 
-1. **WB Ad Manager -> Ads -> Add New**.
+1. **Ad Manager -> Ads -> Add New**.
 2. Ad type: **Google AdSense**.
 3. Enter your **AdSense ad unit ID** (the Publisher ID defaults to your site setting).
 4. Choose an **Ad unit type** (Auto, horizontal, vertical, rectangle, in-article, in-feed or multiplex), then set the size in the **Sizing** box: Responsive, or a fixed size for a fixed-size unit.

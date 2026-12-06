@@ -4,7 +4,7 @@ Publish your first ad and see it on the front end. There is nothing to build fir
 
 ## Step 1 - Create an ad
 
-1. Go to **WB Ad Manager -> Ads -> Add New**.
+1. Go to **Ad Manager -> Ads -> Add New**.
 2. Enter a **Title** (internal reference only - visitors never see it).
 3. In the **Ad Settings** metabox, choose an ad type: Image, Rich Content, HTML/JS Code, Google AdSense, or Email Capture.
 4. Fill in the content for that type (see [Ad Types](../features/000-ad-types.md)).
@@ -37,7 +37,7 @@ See [Ad Shortcodes](../shortcodes/000-ad-shortcodes.md) for all attributes.
 
 1. Visit a page where the ad should show.
 2. Click the ad to test tracking.
-3. Return to **WB Ad Manager -> Ads** - impressions and clicks appear per ad in the list.
+3. Return to **Ad Manager -> Ads** - impressions and clicks appear per ad in the list.
 
 ## Ad statuses
 
