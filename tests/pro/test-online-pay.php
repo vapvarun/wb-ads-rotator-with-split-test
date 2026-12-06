@@ -2,8 +2,10 @@
 /**
  * Paying the rest of an order online (card 10579111511, owner decision D1):
  * the Balance is used first, the shortfall is paid through the SDK's top-up
- * checkout in whole credits (at least the minimum), the ad waits as Awaiting
- * payment, and fund_awaiting() sends it to review once the payment lands.
+ * checkout to the cent (SDK 1.15.0 amount_money; at least the minimum), the
+ * ad waits as Awaiting payment, and fund_awaiting() sends it to review once
+ * the payment lands. The checkout names the ad and carries the billing
+ * address; an older SDK still gets whole credits.
  *
  * @package WBAM\Tests
  */
@@ -92,22 +94,25 @@ class Test_Online_Pay extends Pro_Test_Case {
 		);
 	}
 
-	public function test_shortfall_is_whole_credits_and_at_least_the_minimum(): void {
+	public function test_shortfall_is_exact_and_at_least_the_minimum(): void {
 		$this->fund( 1000 ); // $10.00 Balance.
 		$id  = (int) $this->advertiser->id;
 		$pay = Credits_Bridge::online_payment( $id, 25.00 );
 		$this->assertNotNull( $pay );
 		$this->assertSame( 15.0, $pay['short'], 'The Balance is used first.' );
-		$this->assertSame( 15, $pay['credits'] );
+		$this->assertSame( 15, $pay['credits'], 'Whole credits stay as the older SDK\'s fallback.' );
 		$this->assertSame( 15.0, $pay['amount'] );
+		$this->assertSame( 15.0, $pay['amount_money'] );
 		$this->assertSame( array( 'stripe' ), array_keys( $pay['gateways'] ), 'Only available gateways.' );
 		$this->assertStringEndsWith( '/wbcom-credits/v1/wbam-pro/checkout/', $pay['checkout'] );
 
-		$this->assertSame( 16, Credits_Bridge::online_payment( $id, 25.01 )['credits'], 'A part credit rounds up.' );
+		$cents = Credits_Bridge::online_payment( $id, 25.01 );
+		$this->assertSame( 15.01, $cents['amount'], 'A part credit is charged to the cent, not rounded up.' );
+		$this->assertFalse( $cents['minimum'] );
 		$small = Credits_Bridge::online_payment( $id, 13.25 );
 		$this->assertSame( 3.25, $small['short'] );
-		$this->assertSame( Credits_Bridge::MIN_TOPUP_CREDITS, $small['credits'], 'The SDK minimum applies.' );
-		$this->assertSame( 10.0, $small['amount'] );
+		$this->assertSame( 10.0, $small['amount'], 'The smallest online payment applies.' );
+		$this->assertTrue( $small['minimum'] );
 
 		// Negative cases: nothing due, no online gateway, a managed advertiser.
 		$this->assertNull( Credits_Bridge::online_payment( $id, 10.00 ), 'The Balance covers it: no payment, no Send and pay.' );
@@ -123,14 +128,15 @@ class Test_Online_Pay extends Pro_Test_Case {
 		$this->assertSame( Ad_Submission::AWAITING_PAYMENT, $sent->status );
 		$manager = Ad_Submission_Manager::get_instance();
 		$pay     = $manager->pay_now( $sent );
-		$this->assertSame( 25, $pay['credits'] );
+		$this->assertSame( 25.0, $pay['amount_money'] );
+		$this->assertSame( 'Pay online', $pay['item_name'], 'Pay now names the ad.' );
 		$this->assertStringContainsString( 'wbam_pay=return', $pay['return_url'] );
 		$this->assertStringContainsString( 'wbam_ad=' . (int) $sent->ad_id, $pay['return_url'] );
 
 		// A partial top-up: Pay now asks only for the rest.
 		$this->fund( 1200 );
 		$this->assertSame( Ad_Submission::AWAITING_PAYMENT, $manager->get( (int) $sent->id )->status, 'Not covered yet.' );
-		$this->assertSame( 13, $manager->pay_now( $manager->get( (int) $sent->id ) )['credits'] );
+		$this->assertSame( 13.0, $manager->pay_now( $manager->get( (int) $sent->id ) )['amount'] );
 		$this->assertSame( 1200, $this->balance(), 'Nothing held before the payment.' );
 
 		// The return page holds nothing: its notice reads the ad, money untouched.
@@ -153,12 +159,141 @@ class Test_Online_Pay extends Pro_Test_Case {
 		$this->assertSame( array(), Revenue_Query::billing_mismatches() );
 	}
 
-	public function test_cents_round_up_to_a_whole_credit_and_the_rest_stays_in_the_balance(): void {
-		// The SDK sells whole credits (1 credit = 1 currency unit here): a $99.99 shortfall pays $100.00.
+	public function test_a_cent_shortfall_is_charged_exactly(): void {
+		// SDK 1.15.0 sells exact amounts: a $99.99 shortfall pays $99.99, not $100.00.
 		$pay = Credits_Bridge::online_payment( (int) $this->advertiser->id, 99.99 );
 		$this->assertSame( 99.99, $pay['short'] );
+		$this->assertSame( 99.99, $pay['amount'] );
+		$this->assertSame( 99.99, $pay['amount_money'] );
+		$this->assertFalse( $pay['minimum'] );
+		$this->assertSame( 100, $pay['credits'], 'Only the older-SDK fallback is whole credits.' );
+	}
+
+	/**
+	 * Start the SDK checkout for $pay as portal.js does (WBAMOnlinePay.start()),
+	 * with Stripe's API stubbed, and return the Stripe session request body.
+	 *
+	 * @param array $pay     online_payment() result.
+	 * @param array $billing The Review step's billing fields.
+	 * @param array $customer Captured Stripe customer request body (out).
+	 * @return array{0: \WP_REST_Response|\WP_Error, 1: array}
+	 */
+	private function checkout( array $pay, array $billing, &$customer = null ): array {
+		$session = array();
+		$stub    = function ( $pre, $args, $url ) use ( &$session, &$customer ) {
+			if ( 0 === strpos( $url, 'https://api.stripe.com/v1/customers' ) ) {
+				if ( 'GET' === ( $args['method'] ?? 'GET' ) ) {
+					return array( 'response' => array( 'code' => 200 ), 'body' => '{"data":[]}' );
+				}
+				parse_str( (string) $args['body'], $customer );
+				return array( 'response' => array( 'code' => 200 ), 'body' => '{"id":"cus_test_1"}' );
+			}
+			if ( 'https://api.stripe.com/v1/checkout/sessions' === $url ) {
+				parse_str( (string) $args['body'], $session );
+				return array( 'response' => array( 'code' => 200 ), 'body' => '{"id":"cs_test_exact_' . $this->user . '","url":"https://checkout.stripe.com/c/pay/cs_test_exact"}' );
+			}
+			return $pre;
+		};
+		add_filter( 'pre_http_request', $stub, 10, 3 );
+		wp_set_current_user( $this->user );
+		// The same body portal.js posts: credits always, amount_money and item_name when the SDK takes them.
+		$body = array_filter(
+			array(
+				'credits'      => $pay['credits'],
+				'amount_money' => $pay['amount_money'] ?? null,
+				'item_name'    => $pay['item_name'] ?? '',
+				'billing'      => array_merge( $pay['billing'] ?? array(), $billing ),
+			)
+		);
+		$request = new \WP_REST_Request( 'POST', '/wbcom-credits/v1/wbam-pro/checkout/stripe' );
+		$request->set_body_params( $body );
+		$response = rest_do_request( $request );
+		remove_filter( 'pre_http_request', $stub, 10 );
+		return array( $response, $session );
+	}
+
+	/** The Stripe webhook for the session checkout() started, for what Stripe charged. */
+	private function paid( int $minor ): void {
+		( new \Wbcom\Credits\Gateways\Stripe() )->handle_webhook(
+			Credits_Bridge::SLUG,
+			array(
+				'id'   => 'evt_exact_' . $this->user . '_' . $minor,
+				'type' => 'checkout.session.completed',
+				'data' => array( 'object' => array( 'id' => 'cs_test_exact_' . $this->user, 'payment_status' => 'paid', 'amount_total' => $minor, 'currency' => strtolower( wbam_get_currency_code() ), 'payment_intent' => 'pi_exact_' . $this->user ) ),
+			)
+		);
+		self::flush_credits_balance_cache();
+	}
+
+	private function review_billing(): array {
+		return array(
+			'billing_first_name' => 'Asha',
+			'billing_last_name'  => 'Rao',
+			'billing_email'      => 'asha@example.test',
+			'billing_country'    => 'US',
+		);
+	}
+
+	public function test_exact_99_99_is_charged_and_credited_and_the_order_leaves_zero(): void {
+		global $wpdb;
+		$wpdb->update( $wpdb->prefix . 'wbam_packages', array( 'price' => 99.99 ), array( 'id' => $this->package_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		update_user_meta( $this->user, 'wbam_profile_extra', array( 'address_line1' => '1 Main St', 'city' => 'Austin', 'postal_code' => '73301', 'country' => 'US' ) );
+		$sent = $this->send();
+		$this->assertSame( Ad_Submission::AWAITING_PAYMENT, $sent->status );
+		$pay = Ad_Submission_Manager::get_instance()->pay_now( $sent );
+		$this->assertSame( 99.99, $pay['amount_money'] );
+
+		$customer = array();
+		list( $response, $session ) = $this->checkout( $pay, $this->review_billing(), $customer );
+		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+		$this->assertSame( '9999', $session['line_items'][0]['price_data']['unit_amount'], 'Stripe charges $99.99, not $100.00.' );
+		$this->assertSame( 'Pay online', $session['line_items'][0]['price_data']['product_data']['name'], 'The payment page names the ad, not "100 credits".' );
+		$this->assertSame( 'cus_test_1', $session['customer'], 'Stripe pre-fills from the buyer\'s Customer.' );
+		$this->assertSame( 'asha@example.test', $customer['email'] );
+		$this->assertSame( 'US', $customer['address']['country'], 'The country is the member\'s, not guessed by Stripe.' );
+		$this->assertSame( '1 Main St', $customer['address']['line1'], 'The Profile address reaches the checkout.' );
+
+		$this->paid( 9999 );
+		$after = Ad_Submission_Manager::get_instance()->get( (int) $sent->id );
+		$this->assertSame( 'pending', $after->status, 'fund_awaiting() sent the ad to review.' );
+		$this->assertSame( 0, $this->balance(), 'The $99.99 credited is exactly the $99.99 held: $0.00 left.' );
+	}
+
+	public function test_below_the_minimum_pays_ten_and_leaves_exactly_5_01(): void {
+		global $wpdb;
+		$wpdb->update( $wpdb->prefix . 'wbam_packages', array( 'price' => 99.99 ), array( 'id' => $this->package_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$this->fund( 9500 ); // $95.00.
+		$sent = $this->send();
+		$pay  = Ad_Submission_Manager::get_instance()->pay_now( $sent );
+		$this->assertSame( 4.99, $pay['short'] );
+		$this->assertSame( 10.0, $pay['amount'], 'Raised to the $10.00 minimum.' );
+		$this->assertTrue( $pay['minimum'] );
+		$this->assertSame( 'The smallest online payment is $10.00, so $5.01 stays in your Balance.', Credits_Bridge::pay_split( 99.99, $pay['balance'], $pay['amount'], $pay['minimum'] )['rest'], 'Said on Review before paying.' );
+
+		list( $response, $session ) = $this->checkout( $pay, $this->review_billing() );
+		$this->assertSame( 200, $response->get_status() );
+		$this->assertSame( '1000', $session['line_items'][0]['price_data']['unit_amount'] );
+		$this->paid( 1000 );
+		$this->assertSame( 'pending', Ad_Submission_Manager::get_instance()->get( (int) $sent->id )->status );
+		$this->assertSame( 501, $this->balance(), '$95.00 + $10.00 - $99.99 = $5.01.' );
+	}
+
+	public function test_an_older_sdk_still_takes_whole_credits(): void {
+		add_filter( 'wbam_pro_exact_checkout', '__return_false' );
+		$pay = Credits_Bridge::online_payment( (int) $this->advertiser->id, 99.99 );
+		$cfg = Credits_Bridge::online_checkout_config();
+		remove_filter( 'wbam_pro_exact_checkout', '__return_false' );
+		$this->assertFalse( $cfg['exact'], 'portal.js quotes whole credits too.' );
+		$this->assertArrayNotHasKey( 'amount_money', $pay, 'Not sent to an SDK that does not take it.' );
 		$this->assertSame( 100, $pay['credits'] );
 		$this->assertSame( 100.0, $pay['amount'] );
+
+		// What an older SDK reads from the body: credits only, still a valid whole-credit checkout.
+		list( $response, $session ) = $this->checkout( $pay, $this->review_billing() );
+		$this->assertSame( 200, $response->get_status(), wp_json_encode( $response->get_data() ) );
+		$this->assertSame( '10000', $session['line_items'][0]['price_data']['unit_amount'] );
+		$this->paid( 10000 );
+		$this->assertSame( 10000, $this->balance() );
 	}
 
 	public function test_a_revenue_row_for_a_deleted_order_still_names_it(): void {

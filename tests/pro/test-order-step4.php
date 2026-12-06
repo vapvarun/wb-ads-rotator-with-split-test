@@ -150,22 +150,27 @@ class Test_Order_Step4 extends Pro_Test_Case {
 	public function split_cases(): array {
 		return array(
 			// due, balance, amount, minimum, from, after.
-			'tiny Balance, charge covers all' => array( 25.00, 0.01, 25.00, false, 0.00, 0.01 ),
-			'no Balance, rounding'            => array( 99.99, 0.00, 100.00, false, 0.00, 0.01 ),
-			'partly, rounding'                => array( 40.00, 10.01, 30.00, false, 10.00, 0.01 ),
+			'no Balance, exact cents'         => array( 99.99, 0.00, 99.99, false, 0.00, 0.00 ),
+			'partly, exact cents'             => array( 40.00, 10.01, 29.99, false, 10.01, 0.00 ),
 			'partly, exact'                   => array( 40.00, 10.00, 30.00, false, 10.00, 0.00 ),
 			'minimum top-up'                  => array( 3.00, 1.00, 10.00, true, 0.00, 8.00 ),
+			'minimum, Balance left alone'     => array( 5.00, 0.01, 10.00, true, 0.00, 5.01 ),
+			'minimum, $95.00 and $99.99'      => array( 99.99, 95.00, 10.00, true, 89.99, 5.01 ),
 		);
 	}
 
 	/** Gap 1: the Review note never says a Balance is used that the charge leaves alone. */
 	public function test_pay_note_is_true_in_every_balance_case(): void {
-		$tiny = Credits_Bridge::pay_split( 25.00, 0.01, 25.00, false );
-		$this->assertSame( 'If the ad isn\'t approved, all $25.00 comes back to your Balance. Online payments are in whole amounts, so $0.01 stays in your Balance.', $tiny['note'] );
+		// A minimum charge that covers the order leaves a tiny Balance alone: never "used first".
+		$tiny = Credits_Bridge::pay_split( 5.00, 0.01, 10.00, true );
+		$this->assertSame( 'If the ad isn\'t approved, all $5.00 comes back to your Balance. The smallest online payment is $10.00, so $5.01 stays in your Balance.', $tiny['note'] );
 		$this->assertStringNotContainsString( 'used first', $tiny['note'], 'The old note: "Your $0.01 is used first ... $0.01 stays in your Balance".' );
 
-		$partly = Credits_Bridge::pay_split( 40.00, 10.01, 30.00, false );
-		$this->assertSame( '$10.00 of your Balance is used first. If the ad isn\'t approved, all $40.00 comes back to your Balance. Online payments are in whole amounts, so $0.01 stays in your Balance.', $partly['note'] );
+		// Exact cents: the whole Balance is used and nothing is left over to explain.
+		$partly = Credits_Bridge::pay_split( 40.00, 10.01, 29.99, false );
+		$this->assertSame( '$10.01 of your Balance is used first. If the ad isn\'t approved, all $40.00 comes back to your Balance.', $partly['note'] );
+		$this->assertSame( '$89.99 of your Balance is used first. If the ad isn\'t approved, all $99.99 comes back to your Balance. The smallest online payment is $10.00, so $5.01 stays in your Balance.', Credits_Bridge::pay_split( 99.99, 95.00, 10.00, true )['note'] );
+		$this->assertStringNotContainsString( 'whole amounts', Credits_Bridge::pay_split( 99.99, 0.00, 100.00, false )['note'], 'An older SDK\'s rounding is said plainly.' );
 		$this->assertSame( '', Credits_Bridge::pay_split( 40.00, 10.00, 30.00, false )['rest'], 'Nothing left over: no leftover line.' );
 		$this->assertSame( 'The smallest online payment is $10.00, so $8.00 stays in your Balance.', Credits_Bridge::pay_split( 3.00, 1.00, 10.00, true )['rest'] );
 
@@ -176,7 +181,7 @@ class Test_Order_Step4 extends Pro_Test_Case {
 			$split = Credits_Bridge::pay_split( $c[0], $c[1], $c[2], $c[3] );
 			$this->assertEqualsWithDelta( $c[4], $split['from'], 0.001, $name );
 			$this->assertEqualsWithDelta( $c[5], $split['after'], 0.001, $name );
-			// The Balance used plus the charge is exactly the order, and nothing more stays than the rounding.
+			// The Balance used plus the charge is exactly the order; only the minimum leaves money over.
 			$this->assertEqualsWithDelta( $c[0], $split['from'] + $c[2] - ( $split['after'] - ( $c[1] - $split['from'] ) ), 0.001, $name );
 		}
 	}
@@ -210,9 +215,9 @@ class Test_Order_Step4 extends Pro_Test_Case {
 		$this->assertSame( Ad_Submission::AWAITING_PAYMENT, $sent->status );
 
 		$html = $this->ads_tab();
-		$this->assertStringContainsString( 'Pay $25.00 now', $html );
+		$this->assertStringContainsString( 'Pay $24.98 now', $html, 'The exact shortfall, to the cent.' );
 		$this->assertStringNotContainsString( 'Short by', $html, 'The old row: "Short by $24.98" beside "Pay $25.00 now".' );
-		$this->assertStringContainsString( 'Online payments are in whole amounts, so $0.02 stays in your Balance.', $html );
+		$this->assertStringNotContainsString( 'stays in your Balance', $html, 'Old: "Online payments are in whole amounts, so $0.02 stays in your Balance."' );
 
 		// Negative: a manual-payment site has no Pay button, so the shortfall is the line.
 		$this->online( false );
@@ -292,7 +297,7 @@ class Test_Order_Step4 extends Pro_Test_Case {
 		$this->assertTrue( $map[ $order_id ] );
 	}
 
-	/** B: REST says cancelled; deleting the advertiser keeps every order and ledger row. */
+	/** B: REST says cancelled; deleting the advertiser keeps every order and ledger row (card 10579127496). */
 	public function test_rest_and_advertiser_delete_keep_the_money_trail(): void {
 		$this->fund( 2500 );
 		$order_id = (int) $this->send()->campaign_id;
@@ -306,21 +311,11 @@ class Test_Order_Step4 extends Pro_Test_Case {
 		$this->assertSame( array( 'deleted' => false, 'cancelled' => true ), $response->get_data() ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		$this->assertNotNull( Campaign_Manager::get_instance()->get( $order_id ), 'REST kept it.' );
 
-		// Its tables cascade from the advertiser row: deleting it would have purged every order (old code).
-		$kept = $this->as_admin( fn() => Advertiser_Manager::get_instance()->delete( (int) $this->advertiser->id ) );
-		$this->assertWPError( $kept );
-		$this->assertSame( 'wbam_advertiser_kept', $kept->get_error_code() );
-		$this->assertNotNull( Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id ) );
+		// Deleting the advertiser keeps every order (card 10579127496: the cascade is gone, records stay).
+		$this->assertTrue( $this->as_admin( fn() => Advertiser_Manager::get_instance()->delete( (int) $this->advertiser->id ) ) );
+		$this->assertNull( Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id ) );
 		$this->assertNotNull( Campaign_Manager::get_instance()->get( $order_id ), 'No purge: the order stays.' );
 
-		// Deleting the WordPress user keeps the account too, suspended, with nothing settled.
-		Advertiser_Manager::get_instance()->cleanup_on_user_delete( $this->user );
-		$this->assertSame( 'suspended', Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id )->status );
-		$this->assertNotNull( Campaign_Manager::get_instance()->get( $order_id ) );
-
-		// Negative: an account with no trail at all is still deleted.
-		$empty = Advertiser_Manager::get_instance()->get_or_create( (int) self::factory()->user->create() );
-		$this->assertTrue( $this->as_admin( fn() => Advertiser_Manager::get_instance()->delete( (int) $empty->id ) ) );
 		$this->assertEqualsWithDelta( 0.0, Revenue_Ledger::net_charged( (int) $this->advertiser->id, 'campaign', $order_id ), 0.001 );
 		$this->assertNotEmpty( Revenue_Ledger::charges_by_item( (int) $this->advertiser->id, 'campaign', array( $order_id ) ), 'Its ledger rows stay.' );
 	}
@@ -440,11 +435,12 @@ class Test_Order_Step4 extends Pro_Test_Case {
 		$this->assertSame( array(), array_values( array_filter( $this->mail, fn( $m ) => $email === $m['to'] ) ), 'At "Send and pay" the advertiser is at the checkout: no "Waiting for payment" email.' );
 
 		$this->mail = array();
-		$this->fund( 2500 ); // The card payment lands.
+		$this->fund( 2499 ); // The card payment lands: the exact $24.99 shortfall.
 		$mine = array_values( array_filter( $this->mail, fn( $m ) => $email === $m['to'] ) );
 		$this->assertCount( 1, $mine, 'Old: "Funds added" as well.' );
 		$this->assertStringContainsString( 'Payment received', $mine[0]['subject'] );
-		$this->assertStringContainsString( 'Payment received. $25.00 is held until the ad is reviewed, and $0.01 stays in your Balance.', $mine[0]['message'] );
+		$this->assertStringContainsString( 'Payment received. $25.00 is held until the ad is reviewed.', $mine[0]['message'] );
+		$this->assertStringNotContainsString( 'stays in your Balance', $mine[0]['message'], 'Old: "and $0.01 stays in your Balance" after a rounded-up $25.00.' );
 		$this->assertSame( 'pending', Ad_Submission_Manager::get_instance()->get( (int) $sent->id )->status );
 
 		// Negative: a plain top-up with nothing waiting still says "Funds added".

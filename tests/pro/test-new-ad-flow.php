@@ -180,7 +180,8 @@ class Test_New_Ad_Flow extends Pro_Test_Case {
 		$this->assertStringContainsString( 'payBalanceFirst', $body, 'Partly: what the Balance gives is used first (Credits_Bridge::pay_split()).' );
 		$this->assertStringContainsString( 'payAllBack', $body, 'None: all of it comes back if not approved.' );
 		$this->assertStringContainsString( 'sendAndPay', $body );
-		$this->assertStringContainsString( 'payRounded', $body, 'Whole credits: what is over the shortfall stays in the Balance, and is said.' );
+		$this->assertStringContainsString( 'payMinimum', $body, 'Below the smallest online payment: what is over the shortfall stays in the Balance, and is said.' );
+		$this->assertStringNotContainsString( 'payRounded', $body, 'Exact cents: no "Online payments are in whole amounts" note.' );
 
 	}
 
