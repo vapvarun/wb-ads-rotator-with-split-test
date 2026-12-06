@@ -87,7 +87,7 @@ class Test_Online_Pay extends Pro_Test_Case {
 			array(
 				'title'     => 'Pay online',
 				'ad_type'   => 'image',
-				'image_url' => 'https://example.com/x.png',
+				'image_url' => self::own_image_url( (int) $this->advertiser->id ),
 				'link_url'  => 'https://example.com',
 			),
 			$this->package_id
@@ -343,7 +343,7 @@ class Test_Online_Pay extends Pro_Test_Case {
 		);
 		$package    = \WBAM_Pro\Modules\Packages\Package_Manager::get_instance()->get( (int) $wpdb->insert_id );
 		$this->fund( 10000 );
-		$submission = Ad_Submission_Manager::get_instance()->submit_ad( $this->advertiser->id, array( 'title' => 'Clicks', 'ad_type' => 'image', 'image_url' => 'https://example.com/x.png', 'link_url' => 'https://example.com' ), (int) $package->id );
+		$submission = Ad_Submission_Manager::get_instance()->submit_ad( $this->advertiser->id, array( 'title' => 'Clicks', 'ad_type' => 'image', 'image_url' => self::own_image_url( (int) $this->advertiser->id ), 'link_url' => 'https://example.com' ), (int) $package->id );
 		$confirm    = Ad_Submission_Manager::get_instance()->approve_confirm( $submission, false, $package, $this->advertiser, '' );
 		$this->assertStringContainsString( 'runs on its $50.00 budget', $confirm );
 		$this->assertStringNotContainsString( 'kept as payment', $confirm, 'A budget is not a payment.' );

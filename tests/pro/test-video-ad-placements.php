@@ -90,7 +90,7 @@ class Test_Video_Ad_Placements extends Pro_Test_Case {
 			array(
 				'title'     => 'Image ad, package placements',
 				'ad_type'   => 'image',
-				'image_url' => 'https://example.com/x.png',
+				'image_url' => self::own_image_url( (int) $this->advertiser->id ),
 			),
 			$this->package_id
 		);

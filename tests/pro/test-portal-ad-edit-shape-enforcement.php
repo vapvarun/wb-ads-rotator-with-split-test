@@ -50,7 +50,7 @@ class Test_Portal_Ad_Edit_Shape_Enforcement extends Pro_Test_Case {
 			$this->ad_id,
 			array(
 				'ad_type'    => 'image',
-				'image_url'  => 'https://example.com/square.png',
+				'image_url'  => self::own_image_url( (int) $this->advertiser->id ),
 				'ad_format'  => 'custom',
 				'ad_width'   => 300,
 				'ad_height'  => 250,

@@ -97,7 +97,7 @@ class Test_Order_Hold extends Pro_Test_Case {
 			array(
 				'title'     => $title,
 				'ad_type'   => 'image',
-				'image_url' => 'https://example.com/x.png',
+				'image_url' => self::own_image_url( (int) $this->advertiser->id ),
 				'link_url'  => 'https://example.com',
 			),
 			$package_id,
@@ -298,7 +298,7 @@ class Test_Order_Hold extends Pro_Test_Case {
 		$other_user = (int) self::factory()->user->create();
 		$other      = Advertiser_Manager::get_instance()->get_or_create( $other_user );
 		Advertiser_Manager::get_instance()->update_status( (int) $other->id, 'active' );
-		$theirs = Ad_Submission_Manager::get_instance()->submit_ad( (int) $other->id, array( 'title' => 'X', 'ad_type' => 'image', 'image_url' => 'https://example.com/x.png', 'link_url' => 'https://example.com' ), 0, array( 'order_id' => (int) $first->campaign_id ) );
+		$theirs = Ad_Submission_Manager::get_instance()->submit_ad( (int) $other->id, array( 'title' => 'X', 'ad_type' => 'image', 'image_url' => self::own_image_url( (int) $other->id ), 'link_url' => 'https://example.com' ), 0, array( 'order_id' => (int) $first->campaign_id ) );
 		$this->assertWPError( $theirs );
 		$this->assertSame( 'wbam_order_not_found', $theirs->get_error_code() );
 

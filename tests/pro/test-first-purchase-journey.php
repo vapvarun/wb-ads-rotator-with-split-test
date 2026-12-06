@@ -59,7 +59,7 @@ class Test_First_Purchase_Journey extends Pro_Test_Case {
 			array(
 				'title'      => 'Fresh bread every morning',
 				'ad_type'    => 'image',
-				'image_url'  => 'https://example.com/bread.png',
+				'image_url'  => self::own_image_url( (int) $this->advertiser->id ),
 				'link_url'   => 'https://example.com',
 				'placements' => array( (string) array_key_first( wbam_pro_get_selectable_placements() ) ),
 			),

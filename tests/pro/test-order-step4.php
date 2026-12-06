@@ -123,7 +123,7 @@ class Test_Order_Step4 extends Pro_Test_Case {
 			array(
 				'title'     => $title,
 				'ad_type'   => 'image',
-				'image_url' => 'https://example.com/x.png',
+				'image_url' => self::own_image_url( (int) $this->advertiser->id ),
 				'link_url'  => 'https://example.com',
 			),
 			$order_id ? 0 : ( $package_id ? $package_id : $this->package_id ),
@@ -286,7 +286,7 @@ class Test_Order_Step4 extends Pro_Test_Case {
 		// Negative: an order that never touched money (waiting for payment) is deleted.
 		$other  = Advertiser_Manager::get_instance()->get_or_create( (int) self::factory()->user->create() );
 		Advertiser_Manager::get_instance()->update_status( (int) $other->id, 'active' );
-		$unpaid = Ad_Submission_Manager::get_instance()->submit_ad( (int) $other->id, array( 'title' => 'Unpaid', 'ad_type' => 'image', 'image_url' => 'https://example.com/x.png', 'link_url' => 'https://example.com' ), $this->package_id ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$unpaid = Ad_Submission_Manager::get_instance()->submit_ad( (int) $other->id, array( 'title' => 'Unpaid', 'ad_type' => 'image', 'image_url' => self::own_image_url( (int) $other->id ), 'link_url' => 'https://example.com' ), $this->package_id ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
 		$this->assertSame( Ad_Submission::AWAITING_PAYMENT, $unpaid->status );
 		$this->assertFalse( Campaign_Manager::keeps_on_delete( $manager->get( (int) $unpaid->campaign_id ) ) );
 		$this->assertTrue( $this->as_admin( fn() => $manager->delete( (int) $unpaid->campaign_id ) ) );

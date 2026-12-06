@@ -58,7 +58,7 @@ class Test_Ad_Submission_Shape_Enforcement extends Pro_Test_Case {
 			array(
 				'title'      => 'Square ad',
 				'ad_type'    => 'image',
-				'image_url'  => 'https://example.com/square.png',
+				'image_url'  => self::own_image_url( (int) $this->advertiser->id ),
 				'link_url'   => 'https://example.com',
 				'ad_format'  => 'custom',
 				'ad_width'   => 300,

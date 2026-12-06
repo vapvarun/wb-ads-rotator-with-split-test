@@ -54,7 +54,7 @@ class Test_Approve_Reject_Show_Money extends Pro_Test_Case {
 			array(
 				'title'     => 'Money probe',
 				'ad_type'   => 'image',
-				'image_url' => 'https://example.com/x.png',
+				'image_url' => self::own_image_url( (int) $this->advertiser->id ),
 				'link_url'  => 'https://example.com',
 			),
 			(int) $wpdb->insert_id

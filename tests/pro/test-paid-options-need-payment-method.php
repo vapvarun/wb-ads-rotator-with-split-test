@@ -55,7 +55,7 @@ class Test_Paid_Options_Need_Payment_Method extends Pro_Test_Case {
 			array(
 				'title'     => 'Paid ad',
 				'ad_type'   => 'image',
-				'image_url' => 'https://example.com/x.png',
+				'image_url' => self::own_image_url( (int) $this->advertiser->id ),
 				'link_url'  => 'https://example.com',
 			),
 			$this->package_id

@@ -85,7 +85,7 @@ class Test_Advertiser_Delete_Keeps_Trail extends Pro_Test_Case {
 			array(
 				'title'     => 'Trail ad',
 				'ad_type'   => 'image',
-				'image_url' => 'https://example.com/x.png',
+				'image_url' => self::own_image_url( (int) $this->advertiser->id ),
 				'link_url'  => 'https://example.com',
 			),
 			$this->package_id

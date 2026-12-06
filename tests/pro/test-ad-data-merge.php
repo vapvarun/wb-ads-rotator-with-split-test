@@ -39,16 +39,19 @@ class Test_Ad_Data_Merge extends Pro_Test_Case {
 	}
 
 	public function test_portal_and_rest_saves_keep_owner_options(): void {
-		$ad_id = $this->owner_configured_ad();
+		$ad_id      = $this->owner_configured_ad();
+		$advertiser = \WBAM_Pro\Modules\Advertisers\Advertiser_Manager::get_instance()->get_or_create( (int) self::factory()->user->create( array( 'role' => 'subscriber' ) ) );
+		update_post_meta( $ad_id, '_wbam_advertiser_id', (int) $advertiser->id );
+		$new_image = self::own_image_url( (int) $advertiser->id );
 		Ad_Submission_Manager::get_instance()->update_ad_meta(
 			$ad_id,
 			array(
 				'ad_type'   => 'image',
-				'image_url' => 'https://example.com/new.png',
+				'image_url' => $new_image,
 				'click_url' => 'https://example.com',
 			)
 		);
-		$this->assertSame( 'https://example.com/new.png', get_post_meta( $ad_id, '_wbam_ad_data', true )['image_url'], 'The advertiser\'s creative change lands.' );
+		$this->assertSame( $new_image, get_post_meta( $ad_id, '_wbam_ad_data', true )['image_url'], 'The advertiser\'s creative change lands.' );
 		$this->assert_owner_keys_kept( $ad_id, 'A portal edit' );
 
 		$ad_id = $this->owner_configured_ad();

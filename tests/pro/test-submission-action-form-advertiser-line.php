@@ -47,7 +47,7 @@ class Test_Submission_Action_Form_Advertiser_Line extends Pro_Test_Case {
 			array(
 				'title'     => 'Advertiser Line Ad',
 				'ad_type'   => 'image',
-				'image_url' => 'https://example.com/x.png',
+				'image_url' => self::own_image_url( (int) $advertiser->id ),
 				'link_url'  => 'https://example.com',
 			),
 			$package_id

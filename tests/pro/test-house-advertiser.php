@@ -52,7 +52,7 @@ class Test_House_Advertiser extends Pro_Test_Case {
 			array(
 				'title'     => 'Holiday offer',
 				'ad_type'   => 'image',
-				'image_url' => 'https://example.com/a.png',
+				'image_url' => self::own_image_url( (int) $adv->id ),
 				'click_url' => 'https://example.com',
 			),
 			(int) $this->package->id

@@ -60,7 +60,7 @@ class Test_Member_Profile extends Pro_Test_Case {
 			array(
 				'title'     => 'Member ad attempt',
 				'ad_type'   => 'image',
-				'image_url' => 'https://example.com/x.png',
+				'image_url' => self::own_image_url( (int) $member->id ),
 				'link_url'  => 'https://example.com',
 			)
 		);

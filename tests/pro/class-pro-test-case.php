@@ -45,6 +45,31 @@ abstract class Pro_Test_Case extends WP_UnitTestCase {
 		parent::tear_down();
 	}
 
+	/**
+	 * URL of an image the advertiser uploaded. Ad creatives only take the
+	 * advertiser's own media (Ad_Submission_Manager::own_creative()).
+	 *
+	 * @param int $advertiser_id Advertiser row ID.
+	 * @return string
+	 */
+	protected static function own_image_url( int $advertiser_id ): string {
+		global $wpdb;
+		// Callers often read $wpdb->insert_id (a package just made) in the same call.
+		$insert_id = $wpdb->insert_id;
+		$id        = self::factory()->attachment->create_object(
+			'wbam-test-' . wp_generate_password( 8, false ) . '.png',
+			0,
+			array(
+				'post_mime_type' => 'image/png',
+				'post_author'    => (int) \WBAM_Pro\Core\Credits_Bridge::get_user_id( $advertiser_id ),
+			)
+		);
+
+		$wpdb->insert_id = $insert_id;
+
+		return (string) wp_get_attachment_url( $id );
+	}
+
 	/** @var array<string,mixed> Option values snapshotted by snapshot_options(). */
 	private array $option_snapshot = array();
 

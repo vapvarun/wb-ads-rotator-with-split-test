@@ -66,7 +66,7 @@ class Test_Order_QA_Step4_Findings extends Pro_Test_Case {
 			array(
 				'title'     => $title,
 				'ad_type'   => 'image',
-				'image_url' => 'https://example.com/x.png',
+				'image_url' => self::own_image_url( (int) $this->advertiser->id ),
 				'link_url'  => 'https://example.com',
 			),
 			$order_id ? 0 : $this->package_id,
