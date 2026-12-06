@@ -507,4 +507,177 @@ class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 		remove_filter( 'wbam_billable_event_cap', $limit );
 		$this->assertSame( 30, $granted, 'At most 30 claims a minute from one visitor.' );
 	}
+
+	/** Make the probe ad a published, enabled video ad on its CPC campaign. */
+	private function make_video_cpc(): void {
+		update_post_meta(
+			$this->ad_id,
+			'_wbam_ad_data',
+			array(
+				'type'      => 'video',
+				'video_url' => 'https://example.com/ad.mp4',
+			)
+		);
+	}
+
+	/**
+	 * Send events to Free's counting endpoint (wbam_viewed).
+	 *
+	 * @param string              $pv     Page-view token.
+	 * @param array<int,mixed>    $events Events.
+	 * @return void
+	 */
+	private function post_viewed( string $pv, array $events ): void {
+		$_POST = array(
+			'pv'     => $pv,
+			'events' => wp_slash( wp_json_encode( $events ) ),
+		);
+		$die   = static function () {
+			return static function () {
+				throw new \WBAM\Tests\Free\Counting_Ajax_Done();
+			};
+		};
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', $die );
+		ob_start();
+		try {
+			\WBAM\Frontend\Frontend::get_instance()->handle_viewed();
+		} catch ( \WBAM\Tests\Free\Counting_Ajax_Done $done ) {
+			unset( $done );
+		}
+		ob_end_clean();
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+		remove_filter( 'wp_die_ajax_handler', $die );
+		$_POST = array();
+	}
+
+	/**
+	 * One in-video break event, as MediaShield sends it.
+	 *
+	 * @param string      $type Event type.
+	 * @param string|null $key  View key; null for the ad's own video key.
+	 * @return array<string,mixed>
+	 */
+	private function video_event( string $type = 'click', ?string $key = null ): array {
+		return array(
+			'ad'        => $this->ad_id,
+			'placement' => 'mediashield_video',
+			'k'         => $key ?? $this->video_key(),
+			'type'      => $type,
+		);
+	}
+
+	/**
+	 * POST /wbam/v1/ads/track and return the status.
+	 *
+	 * @param array<string,mixed> $params Request params.
+	 * @return int
+	 */
+	private function rest_track( array $params ): int {
+		do_action( 'rest_api_init' );
+		$req = new \WP_REST_Request( 'POST', '/wbam/v1/ads/track' );
+		foreach ( $params as $key => $value ) {
+			$req->set_param( $key, $value );
+		}
+
+		return rest_get_server()->dispatch( $req )->get_status();
+	}
+
+	public function test_video_ad_click_counts_and_bills_once_through_the_click_path(): void {
+		$this->make_video_cpc();
+
+		$this->post_viewed( 'video-break-0001', array( $this->video_event() ) );
+		$this->post_viewed( 'video-break-0001', array( $this->video_event() ) );
+		$this->assertSame(
+			array(
+				'impressions' => 0,
+				'clicks'      => 1,
+				'spent'       => 5.0,
+			),
+			$this->billed(),
+			'A video-ad click bills once per break.'
+		);
+
+		$this->assertSame(
+			200,
+			$this->rest_track(
+				array(
+					'ad_id'      => $this->ad_id,
+					'event_type' => 'click',
+					'placement'  => 'mediashield_video',
+					'k'          => $this->video_key(),
+					'pv'         => 'video-break-0002',
+				)
+			)
+		);
+		$this->assertSame( 2, $this->billed()['clicks'], 'The REST track route counts it the same way.' );
+	}
+
+	public function test_video_ad_click_without_or_with_a_wrong_key_is_refused(): void {
+		$this->make_video_cpc();
+
+		$keyless = $this->video_event();
+		unset( $keyless['k'] );
+		$this->post_viewed( 'video-break-0003', array( $keyless, $this->video_event( 'click', '' ), $this->video_event( 'click', 'deadbeefdeadbeef' ), $this->video_event( 'click', \WBAM\Frontend\Frontend::slot_key( $this->ad_id, 'header' ) ) ) );
+		foreach ( array( '', 'deadbeefdeadbeef' ) as $key ) {
+			$this->assertSame(
+				403,
+				$this->rest_track(
+					array(
+						'ad_id'      => $this->ad_id,
+						'event_type' => 'click',
+						'placement'  => 'mediashield_video',
+						'k'          => $key,
+					)
+				)
+			);
+		}
+		$this->assert_not_billed();
+	}
+
+	public function test_video_impressions_stay_claim_only(): void {
+		$this->make_video_cpm();
+
+		$this->post_viewed( 'video-break-0004', array( $this->video_event( 'impression' ) ) );
+		$this->assertSame(
+			404,
+			$this->rest_track(
+				array(
+					'ad_id'      => $this->ad_id,
+					'event_type' => 'impression',
+					'placement'  => 'mediashield_video',
+					'k'          => $this->video_key(),
+				)
+			),
+			'An in-video impression is counted only by wbam_claim_video_impression.'
+		);
+		$this->assert_not_billed();
+	}
+
+	public function test_a_non_video_ad_cannot_be_clicked_on_the_video_placement(): void {
+		// Rich-content ad, with a valid video key for it.
+		$this->post_viewed( 'video-break-0005', array( $this->video_event() ) );
+		$this->assertSame(
+			404,
+			$this->rest_track(
+				array(
+					'ad_id'      => $this->ad_id,
+					'event_type' => 'click',
+					'placement'  => 'mediashield_video',
+					'k'          => $this->video_key(),
+				)
+			)
+		);
+		$this->assert_not_billed();
+	}
+
+	public function test_video_ad_clicks_stop_at_the_billable_cap(): void {
+		$this->make_video_cpc();
+
+		for ( $i = 1; $i <= 4; $i++ ) {
+			$this->post_viewed( 'video-cap-break-' . $i, array( $this->video_event() ) );
+		}
+		$this->assertSame( 2, $this->billed()['clicks'], 'Two clicks an hour per visitor are billed, as anywhere else.' );
+		$this->assertSame( 10.0, $this->billed()['spent'] );
+	}
 }

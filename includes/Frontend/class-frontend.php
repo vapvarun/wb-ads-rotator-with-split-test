@@ -418,7 +418,7 @@ class Frontend {
 		$ad_id     = absint( $event['ad'] );
 		$placement = isset( $event['placement'] ) && is_string( $event['placement'] ) ? $event['placement'] : '';
 
-		if ( ! $ad_id || ! in_array( $event['type'], self::EVENT_TYPES, true ) || ! self::is_known_placement( $placement ) || ! self::valid_slot_key( $ad_id, $placement, $event['k'] ) ) {
+		if ( ! $ad_id || ! in_array( $event['type'], self::EVENT_TYPES, true ) || ! self::is_known_placement( $placement, $event['type'], $ad_id ) || ! self::valid_slot_key( $ad_id, $placement, $event['k'] ) ) {
 			return null;
 		}
 
@@ -432,13 +432,39 @@ class Frontend {
 	/**
 	 * Whether a placement id is one this site renders ads into: a registered
 	 * placement, 'block' (the WB Ad block) or '' (a direct template call).
+	 * The counting doors pass the event type and ad so an extension can let
+	 * one kind of event through for a placement it renders elsewhere.
 	 *
 	 * @since 3.2.0
 	 * @param string $placement Placement ID.
+	 * @param string $type      Event type (impression | click), '' when not an event.
+	 * @param int    $ad_id     Ad ID, 0 when not an event.
 	 * @return bool
 	 */
-	public static function is_known_placement( $placement ) {
-		return in_array( $placement, array( '', 'block' ), true ) || ( is_string( $placement ) && null !== Placement_Engine::get_instance()->get_placement( $placement ) );
+	public static function is_known_placement( $placement, $type = '', $ad_id = 0 ) {
+		if ( in_array( $placement, array( '', 'block' ), true ) || ( is_string( $placement ) && null !== Placement_Engine::get_instance()->get_placement( $placement ) ) ) {
+			return true;
+		}
+
+		if ( '' === $type || ! is_string( $placement ) ) {
+			return false;
+		}
+
+		/**
+		 * Whether the counting endpoint and the REST track routes accept an
+		 * event for a placement the Placement Engine does not register. The
+		 * slot key, the billable cap and the rate limits still apply. Pro
+		 * answers true for clicks on video ads in MediaShield's in-video
+		 * breaks (`mediashield_video`), whose impressions are claimed
+		 * through wbam_claim_video_impression instead.
+		 *
+		 * @since 3.2.0
+		 * @param bool   $known     Default false.
+		 * @param string $placement Placement ID.
+		 * @param string $type      Event type: impression | click.
+		 * @param int    $ad_id     Ad ID.
+		 */
+		return (bool) apply_filters( 'wbam_is_known_placement', false, $placement, (string) $type, absint( $ad_id ) );
 	}
 
 	/**
@@ -827,7 +853,7 @@ class Frontend {
 		}
 
 		$post = get_post( $ad_id );
-		if ( ! $post || 'wbam-ad' !== $post->post_type || ! in_array( $type, self::EVENT_TYPES, true ) || ! self::is_known_placement( $placement ) ) {
+		if ( ! $post || 'wbam-ad' !== $post->post_type || ! in_array( $type, self::EVENT_TYPES, true ) || ! self::is_known_placement( $placement, $type, $ad_id ) ) {
 			return new \WP_Error( 'ad_not_found', __( 'Ad not found.', 'wb-ads-rotator-with-split-test' ), array( 'status' => 404 ) );
 		}
 

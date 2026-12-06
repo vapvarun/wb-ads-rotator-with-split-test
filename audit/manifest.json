@@ -70,7 +70,7 @@
           "POST"
         ],
         "handler": "WBAM\\Frontend\\Frontend::rest_track",
-        "permission": "__return_true; requires the ad's view key k (filter wbam_allow_keyless_track re-allows keyless calls in 3.2.x), rate-limited 60/min/IP",
+        "permission": "__return_true; requires the ad's view key k (filter wbam_allow_keyless_track re-allows keyless calls in 3.2.x) and a known placement (filter wbam_is_known_placement; Pro admits mediashield_video clicks on video ads), rate-limited 60/min/IP",
         "where": "includes/API/class-ads-api.php:125",
         "purpose": "Track impression or click event"
       },
@@ -142,7 +142,7 @@
           "POST"
         ],
         "handler": "WBAM\\Frontend\\Frontend::rest_track",
-        "permission": "__return_true; requires the ad's view key k (filter wbam_allow_keyless_track re-allows keyless calls in 3.2.x), rate-limited 60/min/IP",
+        "permission": "__return_true; requires the ad's view key k (filter wbam_allow_keyless_track re-allows keyless calls in 3.2.x) and a known placement (filter wbam_is_known_placement; Pro admits mediashield_video clicks on video ads), rate-limited 60/min/IP",
         "where": "includes/API/class-analytics-api.php:119",
         "purpose": "Alternative tracking endpoint"
       },
@@ -1360,6 +1360,13 @@
       "args": 2,
       "where": "includes/Admin/class-admin.php:806",
       "purpose": "Filter whether the shared admin token palette should load here. Lets an extension opt a custom screen into the WB Ad Manager admin styling foundation."
+    },
+    {
+      "name": "wbam_is_known_placement",
+      "type": "filter",
+      "args": 4,
+      "where": "includes/Frontend/class-frontend.php:467",
+      "purpose": "Whether the counting endpoint and the REST track routes accept an event for a placement the Placement Engine does not register. The slot key, the billable cap and the rate limits still apply. Pro answers true for clicks on video ads in MediaShield's in-video breaks (`mediashield_video`), whose impressions are claimed through wbam_claim_video_impression instead."
     },
     {
       "name": "wbam_is_module_enabled",
