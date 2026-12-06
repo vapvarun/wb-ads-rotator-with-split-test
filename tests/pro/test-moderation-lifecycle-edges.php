@@ -134,6 +134,8 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 	public function test_deleting_a_live_cpm_ad_returns_the_reserved_budget(): void {
 		global $wpdb;
 		$submission = $this->submit_flat_package_ad( 'Deleted cpm ad' );
+		// An order runs only its own ads (D5): free the ad from its package order first.
+		delete_post_meta( (int) $submission->ad_id, '_wbam_campaign_id' );
 
 		$campaign = Campaign_Manager::get_instance()->create(
 			array(
@@ -148,6 +150,7 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 		);
 		$this->assertNotWPError( $campaign );
 		$wpdb->update( $wpdb->prefix . 'wbam_ad_submissions', array( 'campaign_id' => (int) $campaign->id ), array( 'id' => (int) $submission->id ) );
+		update_post_meta( (int) $submission->ad_id, '_wbam_campaign_id', (int) $campaign->id );
 
 		$before = $this->balance();
 		$this->assertTrue( Campaign_Manager::get_instance()->activate( (int) $campaign->id ) );

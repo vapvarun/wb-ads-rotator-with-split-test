@@ -124,11 +124,16 @@ class Test_Campaign_Create_Ad_Ownership extends Pro_Test_Case {
 		$this->assertSame( (int) $response->get_data()['id'], (int) get_post_meta( $ad, '_wbam_campaign_id', true ) );
 	}
 
-	public function test_admin_can_link_any_ad(): void {
+	/**
+	 * The owner sets up an order with an ad of its advertiser that no order
+	 * has; another advertiser's ad is refused for the owner too (owner
+	 * decision D5: an order runs only its own ads, card 10579111511).
+	 */
+	public function test_admin_links_only_an_ad_of_the_orders_advertiser(): void {
 		$ad = $this->ad( $this->victim_user );
 
 		wp_set_current_user( $this->admin );
-		$campaign = Campaign_Manager::get_instance()->create(
+		$refused = Campaign_Manager::get_instance()->create(
 			array(
 				'advertiser_id' => $this->attacker_id,
 				'name'          => 'Admin set up',
@@ -136,7 +141,16 @@ class Test_Campaign_Create_Ad_Ownership extends Pro_Test_Case {
 				'status'        => 'draft',
 			)
 		);
+		$this->assertWPError( $refused );
 
+		$campaign = Campaign_Manager::get_instance()->create(
+			array(
+				'advertiser_id' => $this->victim_id,
+				'name'          => 'Admin set up',
+				'ad_id'         => $ad,
+				'status'        => 'draft',
+			)
+		);
 		$this->assertNotWPError( $campaign );
 	}
 }
