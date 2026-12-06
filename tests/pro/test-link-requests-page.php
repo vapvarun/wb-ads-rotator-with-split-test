@@ -212,7 +212,7 @@ class Test_Link_Requests_Page extends Pro_Test_Case {
 		$html = $this->render();
 
 		$this->assertMatchesRegularExpression( '#<h4 class="wbam-ad-title"[^>]*>mine\.example</h4>#', $html, 'The title is the site (QA, links card round 3).' );
-		$this->assertStringContainsString( '<p class="wbam-ad-row__facts">Paid link &middot; Anchor', $html, 'The type is said once, leading the facts.' );
+		$this->assertMatchesRegularExpression( '#<p class="wbam-ad-row__facts"><span class="wbam-ad-row__fact">Paid link</span> &middot; (<span class="wbam-ad-row__fact">)?Anchor#', $html, 'The type is said once, leading the facts; a short fact stays whole (card 10579105069).' );
 		$this->assertMatchesRegularExpression( '#<p class="wbam-ad-row__facts">Budget \$50\.00#', $html, 'The budget is its own line.' );
 	}
 }
