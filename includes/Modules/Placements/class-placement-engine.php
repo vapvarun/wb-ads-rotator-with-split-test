@@ -1168,7 +1168,7 @@ class Placement_Engine {
 		<?php else : ?>
 			<?php // Nothing to choose: say where it rotates from instead of a one-option list. ?>
 			<input type="hidden" name="<?php echo esc_attr( $widget->get_field_name( 'placement' ) ); ?>" value="<?php echo esc_attr( $current ); ?>">
-			<p class="description"><?php esc_html_e( 'Rotates the ads that have the Widget placement ticked.', 'wb-ads-rotator-with-split-test' ); ?></p>
+			<p class="description"><?php esc_html_e( 'Rotates the ads that have the Sidebar widget placement ticked.', 'wb-ads-rotator-with-split-test' ); ?></p>
 		<?php endif; ?>
 		<?php if ( $saved !== $current ) : ?>
 			<p class="description"><?php esc_html_e( 'The placement this widget used was removed, so it now rotates Widget.', 'wb-ads-rotator-with-split-test' ); ?></p>
@@ -1202,7 +1202,7 @@ class Placement_Engine {
 
 		return \WBAM\Core\Ad_Status::note(
 			/* translators: %s: placement name, e.g. Widget or Top Sidebar. */
-			sprintf( __( 'No live ad has the %s placement ticked.', 'wb-ads-rotator-with-split-test' ), $placement ? $placement->get_name() : __( 'Widget', 'wb-ads-rotator-with-split-test' ) )
+			sprintf( __( 'No live ad has the %s placement ticked.', 'wb-ads-rotator-with-split-test' ), $placement ? $placement->get_name() : __( 'Sidebar widget', 'wb-ads-rotator-with-split-test' ) )
 		);
 	}
 

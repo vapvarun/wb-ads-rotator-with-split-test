@@ -112,7 +112,7 @@ class Test_First_Run_Journey extends WP_UnitTestCase {
 		$this->assertStringNotContainsString( 'Title (optional):', $html );
 		if ( 1 === count( $owner ) ) {
 			$this->assertStringNotContainsString( '[placement]" >', $html );
-			$this->assertStringContainsString( 'Rotates the ads that have the Widget placement ticked.', $html );
+			$this->assertStringContainsString( 'Rotates the ads that have the Sidebar widget placement ticked.', $html );
 			$this->assertSame( 1, substr_count( $html, '<select' ), 'Only the Ad picker is a list.' );
 		}
 	}

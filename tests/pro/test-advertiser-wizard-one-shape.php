@@ -71,7 +71,12 @@ class Test_Advertiser_Wizard_One_Shape extends Pro_Test_Case {
 			)
 		);
 
-		$this->assertMatchesRegularExpression( '/Short by \D*49\.00/', $this->render_form() );
+		// At $0 every card would say "Short by" its own price: the banner says it once (card 10579111511).
+		$this->assertStringNotContainsString( 'class="wbam-package-short"', $this->render_form() );
+
+		// With some money, the card says how much is missing.
+		\WBAM_Pro\Core\Credits_Bridge::topup( (int) $this->advertiser->id, 10, 'seed' );
+		$this->assertMatchesRegularExpression( '/Short by \D*39\.00/', $this->render_form() );
 	}
 
 	public function test_samples_link_to_the_published_advertise_page(): void {

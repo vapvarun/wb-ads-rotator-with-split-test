@@ -87,19 +87,20 @@ class Test_Low_Balance_Email_Once extends Pro_Test_Case {
 	public function test_debit_below_threshold_sends_one_email_per_24h(): void {
 		$this->fund( 51 );
 
-		// $51 - $49 Starter approval = $2, under the default $10 threshold.
-		Credits_Bridge::charge( (int) $this->advertiser->id, 49, 0, 'Starter', false, Revenue_Ledger::SOURCE_AD_PACKAGE );
+		// $51 - $49 spent = $2, under the default $10 threshold. (A package
+		// hold at send never warns: Test_First_Purchase_Journey.)
+		Credits_Bridge::charge( (int) $this->advertiser->id, 49, 0, 'Starter', false, Revenue_Ledger::SOURCE_MEMBERSHIP );
 		$this->assertSame( 1, $this->mail_count, 'A debit that leaves the balance under threshold must email.' );
 		$this->assertNotEmpty( get_user_meta( $this->advertiser->user_id, '_wbam_low_balance_notified', true ) );
 
-		Credits_Bridge::charge( (int) $this->advertiser->id, 1, 0, 'Another debit', false, Revenue_Ledger::SOURCE_AD_PACKAGE );
+		Credits_Bridge::charge( (int) $this->advertiser->id, 1, 0, 'Another debit', false, Revenue_Ledger::SOURCE_MEMBERSHIP );
 		$this->assertSame( 1, $this->mail_count, 'A second debit within 24h must not email again.' );
 	}
 
 	public function test_debit_above_threshold_sends_nothing(): void {
 		$this->fund( 100 );
 
-		Credits_Bridge::charge( (int) $this->advertiser->id, 49, 0, 'Starter', false, Revenue_Ledger::SOURCE_AD_PACKAGE );
+		Credits_Bridge::charge( (int) $this->advertiser->id, 49, 0, 'Starter', false, Revenue_Ledger::SOURCE_MEMBERSHIP );
 		$this->assertSame( 0, $this->mail_count );
 	}
 
@@ -110,7 +111,7 @@ class Test_Low_Balance_Email_Once extends Pro_Test_Case {
 			array( 'notification_settings' => array( 'low_balance' => false ) )
 		);
 
-		Credits_Bridge::charge( (int) $this->advertiser->id, 49, 0, 'Starter', false, Revenue_Ledger::SOURCE_AD_PACKAGE );
+		Credits_Bridge::charge( (int) $this->advertiser->id, 49, 0, 'Starter', false, Revenue_Ledger::SOURCE_MEMBERSHIP );
 		$this->assertSame( 0, $this->mail_count, 'An advertiser who opted out must not get the email.' );
 	}
 

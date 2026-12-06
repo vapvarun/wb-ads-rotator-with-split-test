@@ -27,7 +27,8 @@ class Widget_Placement implements Placement_Interface {
 	}
 
 	public function get_name() {
-		return __( 'Widget', 'wb-ads-rotator-with-split-test' );
+		// "Sidebar widget", not "Widget": advertisers read this name too (card 10579111511).
+		return __( 'Sidebar widget', 'wb-ads-rotator-with-split-test' );
 	}
 
 	public function get_description() {

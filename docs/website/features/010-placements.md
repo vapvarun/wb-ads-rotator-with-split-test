@@ -47,7 +47,7 @@ How it fits your theme:
 
 ## Your own placements
 
-The built-in **Widget** placement is one pool: every ad widget rotates the same ads. To sell two spots in one sidebar separately, for example a "Top Sidebar" and a "Bottom Sidebar" package, add your own placements.
+The built-in **Sidebar widget** placement is one pool: every ad widget rotates the same ads. To sell two spots in one sidebar separately, for example a "Top Sidebar" and a "Bottom Sidebar" package, add your own placements.
 
 1. Go to **Settings -> Ads & Display -> Placements**. Under the table, in **Add a placement**, type a name (for example `Top Sidebar`), pick a **Size** (Box, Banner, Tower or Billboard) and click **Add placement**. Repeat for `Bottom Sidebar`.
 2. Both appear in the placements table with the built-in ones, with the same **On**, **Advertisers** and **Live ads** columns. Ads, packages and the advertiser's placement step list them by name and size.
