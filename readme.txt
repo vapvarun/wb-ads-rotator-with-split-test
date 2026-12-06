@@ -200,16 +200,24 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 
 = 3.2.0 - December 2026 =
 
-Ads are counted once they are seen, and every screen reads the same numbers.
+Ads are counted once they are seen, every screen reads the same numbers, and paid clicks and views are protected from inflation.
 
 * New      - An impression counts when at least half of the ad is on screen for one second, once per page view, and a click counts once per ad per page view. A hidden ad, such as a sidebar the theme hides on phones, is never counted.
+* New      - Image ads accept high-resolution creatives at exactly 2x or 3x an accepted size, and show them at the normal size so they stay sharp on high-density screens.
+* New      - When an ad starts or stops serving, the page cache of common caching plugins and hosts is cleared, so visitors see the change. Return false from the `wbam_purge_page_cache` filter to keep your cache's own expiry.
 * Improve  - All Ads, Ad Analytics and the advertiser screens read impressions and clicks from one place, so the same ad shows the same numbers everywhere.
 * Improve  - Daily totals keep the placement, so placement reports cover older days too. Days counted before this update show as "Before 3.2.0 (placement not recorded)".
 * Improve  - A visitor's country is looked up in the background, so counting an ad never waits on the location provider.
 * Improve  - Link Cloaking is now called Short links on every screen, in the help and in the docs. Existing links, prefixes and settings are unchanged.
+* Improve  - Short link click totals and the link reports always agree, whichever way the click was recorded.
+* Improve  - Campaign reports load faster on large sites thanks to a new analytics index.
 * Fix      - Views and clicks over the per-visitor hourly limit are left out of every report, the same as billing.
-* Fix      - Report date ranges follow the site's time zone.
+* Fix      - Report date ranges, the audit log and short link stats follow the site's time zone.
+* Fix      - The update that moves stored dates to UTC converts each row once, and resumes after the plugin is deactivated and activated again.
+* Security - The hourly limit on billable views and clicks no longer resets when a visitor changes their browser details, so paid ads cannot be inflated by a script.
 * Dev      - REST POST /wbam/v1/ads/track and /analytics/track now require the ad's view key (k, its data-wbam-k attribute); add_filter( 'wbam_allow_keyless_track', '__return_true' ) re-allows keyless calls for headless clients in 3.2.x.
+* Dev      - New filter `wbam_is_known_placement` lets an add-on accept clicks from its own placement, and new action `wbam_ad_serving_changed` fires whenever an ad starts or stops serving.
+* Dev      - `wbam_link_clicked` passes the link on every path, and the hooks reference lists argument types for every hook.
 * Compat   - Aligned with WB Ad Manager Pro 3.2.0. Install both updates together, then purge your page cache so ad views count.
 
 = 3.1.1 - September 2026 =
