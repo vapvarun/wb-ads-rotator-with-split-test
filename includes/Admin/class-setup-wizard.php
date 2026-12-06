@@ -460,14 +460,14 @@ class Setup_Wizard {
 	 * Step: Sample Ads.
 	 */
 	public function step_sample() {
+		// Labels are the ad titles, so the Ready step names the same ads.
+		$definitions = self::sample_ad_definitions();
 		/**
 		 * Filter available sample ad options in setup wizard.
 		 *
 		 * @since 2.3.0
 		 * @param array $options Array of sample ad options.
 		 */
-		// Labels are the ad titles, so the Ready step names the same ads.
-		$definitions    = self::sample_ad_definitions();
 		$sample_options = apply_filters(
 			'wbam_setup_wizard_sample_options',
 			array(

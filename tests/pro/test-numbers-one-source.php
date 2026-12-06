@@ -46,6 +46,35 @@ class Test_Numbers_One_Source extends Pro_Test_Case {
 		$this->assertFalse( method_exists( \WBAM_Pro\Core\Pricing_Calculator::class, 'calculate_ctr' ), 'Dead duplicate removed.' );
 	}
 
+	public function test_a_stale_revenue_row_never_hides_a_real_charge(): void {
+		global $wpdb;
+		$table  = $wpdb->prefix . 'wbam_revenue';
+		$ledger = 900000 + wp_rand( 1, 9999 );
+		$fired  = 0;
+		add_action(
+			'wbam_pro_revenue_row_replaced',
+			static function () use ( &$fired ) {
+				++$fired;
+			}
+		);
+
+		// A row left for an earlier ledger row whose id was reused (QA: ledger #17).
+		$wpdb->insert( $table, array( 'ledger_id' => $ledger, 'advertiser_id' => 7, 'source' => Revenue_Ledger::SOURCE_AD_PACKAGE, 'item_type' => 'ad', 'item_id' => 98, 'amount' => 2999, 'created_at' => '2026-12-06 02:20:00' ) );
+
+		// The real charge that id now belongs to.
+		Revenue_Ledger::record( $ledger, 4, Revenue_Ledger::SOURCE_AD_PACKAGE, 100, 9999 );
+		$row = $wpdb->get_row( $wpdb->prepare( "SELECT advertiser_id, item_id, amount FROM {$table} WHERE ledger_id = %d", $ledger ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$this->assertSame( array( 4, 100, 9999 ), array( (int) $row->advertiser_id, (int) $row->item_id, (int) $row->amount ), 'The ledger wins.' );
+		$this->assertSame( 1, $fired );
+
+		// Negative case: the same charge written twice changes nothing.
+		Revenue_Ledger::record( $ledger, 4, Revenue_Ledger::SOURCE_AD_PACKAGE, 100, 9999 );
+		$this->assertSame( 1, $fired, 'A repeat of the same charge is not a replacement.' );
+		$this->assertSame( '1', (string) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$table} WHERE ledger_id = %d", $ledger ) ) ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+
+		$wpdb->delete( $table, array( 'ledger_id' => $ledger ) );
+	}
+
 	public function test_a_stuck_revenue_backfill_is_requeued(): void {
 		wp_unschedule_hook( Revenue_Ledger::BACKFILL_HOOK );
 		delete_option( Revenue_Ledger::BACKFILL_OPTION );
