@@ -242,10 +242,14 @@ class Test_First_Run_Wording extends WP_UnitTestCase {
 				'ledger'      => 40,
 				'terms'       => 0,
 				'analytics'   => 30,
+				'money'       => 5,
 			),
 			77
 		);
-		$this->assertSame( 'Sample content removed: 5 advertisers, 5 logins for the sample advertisers, 15 ads, 30 days of analytics data, 12 images, 40 balance entries. Nothing else was touched.', $summary, 'Analytics reported; zero counts left out.' );
+		$this->assertSame( 'Sample content removed: 5 advertisers, 5 logins for the sample advertisers, 15 ads, 30 days of analytics data, sample top-ups and charges for 5 advertisers (shown in Balance and Revenue), 12 images. Nothing else was touched.', $summary, 'Money and analytics reported as planned; zero counts left out.' );
+		if ( $planned['money'] ) {
+			$this->assertStringContainsString( 'sample top-ups and charges for ' . $planned['money'] . ' advertisers', $items, 'The plan says what the import adds to money.' );
+		}
 		$this->assertStringContainsString( '30 days of analytics data', $items, 'The plan promises the analytics the same way.' );
 	}
 }

@@ -269,11 +269,10 @@ class Help_Docs {
 						<li>
 							<?php
 							printf(
-								/* translators: 1: opening anchor tag, 2: closing anchor tag, 3: the site's plural item label, e.g. "classifieds" */
-								esc_html__( 'Import sample content from %1$sTools%2$s. It adds sample ads, %3$s, advertisers and 30 days of analytics so you can explore every Pro screen with real numbers. "Remove all sample content" on the same screen deletes it when you are done.', 'wb-ads-rotator-with-split-test' ),
+								/* translators: 1: opening anchor tag, 2: closing anchor tag */
+								esc_html__( 'Import sample content from %1$sTools%2$s so you can explore every Pro screen with real numbers. Tools lists exactly what it adds for the features you have on. "Remove all sample content" on the same screen deletes it when you are done.', 'wb-ads-rotator-with-split-test' ),
 								'<a href="' . esc_url( $tools_url ) . '">',
-								'</a>',
-								esc_html( $this->item() )
+								'</a>'
 							);
 							?>
 						</li>
@@ -729,11 +728,8 @@ class Help_Docs {
 					<?php esc_html_e( 'Go to', 'wb-ads-rotator-with-split-test' ); ?>
 					<a href="<?php echo esc_url( \WBAM\Core\Admin_Links::settings( 'tools' ) ); ?>"><?php esc_html_e( 'Settings > Tools & license', 'wb-ads-rotator-with-split-test' ); ?></a>
 					<?php
-					printf(
-						/* translators: %s: the site's plural item label, e.g. "classifieds" */
-						esc_html__( 'and click "Import sample content". It adds sample ads, %s, advertisers, campaigns and 30 days of analytics.', 'wb-ads-rotator-with-split-test' ),
-						esc_html( $this->item() )
-					);
+					// General on purpose: the Tools screen lists what the import adds for the modules that are on (QA, card 10579010551).
+					esc_html_e( 'and click "Import sample content". The list above the button shows exactly what it adds for the features you have on, including sample money in Balance and Revenue.', 'wb-ads-rotator-with-split-test' );
 					?>
 				</p>
 			</div>
