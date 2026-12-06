@@ -64,4 +64,39 @@ class Test_Campaign_Serving_Page_Cache extends Pro_Test_Case {
 		$this->assertSame( strtotime( $start . ' UTC' ), wp_next_scheduled( Ad_Serving::EDGE_HOOK, array( $ad_id, 'campaign_start' ) ) );
 		$this->assertSame( strtotime( $end . ' UTC' ), wp_next_scheduled( Ad_Serving::EDGE_HOOK, array( $ad_id, 'campaign_end' ) ) );
 	}
+
+	public function test_suspending_an_advertiser_announces_each_live_ad(): void {
+		global $wpdb;
+
+		$wpdb->insert(
+			$wpdb->prefix . 'wbam_advertisers',
+			array(
+				'user_id' => (int) self::factory()->user->create(),
+				'status'  => 'active',
+			)
+		);
+		$advertiser_id = (int) $wpdb->insert_id;
+
+		$ad_id = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_status' => 'publish' ) );
+		update_post_meta( $ad_id, '_wbam_enabled', '1' );
+		update_post_meta( $ad_id, '_wbam_advertiser_id', $advertiser_id );
+		$other = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_status' => 'publish' ) );
+		update_post_meta( $other, '_wbam_enabled', '1' );
+
+		( new \ReflectionProperty( Ad_Serving::class, 'announced' ) )->setValue( null, array() );
+		$events = array();
+		add_action(
+			'wbam_ad_serving_changed',
+			function ( $id, $reason ) use ( &$events ) {
+				$events[] = array( (int) $id, $reason );
+			},
+			10,
+			2
+		);
+
+		$result = \WBAM_Pro\Modules\Advertisers\Advertiser_Manager::get_instance()->update_status( $advertiser_id, 'suspended' );
+		$this->assertNotWPError( $result );
+
+		$this->assertSame( array( array( $ad_id, 'paused' ) ), $events, 'Only the suspended advertiser\'s ad stops serving.' );
+	}
 }
