@@ -61,7 +61,7 @@ class Test_Campaigns_Advertisers_Export extends Pro_Test_Case {
 		fclose( $handle );
 
 		$this->assertSame(
-			array( 'ID', 'Campaign', 'Advertiser', 'Status', 'Budget', 'Spent', 'Held', 'Impressions', 'Clicks', 'Start', 'End' ),
+			array( 'ID', 'Campaign', 'Advertiser', 'Status', 'Budget', 'Spent', 'Held', 'Views', 'Clicks', 'Start', 'End' ),
 			$lines[0]
 		);
 		$this->assertCount( 3, $lines, 'Header row plus the 2 campaigns created.' );

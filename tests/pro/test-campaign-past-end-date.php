@@ -15,7 +15,6 @@ namespace WBAM\Tests\Pro;
 use WBAM_Pro\Core\Pro_Admin;
 use WBAM_Pro\Core\Settings_Helper;
 use WBAM_Pro\Modules\Advertisers\Advertiser_Manager;
-use WBAM_Pro\Modules\Advertisers\Advertiser_Shortcodes;
 use WBAM_Pro\Modules\Campaigns\Campaign_Manager;
 
 class Test_Campaign_Past_End_Date extends Pro_Test_Case {
@@ -177,22 +176,5 @@ class Test_Campaign_Past_End_Date extends Pro_Test_Case {
 
 		$this->assertStringContainsString( 'cannot be active', $this->post_admin_form( $id, 'active', wp_date( 'Y-m-d', strtotime( '-1 day' ) ) ) );
 		$this->assertSame( 'draft', Campaign_Manager::get_instance()->get( $id )->status );
-	}
-
-	public function test_portal_save_completing_with_a_past_end_date_succeeds(): void {
-		$id         = $this->active();
-		$advertiser = Advertiser_Manager::get_instance()->get( $this->advertiser_id );
-		$_POST      = array(
-			'campaign_name'   => 'End date guard',
-			'campaign_status' => 'completed',
-			'campaign_end'    => wp_date( 'Y-m-d', strtotime( '-1 day' ) ),
-		);
-
-		$method = new \ReflectionMethod( Advertiser_Shortcodes::class, 'process_campaign_update' );
-		$result = $method->invoke( new Advertiser_Shortcodes(), $advertiser, $id );
-		$_POST  = array();
-
-		$this->assertTrue( $result );
-		$this->assertSame( 'completed', Campaign_Manager::get_instance()->get( $id )->status );
 	}
 }

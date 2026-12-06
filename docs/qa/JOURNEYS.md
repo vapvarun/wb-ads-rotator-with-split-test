@@ -52,7 +52,7 @@ Version 3.2.0, written 6 Dec 2026 after the first-customer walk found major func
 | Reads packages | "I know what I get, for how long, where, and the price." | Plain words, no "Widget", no counts like "18 placements" |
 | Signs up | "Quick, no password to invent, I know what happens next." | Welcome email; waiting screen talks about ads and her chosen package |
 | Approved | "The email takes me straight to the package I chose." | Order opens with that package ticked |
-| Builds the ad | "Three steps: what I'm buying, my ad, review and pay. I always see what I'm buying and what it costs." | Step 1: package, where it shows, dates. Step 2: Image / Ad code / Text tabs, the size check, a live preview. An order box on every step ("$25.00 for 30 days. Held when you send, returned in full if it isn't approved."); no campaign name anywhere; no "Short by" on every card |
+| Builds the ad | "Three steps: what I'm buying, my ad, review and pay. I always see what I'm buying and what it costs." | Step 1: package (with its price type: one price, per click or per 1,000 views), only the places that package includes, dates. Step 2: Image / Ad code / Text tabs, the size check, a live preview. An order box on every step ("$25.00 for 30 days. Held when you send, returned in full if it isn't approved."); no campaign name anywhere; no "Short by" on every card |
 | Review and pay | "I see the total, and I can pay it here." | Balance used first: "Send ad, $25.00 from Balance" (covers), "Send and pay $15.00" (partly), "Send and pay $25.00" (none); From your Balance, To pay now, Balance after; whole amounts only, and what stays in the Balance is said (D1) |
 | Sent | "My ad is with the owner; my money is safe." | One email "We received your ad", no "Balance is low" |
 | Approved, live | "It's live, where and until when." | Email names the place and end date; status Live everywhere |
@@ -100,7 +100,7 @@ As J3, with views: "$4.00 per 1,000 views, up to 10,000 views. At most $40.00, h
 
 ## J7. Managed advertiser (billed offline)
 
-Walk J2 to J4 as a managed account. Expectation: "I see my ads, delivery and results; I never see a price, Balance, Add funds or Short by." Every screen, dialog, email and CSV.
+Walk J2 to J4 as a managed account (the owner picks Managed on Approve). Expectation: "I see my ads, delivery and results; I never see a price, Balance, Add funds or Short by." Every screen, dialog, email and CSV.
 
 ## J8. Site owner, daily
 
@@ -111,6 +111,7 @@ Walk J2 to J4 as a managed account. Expectation: "I see my ads, delivery and res
 | Revenue | "Totals match what advertisers paid; corrections and refunds are labelled." The built-in ledger vs revenue check is empty |
 | My own ads | "No approval, no charge." |
 | Offline payment, manual credit | "Named, with the amount and the new Balance." |
+| Delete an order | "Delete never loses the money trail: an order money moved on is cancelled and kept, its money back once; one that never touched money is gone." |
 
 ## J9. Classifieds: seller and buyer
 

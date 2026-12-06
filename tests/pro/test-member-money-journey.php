@@ -39,12 +39,13 @@ class Test_Member_Money_Journey extends Pro_Test_Case {
 		parent::tear_down();
 	}
 
-	private function ad( string $status ): int {
+	private function ad( string $status, string $post_status = '' ): int {
 		$ad = (int) self::factory()->post->create(
 			array(
 				'post_type'   => 'wbam-ad',
 				'post_author' => $this->user,
-				'post_status' => 'publish',
+				// A rejected ad that never ran is still pending; one taken down after it ran is published.
+				'post_status' => '' !== $post_status ? $post_status : ( 'rejected' === $status ? 'pending' : 'publish' ),
 			)
 		);
 		update_post_meta( $ad, '_wbam_advertiser_id', (string) $this->advertiser->id );
@@ -64,12 +65,13 @@ class Test_Member_Money_Journey extends Pro_Test_Case {
 		$this->ad( 'active' );
 		$this->ad( 'paused' );
 		$this->ad( 'rejected' );
+		$this->ad( 'rejected', 'publish' ); // Taken down after it ran (card 10579111511).
 
 		$counts = Ad_Submission_Manager::get_instance()->ad_group_counts( (int) $this->advertiser->id );
 		$this->assertSame( 1, $counts['live'], 'A paused ad is not live.' );
 		$this->assertSame( 1, $counts['paused'] );
-		$this->assertSame( 1, $counts['not_approved'] );
-		$this->assertSame( 0, $counts['ended'], 'Not approved is not Ended.' );
+		$this->assertSame( 1, $counts['not_approved'], 'A taken-down ad is not "Not approved".' );
+		$this->assertSame( 1, $counts['ended'], 'Not approved is not Ended; a takedown is.' );
 	}
 
 	public function test_funds_added_email_links_a_signed_receipt(): void {

@@ -257,6 +257,7 @@
 }
 
 .wbam-status-rejected,
+.wbam-status-taken_down,
 .wbam-status-failed,
 .wbam-status-suspended,
 .wbam-status-danger,

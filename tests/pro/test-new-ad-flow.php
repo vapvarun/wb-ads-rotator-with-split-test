@@ -177,7 +177,7 @@ class Test_New_Ad_Flow extends Pro_Test_Case {
 		$this->assertNotSame( '', $body );
 		$this->assertStringContainsString( 'sendFromBalance', $body, 'Covers: "Send ad, $25.00 from Balance".' );
 		$this->assertStringContainsString( 'noCardNeeded', $body );
-		$this->assertStringContainsString( 'payUsedFirst', $body, 'Partly: the Balance is used first.' );
+		$this->assertStringContainsString( 'payBalanceFirst', $body, 'Partly: what the Balance gives is used first (Credits_Bridge::pay_split()).' );
 		$this->assertStringContainsString( 'payAllBack', $body, 'None: all of it comes back if not approved.' );
 		$this->assertStringContainsString( 'sendAndPay', $body );
 		$this->assertStringContainsString( 'payRounded', $body, 'Whole credits: what is over the shortfall stays in the Balance, and is said.' );
@@ -234,7 +234,7 @@ class Test_New_Ad_Flow extends Pro_Test_Case {
 		$states   = $manager->ad_states( $this->advertiser, array_map( 'get_post', array( (int) $first->ad_id, (int) $second->ad_id, (int) $third->ad_id ) ) );
 		$this->assertSame( $states[ (int) $first->ad_id ]['order'], $states[ (int) $second->ad_id ]['order'], 'One order for both versions.' );
 		$this->assertSame( 2, $states[ (int) $first->ad_id ]['order']['open'], 'The rejected version is not counted.' );
-		$dates = wbam_format_datetime( (string) $campaign->start_date, 'M j' ) . ' - ' . wbam_format_datetime( (string) $campaign->end_date, 'M j, Y' );
+		$dates = wbam_pro_date_range( (string) $campaign->start_date, (string) $campaign->end_date ); // Both years when they differ (QA step 3).
 		$this->assertSame( $dates, $states[ (int) $first->ad_id ]['order']['dates'] );
 		$this->assertSame( $dates, $states[ (int) $second->ad_id ]['dates'], 'A waiting version shows its order\'s real dates, not "30 days from approval".' );
 		$this->assertStringStartsWith( 'Paid $25.00.', $states[ (int) $first->ad_id ]['order']['money'] );

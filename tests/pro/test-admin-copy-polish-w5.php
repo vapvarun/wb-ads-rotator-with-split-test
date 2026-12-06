@@ -82,8 +82,9 @@ class Test_Admin_Copy_Polish_W5 extends Pro_Test_Case {
 		$flat = $table->column_name( (object) ( $base + array( 'pricing_model' => 'flat', 'budget' => 50 ) ) );
 		$cpm  = $table->column_name( (object) ( $base + array( 'pricing_model' => 'cpm', 'budget' => 50 ) ) );
 
-		$this->assertStringContainsString( 'Nothing is refunded', $flat );
-		$this->assertStringContainsString( 'unspent budget', $cpm );
+		// No money ever moved on these rows: Delete deletes, and says so (owner decision, 6 Dec 2026).
+		$this->assertStringContainsString( 'No money has moved on it', $flat );
+		$this->assertStringContainsString( 'No money has moved on it', $cpm );
 		$this->assertStringContainsString( 'data-wbam-confirm-text=', $flat, 'The confirm button names the action, not "Yes, proceed".' );
 
 		$_GET['message'] = 'campaign_deleted';

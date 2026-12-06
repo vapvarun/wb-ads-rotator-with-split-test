@@ -243,19 +243,21 @@ class Test_Moderation_State_Changes extends Pro_Test_Case {
 	 * check_expired_campaigns() already used - not a publish+paused ad the
 	 * portal's Resume refuses forever.
 	 */
-	public function test_deleting_a_campaign_drafts_its_ad_with_no_resume_button(): void {
+	public function test_deleting_a_paid_campaign_cancels_it_with_no_resume_button(): void {
 		$submission = $this->live_cpc_ad();
 		$ad_id      = (int) $submission->ad_id;
 
 		wp_set_current_user( $this->user );
 		$this->assertTrue( Campaign_Manager::get_instance()->delete( (int) $submission->campaign_id ) );
 
-		$this->assertSame( '', get_post_meta( $ad_id, '_wbam_campaign_id', true ), 'The ad no longer points at the deleted campaign.' );
-		$this->assertSame( 'draft', get_post_status( $ad_id ), 'A deleted campaign\'s paid ad is drafted, like any other unpublished ad.' );
-		$this->assertSame( 'campaign_deleted', get_post_meta( $ad_id, '_wbam_disable_reason', true ) );
+		// Money moved on it, so Delete cancels and keeps it (owner decision, 6 Dec 2026, card 10579111511).
+		$campaign = Campaign_Manager::get_instance()->get( (int) $submission->campaign_id );
+		$this->assertNotNull( $campaign, 'The record stays for the money trail.' );
+		$this->assertSame( 'cancelled', $campaign->status );
+		$this->assertSame( '0', get_post_meta( $ad_id, '_wbam_enabled', true ), 'Its ad stops serving.' );
 
 		$response = $this->resume( $ad_id );
-		$this->assertFalse( $response['success'], 'A draft ad has no Resume button; the AJAX handler refuses it the same generic way as any other unpublished ad.' );
+		$this->assertFalse( $response['success'], 'A cancelled order\'s ad cannot be resumed.' );
 	}
 
 	public function test_a_paused_live_ad_can_still_be_resumed(): void {

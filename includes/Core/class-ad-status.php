@@ -279,7 +279,7 @@ final class Ad_Status {
 		$frequency = Frequency_Manager::get_instance();
 		if ( $frequency->cap_reached( $ad_id ) ) {
 			/* translators: %s: impression cap */
-			return self::make( self::ENDED, sprintf( __( 'Reached its cap of %s impressions.', 'wb-ads-rotator-with-split-test' ), number_format_i18n( $frequency->get_cap( $ad_id ) ) ) );
+			return self::make( self::ENDED, sprintf( __( 'Reached its cap of %s views.', 'wb-ads-rotator-with-split-test' ), number_format_i18n( $frequency->get_cap( $ad_id ) ) ) );
 		}
 
 		// A shortcode, WB Ad block or widget with this ad chosen shows it

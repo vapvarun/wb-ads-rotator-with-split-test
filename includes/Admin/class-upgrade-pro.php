@@ -156,7 +156,7 @@ class Upgrade_Pro {
 							<td class="wbam-check"><?php echo wbam_icon( 'check-circle', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?></td>
 						</tr>
 						<tr>
-							<td><?php esc_html_e( 'Frequency control (limit impressions)', 'wb-ads-rotator-with-split-test' ); ?></td>
+							<td><?php esc_html_e( 'Frequency control (limit views)', 'wb-ads-rotator-with-split-test' ); ?></td>
 							<td class="wbam-check"><?php echo wbam_icon( 'check-circle', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?></td>
 							<td class="wbam-check"><?php echo wbam_icon( 'check-circle', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?></td>
 						</tr>
@@ -281,7 +281,7 @@ class Upgrade_Pro {
 							<td colspan="3"><?php esc_html_e( 'Analytics and testing', 'wb-ads-rotator-with-split-test' ); ?></td>
 						</tr>
 						<tr>
-							<td><?php esc_html_e( 'Impression and click tracking', 'wb-ads-rotator-with-split-test' ); ?></td>
+							<td><?php esc_html_e( 'View and click tracking', 'wb-ads-rotator-with-split-test' ); ?></td>
 							<td class="wbam-check"><?php echo wbam_icon( 'check-circle', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?></td>
 							<td class="wbam-check"><?php echo wbam_icon( 'check-circle', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?></td>
 						</tr>
@@ -436,7 +436,7 @@ class Upgrade_Pro {
 					<div class="wbam-highlight-card">
 						<?php echo wbam_icon( 'area-chart', array( 'size' => 'lg' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped markup. ?>
 						<h3><?php esc_html_e( 'Advanced analytics', 'wb-ads-rotator-with-split-test' ); ?></h3>
-						<p><?php esc_html_e( 'Track impressions, clicks, CTR, revenue, geo data, and more. Export reports to CSV for detailed analysis.', 'wb-ads-rotator-with-split-test' ); ?></p>
+						<p><?php esc_html_e( 'Track views, clicks, CTR, revenue, geo data, and more. Export reports to CSV for detailed analysis.', 'wb-ads-rotator-with-split-test' ); ?></p>
 					</div>
 				</div>
 			</div>

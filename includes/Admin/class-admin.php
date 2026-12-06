@@ -2189,7 +2189,7 @@ class Admin {
 		if ( ! $same ) {
 			return array(
 				'others' => 0,
-				'fixed'  => __( 'No other ad competes for these placements, so this ad gets every impression there.', 'wb-ads-rotator-with-split-test' ),
+				'fixed'  => __( 'No other ad competes for these placements, so this ad gets every view there.', 'wb-ads-rotator-with-split-test' ),
 			);
 		}
 
@@ -2208,8 +2208,8 @@ class Admin {
 				number_format_i18n( $count ),
 				/* translators: %1$d: number of other ads in the same placements. %2$d: this ad's share of impressions, in percent. */
 				_n(
-					'This ad shares its placements with %1$d other ad and wins about %2$d%% of impressions at this priority.',
-					'This ad shares its placements with %1$d other ads and wins about %2$d%% of impressions at this priority.',
+					'This ad shares its placements with %1$d other ad and wins about %2$d%% of views at this priority.',
+					'This ad shares its placements with %1$d other ads and wins about %2$d%% of views at this priority.',
 					$count,
 					'wb-ads-rotator-with-split-test'
 				)
@@ -3581,7 +3581,7 @@ class Admin {
 			if ( 'title' === $key ) {
 				$new['ad_type']     = __( 'Type', 'wb-ads-rotator-with-split-test' );
 				$new['placements']  = __( 'Placements', 'wb-ads-rotator-with-split-test' );
-				$new['impressions'] = __( 'Impressions', 'wb-ads-rotator-with-split-test' );
+				$new['impressions'] = __( 'Views', 'wb-ads-rotator-with-split-test' );
 				$new['clicks']      = __( 'Clicks', 'wb-ads-rotator-with-split-test' );
 				$new['status']      = __( 'Status', 'wb-ads-rotator-with-split-test' );
 			}

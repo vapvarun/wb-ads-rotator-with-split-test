@@ -167,6 +167,27 @@ class UX {
 				'disabled' => true,
 			),
 			'span'     => array( 'class' => true ),
+			// A small inline form, e.g. Pro's advertiser Approve with its billing mode.
+			'form'     => array(
+				'method' => true,
+				'action' => true,
+				'class'  => true,
+			),
+			'input'    => array(
+				'type'  => true,
+				'name'  => true,
+				'value' => true,
+				'id'    => true,
+			),
+			'label'    => array( 'for' => true ),
+			'select'   => array(
+				'name' => true,
+				'id'   => true,
+			),
+			'option'   => array(
+				'value'    => true,
+				'selected' => true,
+			),
 			// wbam_icon() emits <i data-lucide="…">, e.g. the Custom Fields
 			// "Add Field" button — missing here, wp_kses() silently dropped
 			// the whole element (empty <i>, so there was no text left behind

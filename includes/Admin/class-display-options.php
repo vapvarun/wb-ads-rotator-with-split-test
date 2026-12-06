@@ -395,7 +395,7 @@ class Display_Options {
 				<p class="description"><?php esc_html_e( 'Leave empty to show all day. Uses site timezone.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 			<div class="wbam-schedule-field">
-				<label for="wbam_impression_cap"><?php esc_html_e( 'Total impressions', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label for="wbam_impression_cap"><?php esc_html_e( 'Total views', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<input type="number" id="wbam_impression_cap" name="wbam_impression_cap" min="0" step="1" value="<?php echo esc_attr( $impression_cap > 0 ? (string) $impression_cap : '' ); ?>" placeholder="<?php esc_attr_e( 'Unlimited', 'wb-ads-rotator-with-split-test' ); ?>" />
 				<p class="description">
 					<?php esc_html_e( 'Stop showing this ad once it has been displayed this many times in total, across every visitor and placement. Leave empty for unlimited.', 'wb-ads-rotator-with-split-test' ); ?>

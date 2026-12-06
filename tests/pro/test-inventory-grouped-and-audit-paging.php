@@ -133,7 +133,7 @@ class Test_Inventory_Grouped_And_Audit_Paging extends Pro_Test_Case {
 		$html = (string) ob_get_clean();
 
 		$this->assertStringNotContainsString( 'earlier impressions', $html, 'No footnote: the total is what the placements below add up to.' );
-		$this->assertMatchesRegularExpression( '#Total impressions</span>\s*<span class="wbam-stat-card__value">1</span>#', $html );
+		$this->assertMatchesRegularExpression( '#Total views</span>\s*<span class="wbam-stat-card__value">1</span>#', $html );
 		$this->assertStringContainsString( 'Placements in use', $html );
 		$this->assertStringNotContainsString( 'Fill rate', $html );
 		$this->assertStringNotContainsString( 'Before 3.2.0', $html );

@@ -1028,9 +1028,9 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 		$this->assertSame( '2030-01-10 17:21:00', $running->start_date );
 
 
+		// The portal's own campaign create/edit forms are gone (owner decision, 6 Dec 2026): orders are bought in the 3-step new ad.
 		$source = (string) file_get_contents( WBAM_PRO_PATH . 'includes/Modules/Advertisers/class-advertiser-shortcodes.php' );
-		$this->assertStringContainsString( 'the last day your package covers', $source, 'A capped end date is announced.' );
-		$this->assertStringContainsString( 'charged once on approval. It is not a spending limit.', $source, 'A flat campaign shows its price, not an unlimited budget field.' );
+		$this->assertStringNotContainsString( 'wbam-campaign-form', $source );
 		$form = (string) file_get_contents( WBAM_PRO_PATH . 'templates/portal/ad-form.php' );
 		// Each type shows the box under its own Click URL; both carry the marker
 		// portal.js uses to keep them one setting, so a hidden panel never

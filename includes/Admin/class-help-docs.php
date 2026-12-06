@@ -235,7 +235,7 @@ class Help_Docs {
 				<div class="wbam-doc-section">
 					<h3><?php esc_html_e( 'Where things live', 'wb-ads-rotator-with-split-test' ); ?></h3>
 					<ul>
-						<li><strong><a href="<?php echo esc_url( $ads_url ); ?>"><?php esc_html_e( 'All Ads', 'wb-ads-rotator-with-split-test' ); ?></a></strong>: <?php esc_html_e( 'the ad list with impression and click counts, plus status filters.', 'wb-ads-rotator-with-split-test' ); ?></li>
+						<li><strong><a href="<?php echo esc_url( $ads_url ); ?>"><?php esc_html_e( 'All Ads', 'wb-ads-rotator-with-split-test' ); ?></a></strong>: <?php esc_html_e( 'the ad list with view and click counts, plus status filters.', 'wb-ads-rotator-with-split-test' ); ?></li>
 						<li><strong><a href="<?php echo esc_url( $settings_url ); ?>"><?php esc_html_e( 'Settings', 'wb-ads-rotator-with-split-test' ); ?></a></strong>: <?php esc_html_e( 'global display options, AdSense publisher ID, geo-provider, privacy toggles.', 'wb-ads-rotator-with-split-test' ); ?></li>
 						<li><strong><a href="<?php echo esc_url( $links_url ); ?>"><?php esc_html_e( 'Links', 'wb-ads-rotator-with-split-test' ); ?></a></strong>: <?php esc_html_e( 'short links for affiliate URLs and the [wbam_partnership_inquiry] admin queue.', 'wb-ads-rotator-with-split-test' ); ?></li>
 					</ul>
@@ -357,8 +357,8 @@ class Help_Docs {
 						<?php endif; ?>
 					</li>
 					<li><strong><?php esc_html_e( 'Weighted rotation:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Assign each ad a 1-10 priority slider; higher priorities win more often in the same placement.', 'wb-ads-rotator-with-split-test' ); ?></li>
-					<li><strong><?php esc_html_e( 'A/B comparison box:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Side-by-side impressions / clicks / CTR across ads sharing a placement, with an automatic "winner" badge at 100+ impressions.', 'wb-ads-rotator-with-split-test' ); ?></li>
-					<li><strong><?php esc_html_e( 'Frequency control:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Per-ad session impression cap + global max-ads-per-page.', 'wb-ads-rotator-with-split-test' ); ?></li>
+					<li><strong><?php esc_html_e( 'A/B comparison box:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Side-by-side views / clicks / CTR across ads sharing a placement, with an automatic "winner" badge at 100+ views.', 'wb-ads-rotator-with-split-test' ); ?></li>
+					<li><strong><?php esc_html_e( 'Frequency control:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Per-ad session view cap + global max-ads-per-page.', 'wb-ads-rotator-with-split-test' ); ?></li>
 				</ul>
 			</div>
 
@@ -486,7 +486,7 @@ class Help_Docs {
 			<div class="wbam-doc-section">
 				<h3><?php esc_html_e( 'Campaigns & Packages', 'wb-ads-rotator-with-split-test' ); ?></h3>
 				<ul>
-					<li><?php esc_html_e( 'Create ad packages with pricing, duration, and impression limits', 'wb-ads-rotator-with-split-test' ); ?></li>
+					<li><?php esc_html_e( 'Create ad packages with pricing, duration, and view limits', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Flat, CPM, and CPC pricing models', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Campaign scheduling with start/end dates and budget caps', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Budget-aware pacing and per-advertiser session caps', 'wb-ads-rotator-with-split-test' ); ?></li>
@@ -496,7 +496,7 @@ class Help_Docs {
 			<div class="wbam-doc-section">
 				<h3><?php esc_html_e( 'Advanced Analytics', 'wb-ads-rotator-with-split-test' ); ?></h3>
 				<ul>
-					<li><?php esc_html_e( 'Impressions, clicks, and CTR tracking with daily aggregation', 'wb-ads-rotator-with-split-test' ); ?></li>
+					<li><?php esc_html_e( 'Views, clicks, and CTR tracking with daily aggregation', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Geographic and device breakdown', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Revenue dashboard and billing-proof ledger', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Placement inventory view (AdSense-style capacity overview)', 'wb-ads-rotator-with-split-test' ); ?></li>
@@ -574,7 +574,7 @@ class Help_Docs {
 			<div class="wbam-doc-section">
 				<h3><?php esc_html_e( 'Campaigns & Packages', 'wb-ads-rotator-with-split-test' ); ?></h3>
 				<ul>
-					<li><?php esc_html_e( 'Ad packages with price, duration, and impression limits', 'wb-ads-rotator-with-split-test' ); ?></li>
+					<li><?php esc_html_e( 'Ad packages with price, duration, and view limits', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Campaign scheduling with start / end dates and budget caps', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Budget-aware pacing and per-advertiser session caps', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Membership plans (monthly / quarterly / yearly) with listing limits and auto-renewal', 'wb-ads-rotator-with-split-test' ); ?></li>
@@ -596,7 +596,7 @@ class Help_Docs {
 			<div class="wbam-doc-section">
 				<h3><?php esc_html_e( 'Advanced Analytics & A/B Testing', 'wb-ads-rotator-with-split-test' ); ?></h3>
 				<ul>
-					<li><?php esc_html_e( 'Daily impression & click aggregation with time-series reports', 'wb-ads-rotator-with-split-test' ); ?></li>
+					<li><?php esc_html_e( 'Daily view & click aggregation with time-series reports', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'CTR and revenue reports, geo + device breakdowns, CSV export', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'A/B testing with statistical significance and traffic splitting', 'wb-ads-rotator-with-split-test' ); ?></li>
 					<li><?php esc_html_e( 'Placement inventory view. AdSense-style capacity overview', 'wb-ads-rotator-with-split-test' ); ?></li>

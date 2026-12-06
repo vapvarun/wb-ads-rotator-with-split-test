@@ -56,6 +56,6 @@ class Test_Revenue_Analytics_Labels extends Pro_Test_Case {
 		$method->invoke( $dashboard, $current, null, 0, null, array( 'compare' => false ), false );
 		$html = (string) ob_get_clean();
 
-		$this->assertStringContainsString( 'Lower than Impressions on purpose', $html );
+		$this->assertStringContainsString( 'Lower than Views on purpose', $html );
 	}
 }
