@@ -11,7 +11,7 @@
  * - expire() re-checks the status, and the Featured-expiry cron takes its lock;
  * - a short Promote or Renew on a manual-payment site waits and applies once, as a new listing does;
  * - approve() re-validates a held edit's custom fields, and an admin edit (update(), the editor's meta box,
- *   REST field or post fields) drops the held edit it replaces, only when a field it sets really changed;
+ *   REST field, post fields, terms, image or gallery) drops the held edit it replaces, only on a real change;
  * - a funded resubmission fires the resubmitted notice, not the new-listing one.
  *
  * @package WBAM\Tests
@@ -465,6 +465,65 @@ class Test_Classified_Money_Paths_Review extends Pro_Test_Case {
 		$manager->update_by_seller( (int) $approved->id, array( 'title' => 'Seller version' ) );
 		$this->assertTrue( $manager->approve( (int) $approved->id ) );
 		$this->assertSame( 'Seller version', $manager->get( (int) $approved->id )->get_title() );
+	}
+
+	/** The post editor's category, location, image and gallery saves follow the same rule. */
+	public function test_the_post_editor_terms_and_image_drop_the_held_edit_only_on_a_real_change(): void {
+		$manager = Classified_Manager::get_instance();
+		$cat     = (int) wp_insert_term( 'Editor cat ' . wp_generate_password( 6, false ), Classified_Manager::TAXONOMY_CATEGORY )['term_id'];
+		$loc     = (int) wp_insert_term( 'Editor loc ' . wp_generate_password( 6, false ), Classified_Manager::TAXONOMY_LOCATION )['term_id'];
+		$held    = array(
+			'title'       => 'Seller version',
+			'categories'  => array( $cat ),
+			'location_id' => $loc,
+			'image_id'    => 7,
+			'gallery_ids' => array( 7 ),
+		);
+		$waiting = function ( string $title ) use ( $manager, $held ) {
+			$listing = $this->live( $title );
+			$listing->update_meta( Classified_Manager::PENDING_EDIT, $held );
+			return $listing;
+		};
+		$edit    = static fn( $listing ) => $manager->get( (int) $listing->id )->get_meta( Classified_Manager::PENDING_EDIT );
+
+		// The same categories saved again: still waits. A new one: dropped.
+		$terms = $waiting( 'Terms lamp' );
+		$same  = wp_get_object_terms( (int) $terms->post_id, Classified_Manager::TAXONOMY_CATEGORY, array( 'fields' => 'ids' ) );
+		wp_set_object_terms( (int) $terms->post_id, array_reverse( array_map( 'intval', $same ) ), Classified_Manager::TAXONOMY_CATEGORY );
+		$this->assertSame( $held, $edit( $terms ), 'Unchanged categories: still waits.' );
+		wp_set_object_terms( (int) $terms->post_id, array( $cat ), Classified_Manager::TAXONOMY_CATEGORY );
+		$this->assertEmpty( $edit( $terms ), 'Category changed: an approve must not bring the seller\'s back.' );
+
+		$location = $waiting( 'Location lamp' );
+		wp_set_object_terms( (int) $location->post_id, array( $loc ), Classified_Manager::TAXONOMY_LOCATION );
+		$this->assertEmpty( $edit( $location ) );
+
+		// The same image saved again is no change (WordPress fires nothing); a new one drops it.
+		$image = $waiting( 'Image lamp' );
+		update_post_meta( (int) $image->post_id, '_thumbnail_id', 3 );
+		$this->assertEmpty( $edit( $image ) );
+		$image->update_meta( Classified_Manager::PENDING_EDIT, $held );
+		update_post_meta( (int) $image->post_id, '_thumbnail_id', 3 );
+		$this->assertSame( $held, $edit( $image ), 'Same image again: still waits.' );
+
+		$gallery = $waiting( 'Gallery lamp' );
+		update_post_meta( (int) $gallery->post_id, '_wbam_gallery_ids', array( 3, 4 ) );
+		$this->assertEmpty( $edit( $gallery ) );
+
+		// approve() applying the held edit's terms, image and gallery is not an admin change.
+		$approved = $waiting( 'Approved terms lamp' );
+		$seen     = null;
+		$look     = static function ( $classified ) use ( &$seen ) {
+			$seen = $classified->get_meta( Classified_Manager::PENDING_EDIT );
+		};
+		add_action( 'wbam_classified_updated', $look ); // After update() set the terms, image and gallery.
+		$this->assertTrue( $manager->approve( (int) $approved->id ) );
+		remove_action( 'wbam_classified_updated', $look );
+		$this->assertSame( $held, $seen, 'Applying the edit did not drop it mid-way; approve() deletes it by value.' );
+		$after = $manager->get( (int) $approved->id );
+		$this->assertSame( 'Seller version', $after->get_title() );
+		$this->assertSame( array( $cat ), array_map( 'intval', wp_get_object_terms( (int) $after->post_id, Classified_Manager::TAXONOMY_CATEGORY, array( 'fields' => 'ids' ) ) ) );
+		$this->assertEmpty( $after->get_meta( Classified_Manager::PENDING_EDIT ) );
 	}
 
 	/** A rejected, refunded listing paid for again is a resubmission, not a new listing. */
