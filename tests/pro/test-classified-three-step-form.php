@@ -191,4 +191,23 @@ class Test_Classified_Three_Step_Form extends Pro_Test_Case {
 		$handler = (string) file_get_contents( WBAM_PRO_PATH . 'includes/Modules/Classifieds/Shortcodes/class-ajax-handler.php' );
 		$this->assertStringContainsString( "'field'   => 'title'", $handler, 'An edit cannot blank the title either.' );
 	}
+
+	/** QA polish on step 3: the bundle is an upgrade card like the rest, the terms sit in one text block, and an empty banner hides. */
+	public function test_step_3_polish(): void {
+		$page = self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'publish' ) );
+		update_option( 'wbam_page_terms', $page );
+		$step3 = $this->step( $this->form(), 3 );
+		delete_option( 'wbam_page_terms' );
+
+		$this->assertSame( 1, preg_match( '/<label class="wbam-upgrade-card wbam-upgrade-card--bundle">.*?class="wbam-upgrade-details".*?class="wbam-duration"/s', $step3 ), 'The bundle has the upgrade card parts.' );
+		$this->assertStringContainsString( 'wbam-bundle-badge', $step3 );
+		$this->assertStringNotContainsString( 'wbam-bundle-option', $step3 );
+		$this->assertSame( 1, preg_match( '/<input type="checkbox" name="agree_terms"[^>]*>\s*<span class="wbam-checkbox__text">\s*I agree to the <a [^>]*>terms of service<\/a> and confirm this /', $step3 ), 'The whole terms sentence is one text block beside the box.' );
+
+		$ad_form = (string) file_get_contents( WBAM_PRO_PATH . 'templates/portal/ad-form.php' );
+		$this->assertStringContainsString( "partials/terms-checkbox.php'", $ad_form, 'The ad wizard prints the same terms partial.' );
+
+		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
+		$this->assertSame( 1, preg_match( '/updateCreditBanner: function.*?\$banner\.toggle\(cost > 0 && \$banner\.children\(\)\.filter/s', $js ), 'A banner with nothing showing inside is hidden, not an empty box.' );
+	}
 }
