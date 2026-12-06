@@ -245,15 +245,15 @@ class Test_Campaign_Money_Terms_Guard extends Pro_Test_Case {
 			'PATCH',
 			'/campaigns/' . $id,
 			array(
-				'budget'         => 20,
 				'price_per_unit' => 7.5,
 				'clicks_limit'   => 50,
 			)
 		);
 		$this->assertSame( 200, $response->get_status() );
 
+		// The budget is refused while the order holds money (Test_Order_Money_Review_Fixes).
 		$campaign = Campaign_Manager::get_instance()->get( $id );
-		$this->assertSame( 20.0, (float) $campaign->budget );
+		$this->assertSame( 10.0, (float) $campaign->budget );
 		$this->assertSame( 7.5, (float) $campaign->price_per_unit );
 		$this->assertSame( 50, (int) $campaign->clicks_limit );
 	}
@@ -279,20 +279,25 @@ class Test_Campaign_Money_Terms_Guard extends Pro_Test_Case {
 	}
 
 	/**
-	 * Even when a budget is raised with nothing charged for it - here by an
-	 * admin, the one caller still allowed to - cancelling returns only what
-	 * the ledger shows was charged, less what was spent.
+	 * Even when a budget is raised with nothing charged for it - here
+	 * written straight to the row, as no edit path may any more - cancelling
+	 * returns only what the ledger shows was charged, less what was spent.
 	 */
 	public function test_refund_never_exceeds_net_charged(): void {
 		$id      = $this->paused_paid_campaign();
 		$manager = Campaign_Manager::get_instance();
 
 		wp_set_current_user( $this->admin );
-		$this->assertNotWPError( $manager->update( $id, array( 'budget' => 1000 ) ) );
-
 		// 2.00 of the 10.00 reservation was delivered before the pause.
 		global $wpdb;
-		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'spent' => 2 ), array( 'id' => $id ) );
+		$wpdb->update(
+			$wpdb->prefix . 'wbam_campaigns',
+			array(
+				'budget' => 1000,
+				'spent'  => 2,
+			),
+			array( 'id' => $id )
+		);
 
 		$this->assertTrue( $manager->cancel( $id ) );
 		$this->assertSame( 98.0, $this->balance(), 'Refund = 10.00 charged - 2.00 spent.' );
