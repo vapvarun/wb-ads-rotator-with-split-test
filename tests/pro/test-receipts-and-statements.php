@@ -242,6 +242,75 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 		$this->assertStringContainsString( ' open>', $without, 'The block opens so the address is seen.' );
 	}
 
+	/**
+	 * QA's rule (card 10579127387): the address is required only when the
+	 * seller has a VAT number. The SDK checkout refuses what
+	 * Billing::missing() lists, so the server and the form agree.
+	 */
+	public function test_address_is_required_only_when_the_seller_has_a_vat_number(): void {
+		delete_user_meta( $this->user, 'wbam_profile_extra' );
+		$option     = \Wbcom\Credits\Gateways\Checkout_Settings::option_name( Credits_Bridge::SLUG );
+		$advertiser = Advertiser_Manager::get_instance()->get( $this->advertiser );
+		$render     = static function () use ( $advertiser ) {
+			ob_start();
+			include WBAM_PRO_PATH . 'templates/portal/partials/billing-fields.php';
+			return (string) ob_get_clean();
+		};
+		$no_address = array(
+			'billing_first_name' => 'Ann',
+			'billing_last_name'  => 'Buyer',
+			'billing_email'      => 'a@example.com',
+			'billing_country'    => 'US',
+		);
+
+		delete_option( $option );
+		$this->assertSame( array(), \Wbcom\Credits\Billing::missing( $no_address, Credits_Bridge::SLUG ), 'No seller VAT number: checkout takes no address.' );
+		$this->assertStringNotContainsString( 'name="billing[billing_address_1]" value="" autocomplete="address-line1" required', $render() );
+
+		update_option( $option, array( 'seller_tax_id' => 'GB123' ) );
+		$missing = \Wbcom\Credits\Billing::missing( $no_address, Credits_Bridge::SLUG );
+		$this->assertSame( array( 'billing_address_1', 'billing_city', 'billing_postcode' ), array_values( array_intersect( $missing, array( 'billing_address_1', 'billing_address_2', 'billing_city', 'billing_state', 'billing_postcode' ) ) ) );
+		$html = $render();
+		$this->assertStringContainsString( 'name="billing[billing_address_1]" value="" autocomplete="address-line1" required', $html );
+		$this->assertStringContainsString( 'name="billing[billing_state]" value="" autocomplete="address-level1">', $html, 'State stays optional.' );
+
+		// A Profile address is sent hidden, not asked again, and satisfies the rule.
+		update_user_meta( $this->user, 'wbam_profile_extra', array( 'address_line1' => '1 Main St', 'city' => 'Springfield', 'postal_code' => '62701', 'country' => 'US' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->assertMatchesRegularExpression( '/type="hidden" name="billing\[billing_postcode\]" value="62701"/', $render() );
+		$this->assertSame( array(), Credits_Bridge::billing_missing( $this->user ) );
+		delete_option( $option );
+	}
+
+	/**
+	 * Invoice numbers (card 10579127387): one per-site sequence, issued
+	 * when a receipt is first shown, never reassigned when shown again.
+	 */
+	public function test_invoice_numbers_are_sequential_unique_and_kept(): void {
+		delete_option( Advertiser_Documents::INVOICE_SEQ_OPTION );
+		\Wbcom\Credits\Credits::topup( 'wbam-pro', $this->user, 1000, 'one' );
+		$first = $this->last_entry_id();
+		\Wbcom\Credits\Credits::topup( 'wbam-pro', $this->user, 2000, 'two' );
+		$second = $this->last_entry_id();
+
+		$a = $this->receipt( $first )['invoice'];
+		$b = $this->receipt( $second )['invoice'];
+		$this->assertSame( 'INV-1', $a );
+		$this->assertSame( 'INV-2', $b, 'Two receipts issued one after the other never share a number.' );
+		$this->assertSame( $a, $this->receipt( $first )['invoice'], 'Shown again, a receipt keeps its number.' );
+		wp_cache_flush();
+		$this->assertSame( $b, $this->receipt( $second )['invoice'] );
+		$this->assertSame( '2', (string) get_option( Advertiser_Documents::INVOICE_SEQ_OPTION ), 'Re-renders do not move the counter.' );
+
+		wp_set_current_user( $this->user );
+		$_GET = array(
+			'tab'     => 'wallet',
+			'receipt' => (string) $first,
+		);
+		$html = Advertiser_Documents::render_in_dashboard( false, 'wbam_advertiser_dashboard' );
+		$this->assertStringContainsString( 'INV-1', $html );
+		$this->assertStringContainsString( 'No tax charged.', $html );
+	}
+
 	public function test_only_the_owner_and_admins_open_documents_by_id(): void {
 		$this->assertTrue( Advertiser_Manager::get_instance()->adjust_balance( $this->advertiser, 100, 'Bank transfer WBAM-1-ABCD', Revenue_Ledger::SOURCE_OFFLINE_PAYMENT ) );
 		$id       = $this->last_entry_id();
