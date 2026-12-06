@@ -165,6 +165,83 @@ class Test_Receipts_And_Statements extends Pro_Test_Case {
 		$this->assertStringNotContainsString( 'Pay to Example Bank 1234.', $html, 'Payment instructions are not on a receipt.' );
 	}
 
+	/**
+	 * Card 10579127387: a receipt is a usable invoice. The seller block
+	 * prints the business name, address and VAT number from the SDK's
+	 * checkout settings; the buyer block prints the VAT number checkout
+	 * collected; an address given at checkout (Review's billing block, no
+	 * Profile address yet) is the Profile's and the receipt's. Fails on the
+	 * old code: none of the three were read.
+	 */
+	public function test_receipt_prints_seller_and_buyer_tax_details_and_the_checkout_address(): void {
+		delete_user_meta( $this->user, 'wbam_profile_extra' );
+		update_option(
+			\Wbcom\Credits\Gateways\Checkout_Settings::option_name( Credits_Bridge::SLUG ),
+			array(
+				'seller_name'    => 'Example Media Ltd',
+				'seller_address' => "5 Market St\nAustin TX",
+				'seller_tax_id'  => 'GB123456789',
+			)
+		);
+		// What the SDK checkout saves from Review's billing block.
+		\Wbcom\Credits\Billing::save(
+			$this->user,
+			array(
+				'billing_gst'       => 'DE999',
+				'billing_address_1' => '9 Oak Ave',
+				'billing_city'      => 'Austin',
+				'billing_postcode'  => '73301',
+				'billing_country'   => 'US',
+			),
+			Credits_Bridge::SLUG
+		);
+
+		$details = Credits_Bridge::billing_details( $this->user );
+		$this->assertSame( '9 Oak Ave', $details['billing_address_1'], 'The checkout address is the Profile address.' );
+
+		\Wbcom\Credits\Credits::topup( 'wbam-pro', $this->user, 5000, 'gateway:stripe:cs_test_2' );
+		$id = $this->last_entry_id();
+		$r  = $this->receipt( $id );
+		$this->assertSame( 'DE999', $r['buyer']['tax_id'] );
+		$this->assertStringContainsString( '9 Oak Ave', $r['buyer']['address'] );
+
+		wp_set_current_user( $this->user );
+		$_GET = array(
+			'tab'     => 'wallet',
+			'receipt' => (string) $id,
+		);
+		$html = Advertiser_Documents::render_in_dashboard( false, 'wbam_advertiser_dashboard' );
+		$this->assertStringContainsString( 'Example Media Ltd', $html );
+		$this->assertStringContainsString( '5 Market St', $html );
+		$this->assertStringContainsString( 'VAT / GST number: GB123456789', $html );
+		$this->assertStringContainsString( 'VAT / GST number: DE999', $html );
+		delete_option( \Wbcom\Credits\Gateways\Checkout_Settings::option_name( Credits_Bridge::SLUG ) );
+	}
+
+	/**
+	 * Card 10579127387, QA's receipt address fix: with no Profile address
+	 * the billing block asks for it (optional, posted with the checkout);
+	 * with one, it goes as hidden fields and is never asked twice.
+	 */
+	public function test_billing_block_asks_for_the_address_only_when_the_profile_has_none(): void {
+		$advertiser = Advertiser_Manager::get_instance()->get( $this->advertiser );
+		$render     = static function () use ( $advertiser ) {
+			ob_start();
+			include WBAM_PRO_PATH . 'templates/portal/partials/billing-fields.php';
+			return (string) ob_get_clean();
+		};
+
+		$with = $render();
+		$this->assertMatchesRegularExpression( '/type="hidden" name="billing\[billing_address_1\]" value="1 Main St"/', $with );
+		$this->assertStringNotContainsString( 'id="wbam-billing-address-1"', $with );
+
+		delete_user_meta( $this->user, 'wbam_profile_extra' );
+		$without = $render();
+		$this->assertStringContainsString( 'id="wbam-billing-address-1" name="billing[billing_address_1]"', $without );
+		$this->assertStringContainsString( 'name="billing[billing_postcode]"', $without );
+		$this->assertStringContainsString( ' open>', $without, 'The block opens so the address is seen.' );
+	}
+
 	public function test_only_the_owner_and_admins_open_documents_by_id(): void {
 		$this->assertTrue( Advertiser_Manager::get_instance()->adjust_balance( $this->advertiser, 100, 'Bank transfer WBAM-1-ABCD', Revenue_Ledger::SOURCE_OFFLINE_PAYMENT ) );
 		$id       = $this->last_entry_id();
