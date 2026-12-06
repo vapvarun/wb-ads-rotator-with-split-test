@@ -86,21 +86,29 @@ class Test_First_Purchase_Journey extends Pro_Test_Case {
 		remove_action( 'wbam_advertiser_low_balance', $count );
 	}
 
-	public function test_short_draft_is_found_once_the_balance_covers_it(): void {
-		// The site takes payment online (Rosa's walk: Stripe).
+	public function test_a_zero_balance_order_waits_for_payment_then_goes_to_review(): void {
+		// The site takes payment online (Rosa's walk: Stripe). Owner decision D1:
+		// the ad is sent as Awaiting payment, never kept as a draft.
 		add_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
-		$short = $this->submit();
-		$this->assertWPError( $short, 'A $0 account cannot send a $25 package.' );
-		$data = $short->get_error_data();
-		$this->assertStringContainsString( 'add=25', (string) $data['purchase_url'], 'Add funds opens with the shortfall.' );
-		$draft_id = (int) $data['draft_id'];
+		$fired = 0;
+		$count = static function () use ( &$fired ) {
+			++$fired;
+		};
+		add_action( 'wbam_advertiser_low_balance', $count );
 
-		$this->assertNull( Ad_Submission_Manager::ready_draft( (int) $this->advertiser->id ), 'Negative case: still short, nothing is ready.' );
+		$sent = $this->submit();
+		$this->assertNotWPError( $sent, 'A $0 account can still send its order.' );
+		$this->assertSame( \WBAM_Pro\Modules\AdSubmissions\Ad_Submission::AWAITING_PAYMENT, $sent->status );
+		$this->assertEqualsWithDelta( 25.0, Ad_Submission_Manager::get_instance()->submission_cost( $sent ), 0.001, 'It needs the whole price.' );
 
 		\Wbcom\Credits\Credits::topup( 'wbam-pro', $this->user, 2500, 'top-up' );
-		$ready = Ad_Submission_Manager::ready_draft( (int) $this->advertiser->id );
-		$this->assertNotNull( $ready );
-		$this->assertSame( $draft_id, (int) $ready->ID, 'The Balance page points back to the saved draft.' );
+		$after = Ad_Submission_Manager::get_instance()->get( (int) $sent->id );
+		remove_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
+		remove_action( 'wbam_advertiser_low_balance', $count );
+
+		$this->assertSame( 'pending', $after->status, 'Paid: it went to review on its own.' );
+		$this->assertEqualsWithDelta( 25.0, Revenue_Ledger::net_charged( (int) $this->advertiser->id, 'campaign', (int) $after->campaign_id ), 0.001, 'Held once, on the order.' );
+		$this->assertSame( 0, $fired, 'No "Balance is low" for the hold the payment just funded.' );
 	}
 
 	public function test_signup_package_is_forgotten_at_the_first_order(): void {

@@ -190,11 +190,17 @@ class Test_Moderation_State_Changes extends Pro_Test_Case {
 		$this->assertSame( 'publish', get_post_status( (int) $submission->ad_id ) );
 	}
 
-	public function test_unaffordable_campaign_approve_is_refused_with_the_reason(): void {
+	/**
+	 * Owner decision D4 (card 10579111511): a per-click budget is held when
+	 * the ad is sent, so spending the rest of the Balance elsewhere while it
+	 * waits for review can no longer make Approve fail.
+	 */
+	public function test_budget_held_at_send_survives_spending_elsewhere_and_approve_takes_nothing(): void {
 		\Wbcom\Credits\Credits::topup( 'wbam-pro', $this->user, 100000, 'seed' );
 		$submission = $this->submit_cpc_ad();
+		$this->assertSame( 99000, $this->balance(), 'The $10.00 budget is held at send.' );
 		// Spent elsewhere while the ad waited for review.
-		\Wbcom\Credits\Credits::adjust( 'wbam-pro', $this->user, -99500, 'spent' );
+		\Wbcom\Credits\Credits::adjust( 'wbam-pro', $this->user, -99000, 'spent' );
 		wp_set_current_user( 1 );
 
 		$redirect = $this->campaign_action(
@@ -205,11 +211,10 @@ class Test_Moderation_State_Changes extends Pro_Test_Case {
 			)
 		);
 
-		$this->assertStringContainsString( 'error=action_failed', $redirect, 'A refused Approve says so.' );
-		$this->assertStringContainsString( 'short by $5.00', (string) get_transient( 'wbam_pro_error_detail_1' ), 'The notice carries the real reason, with the amounts.' );
-		$this->assertSame( 'pending', Campaign_Manager::get_instance()->get( (int) $submission->campaign_id )->status );
-		$this->assertSame( 'pending', Ad_Submission_Manager::get_instance()->get( (int) $submission->id )->status );
-		$this->assertSame( 500, $this->balance(), 'Nothing is charged.' );
+		$this->assertStringNotContainsString( 'error=action_failed', $redirect );
+		$this->assertSame( 'active', Campaign_Manager::get_instance()->get( (int) $submission->campaign_id )->status );
+		$this->assertSame( 'approved', Ad_Submission_Manager::get_instance()->get( (int) $submission->id )->status );
+		$this->assertSame( 0, $this->balance(), 'Approval takes nothing new.' );
 	}
 
 	// ---------------------------------------------------------------------

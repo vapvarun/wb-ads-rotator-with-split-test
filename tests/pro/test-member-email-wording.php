@@ -238,11 +238,12 @@ class Test_Member_Email_Wording extends Pro_Test_Case {
 	}
 
 	public function test_ad_sent_short_on_a_gateway_site_says_add_funds(): void {
-		$this->fund( 5000 ); // The $49 hold leaves $1, so the ad is short again.
-		$submission         = Ad_Submission_Manager::get_instance()->get( $this->submit( 'Gateway probe' )->id );
+		// Short on an online-payment site: sent as Awaiting payment (D1).
+		$this->fund( 1000 );
 		add_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
-		$submission->status = Ad_Submission::AWAITING_PAYMENT;
-		$this->sent         = array();
+		$submission = Ad_Submission_Manager::get_instance()->get( $this->submit( 'Gateway probe' )->id );
+		$this->assertSame( Ad_Submission::AWAITING_PAYMENT, $submission->status );
+		$this->sent = array();
 		delete_user_meta( $this->user, Topup_Requests::META_KEY );
 
 		Email_Notifications::get_instance()->send_ad_submitted_advertiser( $submission );

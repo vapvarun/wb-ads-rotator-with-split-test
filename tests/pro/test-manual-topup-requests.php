@@ -170,7 +170,8 @@ class Test_Manual_Topup_Requests extends Pro_Test_Case {
 		$after = Ad_Submission_Manager::get_instance()->get( $submission->id );
 		$this->assertSame( 'pending', $after->status, 'Funded: it went to review on its own.' );
 		$this->assertSame( 1000 + 9800 - 4900, $this->balance(), 'Held once when funded.' );
-		$this->assertEquals( 49.0, Revenue_Ledger::net_charged( $this->advertiser->id, 'ad', (int) $submission->ad_id ) );
+		// Held on the order, the campaign (owner decision D5).
+		$this->assertEquals( 49.0, Revenue_Ledger::net_charged( $this->advertiser->id, 'campaign', (int) $submission->campaign_id ) );
 		$this->assertContains( 'Held for review: Bakery spring', $this->notes() );
 		$this->assert_reconciles();
 	}
@@ -240,7 +241,13 @@ class Test_Manual_Topup_Requests extends Pro_Test_Case {
 		$this->assert_reconciles();
 	}
 
-	public function test_gateway_and_none_modes_still_refuse_a_short_submit(): void {
+	/**
+	 * Owner decision D1 (card 10579111511): None mode still offers no paid
+	 * submission; an online-payment site sends a short ad as Awaiting
+	 * payment (paid from the order with Stripe or PayPal), never a draft,
+	 * and asks the owner for nothing.
+	 */
+	public function test_none_refuses_and_an_online_site_waits_for_payment(): void {
 		$this->fund( 1000 );
 
 		update_option( 'wbam_credits_payment_method', '' );
@@ -248,49 +255,26 @@ class Test_Manual_Topup_Requests extends Pro_Test_Case {
 		$this->assertWPError( $none );
 		$this->assertSame( 'wbam_no_payment_method', $none->get_error_code(), 'None mode offers no paid submission.' );
 
-		update_option( 'wbam_credits_payment_method', 'manual' );
 		add_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
 		$this->assertSame( 'gateway', Credits_Bridge::payment_method_status() );
-		$gateway = $this->submit();
-		remove_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
-		$this->assertWPError( $gateway );
-		$this->assertSame( 'insufficient_credits', $gateway->get_error_code(), 'Gateway mode keeps Add funds, no unfunded submit.' );
-		// The ad is kept as an unsent draft, never lost (QA Y3): no campaign, no submission.
-		$draft = (int) ( $gateway->get_error_data()['draft_id'] ?? 0 );
-		$this->assertNotEmpty( $gateway->get_error_data()['short'] ?? '', 'The amount to add is said (QA Z6).' );
-		$this->assertGreaterThan( 0, $draft );
-		$this->assertTrue( Ad_Submission_Manager::is_unsent_draft( $draft, (int) $this->advertiser->id ) );
-		$this->assertSame( '', (string) get_post_meta( $draft, '_wbam_campaign_id', true ) );
-		$this->assertNull( Topup_Requests::get( $this->user ) );
-	}
+		$online = $this->submit( 'Online short' );
+		$this->assertNotWPError( $online );
+		$this->assertSame( Ad_Submission::AWAITING_PAYMENT, $online->status );
+		$this->assertSame( 'pending', get_post_status( (int) $online->ad_id ), 'Sent, not kept as a draft.' );
+		$this->assertSame( 1000, $this->balance(), 'Nothing held before the payment.' );
+		$this->assertNull( Topup_Requests::get( $this->user ), 'An online site asks the owner for nothing.' );
+		$line = Ad_Submission_Manager::get_instance()->next_step( Ad_Submission_Manager::get_instance()->get( $online->id ), Ad_Submission::AWAITING_PAYMENT );
+		$this->assertStringContainsString( 'Waiting for payment: $39.00. Pay it online', $line );
 
-	/**
-	 * QA round 7: a short submit keeps a draft; after a top-up, sending it
-	 * again with that draft's id finishes the same post, never a copy.
-	 */
-	public function test_resubmit_after_top_up_sends_the_draft_not_a_copy(): void {
+		// The payment lands (webhook or claim): the whole cost is held once, the ad goes to review.
+		$this->fund( 3900 );
+		$after = Ad_Submission_Manager::get_instance()->get( $online->id );
+		remove_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
+		$this->assertSame( 'pending', $after->status );
+		$this->assertSame( 0, $this->balance() );
+		$this->assertEquals( 49.0, Revenue_Ledger::net_charged( $this->advertiser->id, 'campaign', (int) $online->campaign_id ) );
 		$this->fund( 1000 );
-		update_option( 'wbam_credits_payment_method', 'manual' );
-		add_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
-		$short = $this->submit( 'One ad only' );
-		$this->assertWPError( $short );
-		$draft = (int) ( $short->get_error_data()['draft_id'] ?? 0 );
-
-		$this->fund( 100000 );
-		$sent = Ad_Submission_Manager::get_instance()->submit_ad(
-			$this->advertiser->id,
-			array(
-				'title'     => 'One ad only',
-				'ad_type'   => 'image',
-				'image_url' => 'https://example.com/x.png',
-				'link_url'  => 'https://example.com',
-				'draft_id'  => $draft,
-			),
-			$this->package_id
-		);
-		remove_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
-		$this->assertNotWPError( $sent );
-		$this->assertSame( $draft, (int) $sent->ad_id, 'The draft itself is sent.' );
-		$this->assertCount( 1, get_posts( array( 'post_type' => 'wbam-ad', 'title' => 'One ad only', 'post_status' => 'any', 'fields' => 'ids' ) ) );
+		$this->assertEquals( 49.0, Revenue_Ledger::net_charged( $this->advertiser->id, 'campaign', (int) $online->campaign_id ), 'A later top-up holds nothing more.' );
+		$this->assert_reconciles();
 	}
 }

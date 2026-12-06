@@ -155,7 +155,9 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 
 		wp_delete_post( (int) $submission->ad_id, true );
 
-		$this->assertSame( $before + 4900, $this->balance(), 'Deleting the ad must release the reservation and the package held at submit.' );
+		// The package's own order (D5) is a separate campaign this test unlinked; the
+		// submission's order is the CPM one, and deleting its last ad returns its budget.
+		$this->assertSame( $before, $this->balance(), 'Deleting the ad must release the reservation.' );
 	}
 
 	/**

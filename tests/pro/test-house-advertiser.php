@@ -79,7 +79,7 @@ class Test_House_Advertiser extends Pro_Test_Case {
 		$this->assertNotWPError( $submission );
 		$this->assertSame( 'pending', $submission->status );
 		$this->assertSame( 70.0, (float) Credits_Bridge::get_balance( $member->id ) );
-		$this->assertSame( 30.0, Revenue_Ledger::net_charged( $member->id, 'ad', (int) $submission->ad_id ) );
+		$this->assertSame( 30.0, Revenue_Ledger::net_charged( $member->id, 'campaign', (int) $submission->campaign_id ), 'Held on the order (D5).' );
 	}
 
 	public function test_core_cannot_create_a_classified_post(): void {

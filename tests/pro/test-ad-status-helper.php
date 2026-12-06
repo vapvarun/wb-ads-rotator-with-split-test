@@ -253,7 +253,9 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$this->assertSame( 'pending', get_post_status( $draft ) );
 		wp_cache_flush();
 		$this->assertSame( $ads_before, (int) wp_count_posts( 'wbam-ad' )->draft + (int) wp_count_posts( 'wbam-ad' )->pending, 'No second ad.' );
-		$this->assertSame( 20.0, \WBAM_Pro\Core\Revenue_Ledger::net_charged( $this->advertiser->id, 'ad', $draft ), 'Held like a new submission.' );
+		// Held like a new submission: on its order, the campaign (owner decision D5).
+		$this->assertSame( 20.0, \WBAM_Pro\Core\Revenue_Ledger::net_charged( $this->advertiser->id, 'campaign', (int) $submission->campaign_id ), 'Held like a new submission.' );
+		$this->assertSame( 0.0, \WBAM_Pro\Core\Revenue_Ledger::net_charged( $this->advertiser->id, 'ad', $draft ), 'Nothing is written on the ad.' );
 
 		$again = Ad_Submission_Manager::get_instance()->submit_ad(
 			$this->advertiser->id,
@@ -512,8 +514,9 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$id       = (int) $this->advertiser->id;
 		$ad       = $this->ad( 'pending' );
 		$start    = gmdate( 'Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS );
-		$campaign = $this->campaign( $ad, 'pending', array( 'budget' => 29.99, 'start_date' => $start ) );
 		$package  = Package_Manager::get_instance()->create( array( 'name' => 'Future package', 'pricing_model' => 'flat', 'price' => 29.99, 'duration_days' => 7, 'requires_approval' => 1, 'status' => 'active' ) );
+		// A package order bought before D5: its money is on the ad.
+		$campaign = $this->campaign( $ad, 'pending', array( 'budget' => 29.99, 'start_date' => $start, 'package_id' => (int) $package->id ) );
 		$wpdb->insert( $wpdb->prefix . 'wbam_ad_submissions', array( 'advertiser_id' => $id, 'ad_id' => $ad, 'campaign_id' => $campaign, 'package_id' => (int) $package->id, 'status' => 'pending', 'submitted_at' => gmdate( 'Y-m-d H:i:s' ) ) );
 		$submission_id = (int) $wpdb->insert_id;
 		\WBAM_Pro\Core\Credits_Bridge::topup( $id, 100, 'Funds' );
@@ -555,7 +558,7 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$bridge::topup( $id, 100, 'Funds' );
 
 		$ad       = $this->ad( 'pending' );
-		$campaign = $this->campaign( $ad, 'pending', array( 'budget' => 29.99, 'start_date' => $start ) );
+		$campaign = $this->campaign( $ad, 'pending', array( 'budget' => 29.99, 'start_date' => $start, 'package_id' => (int) $package->id ) );
 		update_post_meta( $ad, '_wbam_campaign_id', $campaign );
 		$wpdb->insert( $wpdb->prefix . 'wbam_ad_submissions', array( 'advertiser_id' => $id, 'ad_id' => $ad, 'campaign_id' => $campaign, 'package_id' => (int) $package->id, 'status' => 'pending', 'submitted_at' => gmdate( 'Y-m-d H:i:s' ) ) );
 		$submission_id = (int) $wpdb->insert_id;
