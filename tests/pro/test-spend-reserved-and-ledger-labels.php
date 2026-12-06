@@ -136,4 +136,52 @@ class Test_Spend_Reserved_And_Ledger_Labels extends Pro_Test_Case {
 		$listed = Credits_Bridge::query_ledger( array( 'user_id' => $this->user, 'search' => 'Bank transfer' ) );
 		$this->assertSame( 'Funds added', ( new \WBAM_Pro\Core\Ledger_Row( $listed[0] ) )->get_type_label(), 'The admin Transactions screen names it the same way.' );
 	}
+
+	/**
+	 * QA (card 10579111511): "Spent on campaigns" read $79,999 more than
+	 * "Total spent", the package held for review. Held money is not spent,
+	 * so with only campaign spending the two totals agree, and the held
+	 * package is shown on its own line.
+	 */
+	public function test_spent_on_campaigns_leaves_out_a_package_held_for_review(): void {
+		global $wpdb;
+		Advertiser_Manager::get_instance()->adjust_balance( $this->advertiser->id, 20.55, 'Bank transfer', Revenue_Ledger::SOURCE_OFFLINE_PAYMENT );
+
+		$ad = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad' ) );
+		Credits_Bridge::charge( $this->advertiser->id, 2, $ad, \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::held_note( 'Waiting ad' ), false, Revenue_Ledger::SOURCE_AD_PACKAGE );
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prefix . 'wbam_ad_submissions',
+			array(
+				'advertiser_id' => (int) $this->advertiser->id,
+				'ad_id'         => $ad,
+				'status'        => 'pending',
+			)
+		);
+		// A one-time order running on that ad, paid 3.00; the ad's new version waits for review.
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prefix . 'wbam_campaigns',
+			array(
+				'advertiser_id' => (int) $this->advertiser->id,
+				'ad_id'         => $ad,
+				'name'          => 'Running',
+				'pricing_model' => 'flat',
+				'status'        => 'active',
+				'start_date'    => gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ),
+				'created_at'    => current_time( 'mysql', true ),
+			)
+		);
+		Credits_Bridge::charge( $this->advertiser->id, 3, (int) $wpdb->insert_id, 'Order: Running', false, Revenue_Ledger::SOURCE_CAMPAIGN_RESERVE );
+
+		$this->assertSame( 2.0, Credits_Bridge::get_held_for_review( $this->advertiser->id ) );
+		$this->assertSame( 3.0, Credits_Bridge::get_total_spent( $this->advertiser->id ) );
+
+		$advertiser = $this->advertiser;
+		ob_start();
+		include WBAM_PRO_PATH . 'templates/portal/tabs/wallet.php';
+		$html = ob_get_clean();
+
+		$this->assertMatchesRegularExpression( '/Total spent<\/th>\s*<td class="wbam-num"><strong>\$3\.00/', $html );
+		$this->assertMatchesRegularExpression( '/Spent on campaigns<\/th>\s*<td class="wbam-num"><strong>\$3\.00/', $html, 'The held package is not campaign spending.' );
+		$this->assertMatchesRegularExpression( '/waiting for review \(not spent yet\)<\/th>\s*<td class="wbam-num">\$2\.00/', $html );
+	}
 }

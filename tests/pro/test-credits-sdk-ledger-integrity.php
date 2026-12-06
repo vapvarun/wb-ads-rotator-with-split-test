@@ -35,8 +35,8 @@ class Test_Credits_Sdk_Ledger_Integrity extends Pro_Test_Case {
 		return Credits::get_balance( Credits_Bridge::SLUG, $this->user );
 	}
 
-	public function test_the_bundled_sdk_is_1_15_0(): void {
-		$this->assertSame( '1.15.0', WBCOM_CREDITS_SDK_VERSION );
+	public function test_the_bundled_sdk_is_1_15_1(): void {
+		$this->assertSame( '1.15.1', WBCOM_CREDITS_SDK_VERSION );
 	}
 
 	public function test_an_old_ledger_table_is_upgraded_in_place(): void {

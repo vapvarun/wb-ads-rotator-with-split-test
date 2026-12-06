@@ -26,7 +26,7 @@ class Installer {
 	 *
 	 * @var string
 	 */
-	const DB_VERSION = '1.9.7';
+	const DB_VERSION = '1.9.8';
 
 	/**
 	 * Option name for database version.
@@ -336,6 +336,11 @@ class Installer {
 		// site owner's answer the requester sees on the dashboard and in the
 		// accepted / not accepted email (admin_notes stays internal). Added
 		// by dbDelta in create_tables() above; existing rows keep NULL.
+
+		// Migration to 1.9.8: wbam_analytics gains KEY campaign_created
+		// (campaign_id, created_at) for the newest events of a campaign
+		// (Analytics_Rollup::raw_events_by_campaign()). Added by dbDelta in
+		// create_tables() above.
 	}
 
 	/**
@@ -808,7 +813,8 @@ class Installer {
 			KEY event_type (event_type),
 			KEY created_at (created_at),
 			KEY ad_event (ad_id, event_type),
-			KEY ad_event_date (ad_id,event_type,created_at)
+			KEY ad_event_date (ad_id,event_type,created_at),
+			KEY campaign_created (campaign_id,created_at)
 		) {$charset_collate};";
 
 		dbDelta( $sql_analytics );
