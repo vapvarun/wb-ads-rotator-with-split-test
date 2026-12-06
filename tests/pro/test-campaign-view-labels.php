@@ -19,8 +19,7 @@ class Test_Campaign_View_Labels extends Pro_Test_Case {
 	private function campaign_row( array $overrides = array() ): int {
 		global $wpdb;
 
-		// advertiser_id has an ON DELETE CASCADE foreign key to wbam_advertisers,
-		// so it must point at a real row, not 0.
+		// advertiser_id must point at a real advertiser row, not 0.
 		if ( ! isset( $overrides['advertiser_id'] ) ) {
 			$advertiser                    = Advertiser_Manager::get_instance()->get_or_create( self::factory()->user->create() );
 			$overrides['advertiser_id'] = $advertiser->id;

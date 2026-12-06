@@ -156,8 +156,9 @@ class Test_Revenue_Query extends Pro_Test_Case {
 	}
 
 	/**
-	 * wp_delete_user() removes the advertiser row too; the ledger keeps only
-	 * the advertiser id. Label it by that id instead of "Unknown".
+	 * The advertiser row and its user are gone; the ledger keeps only the
+	 * advertiser id. Label it by the name the audit log saved, marked
+	 * deleted, else by that id, never "Unknown" (card 10579127496).
 	 */
 	public function test_rows_of_a_deleted_advertiser_are_labelled_by_advertiser_id(): void {
 		$today = gmdate( 'Y-m-d' );
@@ -169,9 +170,14 @@ class Test_Revenue_Query extends Pro_Test_Case {
 		$wpdb->delete( $wpdb->prefix . 'wbam_advertisers', array( 'id' => $this->advertiser->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- test-only: the advertiser row is gone.
 		$wpdb->delete( $wpdb->users, array( 'ID' => $this->user ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- test-only.
 
-		$expected = "Deleted advertiser #{$this->advertiser->id}";
+		$saved    = \WBAM_Pro\Core\Audit_Logger::saved_name( 'advertiser', (int) $this->advertiser->id );
+		$expected = '' !== $saved ? "{$saved} (deleted)" : "Advertiser #{$this->advertiser->id} (deleted)";
 		$this->assertSame( $expected, Revenue_Query::top_advertisers( $today, $today )[0]['name'] );
 		$this->assertSame( $expected, Revenue_Query::recent( $today, $today )[0]['advertiser'] );
+
+		// With no saved name, the number: never "Unknown".
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}wbam_audit_log WHERE object_type = 'advertiser'" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$this->assertMatchesRegularExpression( '/ \(deleted\)$/', Revenue_Query::top_advertisers( $today, $today )[0]['name'] );
 	}
 
 	/**

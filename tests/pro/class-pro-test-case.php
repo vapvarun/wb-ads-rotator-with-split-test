@@ -134,8 +134,10 @@ abstract class Pro_Test_Case extends WP_UnitTestCase {
 	}
 
 	/**
-	 * Empty the advertisers table before each test (campaigns follow via the
-	 * ON DELETE CASCADE foreign key).
+	 * Empty the advertisers table, and the orders, submissions and listings
+	 * that belong to advertisers, before each test. (Those used to follow via
+	 * an ON DELETE CASCADE key; 3.2.0 dropped it so deleting an advertiser
+	 * keeps the money trail, card 10579127496.)
 	 *
 	 * Campaign::record_impression() and other money paths run their own
 	 * START TRANSACTION/COMMIT, which commits the test's transaction, so
@@ -149,7 +151,7 @@ abstract class Pro_Test_Case extends WP_UnitTestCase {
 		// Conversations too: the test install recreates the users table every
 		// run, so user IDs repeat, while a thread an SDK COMMIT made permanent
 		// stays and would make the next run's user N a "seller".
-		foreach ( array( 'wbam_advertisers', 'wbam_message_threads', 'wbam_messages' ) as $name ) {
+		foreach ( array( 'wbam_campaigns', 'wbam_ad_submissions', 'wbam_classifieds', 'wbam_advertisers', 'wbam_message_threads', 'wbam_messages' ) as $name ) {
 			$table = $wpdb->prefix . $name;
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- test teardown on a known table name.
 			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
