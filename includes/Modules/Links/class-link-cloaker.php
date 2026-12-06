@@ -116,7 +116,7 @@ class Link_Cloaker {
 		}
 
 		// Record click.
-		$link_manager->increment_clicks( $link->id );
+		$link_manager->increment_clicks( $link->id, $link );
 
 		/**
 		 * Filter the destination URL a partnership link redirects visitors to.

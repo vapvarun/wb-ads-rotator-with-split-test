@@ -483,10 +483,11 @@ class Link_Manager {
 	/**
 	 * Increment click count for a link.
 	 *
-	 * @param int $id Link ID.
+	 * @param int       $id   Link ID.
+	 * @param Link|null $link The link, when the caller already loaded it.
 	 * @return bool
 	 */
-	public function increment_clicks( $id ) {
+	public function increment_clicks( $id, $link = null ) {
 		global $wpdb;
 
 		// Link-preview fetchers, crawlers and HEAD probes follow the redirect
@@ -520,7 +521,17 @@ class Link_Manager {
 			array( '%d', '%s', '%s', '%s' )
 		);
 
-		do_action( 'wbam_link_clicked', $id );
+		/**
+		 * Fires after a partnership link click is recorded, on every path that
+		 * records one (the redirect, the click-tracking AJAX call and the REST
+		 * track endpoint).
+		 *
+		 * @since 2.7.0
+		 * @since 3.2.0 Every call site passes $link.
+		 * @param int  $id   Link ID.
+		 * @param Link $link The clicked link.
+		 */
+		do_action( 'wbam_link_clicked', $id, $link ?? $this->get( $id ) );
 
 		return false !== $result;
 	}
