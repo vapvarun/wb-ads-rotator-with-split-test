@@ -528,9 +528,50 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$this->assertStringNotContainsString( 'kept as payment', $confirm );
 		$this->assertStringNotContainsString( 'goes live', $confirm );
 
+		// QA round 11: the list says it the same way.
+		$this->assertSame(
+			sprintf( 'Approve "Probe ad"? It is scheduled to start on %s; the $29.99 stays held until then.', $date ),
+			$manager->approve_confirm( $submission, false, $package, $this->advertiser, $start )
+		);
+
 		$this->assertSame( array( $campaign => $start ), \WBAM_Pro\Modules\Campaigns\Campaign_Manager::future_starts( array( $campaign ) ) );
 		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ) ), array( 'id' => $campaign ) );
 		$this->assertSame( array(), \WBAM_Pro\Modules\Campaigns\Campaign_Manager::future_starts( array( $campaign ) ) );
 		$this->assertStringContainsString( 'kept as payment', $manager->approve_confirm( $submission ), 'A start already passed reads as before.' );
+	}
+
+	/**
+	 * QA round 11: approving a future ad says the date once (the notice and
+	 * the email carry it), and "its ad" / "its ads" follows how many ads the
+	 * start hold covers.
+	 */
+	public function test_start_hold_wording_counts_ads_and_says_the_date_once(): void {
+		global $wpdb;
+		$id      = (int) $this->advertiser->id;
+		$user    = (int) $this->advertiser->user_id;
+		$bridge  = \WBAM_Pro\Core\Credits_Bridge::class;
+		$start   = gmdate( 'Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS );
+		$package = Package_Manager::get_instance()->create( array( 'name' => 'Future package', 'pricing_model' => 'flat', 'price' => 29.99, 'duration_days' => 7, 'requires_approval' => 1, 'status' => 'active' ) );
+		$bridge::topup( $id, 100, 'Funds' );
+
+		$ad       = $this->ad( 'pending' );
+		$campaign = $this->campaign( $ad, 'pending', array( 'budget' => 29.99, 'start_date' => $start ) );
+		update_post_meta( $ad, '_wbam_campaign_id', $campaign );
+		$wpdb->insert( $wpdb->prefix . 'wbam_ad_submissions', array( 'advertiser_id' => $id, 'ad_id' => $ad, 'campaign_id' => $campaign, 'package_id' => (int) $package->id, 'status' => 'pending', 'submitted_at' => gmdate( 'Y-m-d H:i:s' ) ) );
+		$submission_id = (int) $wpdb->insert_id;
+		$bridge::charge( $id, 29.99, $ad, \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::held_note( 'First' ), false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+
+		$this->assertTrue( Ad_Submission_Manager::get_instance()->approve( $submission_id ) );
+		$line = Ad_Submission_Manager::money_line( $submission_id );
+		$this->assertSame( 'Held until it starts: $29.99. Balance $70.01.', $line );
+		$this->assertStringNotContainsString( 'pays for it from', $line );
+		$this->assertSame( 1, $bridge::count_ads_held_until_start( $id ) );
+
+		$second = $this->ad( 'publish' );
+		$this->campaign( $second, 'active', array( 'budget' => 29.99, 'start_date' => $start ) );
+		$bridge::charge( $id, 29.99, $second, \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::held_note( 'Second' ), false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+		$this->assertSame( 2, $bridge::count_ads_held_until_start( $id ) );
+		$this->assertSame( 2, $bridge::wallet_totals( array( $user ) )[ $user ]['until_start_ads'] );
+		$this->assertEqualsWithDelta( 59.98, $bridge::get_held_until_start( $id ), 0.001 );
 	}
 }

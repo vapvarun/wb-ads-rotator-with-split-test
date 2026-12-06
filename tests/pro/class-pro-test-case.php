@@ -92,7 +92,9 @@ abstract class Pro_Test_Case extends WP_UnitTestCase {
 	protected static function truncate_credits_ledger(): void {
 		global $wpdb;
 
-		foreach ( array( '_credit_ledger', '_credit_gateway_log', '_credit_processed_events' ) as $suffix ) {
+		// wbam_revenue mirrors ledger rows by a UNIQUE ledger_id: left behind, a reused
+		// ledger ID makes the mirror insert fail and the test reads no revenue.
+		foreach ( array( '_credit_ledger', '_credit_gateway_log', '_credit_processed_events', '_revenue' ) as $suffix ) {
 			$table = $wpdb->prefix . 'wbam' . $suffix;
 
 			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- test teardown on a known table name.
