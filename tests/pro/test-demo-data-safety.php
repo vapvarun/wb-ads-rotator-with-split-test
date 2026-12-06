@@ -543,6 +543,8 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 			return array( $user_id, Advertiser_Manager::get_instance()->get_or_create( $user_id ) );
 		};
 		list( $fit, $fit_adv )   = $owner( 'fitness', 'coach@realmail.test' );
+		// The owner's own account, there long before any import.
+		wp_update_user( array( 'ID' => $fit, 'user_registered' => '2025-01-01 10:00:00' ) );
 		// Still on the address 3.1.x seeded: a sample account the owner took over.
 		list( $shop, $shop_adv ) = $owner( 'shop', 'marketing@localshop.demo' );
 
@@ -582,8 +584,8 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 		$this->assertNotFalse( get_userdata( $fit ) );
 
 		$lines = array_map( array( \WBAM_Pro\Core\Pro_Admin::class, 'demo_kept_line' ), $generator->kept );
-		$this->assertContains( get_userdata( $fit )->user_login . ' (the import did not create it) Its sample top-up and charges were removed.', $lines );
-		$this->assertContains( get_userdata( $shop )->user_login . ' (a sample account you changed) It has spent the sample top-up on its own ads, so the sample top-up was kept.', $lines );
+		$this->assertContains( get_userdata( $fit )->user_login . ' (the import did not create it). Its sample top-up and charges were removed.', $lines );
+		$this->assertContains( get_userdata( $shop )->user_login . ' (a sample account you changed). It has spent the sample top-up on its own ads, so the sample top-up was kept.', $lines );
 		$this->assertSame( count( $generator->kept ), $generator->skipped_count, 'The kept count is the named list.' );
 	}
 
@@ -639,5 +641,49 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 		$this->assertNull( get_post( $sample_image ), 'The sample ad\'s image goes with it.' );
 		$this->assertNotNull( get_post( $real_image ), 'An image on a real post stays.' );
 		$this->assertSame( 1, $generator->removed_by_kind['attachments'] ?? 0, 'The count is what is gone.' );
+	}
+
+	/**
+	 * 3.1.1 uploaded each ad image with no parent and linked it only by
+	 * _thumbnail_id and _wbam_ad_image_id. Removing the sample ad takes the
+	 * image; one another post still shows stays.
+	 */
+	public function test_removal_takes_311_meta_linked_ad_images_not_shared_ones(): void {
+		$ad      = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_title' => '3.1.1 sample ad' ) );
+		update_post_meta( $ad, '_wbam_is_demo', 1 );
+		$own     = (int) self::factory()->attachment->create( array( 'post_parent' => 0, 'post_mime_type' => 'image/jpeg' ) );
+		$shared  = (int) self::factory()->attachment->create( array( 'post_parent' => 0, 'post_mime_type' => 'image/jpeg' ) );
+		update_post_meta( $ad, '_thumbnail_id', $own );
+		update_post_meta( $ad, '_wbam_ad_image_id', $shared );
+		$real    = (int) self::factory()->post->create( array( 'post_title' => 'Real post using the same image' ) );
+		update_post_meta( $real, '_thumbnail_id', $shared );
+		update_option( \WBAM_Demo_Data_Generator::DEMO_IDS_OPTION, array( 'ads' => array( $ad ) ) );
+
+		$generator = new \WBAM_Demo_Data_Generator();
+		$generator->delete_tracked_demo_data();
+
+		$this->assertNull( get_post( $own ), 'The 3.1.1 ad image goes with the ad.' );
+		$this->assertNotNull( get_post( $shared ), 'An image a real post shows stays.' );
+		$this->assertSame( 1, $generator->removed_by_kind['attachments'] ?? 0 );
+	}
+
+	/**
+	 * A sample account whose email the owner changed is still recognised:
+	 * it was registered while the import ran.
+	 */
+	public function test_sample_account_with_a_changed_email_reads_as_changed(): void {
+		$made    = (int) wp_create_user( 'techstartup_x' . wp_generate_password( 3, false ), 'demo123!', 'made@example.com' );
+		$changed = (int) wp_create_user( 'fooddelivery_x' . wp_generate_password( 3, false ), 'their-own-' . wp_generate_password( 8, false ), 'owner@realmail.test' );
+		$real    = (int) wp_create_user( 'owner_x' . wp_generate_password( 3, false ), 'their-own-' . wp_generate_password( 8, false ), 'boss@realmail.test' );
+		wp_update_user( array( 'ID' => $real, 'user_registered' => '2025-01-01 10:00:00' ) );
+		update_option( \WBAM_Demo_Data_Generator::DEMO_IDS_OPTION, array( 'users' => array( $made, $changed, $real ) ) );
+
+		$generator = new \WBAM_Demo_Data_Generator();
+		$generator->delete_tracked_demo_data();
+
+		$reasons = wp_list_pluck( $generator->kept, 'reason', 'label' );
+		$this->assertSame( 'sample_changed', $reasons[ get_userdata( $changed )->user_login ] );
+		$this->assertSame( 'not_created', $reasons[ get_userdata( $real )->user_login ] );
+		$this->assertStringContainsString( '(a sample account you changed).', \WBAM_Pro\Core\Pro_Admin::demo_kept_line( array( 'label' => 'x', 'reason' => 'sample_changed' ) ) );
 	}
 }
