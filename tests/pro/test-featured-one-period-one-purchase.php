@@ -133,8 +133,9 @@ class Test_Featured_One_Period_One_Purchase extends Pro_Test_Case {
 			true
 		);
 
-		$step5 = substr( $html, (int) strpos( $html, '<div class="wbam-wizard-step" data-step="5">' ) );
-		$card  = substr( $step5, (int) strpos( $step5, 'value="featured"' ), 1200 );
+		// Upgrades sit in step 3 of the 3-step form (card 10579111511).
+		$step3 = substr( $html, (int) strpos( $html, '<div class="wbam-wizard-step" data-step="3">' ) );
+		$card  = substr( $step3, (int) strpos( $step3, 'value="featured"' ), 1200 );
 		$this->assertStringContainsString( 'Included in plan', $card );
 		$this->assertStringNotContainsString( '+$5.00', $card );
 		$this->assertStringContainsString( 'for 7 days', $card, 'The period is still stated.' );
