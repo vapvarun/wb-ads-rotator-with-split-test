@@ -44,9 +44,21 @@ class Placement_Settings {
 	 * @return array<string,int> Placement ID => live ad count.
 	 */
 	public static function get_ad_counts() {
+		return array_map( 'count', self::live_ads_by_placement() );
+	}
+
+	/**
+	 * The live ads in each placement (the ones get_ad_counts() counts), so
+	 * a screen can ask which of them are house ads (Pro's Placement
+	 * Inventory, card 10579127599).
+	 *
+	 * @since 3.2.0
+	 * @return array<string,int[]> Placement ID => live ad IDs.
+	 */
+	public static function live_ads_by_placement() {
 		global $wpdb;
 
-		$key    = 'placement_ad_counts:' . wp_cache_get_last_changed( 'posts' ) . ':' . wp_cache_get_last_changed( \WBAM\Core\Ad_Serving::GROUP );
+		$key    = 'placement_live_ads:' . wp_cache_get_last_changed( 'posts' ) . ':' . wp_cache_get_last_changed( \WBAM\Core\Ad_Serving::GROUP );
 		$cached = wp_cache_get( $key, \WBAM\Core\Ad_Serving::GROUP );
 		if ( is_array( $cached ) ) {
 			return $cached;
@@ -71,7 +83,7 @@ class Placement_Settings {
 
 		\WBAM\Core\Ad_Status::prime( wp_list_pluck( (array) $rows, 'post_id' ) );
 
-		$counts = array();
+		$by_slug = array();
 		foreach ( (array) $rows as $row ) {
 			if ( \WBAM\Core\Ad_Status::LIVE !== \WBAM\Core\Ad_Status::get( (int) $row->post_id )['state'] ) {
 				continue;
@@ -85,13 +97,13 @@ class Placement_Settings {
 				if ( '' === $slug ) {
 					continue;
 				}
-				$counts[ $slug ] = isset( $counts[ $slug ] ) ? $counts[ $slug ] + 1 : 1;
+				$by_slug[ $slug ][] = (int) $row->post_id;
 			}
 		}
 
-		wp_cache_set( $key, $counts, \WBAM\Core\Ad_Serving::GROUP, HOUR_IN_SECONDS );
+		wp_cache_set( $key, $by_slug, \WBAM\Core\Ad_Serving::GROUP, HOUR_IN_SECONDS );
 
-		return $counts;
+		return $by_slug;
 	}
 
 	/**
