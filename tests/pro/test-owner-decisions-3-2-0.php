@@ -206,15 +206,28 @@ class Test_Owner_Decisions_3_2_0 extends Pro_Test_Case {
 		$this->assertSame( 100.0, $flat->amount_due() );
 		$this->assertSame( 10.0, $per_cpm->amount_due(), 'Per 1,000 views: from delivery.' );
 
+		self::flush_credits_balance_cache();
+		$before = (float) Credits_Bridge::get_balance( (int) $managed->id );
 		$this->assertTrue( Campaign_Manager::get_instance()->mark_paid_offline( (int) $flat->id ) );
 		$again = Campaign_Manager::get_instance()->mark_paid_offline( (int) $flat->id );
 		$this->assertWPError( $again, 'Twice records nothing.' );
 		$this->assertSame( 'wbam_order_already_paid', $again->get_error_code() );
 
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT source, amount FROM {$wpdb->prefix}wbam_revenue WHERE advertiser_id = %d", (int) $managed->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
-		$this->assertCount( 1, $rows );
+		// Paying a debt leaves the Balance where it was: no spendable credit.
+		self::flush_credits_balance_cache();
+		$this->assertSame( $before, (float) Credits_Bridge::get_balance( (int) $managed->id ) );
+
+		// Revenue counts it once (offline payment); the settle against the order is usage.
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT source, amount, item_id FROM {$wpdb->prefix}wbam_revenue WHERE advertiser_id = %d ORDER BY id", (int) $managed->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$this->assertCount( 2, $rows );
 		$this->assertSame( Revenue_Ledger::SOURCE_OFFLINE_PAYMENT, $rows[0]->source );
 		$this->assertSame( 10000, (int) $rows[0]->amount );
+		$this->assertSame( Revenue_Ledger::SOURCE_CAMPAIGN_SPEND, $rows[1]->source );
+		$this->assertSame( (int) $flat->id, (int) $rows[1]->item_id );
+		$this->assertSame( 'revenue', Revenue_Ledger::counts_as( $rows[0]->source ) );
+		$this->assertSame( 'usage', Revenue_Ledger::counts_as( $rows[1]->source ) );
+		wp_cache_flush();
+		$this->assertArrayNotHasKey( (int) $managed->id, \WBAM_Pro\Core\Revenue_Query::billing_mismatches(), 'Billing records stays clean.' );
 		$this->assertSame( 100.0, (float) Campaign_Manager::offline_payment( $flat )['amount'] );
 
 		// Negative: a self-serve order pays through the site, not here.
