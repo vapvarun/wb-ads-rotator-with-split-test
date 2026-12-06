@@ -11,7 +11,9 @@
 namespace WBAM\Tests\Pro;
 
 use WBAM_Pro\Core\Cron_Manager;
+use WBAM_Pro\Core\Template_Loader;
 use WBAM_Pro\Modules\Advertisers\Advertiser_Manager;
+use WBAM_Pro\Modules\Campaigns\Campaign_Manager;
 use WBAM_Pro\Modules\Notifications\Email_Notifications;
 use WBAM_Pro\Modules\Targeting\Campaign_Pacing;
 
@@ -85,5 +87,50 @@ class Test_Renewal_And_Reports extends Pro_Test_Case {
 		foreach ( $cron->owned_hooks() as $hook ) {
 			$this->assertContains( $hook, $cron->watched_hooks() );
 		}
+	}
+
+	public function test_run_it_again_opens_a_new_ad_filled_from_the_ended_order(): void {
+		$page = (int) self::factory()->post->create( array( 'post_type' => 'page', 'post_status' => 'publish', 'post_title' => 'Advertiser dashboard' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		update_option( 'wbam_page_advertiser_dashboard', $page );
+		$user       = (int) self::factory()->user->create();
+		$advertiser = Advertiser_Manager::get_instance()->get_or_create( $user );
+		$ad         = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_title' => 'Spring sale banner' ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		update_post_meta( $ad, '_wbam_advertiser_id', (int) $advertiser->id );
+		update_post_meta( $ad, '_wbam_click_url', 'https://example.com/spring' );
+
+		$url = Campaign_Manager::renew_url( (object) array( 'ad_id' => $ad ) );
+		$this->assertStringContainsString( 'action=renew', $url );
+		$this->assertStringContainsString( 'ad_id=' . $ad, $url );
+		$this->assertStringContainsString( 'tab=ads', $url );
+		// Negative: an order with no ad, or an ad that is gone, has no Run it again.
+		$this->assertSame( '', Campaign_Manager::renew_url( (object) array( 'ad_id' => 0 ) ) );
+		$this->assertSame( '', Campaign_Manager::renew_url( (object) array( 'ad_id' => 99999999 ) ) );
+
+		// The ended email carries it.
+		$email = Email_Notifications::get_template(
+			'advertiser-campaign-ended',
+			array(
+				'user'     => get_user_by( 'id', $user ),
+				'campaign' => (object) array( 'id' => 1, 'ad_id' => $ad, 'name' => 'Spring', 'end_date' => '2026-12-01 00:00:00', 'status' => 'completed', 'spent' => 0, 'budget' => 0, 'impressions' => 0, 'clicks' => 0, 'start_date' => '2026-11-01 00:00:00', 'pricing_model' => 'flat', 'updated_at' => '2026-12-01 00:00:00' ), // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+				'spent'    => 0,
+			)
+		);
+		$this->assertStringContainsString( 'Run it again', $email );
+		$this->assertStringContainsString( esc_url( $url ), $email );
+
+		// The wizard is filled from the old ad but posts a new ad: no ad_id or draft_id field.
+		wp_set_current_user( $user );
+		ob_start();
+		Template_Loader::load_template( 'portal/ad-form', array( 'advertiser' => $advertiser, 'ad_id' => $ad, 'is_edit' => false, 'send_draft' => false, 'renew' => true ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$form = (string) ob_get_clean();
+		$this->assertStringContainsString( 'value="Spring sale banner"', $form );
+		$this->assertStringContainsString( 'value="wbam_submit_ad"', $form );
+		$this->assertStringNotContainsString( 'name="ad_id"', $form );
+		$this->assertStringNotContainsString( 'name="draft_id"', $form );
+
+		// Negative: without renew the new-ad wizard is empty.
+		ob_start();
+		Template_Loader::load_template( 'portal/ad-form', array( 'advertiser' => $advertiser, 'ad_id' => 0, 'is_edit' => false, 'send_draft' => false ) ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing.AssociativeArrayFound
+		$this->assertStringNotContainsString( 'Spring sale banner', (string) ob_get_clean() );
 	}
 }
