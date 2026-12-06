@@ -587,4 +587,39 @@ class Test_Reader_Parity extends Pro_Test_Case {
 		$ability = ( new \WBAM_Pro\Core\Pro_Abilities() )->execute_classified_analytics( array( 'classified_id' => $classified->id ) );
 		$this->assertSame( 3, $ability['views'], 'Classified analytics ability' );
 	}
+
+	/**
+	 * Favourites are members' saved lists (user meta), not a table: the REST
+	 * analytics read a table that never existed (a DB error and 0 every
+	 * call). One count, the same on REST and the ability, counting the
+	 * listing's ID only where it is a saved value, never a list position.
+	 */
+	public function test_classified_favorites_count_members_who_saved_it(): void {
+		wp_set_current_user( $this->admin );
+		$classified = \WBAM_Pro\Modules\Classifieds\Classified_Manager::get_instance()->create(
+			array(
+				'title'         => 'Saved listing',
+				'description'   => 'Favourites test.',
+				'advertiser_id' => $this->advertiser,
+				'status'        => 'active',
+			)
+		);
+		$this->assertNotWPError( $classified );
+		$id = (int) $classified->id;
+
+		foreach ( array( 1, 2 ) as $n ) {
+			$classified->toggle_favorite( (int) self::factory()->user->create() );
+		}
+		// A long saved list where the ID is only a list position (index $id).
+		update_user_meta( (int) self::factory()->user->create(), '_wbam_favorite_classifieds', array_fill( 0, $id + 2, $id + 1000 ) );
+
+		$this->assertSame( 2, $classified->favorites_count() );
+
+		$slug = sanitize_title( (string) \WBAM_Pro\Core\Settings_Helper::get_classifieds_slug() );
+		$rest = $this->rest( ( '' !== $slug ? $slug : 'classifieds' ) . '/' . $id . '/analytics' );
+		$this->assertSame( 2, $rest['favorites'], 'Classified analytics REST' );
+
+		$ability = ( new \WBAM_Pro\Core\Pro_Abilities() )->execute_classified_analytics( array( 'classified_id' => $id ) );
+		$this->assertSame( 2, $ability['favorites'], 'Classified analytics ability' );
+	}
 }

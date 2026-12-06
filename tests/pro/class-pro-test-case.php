@@ -146,10 +146,15 @@ abstract class Pro_Test_Case extends WP_UnitTestCase {
 	protected static function clear_advertisers(): void {
 		global $wpdb;
 
-		$table = $wpdb->prefix . 'wbam_advertisers';
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- test teardown on a known table name.
-		if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
-			$wpdb->query( "DELETE FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// Conversations too: the test install recreates the users table every
+		// run, so user IDs repeat, while a thread an SDK COMMIT made permanent
+		// stays and would make the next run's user N a "seller".
+		foreach ( array( 'wbam_advertisers', 'wbam_message_threads', 'wbam_messages' ) as $name ) {
+			$table = $wpdb->prefix . $name;
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- test teardown on a known table name.
+			if ( $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $table ) ) === $table ) {
+				$wpdb->query( "DELETE FROM {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+			}
 		}
 	}
 
