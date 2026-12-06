@@ -178,6 +178,29 @@ class Test_Dates_Utc extends WP_UnitTestCase {
 		$this->assertSame( array( '2026-07-15 14:00:00', '2026-07-15 10:00:00' ), $dst );
 	}
 
+	public function test_activation_requeues_an_unfinished_conversion(): void {
+		$installer = \WBAM\Core\Installer::class;
+		wp_unschedule_hook( $installer::UTC_MIGRATION_HOOK );
+
+		update_option( $installer::UTC_MIGRATION_OPTION, array( 'done' => array(), 'cursor' => array(), 'complete' => true ), false );
+		$this->assertFalse( $installer::resume_utc_migration(), 'Finished: nothing queued.' );
+
+		update_option( $installer::UTC_MIGRATION_OPTION, array( 'done' => array(), 'cursor' => array() ), false );
+		$this->assertTrue( $installer::resume_utc_migration(), 'Stopped by deactivation: queued again.' );
+		$this->assertNotFalse( wp_next_scheduled( $installer::UTC_MIGRATION_HOOK ) );
+		$this->assertFalse( $installer::resume_utc_migration(), 'Already queued: not queued twice.' );
+
+		wp_unschedule_hook( $installer::UTC_MIGRATION_HOOK );
+		delete_option( $installer::UTC_MIGRATION_OPTION );
+	}
+
+	public function test_a_finished_conversion_is_marked_complete(): void {
+		delete_option( 'wbam_utc_probe_state' );
+		$this->assertFalse( wbam_convert_columns_to_utc( array( 'wbam_no_such_table' => array( 'at' => 'local' ) ), 'wbam_utc_probe_state' ) );
+		$this->assertFalse( wbam_utc_conversion_pending( 'wbam_utc_probe_state' ) );
+		delete_option( 'wbam_utc_probe_state' );
+	}
+
 	public function test_the_date_guard_is_clean(): void {
 		$guard = dirname( WBAM_PATH ) . '/wb-ad-manager-pro/bin/check-date-clocks.sh';
 		if ( ! file_exists( $guard ) ) {

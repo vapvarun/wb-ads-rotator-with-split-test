@@ -422,7 +422,26 @@ if ( ! function_exists( 'wbam_convert_columns_to_utc' ) ) {
 		}
 		// phpcs:enable
 
+		$state['complete'] = true;
+		update_option( $state_option, $state, false );
 		return false;
+	}
+}
+
+if ( ! function_exists( 'wbam_utc_conversion_pending' ) ) {
+	/**
+	 * Whether a conversion run by wbam_convert_columns_to_utc() has started
+	 * and not finished. Its resume event is a single event that deactivation
+	 * clears (or that fires with no handler while the plugin is off), and
+	 * the version gate has moved on, so activation re-queues it from this.
+	 *
+	 * @since 3.2.0
+	 * @param string $state_option Option that records progress.
+	 * @return bool
+	 */
+	function wbam_utc_conversion_pending( $state_option ) {
+		$state = get_option( $state_option );
+		return is_array( $state ) && empty( $state['complete'] );
 	}
 }
 

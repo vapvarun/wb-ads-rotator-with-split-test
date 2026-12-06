@@ -126,6 +126,7 @@ function wbam_activate() {
 	require_once WBAM_PATH . 'includes/Core/class-installer.php';
 	$installer = WBAM\Core\Installer::get_instance();
 	$installer->install( false );
+	WBAM\Core\Installer::resume_utc_migration();
 
 	set_transient( '_wbam_activation_redirect', true, 30 );
 }

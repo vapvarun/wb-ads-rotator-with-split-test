@@ -75,6 +75,33 @@ class Test_Numbers_One_Source extends Pro_Test_Case {
 		$wpdb->delete( $table, array( 'ledger_id' => $ledger ) );
 	}
 
+	public function test_a_utc_conversion_stopped_by_deactivation_is_requeued(): void {
+		$installer = \WBAM_Pro\Core\Installer::class;
+		$saved     = array( get_option( $installer::UTC_MIGRATION_OPTION ), get_option( $installer::SDK_UTC_OPTION ) );
+		wp_unschedule_hook( $installer::UTC_MIGRATION_HOOK );
+		wp_unschedule_hook( $installer::SDK_UTC_HOOK );
+
+		// Finished conversions are left alone.
+		update_option( $installer::UTC_MIGRATION_OPTION, array( 'done' => array(), 'cursor' => array(), 'complete' => true ), false );
+		update_option( $installer::SDK_UTC_OPTION, array( 'upto' => array( 'ledger' => 9 ), 'done' => true ), false );
+		$queued = Cron_Manager::resume_pending_migrations();
+		$this->assertNotContains( $installer::UTC_MIGRATION_HOOK, $queued );
+		$this->assertNotContains( $installer::SDK_UTC_HOOK, $queued );
+
+		// Deactivated mid-way: state unfinished, event gone.
+		update_option( $installer::UTC_MIGRATION_OPTION, array( 'done' => array(), 'cursor' => array() ), false );
+		update_option( $installer::SDK_UTC_OPTION, array( 'upto' => array( 'ledger' => 9 ), 'done' => false ), false );
+		$queued = Cron_Manager::resume_pending_migrations();
+		$this->assertContains( $installer::UTC_MIGRATION_HOOK, $queued );
+		$this->assertContains( $installer::SDK_UTC_HOOK, $queued );
+		$this->assertNotFalse( wp_next_scheduled( $installer::UTC_MIGRATION_HOOK ) );
+
+		wp_unschedule_hook( $installer::UTC_MIGRATION_HOOK );
+		wp_unschedule_hook( $installer::SDK_UTC_HOOK );
+		false === $saved[0] ? delete_option( $installer::UTC_MIGRATION_OPTION ) : update_option( $installer::UTC_MIGRATION_OPTION, $saved[0] );
+		false === $saved[1] ? delete_option( $installer::SDK_UTC_OPTION ) : update_option( $installer::SDK_UTC_OPTION, $saved[1] );
+	}
+
 	public function test_a_stuck_revenue_backfill_is_requeued(): void {
 		wp_unschedule_hook( Revenue_Ledger::BACKFILL_HOOK );
 		delete_option( Revenue_Ledger::BACKFILL_OPTION );

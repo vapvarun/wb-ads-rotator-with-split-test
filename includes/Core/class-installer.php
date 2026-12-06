@@ -502,6 +502,20 @@ class Installer {
 	}
 
 	/**
+	 * Re-queue a UTC conversion stopped by deactivation: its single event
+	 * is gone and the version gate has moved on. Runs on activation.
+	 *
+	 * @since 1.9.3
+	 * @return bool Whether it was queued.
+	 */
+	public static function resume_utc_migration() {
+		if ( ! wbam_utc_conversion_pending( self::UTC_MIGRATION_OPTION ) || wp_next_scheduled( self::UTC_MIGRATION_HOOK ) ) {
+			return false;
+		}
+		return (bool) wp_schedule_single_event( time() + 30, self::UTC_MIGRATION_HOOK );
+	}
+
+	/**
 	 * One-shot migration that marks previously-seeded sample ads with
 	 * `_wbam_is_demo = 1` and populates `wbam_demo_data_ids`.
 	 *
