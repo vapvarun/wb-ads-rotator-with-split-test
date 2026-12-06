@@ -1286,7 +1286,7 @@ class Settings {
 			settings_fields( 'wbam_settings_group' );
 			$this->render_settings_page_sections( array( 'wbam_links' ) );
 			/**
-			 * Fires inside the Links section's one `<form>`, after cloaking
+			 * Fires inside the Links section's one `<form>`, after the short-link
 			 * settings and before the single Save button (card 10343706274:
 			 * one form, one Save per section).
 			 *

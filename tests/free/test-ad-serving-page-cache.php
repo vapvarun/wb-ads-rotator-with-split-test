@@ -63,6 +63,8 @@ class Test_Ad_Serving_Page_Cache extends WP_UnitTestCase {
 	}
 
 	public function test_a_new_live_ad_is_not_hidden_by_the_cached_placement_list(): void {
+		// Every eligible ad, not one rotated winner.
+		add_filter( 'wbam_placement_ad_count', '__return_zero' );
 		$first = $this->live_ad();
 		$this->assertContains( $first, $this->footer_ads() );
 
