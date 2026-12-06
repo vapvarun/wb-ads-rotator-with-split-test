@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "card": 10579127365,
+    "journey": "J11",
+    "step": "1. Ads on a cached site",
+    "check": "Pausing, resuming, ending, using up, rejecting or taking down an ad, or suspending its advertiser, fires wbam_ad_serving_changed and asks the active page-cache plugin to purge once; the next visit shows the new pick.",
+    "file": "audit/journeys/customer/11-visitor-sees-and-clicks-ads.md"
+  }
+]

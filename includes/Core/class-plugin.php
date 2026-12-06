@@ -293,17 +293,11 @@ class Plugin {
 		add_action( Installer::UTC_MIGRATION_HOOK, array( Installer::class, 'continue_utc_migration' ) );
 		Ad_Type_Meta::register();
 
-		// Invalidate the per-placement ad-count cache (Settings screen,
-		// Task 7) on the same triggers Placement_Engine already uses to
-		// invalidate its own placement cache — see
-		// Placement_Engine::init(). Also covers untrashed_post: the
-		// count query excludes trashed ads, so restoring one re-enters
-		// it into the count and the cache must drop or the settings
-		// screen undercounts for up to the 5-minute TTL.
-		add_action( 'wbam_save_ad_meta', array( '\WBAM\Admin\Placement_Settings', 'clear_count_cache' ) );
-		add_action( 'delete_post', array( '\WBAM\Admin\Placement_Settings', 'clear_count_cache' ) );
-		add_action( 'trashed_post', array( '\WBAM\Admin\Placement_Settings', 'clear_count_cache' ) );
-		add_action( 'untrashed_post', array( '\WBAM\Admin\Placement_Settings', 'clear_count_cache' ) );
+		// Page-cache support: a serving change clears the ad's caches and
+		// purges the active page-cache plugin (card 10579127365). The
+		// placement and count reads are keyed on core's posts token, so
+		// deleting, trashing or restoring an ad needs no hook of its own.
+		Ad_Serving::register();
 
 		// The owner's own placements: add, rename, remove.
 		add_action( 'admin_post_wbam_add_placement', array( '\WBAM\Admin\Placement_Settings', 'handle_add' ) );

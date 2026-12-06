@@ -46,7 +46,8 @@ class Placement_Settings {
 	public static function get_ad_counts() {
 		global $wpdb;
 
-		$cached = wp_cache_get( 'wbam_placement_ad_counts', 'wbam' );
+		$key    = 'placement_ad_counts:' . wp_cache_get_last_changed( 'posts' ) . ':' . wp_cache_get_last_changed( \WBAM\Core\Ad_Serving::GROUP );
+		$cached = wp_cache_get( $key, \WBAM\Core\Ad_Serving::GROUP );
 		if ( is_array( $cached ) ) {
 			return $cached;
 		}
@@ -88,7 +89,7 @@ class Placement_Settings {
 			}
 		}
 
-		wp_cache_set( 'wbam_placement_ad_counts', $counts, 'wbam', 5 * MINUTE_IN_SECONDS );
+		wp_cache_set( $key, $counts, \WBAM\Core\Ad_Serving::GROUP, HOUR_IN_SECONDS );
 
 		return $counts;
 	}
@@ -100,7 +101,7 @@ class Placement_Settings {
 	 * @return void
 	 */
 	public static function clear_count_cache() {
-		wp_cache_delete( 'wbam_placement_ad_counts', 'wbam' );
+		wp_cache_set_last_changed( \WBAM\Core\Ad_Serving::GROUP );
 	}
 
 	/**

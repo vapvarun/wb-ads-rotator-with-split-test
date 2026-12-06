@@ -9,6 +9,8 @@ Show a mobile app banner only to phone visitors, or hide a promotion from countr
 1. Open the ad: **Ad Manager -> All Ads**, then the ad.
 2. In the **Visitor Conditions** box, find **Devices**.
 3. Tick **Desktop**, **Tablet** and/or **Mobile**. Leave all three unticked to show the ad on every device.
+
+On a site with a page cache, turn on your cache plugin's separate mobile cache, or one saved copy of the page goes to every device. See [Ads on a cached site](../troubleshooting/000-common-issues.md#ads-on-a-cached-site).
 4. Update the ad.
 
 Visit the page on a phone and on a desktop to confirm the ad appears only where you expect.

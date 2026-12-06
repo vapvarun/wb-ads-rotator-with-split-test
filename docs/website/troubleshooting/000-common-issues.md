@@ -22,6 +22,16 @@ Work through the quick fixes first, then the specific sections.
 - Log out and back in.
 - Confirm the user has administrator (`manage_options`) capabilities.
 
+## Ads on a cached site
+
+A page cache (WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, WP Fastest Cache, SiteGround Optimizer, Cloudflare APO or your host's cache) saves each page with the ad it showed. Visitors then see that ad until the cache refreshes, so rotation between ads moves at the pace of your cache.
+
+When an ad goes live, is paused or resumed, ends, uses up its views or is taken down, the plugin clears the ad from WordPress's object cache and asks the active cache plugin to clear its saved pages, so the change shows on the next visit. Start and end dates do the same at the moment they pass (WordPress cron runs on the next visit).
+
+- **Device targeting** needs your cache plugin's separate mobile cache (in WP Rocket: **Separate cache files for mobile devices**; in LiteSpeed Cache: **Cache Mobile**). Without it one saved copy goes to every device.
+- **Day and time windows** change when the cache refreshes.
+- A cache this plugin does not know can clear itself on the `wbam_ad_serving_changed` action (see [Hooks and Filters](../developer-guide/010-hooks-and-filters.md)).
+
 ## Ads not showing
 
 Open **Ad Manager -> All Ads** first: the **Status** column says Live, Scheduled, Ended, Not showing or Off, with the reason (for example "Display Rules say Specific pages but nothing is picked"). The ad's edit screen shows the same. Otherwise check each item:

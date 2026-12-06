@@ -96,14 +96,10 @@ class Placement_Engine {
 			}
 		}
 
-		// Clear placement cache when ads are saved/updated/deleted.
+		// The placement reads are keyed on the posts and wbam_ads last_changed
+		// tokens, which core moves on every post, status and meta write; a
+		// save also moves ours for listeners that read it.
 		add_action( 'wbam_save_ad_meta', array( $this, 'clear_placement_cache' ) );
-		add_action( 'delete_post', array( $this, 'maybe_clear_cache_on_delete' ) );
-		add_action( 'trashed_post', array( $this, 'maybe_clear_cache_on_delete' ) );
-		// Restoring from trash must invalidate too, or the restored ad stays
-		// out of rotation for up to the 5-minute cache TTL. Mirrors the same
-		// hook on the ad-count cache (Plugin::init_hooks()).
-		add_action( 'untrashed_post', array( $this, 'maybe_clear_cache_on_delete' ) );
 
 		/**
 		 * Fires once the placement engine has registered its built-in ad
@@ -368,11 +364,13 @@ class Placement_Engine {
 			return array();
 		}
 
-		// Try to get cached ad IDs for this placement.
-		$cache_key = 'wbam_placement_ads_' . sanitize_key( $placement_id );
-		$ad_ids    = wp_cache_get( $cache_key, 'wbam' );
+		// Cached ad IDs for this placement. The key carries the posts token
+		// (core moves it on any post, status or meta write) and the wbam_ads
+		// token (moved on every serving change), so a stale list never serves.
+		$cache_key = 'placement_ads_' . sanitize_key( $placement_id ) . ':' . wp_cache_get_last_changed( 'posts' ) . ':' . wp_cache_get_last_changed( \WBAM\Core\Ad_Serving::GROUP );
+		$ad_ids    = wp_cache_get( $cache_key, \WBAM\Core\Ad_Serving::GROUP, false, $found );
 
-		if ( false === $ad_ids ) {
+		if ( ! $found ) {
 			// Use a more precise LIKE pattern for serialized data.
 			// Format: s:X:"placement_id"; where X is the string length.
 			$serialized_pattern = sprintf( 's:%d:"%s"', strlen( $placement_id ), $placement_id );
@@ -398,8 +396,8 @@ class Placement_Engine {
 
 			$ad_ids = get_posts( $args );
 
-			// Cache for 5 minutes. Invalidated on ad save via clear_placement_cache().
-			wp_cache_set( $cache_key, $ad_ids, 'wbam', 5 * MINUTE_IN_SECONDS );
+			// The TTL is only a backstop: the tokens in the key do the invalidation.
+			wp_cache_set( $cache_key, $ad_ids, \WBAM\Core\Ad_Serving::GROUP, HOUR_IN_SECONDS );
 		}
 
 		// One meta query for every candidate instead of one per ad below.
@@ -1207,43 +1205,16 @@ class Placement_Engine {
 	}
 
 	/**
-	 * Clear placement cache when an ad is saved.
-	 *
-	 * Clears cache for all placements the ad uses, ensuring fresh
-	 * query results after ad configuration changes.
+	 * Drop every cached placement list: moves the wbam_ads token the keys
+	 * are built on. Kept as the public entry tests and add-ons call.
 	 *
 	 * @since 2.3.1
+	 * @since 3.2.0 One token move instead of a delete per placement.
 	 *
-	 * @param int $ad_id Ad post ID.
+	 * @param int $ad_id Ad post ID (unused; every placement list goes).
 	 */
-	public function clear_placement_cache( $ad_id ) {
-		$placements = get_post_meta( $ad_id, '_wbam_placements', true );
-
-		if ( ! empty( $placements ) && is_array( $placements ) ) {
-			foreach ( $placements as $placement_id ) {
-				$cache_key = 'wbam_placement_ads_' . sanitize_key( $placement_id );
-				wp_cache_delete( $cache_key, 'wbam' );
-			}
-		}
-
-		// Also clear cache for all registered placements in case ad was removed from some.
-		foreach ( array_keys( $this->placements ) as $placement_id ) {
-			$cache_key = 'wbam_placement_ads_' . sanitize_key( $placement_id );
-			wp_cache_delete( $cache_key, 'wbam' );
-		}
-	}
-
-	/**
-	 * Clear placement cache when an ad is deleted or trashed.
-	 *
-	 * @since 2.3.1
-	 *
-	 * @param int $post_id Post ID.
-	 */
-	public function maybe_clear_cache_on_delete( $post_id ) {
-		if ( 'wbam-ad' === get_post_type( $post_id ) ) {
-			$this->clear_placement_cache( $post_id );
-		}
+	public function clear_placement_cache( $ad_id = 0 ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- action signature.
+		wp_cache_set_last_changed( \WBAM\Core\Ad_Serving::GROUP );
 	}
 
 	/**

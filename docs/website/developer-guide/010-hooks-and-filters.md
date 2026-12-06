@@ -14,6 +14,7 @@ WB Ad Manager fires actions and filters throughout its lifecycle so you can exte
 | `wbam_ad_impression` | `$ad_id, $placement` | An impression was recorded |
 | `wbam_ad_clicked` | `$ad_id, $placement` | A click was recorded |
 | `wbam_ad_cap_reached` | `$ad_id, $delivered` | An ad hit its frequency cap |
+| `wbam_ad_serving_changed` | `$ad_id, $reason` | An ad started or stopped serving (`live`, `paused`, `unpublished`, `deleted`, `used_up`, `start`, `end`; Pro adds `campaign_{status}`, `campaign_start`, `campaign_end`). Purge a cache the plugin does not know here |
 | `wbam_email_captured` | `$email, $name, $ad_id` | An Email Capture form was submitted |
 | `wbam_link_clicked` | `$id, $link` | A short link was clicked |
 | `wbam_before_link_redirect` | `$link, $destination` | Just before a short-link redirect |
@@ -34,6 +35,7 @@ WB Ad Manager fires actions and filters throughout its lifecycle so you can exte
 | `wbam_popup_repeat_days` | Days before a visitor sees a popup ad again (`$days`, `$ad_id`; default 1, 0 = every page until closed). An ad saved with the old 'Show again after' field starts from its stored value |
 | `wbam_popup_skip_mobile_first_view` | Hold a popup ad back on a phone visitor's first page view (`$skip`, `$ad_id`; default false). An ad saved with the old first-view field starts from its stored value |
 | `wbam_ad_output` | The rendered ad HTML |
+| `wbam_purge_page_cache` | Whether a serving change asks the active page-cache plugin to clear its pages (`$purge`; default true). Return false to rely on your cache's own expiry |
 | `wbam_ad_not_delivering_reason` | Editor-only notice a WB Ad block shows when its ad renders nothing (`$reason`, `$ad_id`). Pro names a missing or ended campaign |
 | `wbam_placement_render_mode` | Rotate (draw `wbam_placement_ad_count` ads) vs stack (render every ad of the top delivery tier) for a placement |
 | `wbam_placement_ad_count` | Ads a rotating placement shows per page load (`$count`, `$placement_id`; default 1, 0 = every eligible ad). Paid ads take the places first, house and sample ads fill the rest. Pro's "Max ads at once" column sets it |
@@ -157,6 +159,7 @@ inventory in `audit/manifest.json`.
 | `wbam_ad_duplicated` | $new_id, $id | Fires after an ad has been duplicated. |
 | `wbam_ad_impression` | $ad_id, $placement, $context | An ad was on screen: at least half of it for one second, once per page view (a video break when it starts playing). |
 | `wbam_ad_metabox_options` | $post | Action for adding additional metabox options. |
+| `wbam_ad_serving_changed` | $ad_id, $reason | Fires when an ad starts or stops serving: it went live, was paused or resumed, ended, used up its views, was rejected or taken down, or its advertiser was suspended. Hook it to purge a cache this plugin does not know (a CDN, a host cache). start, end; Pro adds campaign_{status}, campaign_start and campaign_end. |
 | `wbam_ad_status_prime` | $ad_ids | Batch-load anything a `wbam_ad_status` callback reads per ad. |
 | `wbam_before_link_delete` | $id, $link | Fires before a partnership link is deleted, while the link and its click records still exist. |
 | `wbam_before_link_redirect` | $link, $destination | Fires immediately before a partnership link click redirects the visitor. |
@@ -214,14 +217,14 @@ inventory in `audit/manifest.json`.
 | `wbam_placement_candidates` | $ad_ids, $placement_id | Fires with a placement's candidate ads before each one is checked, so an extension can batch-load what its `wbam_should_display_ad` callback needs in one query instead of one per ad. |
 | `wbam_placement_matrix_cell` | $id, $placement | Fires once per placement row in the matrix, after the built-in "Live ads" cell, when an active add-on has registered a callback here (see wbam_placement_matrix_head for the matching header cell). Echo one <td> matching the extra header column. |
 | `wbam_placement_matrix_head` | - | Fires inside the placement matrix's <thead> row, after the built-in columns, when an active add-on has registered a wbam_placement_matrix_cell callback. Echo one <th> per extra column added in the row below. |
-| `wbam_placement_matrix_intro` | - | Fires after the Placements intro copy, before the matrix table. PRO's rotation module hooks this to explain the "Max ads at once" column it adds to the matrix (see Placement_Settings::render_table()'s `wbam_placement_matrix_head`/`wbam_placement_matrix_cell` hooks). |
+| `wbam_placement_matrix_intro` | - | Fires after the Placements intro copy, before the matrix table. PRO's rotation module hooks this to explain the "Ads shown" column it adds to the matrix (see Placement_Settings::render_table()'s `wbam_placement_matrix_head`/`wbam_placement_matrix_cell` hooks). |
 | `wbam_placements_init` | $engine | Fires once the placement engine has registered its built-in ad types and placements and is ready to serve ads. |
 | `wbam_register_ad_types` | $engine | Fires after the built-in ad types are registered. Call `$engine->register_ad_type( new My_Ad_Type() )` here to add a custom ad type; `My_Ad_Type` must implement `Ad_Type_Interface`. |
 | `wbam_register_placements` | $engine | Fires after the built-in placements are registered. Call `$engine->register_placement( new My_Placement() )` here to add a custom placement; `My_Placement` must implement `Placement_Interface`. Placements registered after `init` (id est after `wbam_placements_init` has fired) still register immediately — see `register_placement()`. |
 | `wbam_rest_event_tracked` | $ad_id, $event_type, $placement | Fires after a REST-tracked impression/click is handled. |
 | `wbam_save_ad_meta` | $post_id | Action fired after ad meta is saved. |
 | `wbam_settings_ads_display_content` | - | Fires inside the Ads & Display section's one `<form>`, after FREE's own cards and before the single Save button (card 10343706274: one form, one Save per section) - PRO hooks its Ad Rotation card here (when the rotation module is active). PRO's fields post through this same `options.php` submission because `wbam_pro_settings` is also registered under this page's `wbam_settings_group` (see Pro_Admin::register_settings()) - its own sanitizer runs unchanged, only the physical form is shared. |
-| `wbam_settings_links_content` | - | Fires inside the Links section's one `<form>`, after the short-link settings and before the single Save button (card 10343706274: one form, one Save per section). |
+| `wbam_settings_links_content` | - | Fires inside the Links section's one `<form>`, after cloaking settings and before the single Save button (card 10343706274: one form, one Save per section). |
 | `wbam_settings_location_content` | $saving | Fires inside the Location section's one `<form>`, after visitor geolocation and before the single Save button (card 10343706274: one form, one Save per section). PRO's classified-maps card writes its own option (`wbam_pro_geolocation_settings`) directly - it cannot share this page's native `wbam_settings_group` Settings API processing the way `wbam_pro_settings` does elsewhere, so it is instead gated on the `$saving` flag this same submission already verified. save of this page's form. |
 | `wbam_settings_privacy_content` | - | Fires inside the Privacy & Data section's one `<form>`, after FREE's own cards and before the single Save button (card 10343706274: one form, one Save per section). PRO's analytics/GDPR card posts through this same `options.php` submission because `wbam_pro_settings` is also registered under this page's `wbam_settings_group`. |
 | `wbam_settings_tools_content` | - | Fires inside the Tools section. Print a heading (`<h2 class="wbam-settings-heading">`) and one `.wbam-card`. |
@@ -248,7 +251,7 @@ inventory in `audit/manifest.json`.
 | `wbam_ad_event_total` | $count, $post_id, $event_type | Filters the lifetime event total shown in the ads list table. |
 | `wbam_ad_event_totals` | $totals | Filters the lifetime event totals for a page of ads. |
 | `wbam_ad_formats` | $formats | Filter the canonical ad format taxonomy. Downstream consumers may append site-specific formats here, but should not remove or rename the built-in entries — ads and packages reference them by slug. |
-| `wbam_ad_link_rel` | $rel, $ad_id | Filter the rel attribute of an ad's click-through link. Return 'sponsored noopener' to mark a house ad as paid. |
+| `wbam_ad_link_rel` | $rel, $ad_id, $url | Filter the rel attribute of an ad's click-through link. Return 'noopener' to stop marking a link as sponsored. |
 | `wbam_ad_not_delivering_reason` | $reason, $ad_id | Filter the editor notice for a WB Ad block whose ad renders nothing right now. |
 | `wbam_ad_output` | $output, $ad_id, $placement | Filter the ad output HTML. |
 | `wbam_ad_status` | $status, $ad_id | Filter an ad's state and reason. Pro adds campaign reasons. |
@@ -265,7 +268,7 @@ inventory in `audit/manifest.json`.
 | `wbam_amp_state` | $state | Filter the AMP state of the request, for an AMP plugin this one does not detect. 'amp' adds amp-analytics counting to each ad; 'unknown' serves house ads only. |
 | `wbam_analytics_allowed` | $allowed, $ad_id, $type | Whether this event gets an analytics row. Pro holds the analytics toggle, the logged-in setting and tracking consent here. Billing does not depend on it. |
 | `wbam_analytics_raw_retention_days` | $days | Filters how many days raw analytics events are kept. Older events are summed into wbam_analytics_daily and deleted, so lifetime totals are unchanged. |
-| `wbam_analytics_row` | $row, $ad_id, $type, $placement | Filter the analytics row before it is written. Pro adds its columns (campaign, hashed IP, country, browser, page URL) here. |
+| `wbam_analytics_row` | $row, $ad_id, $type, $placement | Filter the analytics row before it is written. Pro adds its columns (campaign, hashed IP, browser, page URL) here. Remove `country` to keep the row without one (it is then not looked up). |
 | `wbam_asset_suffix` | $suffix, $relative_path | Filter the minification suffix an asset URL resolves to. Exists so the test suite can drive the SCRIPT_DEBUG-on (source file) path without defining the SCRIPT_DEBUG constant globally, which would leak into every other test in the run. |
 | `wbam_billable_event_cap` | $cap, $type, $ad_id | Filter how many impressions or clicks of one ad one visitor (IP and browser) may be billed in an hour. |
 | `wbam_bot_patterns` | $bot_patterns | Filter the user-agent fragments treated as bots. |
@@ -318,6 +321,7 @@ inventory in `audit/manifest.json`.
 | `wbam_partnership_accepted_notification_message` | $message, $partnership | Filter the plain-text body of the requester's "accepted" notification email. |
 | `wbam_partnership_admin_notification_message` | $message, $partnership | Filter the plain-text body of the admin new-inquiry notification email. |
 | `wbam_partnership_email_headers` | $headers | Filter the wp_mail() headers used for a partnership email. This class's own get_email_headers() adds the plain-text Content-Type and From header at default priority. |
+| `wbam_partnership_email_parts` | $parts, $kind, $partnership | Filter the parts of a partnership email before it is written out. |
 | `wbam_partnership_form_attributes` | $atts | Filter the shortcode attributes. |
 | `wbam_partnership_form_button_class` | $button_classes, $atts | Filter the submit button CSS classes. |
 | `wbam_partnership_form_data` | $data, $_POST | Filter the submission data before validation. Use this to add custom fields to the data array. |
@@ -329,7 +333,7 @@ inventory in `audit/manifest.json`.
 | `wbam_partnership_form_types` | $partnership_types | Filter the available partnership types. |
 | `wbam_partnership_form_validation` | $valid, $data, $_POST | Custom validation filter. Return a WP_Error object to fail validation with custom message. |
 | `wbam_partnership_form_wrapper_class` | $wrapper_classes, $atts | Filter the wrapper CSS classes. |
-| `wbam_partnership_pre_send_email` | $sent, $to, $subject, $message | Short-circuit sending a partnership email, e.g. to route it through another mailer or email layout. |
+| `wbam_partnership_pre_send_email` | $sent, $to, $subject, $message, $parts | Short-circuit sending a partnership email, e.g. to route it through another mailer or email layout. see get_email_parts(). Use them only while $message is still to_plain_text( $parts ): a site that filtered the body wants its own text. |
 | `wbam_partnership_rejected_notification_message` | $message, $partnership | Filter the plain-text body of the requester's "rejected" notification email. |
 | `wbam_pending_ad_row_actions` | $actions, $post | Row actions for an ad waiting for review on All Ads. Pro adds "Review in Submissions" for advertiser-submitted ads. |
 | `wbam_placement_ad_count` | $count, $placement_id | Filter how many ads a rotating placement shows per page load. Pro's "Max ads at once" column on the Placements matrix sets it. |
@@ -342,6 +346,7 @@ inventory in `audit/manifest.json`.
 | `wbam_popup_skip_mobile_first_view` | $skip, $ad_id | Whether to hold this popup back on a phone visitor's first page view. Ads saved while this was a field start from their stored value. |
 | `wbam_preload_frontend_assets` | $preload | Whether this request should preload the frontend ad CSS/JS in the head even though none of the built-in signals matched - e.g. a theme template that calls `do_shortcode('[wbam_ad id="1"]')` outside post_content, where has_shortcode() cannot see it. |
 | `wbam_priority_hint` | $hint, $post_id | Filter the editor's priority hint. Pro explains that a paid ad's share comes from its campaign's rotation, not Priority. |
+| `wbam_purge_page_cache` | $purge | Filter whether a serving change purges the site's page cache. Return false on a busy site that prefers its cache's own expiry. |
 | `wbam_rotation_pick` | $pick, $pool, $placement_id, $tier | Choose the winner from a pool of same-tier ads. Return an ID from the pool, or null for the default priority-weighted draw. |
 | `wbam_sample_ad_link` | $url | Where a sample ad links. Empty (the default) means no link; Pro returns its Advertise page when one is published. |
 | `wbam_sample_content_card_owned` | $owned | Whether an add-on renders the Sample content card instead. |

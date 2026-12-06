@@ -888,7 +888,7 @@
     {
       "name": "wbam_ad_link_rel",
       "type": "filter",
-      "args": 2,
+      "args": 3,
       "where": "includes/Modules/Placements/class-placement-engine.php",
       "purpose": "rel on an ad's click-through link (sponsored noopener for paid ads, noopener for house ads)"
     },
@@ -912,6 +912,13 @@
       "args": 3,
       "where": "includes/Modules/Placements/class-placement-engine.php",
       "purpose": "Filter rendered ad HTML — KEY EXTENSION POINT for PRO impression tracking"
+    },
+    {
+      "name": "wbam_ad_serving_changed",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Core/class-ad-serving.php",
+      "purpose": "An ad started or stopped serving (live, paused, unpublished, deleted, used_up, start, end; Pro campaign_{status}, campaign_start, campaign_end). Fired once per ad and reason per request by Ad_Serving::changed(), after clean_post_cache() and the wbam_ads last_changed move; the page-cache purge runs once at shutdown"
     },
     {
       "name": "wbam_ad_status",
@@ -1656,6 +1663,13 @@
       "purpose": "Filter email headers"
     },
     {
+      "name": "wbam_partnership_email_parts",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Modules/Links/class-partnership-emails.php",
+      "purpose": "Change a partnership email's parts (greeting, intro, details, reply, next step, button) before Free writes them as text or Pro lays them out"
+    },
+    {
       "name": "wbam_partnership_email_sent",
       "type": "action",
       "args": 4,
@@ -1824,13 +1838,6 @@
       "purpose": "Filter wrapper class"
     },
     {
-      "name": "wbam_partnership_email_parts",
-      "type": "filter",
-      "args": 3,
-      "where": "includes/Modules/Links/class-partnership-emails.php",
-      "purpose": "Change a partnership email's parts (greeting, intro, details, reply, next step, button) before Free writes them as text or Pro lays them out"
-    },
-    {
       "name": "wbam_partnership_pre_send_email",
       "type": "filter",
       "args": 5,
@@ -1969,6 +1976,13 @@
       "args": 2,
       "where": "includes/Admin/class-admin.php",
       "purpose": "The ad editor's priority hint; Pro explains that a paid ad's share comes from its campaign rotation"
+    },
+    {
+      "name": "wbam_purge_page_cache",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-ad-serving.php",
+      "purpose": "Whether a serving change purges the active page-cache plugin (WP Rocket, LiteSpeed, W3TC, WP Super Cache, WP Fastest Cache, SG Optimizer, Cloudflare, Hummingbird, Breeze, Nginx Helper, Cache Enabler, WP Engine). Default true"
     },
     {
       "name": "wbam_register_ad_types",
@@ -2373,6 +2387,13 @@
       "callback": "WBAM\\Modules\\GeoTargeting\\Geo_Engine::run_lookup",
       "where": "includes/Modules/GeoTargeting/class-geo-engine.php",
       "purpose": "Look up the country of newly counted visitors off the counting request (short timeout, 20 s budget, stops after 3 failed lookups) and fill their waiting wbam_analytics rows"
+    },
+    {
+      "hook": "wbam_ad_serving_edge",
+      "type": "single, one per ad start or end date (and per Pro campaign start or end), set on save",
+      "callback": "WBAM\\Core\\Ad_Serving::on_edge",
+      "where": "includes/Core/class-ad-serving.php",
+      "purpose": "At the moment a date makes an ad start or stop serving, run Ad_Serving::changed() so the object cache and page cache drop the old pick"
     }
   ],
   "wp_cli": [],

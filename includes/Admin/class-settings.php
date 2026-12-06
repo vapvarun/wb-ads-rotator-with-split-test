@@ -1493,6 +1493,8 @@ class Settings {
 	 */
 	public function render_display_section() {
 		echo '<p>' . esc_html__( 'Customize how ads appear on your site.', 'wb-ads-rotator-with-split-test' ) . '</p>';
+		// Page-cache support (card 10579127365): say what a cached page does.
+		echo '<p class="description">' . esc_html__( 'Using a page cache plugin or host cache? A cached page keeps the ad it was saved with, so the ad shown changes when the cache refreshes. When an ad goes live, pauses or ends, this plugin asks WP Rocket, LiteSpeed Cache, W3 Total Cache, WP Super Cache, WP Fastest Cache, SiteGround Optimizer or Cloudflare to clear their cached pages. Device targeting needs your cache plugin\'s separate mobile cache turned on.', 'wb-ads-rotator-with-split-test' ) . '</p>';
 	}
 
 	/**

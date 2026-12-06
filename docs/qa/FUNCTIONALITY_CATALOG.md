@@ -147,11 +147,13 @@ active, Pro's General section replaces it (listed in Pro's catalog).
 - **Where:** any page with two or more ads in one placement.
 - **Surfaces:** `rest:/wbam/v1/ads/serve` `rest:/wbam/v1/ads/track`
   `rest:/wbam/v1/analytics/track` `ajax:wbam_track_click`
-  `ability:wbam/serve-ad`
-- **Expected behaviour:** `docs/website/features/020-rotation-and-split-testing.md`
+  `ability:wbam/serve-ad` `cron:wbam_ad_serving_edge`
+- **Expected behaviour:** `docs/website/features/020-rotation-and-split-testing.md`;
+  on a cached site `docs/website/troubleshooting/000-common-issues.md` (Ads on a cached site)
 - **Core:** 4
-- **Also check:** page caching does not freeze rotation; bots and admins are not
-  counted; a double click counts once.
+- **Also check:** with a page cache plugin active, pausing, ending or using up an ad
+  purges it on the next visit (card 10579127365); bots and admins are not counted; a
+  double click counts once.
 
 ## F-STATS - Ad performance
 

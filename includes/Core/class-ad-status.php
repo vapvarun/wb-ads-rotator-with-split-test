@@ -311,7 +311,7 @@ final class Ad_Status {
 	 * @param int $ad_id Ad ID.
 	 * @return array{start: string, end: string}
 	 */
-	private static function dates( $ad_id ) {
+	public static function dates( $ad_id ) {
 		$schedule = get_post_meta( $ad_id, '_wbam_schedule', true );
 		$schedule = is_array( $schedule ) ? $schedule : array();
 		$start    = (string) get_post_meta( $ad_id, '_wbam_start_date', true );

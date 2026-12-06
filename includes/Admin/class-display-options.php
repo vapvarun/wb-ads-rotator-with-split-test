@@ -440,7 +440,7 @@ class Display_Options {
 		<div class="wbam-visitor-conditions">
 			<div class="wbam-condition-row">
 				<label class="wbam-section-label"><?php esc_html_e( 'Devices', 'wb-ads-rotator-with-split-test' ); ?></label>
-				<p class="description"><?php esc_html_e( 'Show on selected devices. Leave all unchecked to show on all devices.', 'wb-ads-rotator-with-split-test' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Show on selected devices. Leave all unchecked to show on all devices. With a page cache, turn on your cache plugin\'s separate mobile cache, or one saved copy goes to every device.', 'wb-ads-rotator-with-split-test' ); ?></p>
 				<div class="wbam-device-options">
 					<label class="wbam-device-option">
 						<input type="checkbox" name="wbam_visitor_conditions[devices][]" value="desktop" <?php checked( in_array( 'desktop', $devices, true ) ); ?> />
