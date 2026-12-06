@@ -9,7 +9,9 @@
  * - a renewal paid now drops the one waiting for a payment;
  * - held edits never come back after expiry, sale or a direct edit, and approve deletes by value;
  * - expire() re-checks the status, and the Featured-expiry cron takes its lock;
- * - a short Promote on a manual-payment site waits and applies once, as a new listing does.
+ * - a short Promote or Renew on a manual-payment site waits and applies once, as a new listing does;
+ * - approve() re-validates a held edit's custom fields, and an admin edit drops the held edit it replaces;
+ * - a funded resubmission fires the resubmitted notice, not the new-listing one.
  *
  * @package WBAM\Tests
  */
@@ -60,6 +62,7 @@ class Test_Classified_Money_Paths_Review extends Pro_Test_Case {
 	public function tear_down(): void {
 		remove_filter( 'wbcom_credits_active_slug', array( $this, 'slug' ) );
 		remove_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
+		remove_filter( 'wbam_pro_can_purchase_credits', '__return_false' );
 		remove_all_filters( 'wp_doing_ajax' );
 		remove_all_filters( 'wp_die_ajax_handler' );
 		$_POST = $this->post;
@@ -88,6 +91,19 @@ class Test_Classified_Money_Paths_Review extends Pro_Test_Case {
 		remove_action( 'wbam_credits_added', array( $manager, 'fund_awaiting_for_user' ), 25 );
 		$this->fund( $minor );
 		add_action( 'wbam_credits_added', array( $manager, 'fund_awaiting_for_user' ), 25 );
+	}
+
+	private function drain(): void {
+		Credits_Bridge::charge( (int) $this->advertiser->id, $this->balance() / 100, 0, 'drain', true, Revenue_Ledger::SOURCE_UNCLASSIFIED );
+	}
+
+	/** A site that takes payment by hand: no online gateway, no checkout. */
+	private function go_manual(): void {
+		remove_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
+		add_filter( 'wbam_pro_can_purchase_credits', '__return_false' );
+		delete_option( 'wbcom_credits_gateway_settings_wbam-pro' );
+		update_option( 'wbam_credits_payment_method', 'manual' );
+		$this->assertSame( 'manual', Credits_Bridge::payment_method_status() );
 	}
 
 	private function balance(): int {
@@ -304,12 +320,8 @@ class Test_Classified_Money_Paths_Review extends Pro_Test_Case {
 	public function test_manual_site_promote_waits_and_applies_once(): void {
 		$manager = Classified_Manager::get_instance();
 		$listing = $this->live( 'Manual promote lamp' );
-		Credits_Bridge::charge( (int) $this->advertiser->id, $this->balance() / 100, 0, 'drain', true, Revenue_Ledger::SOURCE_UNCLASSIFIED );
-		remove_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
-		add_filter( 'wbam_pro_can_purchase_credits', '__return_false' );
-		delete_option( 'wbcom_credits_gateway_settings_wbam-pro' );
-		update_option( 'wbam_credits_payment_method', 'manual' );
-		$this->assertSame( 'manual', Credits_Bridge::payment_method_status() );
+		$this->drain();
+		$this->go_manual();
 		$cost = (float) Classified_Manager::price_upgrades( array( 'urgent' ), false, $listing )['cost'];
 		$this->assertGreaterThan( 0, $cost );
 
@@ -329,7 +341,94 @@ class Test_Classified_Money_Paths_Review extends Pro_Test_Case {
 
 		$this->fund( $minor );
 		$this->assertSame( 500 + $minor, $this->balance(), 'A second top-up applies nothing more.' );
-		remove_filter( 'wbam_pro_can_purchase_credits', '__return_false' );
+	}
+
+	/** Manual-payment site: a short Renew waits the same way and renews once when the funds arrive. */
+	public function test_manual_site_renew_waits_and_applies_once(): void {
+		$manager = Classified_Manager::get_instance();
+		$listing = $this->live( 'Manual renew lamp' );
+		$this->drain();
+		$this->go_manual();
+		$before = $manager->get( (int) $listing->id )->expires_at;
+
+		$waiting = $manager->renew_by_seller( (int) $listing->id, (int) $this->advertiser->id, 1 );
+		$this->assertWPError( $waiting );
+		$this->assertSame( 'awaiting_payment', $waiting->get_error_code(), 'Accepted and waiting, not refused.' );
+		$this->assertNull( $waiting->get_error_data()['pay'], 'No online checkout on a manual site.' );
+		$this->assertIsArray( $manager->get( (int) $listing->id )->get_meta( 'pending_renewal' ) );
+
+		// The site owner adds the funds: renewed and charged once.
+		$this->fund( 800 );
+		$renewed = $manager->get( (int) $listing->id );
+		$this->assertGreaterThan( strtotime( $before ), strtotime( $renewed->expires_at ) );
+		$this->assertSame( 300, $this->balance() );
+		$this->assertEmpty( $renewed->get_meta( 'pending_renewal' ) );
+
+		$this->fund( 500 );
+		$this->assertSame( 800, $this->balance(), 'A second top-up renews nothing more.' );
+		$this->assertSame( $renewed->expires_at, $manager->get( (int) $listing->id )->expires_at );
+		$this->assertSame( array(), Revenue_Query::billing_mismatches() );
+	}
+
+	/** A held edit saved before the custom-field rule (or forged) is re-validated on approve. */
+	public function test_approve_revalidates_a_held_edits_custom_fields(): void {
+		$manager = Classified_Manager::get_instance();
+		$listing = $this->live( 'Old held edit lamp' );
+		$listing->update_meta(
+			Classified_Manager::PENDING_EDIT,
+			array(
+				'title'         => 'Approved title',
+				'custom_fields' => array(
+					'pending_renewal'  => array(
+						'price' => 0,
+						'days'  => 3650,
+					),
+					'pending_upgrades' => array( 'featured' ),
+				),
+			)
+		);
+
+		$this->assertTrue( $manager->approve( (int) $listing->id ) );
+		$after = $manager->get( (int) $listing->id );
+		$this->assertSame( 'Approved title', $after->get_title() );
+		$this->assertEmpty( $after->get_meta( 'pending_renewal' ), 'Approving must not grant a free renewal.' );
+		$this->assertEmpty( $after->get_meta( 'pending_upgrades' ), 'Approving must not grant free Featured.' );
+	}
+
+	/** An admin edit replacing a held edit's fields drops it; one to other fields leaves it waiting. */
+	public function test_an_admin_edit_drops_the_held_edit_it_replaces(): void {
+		$manager = Classified_Manager::get_instance();
+
+		$fixed = $this->live( 'Admin fix lamp' );
+		$manager->update_by_seller( (int) $fixed->id, array( 'title' => 'Seller version' ) );
+		$this->assertNotWPError( $manager->update( (int) $fixed->id, array( 'title' => 'Admin version' ) ) );
+		$after = $manager->get( (int) $fixed->id );
+		$this->assertEmpty( $after->get_meta( Classified_Manager::PENDING_EDIT ), 'An approve later must not bring "Seller version" back.' );
+		$this->assertSame( 'Admin version', $after->get_title() );
+
+		$other = $this->live( 'Admin other lamp' );
+		$manager->update_by_seller( (int) $other->id, array( 'title' => 'Seller version' ) );
+		$this->assertNotWPError( $manager->update( (int) $other->id, array( 'contact_name' => 'Front desk' ) ) );
+		$this->assertSame( array( 'title' => 'Seller version' ), $manager->get( (int) $other->id )->get_meta( Classified_Manager::PENDING_EDIT ) );
+	}
+
+	/** A rejected, refunded listing paid for again is a resubmission, not a new listing. */
+	public function test_a_funded_resubmission_fires_the_resubmitted_notice(): void {
+		$manager = Classified_Manager::get_instance();
+		$this->fund( 500 );
+		$listing = $this->send( 'Resubmit lamp' );
+		$this->assertTrue( $manager->reject( (int) $listing->id, 'Photos' ) );
+		$this->drain();
+		$this->assertSame( 'awaiting_payment', $manager->update_by_seller( (int) $listing->id, array( 'title' => 'Resubmit lamp, new photos' ) )->status );
+
+		$created     = did_action( 'wbam_classified_created' );
+		$resubmitted = did_action( 'wbam_classified_resubmitted' );
+		$this->fund( 500 );
+
+		$this->assertSame( 'pending', $manager->get( (int) $listing->id )->status );
+		$this->assertSame( $created, did_action( 'wbam_classified_created' ), 'Not announced as a new listing.' );
+		$this->assertSame( $resubmitted + 1, did_action( 'wbam_classified_resubmitted' ), 'The owner is told it is back for review, once.' );
+		$this->assertSame( array(), Revenue_Query::billing_mismatches() );
 	}
 
 	/** Item 11: approving v1 keeps a v2 the seller saved meanwhile. */
