@@ -1,6 +1,6 @@
 # Partnership Inquiry Form
 
-Accept inbound link-partnership requests (paid link, link exchange, sponsored post) through a structured on-site form instead of email back-and-forth. Submissions land in **Ad Manager -> Partnerships**, where you accept or reject each one and automatic emails are sent.
+Accept inbound link-partnership requests (paid link, link exchange, sponsored post) through a structured on-site form instead of email back-and-forth. Submissions land in **Ad Manager -> Partnerships**, where you accept, reject or mark each one as spam. You get an email for every new request, and the requester is emailed your decision.
 
 ## Add the form
 
@@ -14,13 +14,13 @@ Drop this shortcode on any page (an "Advertise" or "Work with us" page works wel
 
 | Field | Required | Purpose |
 |-------|----------|---------|
-| Name | Yes | Contact name |
-| Email | Yes | Reply-to for the decision |
-| Website URL | Yes | The partner's site |
-| Partnership type | Yes | Paid Link, Link Exchange, or Sponsored Post |
-| Target page | Optional | The post/page they want the link in |
+| Your name | Yes | Contact name |
+| Email address | Yes | Where your decision is sent |
+| Your website URL | Yes | The partner's site |
+| Request type | Yes | Paid link, Link exchange, or Sponsored or guest post |
+| Page for the link (optional) | Off by default | A published page they want the link on (turn on with `show_target_page`) |
 | Anchor text | Optional | The exact text they want linked |
-| Budget | Optional | For paid placements |
+| Budget from / Budget up to | Optional | A budget range for paid placements, in your site currency; "up to" must not be below "from" |
 | Message | Optional | Free-form pitch |
 
 ## Shortcode attributes
@@ -41,7 +41,7 @@ All attributes are optional.
 
 | Attribute | Values | Default |
 |-----------|--------|---------|
-| `title` | Any text | `Link Partnership Inquiry` |
+| `title` | Any text | `Link partnership request` |
 | `description` | Any text | `Interested in a link partnership? Fill out the form below and we will get back to you.` |
 | `show_budget` | `yes` / `no` | `yes` |
 | `show_target_page` | `yes` / `no` | `no` |
@@ -52,7 +52,7 @@ All attributes are optional.
 
 ## Anti-abuse
 
-The form is nonce-protected and sanitized server-side. The same email cannot submit against the same target page more than once in 24 hours - repeat submissions inside that window are silently ignored.
+The form is nonce-protected and sanitized server-side. The same email and website URL cannot send another request within 24 hours: the form tells them "You sent a request recently" and how long to wait. Developers can change the window with the `wbam_partnership_form_duplicate_hours` filter (0 turns the check off).
 
 ## Next steps
 

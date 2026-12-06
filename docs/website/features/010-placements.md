@@ -8,30 +8,44 @@ These twelve placements are always available.
 
 | Placement | Where it renders |
 |-----------|------------------|
-| Header | Top of the page (`wp_body_open`, plus common theme hooks) |
+| Header | Top of the page, right after the opening `<body>` (WordPress's `wp_body_open`, plus hooks used by BuddyX, Reign and Genesis) |
 | Footer | Bottom of the page (`wp_footer`) |
-| Before/After Content | Around single post/page content (`the_content`) |
-| After Paragraph | After a chosen paragraph, with an optional repeat |
-| Before Posts Archive | Before the first post on archive/blog pages (`loop_start`) |
-| After Posts Archive | After the last post on archive/blog pages (`loop_end`) |
-| Between Posts | Between posts on the blog, archive and search result lists: after every 3 posts by default, up to 3 per page |
-| Widget | Any widget area, via a WB Ad widget set to rotate Widget (the default) |
-| Sticky/Floating | Fixed bar or corner (`wp_footer`) |
-| Popup/Modal | Overlay with trigger conditions (`wp_footer`) |
-| Comments | Around the comment section |
-| Shortcode | Manual placement with `[wbam_ad]` / `[wbam_ads]` |
+| Before/after content | Before or after a single post or page's content |
+| After a paragraph | After a paragraph number you choose, optionally repeating at that interval |
+| Before the post list | Above the list of posts on blog and archive pages |
+| After the post list | Below the list of posts on blog and archive pages |
+| Between posts | Inside the post list on blog, archive and search pages (see below) |
+| Sidebar widget | Any widget area, through a WB Ad widget or WB Ad Placement block |
+| Sticky | A fixed ad that stays in view while the visitor scrolls |
+| Popup | An overlay that opens on a delay, after scrolling, or on exit intent |
+| Comments | Before or after the comment form, or between comments |
+| Shortcode | Manual placement with `[wbam_ad]` and `[wbam_ads]` |
 
-The **Shortcode** placement is used only through shortcodes, so it does not appear as a checkbox in the placement picker.
+The **Shortcode** placement is used only through shortcodes, so it does not appear as a checkbox in the **Placements** box.
+
+## Settings that belong to a placement
+
+Some placements ask for one more choice. It appears in the **Placements** box as soon as you tick the placement.
+
+| Placement | What you choose |
+|-----------|-----------------|
+| After a paragraph | **Insert after paragraph** (1-50, default 2) and **Keep repeating at that interval** |
+| Before/after content | **Position**: before or after the content |
+| Sticky | **Position**: Bottom right, Bottom left, Bottom bar (full width) or Top bar (full width); visitors can close it |
+| Popup | **Trigger**: Time delay (**Delay** 1-60 seconds, default 5), Scroll percentage (10-100) or Exit intent. A visitor who closes it does not see it again for a day |
+| Comments | **Position**: Before the comment form, After the comment form or Between comments, with **Show after every** N comments and **Repeat** |
+
+Video ads (Pro) do not use placements; show them with the shortcode or block.
 
 ## Choosing which placements are open
 
-Under **Settings -> Ads & Display -> Placements**, the **On** column decides which placements may show ads on your site (a site-wide allowlist). By default every placement is open. This is a site owner gate, not a Free/Pro gate - all twelve placements above are in the free plugin, including sticky and popup.
+Under **Settings -> Ads & display -> Placements**, the **On** column decides which placements may show ads on your site (a site-wide on/off). By default every placement is open. The **Live ads** column counts the ads that can show in that placement right now, and unticking a placement that has live ads asks you to confirm. This is a site owner switch, not a Free/Pro gate: all twelve placements above are in the free plugin, including sticky and popup. With Pro an **Advertisers** column also appears, which controls which placements advertisers may buy.
 
 ## Between Posts
 
 Between Posts shows an ad inside the list of posts on your blog page, category, tag, author and date archives, and search results.
 
-Where it goes is set once for the whole site, on its row in **Settings -> Ads & Display -> Placements**:
+Where it goes is set once for the whole site, on its row in **Settings -> Ads & display -> Placements**:
 
 - **After every** - how many posts come before each ad (default 3, so after post 3, 6 and 9).
 - **Up to** - how many ads one page shows (1, 2 or 3; default 3). Pick 1 for a single ad after the first group of posts.
@@ -49,10 +63,10 @@ How it fits your theme:
 
 The built-in **Sidebar widget** placement is one pool: every ad widget rotates the same ads. To sell two spots in one sidebar separately, for example a "Top Sidebar" and a "Bottom Sidebar" package, add your own placements.
 
-1. Go to **Settings -> Ads & Display -> Placements**. Under the table, in **Add a placement**, type a name (for example `Top Sidebar`), pick a **Size** (Box, Banner, Tower or Billboard) and click **Add placement**. Repeat for `Bottom Sidebar`.
-2. Both appear in the placements table with the built-in ones, with the same **On**, **Advertisers** and **Live ads** columns. Ads, packages and the advertiser's placement step list them by name and size.
+1. Go to **Settings -> Ads & display -> Placements**. Under the table, in **Add a placement**, type a name (for example `Top Sidebar`), pick a **Size** (Box, Banner, Tower or Billboard) and click **Add placement**. Repeat for `Bottom Sidebar`.
+2. Both appear in the placements table with the built-in ones, with the same **On** and **Live ads** columns (and **Advertisers** with Pro). Ads, packages and the advertiser's placement step list them by name and size.
 3. Show each one on the site:
-   - **Classic theme:** under **Appearance -> Widgets**, add a WB Ad widget (or a BuddyPress or bbPress ad widget) and set **Rotate ads from** to `Top Sidebar`. Add a second widget set to `Bottom Sidebar`. Each widget rotates only the ads in its own placement.
+   - **Classic theme:** under **Appearance -> Widgets**, add a **WB Ad** widget and set **Rotate ads from** to `Top Sidebar`. Add a second widget set to `Bottom Sidebar`. Each widget rotates only the ads in its own placement.
    - **Block theme:** add the **WB Ad Placement** block to a template or page and pick the placement in the block settings.
 4. Tick the placement on the ads that should run there, or sell it in a package (Pro).
 

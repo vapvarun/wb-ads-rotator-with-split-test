@@ -16,8 +16,6 @@ WB Ad Manager is the free ad-management plugin from Wbcom Designs. This guide ta
 2. Search for **WB Ad Manager**.
 3. Click **Install Now**, then **Activate**.
 
-![WB Ad Manager active in the WordPress admin](../images/ads-list.webp)
-
 ## Install by uploading a ZIP
 
 If you downloaded the plugin ZIP from wbcomdesigns.com:
@@ -30,25 +28,27 @@ If you downloaded the plugin ZIP from wbcomdesigns.com:
 
 On first activation the plugin:
 
-- Creates the **Ads** post type and its admin menu (icon: megaphone).
-- Creates its database tables for click/impression tracking, links, and captured emails.
-- Redirects you to the **Setup Wizard** so you can seed sample ads (see [Setup Wizard](../usage/020-setup-wizard.md)).
+- Adds an **Ad Manager** menu to the admin sidebar (megaphone icon).
+- Creates the tables that hold view and click counts, short links, link categories, partnership requests and captured emails.
+- Takes you to the **Setup Wizard** so you can add three sample ads and see where ads show (see [Setup Wizard](../usage/020-setup-wizard.md)). Bulk-activating several plugins at once skips this redirect; the wizard notice then waits on your next admin screen.
 
 ## After activation
 
-You will see an **Ad Manager** menu in the admin sidebar with:
+The **Ad Manager** menu holds:
 
-- **Ads** - create and manage advertisements
-- **Ad Tags** - group ads by sponsor, season, or campaign
-- **Settings** - global ad behaviour
-- **Links** - tracked short links for outbound URLs (when the Links module is on)
-- **Help & Docs** and **Upgrade to PRO**
+- **All Ads** and **Add New** - create and manage ads. The list shows each ad's type, placements, views, clicks and a status badge.
+- **Email Captures** - the addresses visitors left through Email Capture ads.
+- **Ad Tags** - group ads by sponsor, season or campaign.
+- **All Links**, **Link Categories** and **Partnerships** - short tracked links and partnership requests. These appear only while the Link Manager is on in **Settings -> General**.
+- **Settings** - how and where ads show.
+- **Help & Docs**, and **Upgrade to Pro** while Pro is not installed.
 
 ## Verify the install
 
 1. Publish one ad (see [Quick Setup](010-quick-setup.md)).
-2. Add `[wbam_ad id="123"]` to any page, replacing `123` with the real ad ID.
-3. View the page on the front end - the ad should render.
+2. Copy the shortcode from the **Use this ad** box on the ad's edit screen, for example `[wbam_ad id="123"]`.
+3. Paste it into any page and view the page on your site. The ad should show.
+4. If it does not, the line under **Status** on the Ads list says why, and anyone who can edit ads sees the same reason where the shortcode sits.
 
 ## Next steps
 

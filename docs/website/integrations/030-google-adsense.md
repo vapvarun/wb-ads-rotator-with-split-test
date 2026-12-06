@@ -4,27 +4,27 @@ WB Ad Manager has native AdSense support. It manages the AdSense script for you 
 
 ## Set your Publisher ID once
 
-1. Go to **Ad Manager -> Settings -> Google AdSense**.
+1. Go to **Ad Manager -> Settings -> Ads & display**, **Google AdSense** card.
 2. Paste your **Publisher ID** (`ca-pub-...`) from your AdSense account.
-3. Save. This becomes the default for every AdSense ad.
+3. Click **Save Changes**. This becomes the default for every AdSense ad.
 
 ## Create an AdSense ad
 
-1. **Ad Manager -> Ads -> Add New**.
+1. **Ad Manager -> Add New**.
 2. Ad type: **Google AdSense**.
-3. Enter your **AdSense ad unit ID** (the Publisher ID defaults to your site setting).
-4. Choose an **Ad unit type** (Auto, horizontal, vertical, rectangle, in-article, in-feed or multiplex), then set the size in the **Sizing** box: Responsive, or a fixed size for a fixed-size unit.
-5. Check placements and publish.
+3. Enter your **AdSense ad unit ID** (the **Publisher ID** field uses your site setting when left empty).
+4. Choose an **Ad unit type** (Display, Display wide shape, Display tall shape, Display box shape, In-article, In-feed or Multiplex), then set the size in the **Sizing** box: **Responsive**, or **Fixed size** for a fixed-size unit.
+5. Tick placements and publish. An ad missing its unit ID or a Publisher ID is kept as a draft and tells you what to add.
 
-You can also paste raw AdSense code into an **HTML/JS Code** ad if you prefer to manage the unit markup yourself.
+The **HTML/JS code** type is meant for other ad networks. For AdSense, use the AdSense type so the unit's size and script are handled for you.
 
-## Auto Ads
+## Auto ads
 
-Turn on **Auto Ads** under **Settings -> Google AdSense** to let Google place ads across your site automatically. This is separate from the per-ad AdSense type.
+Turn on **Auto ads** in the same **Google AdSense** card to let Google place ads across your site automatically. It needs the Publisher ID above and stays off without one; saving tells you so. This is separate from the per-ad AdSense type.
 
 ## Consent and privacy
 
-Under **Settings -> Privacy & GDPR**, enable **Require consent for AdSense** to load AdSense scripts only after the visitor consents (works with common consent plugins). See [Settings](../usage/010-settings.md).
+In the **Google AdSense** card, turn on **Wait for cookie consent before loading AdSense** to load AdSense only after the visitor accepts cookies. It works with Cookie Notice, CookieYes, Complianz and other consent plugins. See [Settings](../usage/010-settings.md).
 
 ## Next steps
 

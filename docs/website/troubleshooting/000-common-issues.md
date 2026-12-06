@@ -34,16 +34,16 @@ When an ad goes live, is paused or resumed, ends, uses up its views or is taken 
 
 ## Ads not showing
 
-Open **Ad Manager -> All Ads** first: the **Status** column says Live, Scheduled, Ended, Not showing or Off, with the reason (for example "Display Rules say Specific pages but nothing is picked"). The ad's edit screen shows the same. Otherwise check each item:
+Open **Ad Manager -> All Ads** first: the **Status** column says Live, Scheduled, Ended, Not showing, Off, Draft or Waiting for review, with the reason (for example "Display Rules say "Specific pages" but nothing is picked."). Anyone who can edit ads also sees the reason on the page where a shortcode, block or widget shows nothing. Otherwise check each item:
 
 - The ad is **Published**, not Draft.
-- The **Enabled** toggle in the Ad Status metabox is on (a disabled ad never serves).
+- The ad is **On** in its **Ad status** box (an ad that is Off never shows).
 - At least one placement is checked, or you are using a shortcode with the correct ID.
 - The start date has passed and the end date has not.
-- The **Max views per visitor per day** or **Impression cap** for this ad has not been reached - test in incognito.
-- **Hide from administrators** or **Hide from logged-in users** is not hiding the ad from you (**Settings -> Ads & Display -> Who sees ads**).
-- The placement's **On** box is ticked under **Settings -> Ads & Display -> Placements**, and the ad's size fits it.
-- **Maximum Ads Per Page** has not already been reached on that page.
+- The ad's **Max views per visitor per day** (**Ad status** box) or **Total views** (**Schedule** box) has not been reached - test in incognito.
+- **Hide from administrators** or **Hide from logged-in users** is not hiding the ad from you (**Settings -> Ads & display -> Who sees ads**).
+- The placement's **On** box is ticked under **Settings -> Ads & display -> Placements**, and the ad's size fits it when **Format matching** is on.
+- **Maximum ads per page** has not already been reached on that page.
 
 Debug: try `[wbam_ad id="123"]` directly on a page, and view the page source to see whether the ad container renders.
 
@@ -61,20 +61,19 @@ Debug: try `[wbam_ad id="123"]` directly on a page, and view the page source to 
 
 ## Clicks or impressions not tracking
 
-- Confirm the destination URL starts with `http` or `https`.
 - Test in incognito - ad blockers can interfere with the tracking request.
 - Check the browser console for JavaScript errors.
 - Confirm the tracking request is not blocked by a CDN or security plugin (the tracking routes are rate-limited per IP).
 
 ## Short links 404 or redirect unexpectedly
 
-- Links published under an earlier **Link URL Prefix** keep working; if a new prefix 404s, flush permalinks once.
-- Check **Settings -> Links -> Inactive Link Action** - an expired or inactive link follows that setting (404, home, or custom URL).
+- Links published under an earlier **Link URL prefix** keep working; if a new prefix 404s, flush permalinks once.
+- Check **Settings -> Links -> Inactive link action** - an expired or inactive link follows that setting (404, home, or custom URL).
 
 ## Partnership form submits but nothing happens
 
 - Check the browser console for JavaScript errors.
-- The same email cannot submit against the same target page more than once per 24 hours - later attempts in that window are ignored by design.
+- The same email and website URL cannot send another request within 24 hours; the form then says "You sent a request recently" and how long to wait.
 - Confirm WordPress can send email (the accept/reject flow relies on it).
 
 ## Still stuck?
