@@ -353,4 +353,158 @@ class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 		$this->assert_billed_once();
 		$this->assertSame( 2, $this->rows(), 'One impression row and one click row.' );
 	}
+
+	/**
+	 * A script that rotates its User-Agent and page-view token per click
+	 * stops being billed at the hourly cap (QA security review, 3.2.0).
+	 */
+	public function test_rotating_user_agent_and_page_view_stops_billing_at_the_cap(): void {
+		$frontend = \WBAM\Frontend\Frontend::get_instance();
+		for ( $i = 1; $i <= 6; $i++ ) {
+			$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 Rotator/' . $i;
+			$frontend->record_event( $this->ad_id, 'click', 'header', 'rotating-page-view-' . $i );
+		}
+
+		$this->assertSame( 2, $this->billed()['clicks'], 'Two clicks an hour are billable, whatever the User-Agent.' );
+		$this->assertSame( 10.0, $this->billed()['spent'] );
+	}
+
+	/** Make the probe ad a published, enabled video ad on a CPM campaign. */
+	private function make_video_cpm(): void {
+		global $wpdb;
+		update_post_meta(
+			$this->ad_id,
+			'_wbam_ad_data',
+			array(
+				'type'      => 'video',
+				'video_url' => 'https://example.com/ad.mp4',
+			)
+		);
+		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'pricing_model' => 'cpm' ), array( 'id' => $this->campaign_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+	}
+
+	/**
+	 * Call wbam_claim_video_impression and return the decoded JSON answer.
+	 *
+	 * @param array<string,mixed> $post POST fields besides action and nonce.
+	 * @return array<string,mixed>
+	 */
+	private function claim_video( array $post ): array {
+		$_POST    = array_merge( array( 'nonce' => wp_create_nonce( 'wbam_track' ) ), $post );
+		$_REQUEST = $_POST;
+		$die   = static function () {
+			return static function () {
+				throw new \WBAM\Tests\Free\Counting_Ajax_Done();
+			};
+		};
+		add_filter( 'wp_doing_ajax', '__return_true' );
+		add_filter( 'wp_die_ajax_handler', $die );
+		ob_start();
+		try {
+			do_action( 'wp_ajax_nopriv_wbam_claim_video_impression' );
+		} catch ( \WBAM\Tests\Free\Counting_Ajax_Done $done ) {
+			unset( $done );
+		}
+		$body = (string) ob_get_clean();
+		remove_filter( 'wp_doing_ajax', '__return_true' );
+		remove_filter( 'wp_die_ajax_handler', $die );
+		$_POST    = array();
+		$_REQUEST = array();
+
+		$json = json_decode( $body, true );
+		$this->assertIsArray( $json, 'The claim answers JSON.' );
+
+		return $json;
+	}
+
+	private function video_key( int $ad_id = 0 ): string {
+		return \WBAM\Frontend\Frontend::slot_key( $ad_id ? $ad_id : $this->ad_id, 'mediashield_video' );
+	}
+
+	public function test_video_claim_without_or_with_a_wrong_key_is_refused_and_bills_nothing(): void {
+		$this->make_video_cpm();
+
+		foreach ( array( '', 'deadbeefdeadbeef', \WBAM\Frontend\Frontend::slot_key( $this->ad_id, 'header' ) ) as $key ) {
+			$answer = $this->claim_video(
+				array(
+					'ad_id'     => $this->ad_id,
+					'placement' => 'mediashield_video',
+					'k'         => $key,
+				)
+			);
+			$this->assertFalse( $answer['success'], 'A claim without this ad\'s video view key is refused.' );
+		}
+		$this->assert_not_billed();
+
+		$answer = $this->claim_video(
+			array(
+				'ad_id'     => $this->ad_id,
+				'placement' => 'mediashield_video',
+				'k'         => $this->video_key(),
+			)
+		);
+		$this->assertTrue( $answer['success'] && $answer['data']['granted'], 'The right key is granted.' );
+		$this->assertSame( 1, $this->billed()['impressions'], 'A granted claim bills one impression.' );
+	}
+
+	public function test_video_claim_refuses_a_non_video_or_unpublished_ad(): void {
+		// Rich-content ad, with a valid key for it.
+		$answer = $this->claim_video(
+			array(
+				'ad_id'     => $this->ad_id,
+				'placement' => 'mediashield_video',
+				'k'         => $this->video_key(),
+			)
+		);
+		$this->assertFalse( $answer['success'], 'A non-video ad cannot be claimed.' );
+
+		$this->make_video_cpm();
+		wp_update_post(
+			array(
+				'ID'          => $this->ad_id,
+				'post_status' => 'draft',
+			)
+		);
+		$answer = $this->claim_video(
+			array(
+				'ad_id'     => $this->ad_id,
+				'placement' => 'mediashield_video',
+				'k'         => $this->video_key(),
+			)
+		);
+		$this->assertFalse( $answer['success'], 'An unpublished video ad cannot be claimed.' );
+		$this->assert_not_billed();
+	}
+
+	public function test_video_claim_stops_at_the_billable_cap_and_the_rate_limit(): void {
+		$this->make_video_cpm();
+		$post = array(
+			'ad_id'     => $this->ad_id,
+			'placement' => 'mediashield_video',
+			'k'         => $this->video_key(),
+		);
+
+		$granted = 0;
+		for ( $i = 1; $i <= 12; $i++ ) {
+			$_SERVER['HTTP_USER_AGENT'] = 'Mozilla/5.0 Rotator/' . $i;
+			$answer                     = $this->claim_video( $post );
+			$granted                   += ( $answer['success'] && ! empty( $answer['data']['granted'] ) ) ? 1 : 0;
+		}
+		$this->assertSame( 10, $granted, 'One visitor is granted at most the hourly billable cap per ad.' );
+		$this->assertSame( 10, $this->billed()['impressions'] );
+
+		// The per-minute rate limit holds across ads: a fresh IP, a lower limit.
+		$_SERVER['REMOTE_ADDR'] = '198.51.100.' . wp_rand( 1, 250 );
+		$limit                  = static function () {
+			return 100;
+		};
+		add_filter( 'wbam_billable_event_cap', $limit );
+		$granted = 0;
+		for ( $i = 1; $i <= 32; $i++ ) {
+			$answer   = $this->claim_video( $post );
+			$granted += ( $answer['success'] && ! empty( $answer['data']['granted'] ) ) ? 1 : 0;
+		}
+		remove_filter( 'wbam_billable_event_cap', $limit );
+		$this->assertSame( 30, $granted, 'At most 30 claims a minute from one visitor.' );
+	}
 }

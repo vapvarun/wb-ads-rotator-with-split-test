@@ -546,9 +546,7 @@ class Frontend {
 			return false;
 		}
 
-		$user_agent = isset( $_SERVER['HTTP_USER_AGENT'] ) ? sanitize_text_field( wp_unslash( $_SERVER['HTTP_USER_AGENT'] ) ) : '';
-		$seen       = $this->claim_count( 'cap_' . md5( Privacy_Helper::visitor_ip() . '|' . $user_agent . '|' . $ad_id . '|' . $type ), HOUR_IN_SECONDS );
-		$invalid    = $seen > self::billable_cap( $type, $ad_id );
+		$invalid = $this->claim_count( self::billable_cap_key( $ad_id, $type ), HOUR_IN_SECONDS ) > self::billable_cap( $type, $ad_id );
 
 		self::note_counting( 'counted' );
 
@@ -611,7 +609,7 @@ class Frontend {
 	public static function billable_cap( $type, $ad_id ) {
 		/**
 		 * Filter how many impressions or clicks of one ad one visitor
-		 * (IP and browser) may be billed in an hour.
+		 * (IP address) may be billed in an hour.
 		 *
 		 * @since 3.2.0
 		 * @param int    $cap   Default 10 impressions, 2 clicks.
@@ -619,6 +617,21 @@ class Frontend {
 		 * @param int    $ad_id Ad ID.
 		 */
 		return max( 1, (int) apply_filters( 'wbam_billable_event_cap', 'click' === $type ? 2 : 10, $type, (int) $ad_id ) );
+	}
+
+	/**
+	 * Counter key of the hourly billable cap: the visitor IP (trusted-proxy
+	 * aware), the ad and the event type. Never the User-Agent or the page-view
+	 * token: both are sent by the client, so a script changing them on each
+	 * request would reset the cap and bill without limit.
+	 *
+	 * @since 3.2.0
+	 * @param int    $ad_id Ad ID.
+	 * @param string $type  impression | click.
+	 * @return string
+	 */
+	private static function billable_cap_key( $ad_id, $type ) {
+		return 'cap_' . md5( Privacy_Helper::visitor_ip() . '|' . absint( $ad_id ) . '|' . $type );
 	}
 
 	/**

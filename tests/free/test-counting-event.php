@@ -178,6 +178,33 @@ class Test_Counting_Event extends WP_UnitTestCase {
 		$this->assertSame( 2, $this->rows( 'click', 1 ), 'The cap is filterable.' );
 	}
 
+	/**
+	 * A script that sends a new User-Agent and a new page-view token with
+	 * every event still hits the cap: it is keyed on the IP, ad and type only.
+	 */
+	public function test_billable_cap_ignores_user_agent_and_page_view(): void {
+		for ( $i = 1; $i <= 15; $i++ ) {
+			$_SERVER['HTTP_USER_AGENT'] = self::BROWSER . ' Rotator/' . $i;
+			$this->assertTrue( $this->view( 'ua-rotate-' . str_pad( (string) $i, 4, '0', STR_PAD_LEFT ) ) );
+		}
+		$this->assertSame( 10, $this->rows( 'impression', 0 ), 'A new User-Agent and page view per event does not reset the cap.' );
+		$this->assertSame( 5, $this->rows( 'impression', 1 ) );
+
+		for ( $i = 1; $i <= 5; $i++ ) {
+			$_SERVER['HTTP_USER_AGENT'] = 'Rotator-click/' . $i;
+			$this->view( 'ua-click-' . $i . '000', 'click' );
+		}
+		$this->assertSame( 2, $this->rows( 'click', 0 ), 'Clicks stop being billable at the cap too.' );
+
+		$billable = array_filter(
+			$this->fired,
+			static function ( $fired ) {
+				return empty( $fired[3]['invalid'] );
+			}
+		);
+		$this->assertCount( 12, $billable, 'Billing listeners see only the capped events as valid.' );
+	}
+
 	public function test_slot_key_is_bound_to_ad_and_placement_and_rotates(): void {
 		$key = Frontend::slot_key( $this->ad_id, 'header' );
 		$this->assertMatchesRegularExpression( '/^[0-9a-f]{16}$/', $key );
