@@ -432,20 +432,78 @@ class Analytics_Rollup {
 		);
 		// phpcs:enable
 
-		$list = array();
-		foreach ( (array) $rows as $row ) {
-			$list[] = array(
-				'ad_id'        => (int) $row->ad_id,
-				'campaign_id'  => (int) $row->campaign_id,
-				'event_type'   => (string) $row->event_type,
-				'placement'    => '' !== (string) $row->placement ? (string) $row->placement : self::NO_PLACEMENT,
-				'created_at'   => (string) $row->created_at,
-				'visitor_hash' => (string) $row->visitor_hash,
-				'invalid'      => (bool) $row->invalid,
+		return array_map( array( __CLASS__, 'event_row' ), (array) $rows );
+	}
+
+	/**
+	 * One raw_events() row as the callers read it.
+	 *
+	 * @param object $row Row from the raw events SELECT.
+	 * @return array{ad_id:int, campaign_id:int, event_type:string, placement:string, created_at:string, visitor_hash:string, invalid:bool}
+	 */
+	private static function event_row( $row ) {
+		return array(
+			'ad_id'        => (int) $row->ad_id,
+			'campaign_id'  => (int) $row->campaign_id,
+			'event_type'   => (string) $row->event_type,
+			'placement'    => '' !== (string) $row->placement ? (string) $row->placement : self::NO_PLACEMENT,
+			'created_at'   => (string) $row->created_at,
+			'visitor_hash' => (string) $row->visitor_hash,
+			'invalid'      => (bool) $row->invalid,
+		);
+	}
+
+	/**
+	 * The newest raw events of several campaigns at once, $limit each: the
+	 * delivery evidence for a page of campaigns in one round trip (one
+	 * index-backed SELECT per campaign, joined with UNION ALL), so a list
+	 * never runs a query per row. Rows as raw_events().
+	 *
+	 * @since 3.2.0
+	 *
+	 * @param string                  $start First site day (Y-m-d), or ''.
+	 * @param array<int, string[]>    $types Campaign ID => event types it is billed by (impression | click).
+	 * @param int                     $limit Rows per campaign (1-500).
+	 * @return array<int, array<int, array{ad_id:int, campaign_id:int, event_type:string, placement:string, created_at:string, visitor_hash:string, invalid:bool}>> Keyed by campaign ID, newest first.
+	 */
+	public static function raw_events_by_campaign( $start, array $types, $limit = 50 ) {
+		global $wpdb;
+
+		$parts = array();
+		foreach ( $types as $campaign_id => $event_types ) {
+			$event_types = array_values( array_intersect( array( 'impression', 'click' ), (array) $event_types ) );
+			if ( (int) $campaign_id <= 0 || ! $event_types ) {
+				continue;
+			}
+			$where = self::raw_events_where(
+				$start,
+				'',
+				array(
+					'event_types' => $event_types,
+					'scope_sql'   => $wpdb->prepare( ' AND campaign_id = %d', (int) $campaign_id ),
+				)
+			);
+			// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- plugin table; WHERE prepared by raw_events_where().
+			$parts[] = $wpdb->prepare(
+				"( SELECT id, ad_id, campaign_id, event_type, COALESCE( placement, '' ) AS placement, created_at,
+					COALESCE( NULLIF( visitor_hash, '' ), ip_hash, '' ) AS visitor_hash, invalid
+				FROM {$wpdb->prefix}wbam_analytics WHERE {$where} ORDER BY created_at DESC, id DESC LIMIT %d )",
+				min( 500, max( 1, (int) $limit ) )
 			);
 		}
 
-		return $list;
+		$out = array_fill_keys( array_map( 'intval', array_keys( $types ) ), array() );
+		if ( ! $parts ) {
+			return $out;
+		}
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- every part prepared above.
+		$rows = $wpdb->get_results( implode( ' UNION ALL ', $parts ) . ' ORDER BY created_at DESC, id DESC' );
+		foreach ( (array) $rows as $row ) {
+			$out[ (int) $row->campaign_id ][] = self::event_row( $row );
+		}
+
+		return $out;
 	}
 
 	/**
