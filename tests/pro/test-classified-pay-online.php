@@ -1,0 +1,151 @@
+<?php
+/**
+ * A listing short of Balance is paid like an ad (card 10579111511, owner
+ * decision D1: paying is one shared last step): it is sent as waiting for
+ * payment with nothing held, the Review step pays the rest online (the same
+ * online_payment(): exact cents, $10 minimum, named for the listing), and
+ * the listing is charged once when the payment lands, never on the return
+ * page. Deleting a waiting listing moves no money.
+ *
+ * @package WBAM\Tests
+ */
+
+namespace WBAM\Tests\Pro;
+
+use WBAM_Pro\Core\Credits_Bridge;
+use WBAM_Pro\Core\Revenue_Ledger;
+use WBAM_Pro\Core\Settings_Helper;
+use WBAM_Pro\Modules\Advertisers\Advertiser_Manager;
+use WBAM_Pro\Modules\Classifieds\Classified_Manager;
+
+/**
+ * @group pro
+ */
+class Test_Classified_Pay_Online extends Pro_Test_Case {
+
+	private int $user;
+	private object $advertiser;
+
+	public function set_up(): void {
+		$this->snapshot_options( array( 'wbam_credits_payment_method', 'wbcom_credits_gateway_settings_wbam-pro', 'wbam_credit_price_cents', 'wbam_pro_classifieds_settings' ) );
+		parent::set_up();
+		global $wpdb;
+		$wpdb->query( "TRUNCATE TABLE {$wpdb->prefix}wbam_revenue" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}wbam_classifieds" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		update_option( 'wbam_credit_price_cents', 100 );
+		update_option( 'wbcom_credits_gateway_settings_wbam-pro', array( 'stripe' => array( 'enabled' => 1, 'mode' => 'test', 'secret_key_test' => 'sk_test_placeholder' ) ) );
+		add_filter( 'wbcom_credits_active_slug', array( $this, 'slug' ) );
+		add_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
+		$enabled                = Settings_Helper::get( 'enabled_modules', array() );
+		$enabled['classifieds'] = true;
+		Settings_Helper::update( 'enabled_modules', $enabled );
+		$settings                     = (array) get_option( 'wbam_pro_classifieds_settings', array() );
+		$settings['require_approval'] = true;
+		update_option( 'wbam_pro_classifieds_settings', $settings );
+		wp_cache_flush();
+
+		$this->user       = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$this->advertiser = Advertiser_Manager::get_instance()->get_or_create( $this->user );
+		Advertiser_Manager::get_instance()->update_status( (int) $this->advertiser->id, 'active' );
+		$this->advertiser = Advertiser_Manager::get_instance()->get( (int) $this->advertiser->id );
+	}
+
+	public function tear_down(): void {
+		remove_filter( 'wbcom_credits_active_slug', array( $this, 'slug' ) );
+		remove_filter( 'wbam_pro_can_purchase_credits', '__return_true' );
+		parent::tear_down();
+	}
+
+	public function slug(): string {
+		return Credits_Bridge::SLUG;
+	}
+
+	private function fund( int $minor ): void {
+		\Wbcom\Credits\Credits::topup( 'wbam-pro', $this->user, $minor, 'seed' );
+		self::flush_credits_balance_cache();
+	}
+
+	private function balance(): int {
+		self::flush_credits_balance_cache();
+		return (int) \Wbcom\Credits\Credits::get_balance( 'wbam-pro', $this->user );
+	}
+
+	private function send( string $title ) {
+		$term = wp_insert_term( 'Pay ' . wp_generate_password( 6, false ), Classified_Manager::TAXONOMY_CATEGORY );
+		return Classified_Manager::get_instance()->submit(
+			$this->advertiser,
+			array(
+				'title'           => $title,
+				'categories'      => array( (int) $term['term_id'] ),
+				'listing_package' => 1, // Default "Standard": $5.
+				'upgrades'        => array( 'urgent' ),
+			)
+		);
+	}
+
+	public function test_short_balance_waits_and_the_payment_charges_it_once(): void {
+		$cost = round( 5 + Settings_Helper::classified_upgrade_price( 'urgent' ), 2 );
+		$this->fund( 200 );
+		$submitted = 0;
+		add_action(
+			'wbam_classified_created',
+			function () use ( &$submitted ) {
+				++$submitted;
+			}
+		);
+
+		$listing = $this->send( 'Old lamp' );
+		$this->assertNotWPError( $listing );
+		$this->assertSame( 'awaiting_payment', $listing->status, 'Short: sent as waiting for payment, not refused.' );
+		$this->assertSame( 'draft', get_post_status( (int) $listing->post_id ), 'Out of sight until paid.' );
+		$this->assertSame( 200, $this->balance(), 'Nothing held before the payment.' );
+		$this->assertSame( 0, $submitted, 'The owner hears about it once it is paid.' );
+
+		// Review's "Send and pay $X": the shortfall, at least the $10 minimum, named for the listing.
+		$pay = Classified_Manager::get_instance()->pay_now( $listing );
+		$this->assertSame( round( $cost - 2, 2 ), $pay['short'] );
+		$this->assertSame( max( 10.0, round( $cost - 2, 2 ) ), $pay['amount'] );
+		$this->assertSame( 'Old lamp', $pay['item_name'] );
+		$this->assertStringContainsString( 'wbam_listing=' . (int) $listing->id, $pay['return_url'] );
+
+		// The payment lands: charged once, sent to review, its upgrade queued for approval.
+		$this->fund( (int) round( $pay['amount'] * 100 ) );
+		$after = Classified_Manager::get_instance()->get( (int) $listing->id );
+		$this->assertSame( 'pending', $after->status );
+		$this->assertSame( 'pending', get_post_status( (int) $after->post_id ) );
+		$this->assertSame( (int) round( ( 2 + $pay['amount'] - $cost ) * 100 ), $this->balance() );
+		$this->assertEqualsWithDelta( $cost, Revenue_Ledger::net_charged( (int) $this->advertiser->id, 'classified', (int) $listing->id ), 0.001 );
+		$this->assertSame( array( 'urgent' ), $after->get_meta( 'pending_upgrades' ) );
+		$this->assertSame( 1, $submitted );
+		$this->assertNull( Classified_Manager::get_instance()->pay_now( $after ), 'Nothing left to pay.' );
+
+		// A second webhook moves nothing more.
+		$balance = $this->balance();
+		$this->fund( 2500 );
+		$this->assertSame( $balance + 2500, $this->balance() );
+		$this->assertEqualsWithDelta( $cost, Revenue_Ledger::net_charged( (int) $this->advertiser->id, 'classified', (int) $listing->id ), 0.001 );
+		$this->assertSame( 1, $submitted );
+	}
+
+	public function test_a_covered_listing_is_charged_at_send_as_before(): void {
+		$this->fund( 10000 );
+		$listing = $this->send( 'Paid lamp' );
+		$this->assertSame( 'pending', $listing->status );
+		$this->assertNull( Classified_Manager::get_instance()->pay_now( $listing ) );
+		$this->assertGreaterThan( 0.0, Revenue_Ledger::net_charged( (int) $this->advertiser->id, 'classified', (int) $listing->id ) );
+	}
+
+	public function test_deleting_a_listing_waiting_for_payment_moves_no_money(): void {
+		$this->fund( 100 );
+		$listing = $this->send( 'Never paid' );
+		$this->assertSame( 'awaiting_payment', $listing->status );
+
+		$this->assertTrue( Classified_Manager::get_instance()->delete( (int) $listing->id, true ) );
+		$this->assertSame( 100, $this->balance() );
+		$this->assertSame( 0.0, (float) Revenue_Ledger::net_charged( (int) $this->advertiser->id, 'classified', (int) $listing->id ) );
+
+		// A later top-up has nothing to pay for.
+		$this->fund( 5000 );
+		$this->assertSame( 5100, $this->balance() );
+	}
+}

@@ -138,7 +138,7 @@ class Test_Lifecycle_3_2 extends Pro_Test_Case {
 		$this->assertSame( 30 * DAY_IN_SECONDS, strtotime( $live->end_date ) - strtotime( $live->start_date ), 'Keeps the paid length.' );
 	}
 
-	public function test_submit_charges_the_package_once_and_refuses_short_balance(): void {
+	public function test_submit_charges_the_package_once_and_a_short_balance_waits_for_payment(): void {
 		$manager = Classified_Manager::get_instance();
 		$before  = $this->balance();
 
@@ -162,9 +162,10 @@ class Test_Lifecycle_3_2 extends Pro_Test_Case {
 				'listing_package' => 1,
 			)
 		);
-		$this->assertWPError( $short );
-		$this->assertSame( 402, $short->get_error_data()['status'] );
-		$this->assertArrayHasKey( 'purchase_url', $short->get_error_data() );
+		// Owner decision D1 (card 10579111511): a short Balance sends it as waiting for payment, nothing charged.
+		$this->assertNotWPError( $short );
+		$this->assertSame( 'awaiting_payment', $short->status );
+		$this->assertSame( 0, $this->balance() );
 	}
 
 	public function test_seller_renewal_charges_the_price_and_adds_the_listing_duration(): void {
