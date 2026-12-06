@@ -3,14 +3,50 @@
     "productType": "plugin",
     "shortId": "wbam",
     "sections": [
-        { "name": "Getting Started", "folder": "getting-started" },
-        { "name": "Features", "folder": "features" },
-        { "name": "Usage", "folder": "usage" },
-        { "name": "How-To Guides", "folder": "how-to", "description": "Step-by-step guides for the jobs you do most often." },
-        { "name": "Shortcodes", "folder": "shortcodes" },
-        { "name": "Integrations", "folder": "integrations" },
-        { "name": "Developer Guide", "folder": "developer-guide" },
-        { "name": "FAQ", "folder": "faq" },
-        { "name": "Troubleshooting", "folder": "troubleshooting" }
+        {
+            "name": "Getting Started",
+            "folder": "getting-started",
+            "description": "Install WB Ad Manager, publish your first ad and see it on your site."
+        },
+        {
+            "name": "Features",
+            "folder": "features",
+            "description": "What the plugin can do: ad types, placements, rotation, targeting, short links and email capture."
+        },
+        {
+            "name": "Usage",
+            "folder": "usage",
+            "description": "Day-to-day work: creating and managing ads, the settings screen and the setup wizard."
+        },
+        {
+            "name": "How-To Guides",
+            "folder": "how-to",
+            "description": "Step-by-step guides for the jobs you do most often."
+        },
+        {
+            "name": "Shortcodes",
+            "folder": "shortcodes",
+            "description": "Shortcodes for showing ads and links, and the partnership request form."
+        },
+        {
+            "name": "Integrations",
+            "folder": "integrations",
+            "description": "Extra placements for BuddyPress, bbPress and Jetonomy, and Google AdSense setup."
+        },
+        {
+            "name": "Developer Guide",
+            "folder": "developer-guide",
+            "description": "REST routes, hooks and filters, helper functions, the Abilities API and the admin UI kit."
+        },
+        {
+            "name": "FAQ",
+            "folder": "faq",
+            "description": "Quick answers about ads, counting, targeting, data and Pro."
+        },
+        {
+            "name": "Troubleshooting",
+            "folder": "troubleshooting",
+            "description": "Fixes for ads not showing, caching, tracking, short links and forms."
+        }
     ]
 }

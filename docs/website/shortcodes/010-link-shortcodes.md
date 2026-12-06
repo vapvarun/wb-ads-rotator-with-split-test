@@ -21,7 +21,7 @@ Renders an `<a>` tag for one managed link, counting every click.
 | `sponsored` | (empty) | `true`/`false`; empty uses the link's own setting |
 | `new_tab` | (empty) | `true`/`false`; empty uses the link's own setting |
 
-Renders nothing if the link is missing or inactive.
+If the link is missing or inactive, the shortcode shows just your anchor text with no link, so a sentence never breaks. Anyone who can edit posts also sees a short note saying why.
 
 ## `[wbam_links]` - a list of links
 
@@ -34,19 +34,19 @@ Renders multiple active links as a list, inline row, or grid.
 | Attribute | Default | Description |
 |-----------|---------|-------------|
 | `category` | `0` | Link category ID to filter by |
-| `type` | (empty) | Filter by link type (e.g. affiliate, sponsored, internal, external) |
+| `type` | (empty) | Filter by link type: `affiliate`, `guest_post`, `external`, `internal`, `paid_link`, `exchange` or `sponsored_post` |
 | `limit` | `10` | Maximum links to show |
-| `orderby` | `name` | Order field |
+| `orderby` | `name` | `id`, `name`, `click_count`, `created_at`, `updated_at` or `status` (anything else sorts by newest) |
 | `order` | `ASC` | `ASC` or `DESC` |
 | `class` | (empty) | Extra CSS class on the list wrapper |
 | `item_class` | (empty) | Extra CSS class on each item |
 | `format` | `list` | `list`, `inline`, or `grid` |
 
-Only active links are shown.
+Only active links are shown, and nothing is output when none match. `list` shows a list, `inline` a comma-separated row, `grid` a grid of items.
 
 ## `[wbam_link_url]` - just the URL
 
-Outputs the short URL as plain text, for use inside your own markup.
+Outputs the link's URL as plain text, for use inside your own markup: the short URL, or the destination when the link has **Use a short URL** switched off. It outputs nothing for a missing or inactive link.
 
 ```
 <a href="[wbam_link_url id="123"]">Buy the book</a>
