@@ -183,8 +183,9 @@ class Test_Revenue_Query extends Pro_Test_Case {
 	/**
 	 * A negative amount on a usage source (a listing/campaign/plan refund,
 	 * which shares its charge's own source rather than getting a dedicated
-	 * refund constant) is prefixed "Refund: "; the positive charge on the
-	 * same source is not.
+	 * refund constant) is money returned to the Balance, not a cash refund:
+	 * prefixed "Returned to Balance: " (card 10579111511); the positive
+	 * charge on the same source is not.
 	 */
 	public function test_recent_prefixes_a_usage_refund_but_not_its_charge(): void {
 		$today = gmdate( 'Y-m-d' );
@@ -206,7 +207,34 @@ class Test_Revenue_Query extends Pro_Test_Case {
 		// singular classifieds label, default "Classified" - not a hard-coded
 		// "listing" suffix (the label already names the item).
 		$this->assertSame( 'Classified', $by_amount['charge']['source_label'] );
-		$this->assertSame( 'Refund: Classified', $by_amount['refund']['source_label'] );
+		$this->assertSame( 'Returned to Balance: Classified', $by_amount['refund']['source_label'] );
+	}
+
+	/**
+	 * Money held for an ad waiting for review is not paid yet: report()
+	 * moves it out of Paid from balances (site total and the advertiser's
+	 * row) into held_for_review; approving the ad moves it back
+	 * (card 10579111511, QA J8).
+	 */
+	public function test_report_shows_money_held_for_review_apart_from_paid(): void {
+		global $wpdb;
+		$today = gmdate( 'Y-m-d' );
+		$ad    = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad' ) );
+
+		$this->assertNotWPError( Credits_Bridge::charge( $this->advertiser->id, 25.00, $ad, 'held', false, Revenue_Ledger::SOURCE_AD_PACKAGE ) );
+		$this->assertNotWPError( Credits_Bridge::charge( $this->advertiser->id, 10.00, 0, 'listing', false, Revenue_Ledger::SOURCE_CLASSIFIED_LISTING ) );
+		$wpdb->insert( $wpdb->prefix . 'wbam_ad_submissions', array( 'advertiser_id' => (int) $this->advertiser->id, 'ad_id' => $ad, 'status' => 'pending', 'submitted_at' => gmdate( 'Y-m-d H:i:s' ) ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery -- test fixture.
+
+		$report = Revenue_Query::report( $today, $today );
+		$this->assertSame( 25.0, $report['totals']['held_for_review'] );
+		$this->assertSame( 10.0, $report['totals']['credits_used'], 'Held money is not counted as paid.' );
+		$this->assertSame( 10.0, $report['top_advertisers'][0]['used'] );
+		$this->assertSame( 25.0, $report['top_advertisers'][0]['held'] );
+
+		$wpdb->update( $wpdb->prefix . 'wbam_ad_submissions', array( 'status' => 'approved' ), array( 'ad_id' => $ad ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- test fixture.
+		$report = Revenue_Query::report( $today, $today );
+		$this->assertSame( 0.0, $report['totals']['held_for_review'] );
+		$this->assertSame( 35.0, $report['totals']['credits_used'], 'Approved, the held money counts as paid, with no stale cache.' );
 	}
 
 	/**

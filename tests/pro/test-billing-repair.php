@@ -119,6 +119,28 @@ class Test_Billing_Repair extends Pro_Test_Case {
 		$this->assertStringContainsString( '100.00', $line );
 	}
 
+	/**
+	 * QA's :8905 case: an order charged under an advertiser row later
+	 * deleted, for a user who is an advertiser again. The sum check flagged
+	 * the new advertiser, but Repair changed nothing; now the row is moved.
+	 */
+	public function test_repair_moves_a_deleted_advertisers_row_to_the_users_advertiser_now(): void {
+		global $wpdb;
+		\Wbcom\Credits\Credits::topup( 'wbam-pro', (int) $this->advertiser->user_id, 10000, 'seed' );
+		$ad     = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_author' => (int) $this->advertiser->user_id ) );
+		$charge = (int) Credits_Bridge::charge( $this->advertiser->id, 29.99, $ad, 'Package', false, Revenue_Ledger::SOURCE_AD_PACKAGE );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery
+		$wpdb->update( Revenue_Ledger::table_name(), array( 'advertiser_id' => 999 ), array( 'ledger_id' => $charge ) );
+		// phpcs:enable
+		wp_cache_set_last_changed( Revenue_Ledger::CACHE_GROUP );
+
+		$this->assertSame( 'moved', Revenue_Query::billing_mismatches()[999]['rows'][0]['problem'] ?? '', 'Old code skipped a deleted advertiser\'s row, so Repair had nothing to do.' );
+		$fixed = Revenue_Ledger::repair_from_ledger( Revenue_Query::billing_mismatches() );
+		$this->assertSame( (int) $this->advertiser->id, $fixed[0]['to_advertiser'] );
+		$this->assertSame( Revenue_Ledger::SOURCE_AD_PACKAGE, $fixed[0]['source'], 'The same account keeps its source.' );
+		$this->assertSame( array(), Revenue_Query::billing_mismatches() );
+	}
+
 	public function test_repair_handler_is_owner_only(): void {
 		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$this->expectException( \WPDieException::class );
