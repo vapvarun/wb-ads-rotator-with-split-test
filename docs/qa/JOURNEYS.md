@@ -52,11 +52,11 @@ Version 3.2.0, written 6 Dec 2026 after the first-customer walk found major func
 | Reads packages | "I know what I get, for how long, where, and the price." | Plain words, no "Widget", no counts like "18 placements" |
 | Signs up | "Quick, no password to invent, I know what happens next." | Welcome email; waiting screen talks about ads and her chosen package |
 | Approved | "The email takes me straight to the package I chose." | Order opens with that package ticked |
-| Builds the ad | "Each step asks only what it needs; I know the image size." | Only allowed spot ticked; no "Short by" on every card |
-| Review and pay | "I see the total, and I can pay it here." | Pay the shortfall on Review (D1); price held, returned if not approved |
+| Builds the ad | "Three steps: what I'm buying, my ad, review and pay. I always see what I'm buying and what it costs." | Step 1: package, where it shows, dates. Step 2: Image / Ad code / Text tabs, the size check, a live preview. An order box on every step ("$25.00 for 30 days. Held when you send, returned in full if it isn't approved."); no campaign name anywhere; no "Short by" on every card |
+| Review and pay | "I see the total, and I can pay it here." | Balance used first: "Send ad, $25.00 from Balance" (covers), "Send and pay $15.00" (partly), "Send and pay $25.00" (none); From your Balance, To pay now, Balance after; whole amounts only, and what stays in the Balance is said (D1) |
 | Sent | "My ad is with the owner; my money is safe." | One email "We received your ad", no "Balance is low" |
 | Approved, live | "It's live, where and until when." | Email names the place and end date; status Live everywhere |
-| While running | "How is it doing?" | "Paid $25.00. Day 12 of 30. Views, clicks, click rate" on My ads, Overview, Analytics |
+| While running | "How is it doing?" | "Paid $25.00. Day 12 of 30. Views, clicks, click rate" on the order's row in My ads, Overview, Analytics; its versions sit under it with no money |
 | Ends | "It ended; this is what I got." | "Ended Jan 14. Final cost $25.00. Views, clicks." on screen and email |
 
 ## J3. Rosa buys pay per click from $0
@@ -66,14 +66,14 @@ Same steps as J2, plus:
 | Step | Expectation | Must see |
 |---|---|---|
 | Package card | "I pay per click, never more than the maximum." | "$0.50 per click, up to 100 clicks. At most $50.00." |
-| Review | "I know how much is held and why." | "$50.00 is held when you send the ad. You pay only for clicks; the rest comes back." (D4) |
-| While running | "How much have I used, how much is left?" | "Used $12.50 of $50.00, $37.50 still held. 25 of 100 clicks." Clicks counted once, bots ignored |
+| Review | "I know how much is held and why." | Order box: "$0.50 per click, up to 100 clicks. At most $50.00, held when you send. You pay only for clicks; the rest comes back." (D4); "Send and pay $X" for what the Balance does not cover |
+| While running | "How much have I used, how much is left?" | Order row: "Used $12.50 of $50.00. $37.50 still held. 25 of 100 clicks." Clicks counted once, bots ignored |
 | Budget used | "It stopped when my money ran out, as promised." | Stops at the limit; email at 80% and at the end |
-| Ends early or late | "I got back what wasn't used." | "Final cost $31.00 for 62 clicks. $19.00 returned to your Balance." Balance history shows one return line |
+| Ends early or late | "I got back what wasn't used." | "Ended Jan 14. Final cost $31.00 for 62 clicks. $19.00 returned to your Balance." Balance history shows one return line |
 
 ## J4. Rosa buys pay per 1,000 views from $0
 
-As J3, with views: "$4.00 per 1,000 views, up to 10,000 views. At most $40.00." While running: "Used $9.60 of $40.00. 2,400 of 10,000 views." End: final cost for views delivered, rest returned.
+As J3, with views: "$4.00 per 1,000 views, up to 10,000 views. At most $40.00, held when you send." While running: "Used $9.60 of $40.00. $30.40 still held. 2,400 of 10,000 views." End: "Ended Jan 14. Final cost $28.00 for 7,000 views. $12.00 returned to your Balance."
 
 ## J5. Things that go wrong (walk for J2, J3 and J4)
 
@@ -87,6 +87,7 @@ As J3, with views: "$4.00 per 1,000 views, up to 10,000 views. At most $40.00." 
 | Budget used early | "It stopped; the rest came back." |
 | Owner cancels | "I'm told, and unused money comes back." |
 | Two tabs, double clicks | "I was charged once." |
+| Adding versions to an order | "I can add a version any time the order runs; it adds no money and goes to review." Versions sit under their order on My ads with the order's dates, and only the order row shows money |
 
 ## J6. Returning advertiser
 

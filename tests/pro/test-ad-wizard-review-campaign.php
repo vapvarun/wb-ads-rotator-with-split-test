@@ -1,11 +1,9 @@
 <?php
 /**
- * The ad wizard review names the campaign the server will create.
- *
- * The review step showed no campaign name, "Ad Type: image" and "End:
- * Ongoing" right after step 5 said "Runs 30 days from approval". portal.js
- * now fills those from the form; the default campaign name has to match
- * Campaign_Manager::create_from_package(), so it comes from PHP.
+ * The ad wizard review says what is bought, where it shows and when it
+ * runs, in words from PHP. Advertisers never name a campaign (owner design,
+ * card 10579111511), so the old default campaign name is gone from the
+ * portal config.
  *
  * @package WBAM\Tests
  */
@@ -35,13 +33,16 @@ class Test_Ad_Wizard_Review_Campaign extends Pro_Test_Case {
 		parent::tear_down();
 	}
 
-	public function test_portal_config_carries_the_default_campaign_name(): void {
+	public function test_portal_config_carries_the_review_words_and_no_campaign_name(): void {
 		global $wp_scripts;
 		$wp_scripts = null;
 
 		( new \WBAM_Pro\Modules\Advertisers\Advertiser_Shortcodes() )->register_assets();
 
 		$config = (string) wp_scripts()->get_data( 'wbam-pro-portal', 'data' );
-		$this->assertStringContainsString( '"campaignDefault":"%s Campaign"', $config );
+		$this->assertStringContainsString( '"buying":"What you\'re buying"', $config );
+		$this->assertStringContainsString( '"placements":"Where it shows"', $config );
+		$this->assertStringContainsString( '"runs":"Runs"', $config );
+		$this->assertStringNotContainsString( 'campaignDefault', $config );
 	}
 }

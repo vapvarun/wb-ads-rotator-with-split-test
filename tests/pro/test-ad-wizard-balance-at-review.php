@@ -1,7 +1,8 @@
 <?php
 /**
  * The ad wizard asks for money only at the final Review step (card
- * 10343726490, step 1, owner decision). Step 2 (Package) used to block
+ * 10343726490, step 1, owner decision; 3 steps since card 10579111511).
+ * The package step used to block
  * "Next" with a "Buy credits now?" confirm before the advertiser had seen
  * placements, sizes or the campaign step. The balance/cost/shortfall
  * check (isShortOfCredits(), backed by the cost-balance-banner partial)
@@ -31,14 +32,15 @@ class Test_Ad_Wizard_Balance_At_Review extends Pro_Test_Case {
 	}
 
 	public function test_package_step_no_longer_blocks_on_insufficient_credits(): void {
-		$case2 = $this->validate_step_case( 2, $this->portal_js() );
-		$this->assertStringNotContainsString( 'isShortOfCredits', $case2, 'Step 2 (Package) must not gate on balance - money is asked at Review only.' );
+		// Step 1 (What you're buying) holds the package choice since the 3-step design (card 10579111511).
+		$case1 = $this->validate_step_case( 1, $this->portal_js() );
+		$this->assertStringNotContainsString( 'isShortOfCredits', $case1, 'Step 1 (the package) must not gate on balance - money is asked at Review only.' );
 	}
 
 	/** Regression guard: the server-matching balance check still runs at Review. */
 	public function test_review_step_still_checks_the_balance(): void {
-		$case6 = $this->validate_step_case( 6, $this->portal_js() );
-		$this->assertStringContainsString( 'isShortOfCredits', $case6, 'Review must still refuse an underfunded submit client-side (the server refuses it either way).' );
+		$case3 = $this->validate_step_case( 3, $this->portal_js() );
+		$this->assertStringContainsString( 'isShortOfCredits', $case3, 'Review must still refuse an underfunded submit client-side (the server refuses it either way).' );
 	}
 
 	/** The shared top-up action opens a new tab, not a same-tab navigation that would lose the wizard's draft. */

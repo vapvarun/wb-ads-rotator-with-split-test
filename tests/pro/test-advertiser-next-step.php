@@ -247,7 +247,8 @@ class Test_Advertiser_Next_Step extends Pro_Test_Case {
 
 		$this->assertMatchesRegularExpression( '/name="package_id" value="' . $this->package_id . '"[^>]*checked/', $html, 'The ad\'s own package is selected for Review.' );
 		$this->assertStringContainsString( 'Send for review', $html );
-		$this->assertMatchesRegularExpression( '/id="start_date" name="start_date"\s+value=""/', $html, 'No past start date: it starts when approved.' );
+		// No past start date: an edit keeps its order's dates and has no date fields (card 10579111511).
+		$this->assertStringNotContainsString( 'id="start_date"', $html, 'No past start date: it starts when approved.' );
 	}
 
 	public function test_rejected_ad_card_has_no_edit_link(): void {
