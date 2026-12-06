@@ -81,7 +81,8 @@ class Test_Own_Placements extends WP_UnitTestCase {
 
 		$this->assertArrayHasKey( 'slot_top-sidebar', $selectable );
 		$this->assertSame( 'Top Sidebar', $selectable['slot_top-sidebar']->get_name() );
-		$this->assertArrayHasKey( 'slot_top-sidebar', wbam_get_placements(), 'Packages, the advertiser step and the block read this registry.' );
+		// Free reads the registry through the filter (Ad_Formats); wbam_get_placements() is Pro's wrapper of it.
+		$this->assertArrayHasKey( 'slot_top-sidebar', apply_filters( 'wbam_get_placements', array() ), 'Packages, the advertiser step and the block read this registry.' );
 		$this->assertContains( 'medium-rectangle', Placement_Format_Map::map()['slot_top-sidebar'], 'It takes the shape the owner picked.' );
 		$this->assertNotContains( 'leaderboard', Placement_Format_Map::map()['slot_top-sidebar'] );
 	}

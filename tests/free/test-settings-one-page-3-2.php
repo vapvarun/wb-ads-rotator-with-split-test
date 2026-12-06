@@ -3,8 +3,8 @@
  * One Settings page (BC#10339963947; reorganized into 10 sections by card
  * 10343706274): sidebar sections, legacy-URL redirects, each FREE-owned
  * top-level page still posting every field it owns in one form, and the
- * single Anonymize IP switch's Pro-active state (this shared test
- * environment always has Pro loaded — see individual test docblocks).
+ * single Anonymize IP switch's Pro-active state (the local suite loads
+ * Pro, CI runs FREE alone: see individual test docblocks).
  *
  * @package WBAM\Tests
  */
@@ -43,27 +43,21 @@ class Test_Settings_One_Page_3_2 extends WP_UnitTestCase {
 	}
 
 	/**
-	 * default_sections()'s own five entries (General is Pro-owned once Pro
-	 * is active, so FREE steps aside — see class docblock).
-	 *
-	 * WBAM_PRO_VERSION is always defined in this test environment (Pro is
-	 * installed alongside Free for the suite), so this only exercises the
-	 * Pro-active branch — same constraint documented on
-	 * Test_Settings_Pro_Only_Copy and
-	 * Test_First_Run_Wizard_Handoff::test_not_pending_when_pro_is_not_active.
-	 * The FREE-only branch (all six entries, including 'general') is a
-	 * plain `if ( ! defined(...) )` guard, read at a glance in
-	 * default_sections().
+	 * default_sections(): General is Pro-owned once Pro is active, so FREE
+	 * steps aside; on a FREE-only site General leads the list. Each run
+	 * checks the branch its environment has (CI runs FREE alone, the local
+	 * suite with Pro).
 	 */
-	public function test_default_sections_omit_general_when_pro_is_active(): void {
+	public function test_default_sections_list_general_only_without_pro(): void {
 		$settings = new Settings();
 		$method   = new \ReflectionMethod( Settings::class, 'get_sections' );
 		$sections = $method->invoke( $settings );
 
-		$this->assertSame(
-			array( 'ads-display', 'links', 'location', 'privacy', 'tools' ),
-			array_keys( $sections )
-		);
+		$expected = array( 'ads-display', 'links', 'location', 'privacy', 'tools' );
+		if ( ! defined( 'WBAM_PRO_VERSION' ) ) {
+			array_unshift( $expected, 'general' );
+		}
+		$this->assertSame( $expected, array_keys( $sections ) );
 		foreach ( $sections as $slug => $section ) {
 			$this->assertTrue( is_callable( $section['render'] ), "Section '{$slug}' must have a callable render." );
 		}
@@ -72,7 +66,7 @@ class Test_Settings_One_Page_3_2 extends WP_UnitTestCase {
 	/**
 	 * render_general_page() itself stays callable and structurally sound
 	 * (one form) even though no FREE-only site reaches it in this shared
-	 * test environment — see test_default_sections_omit_general_when_pro_is_active().
+	 * test environment: see test_default_sections_list_general_only_without_pro().
 	 */
 	public function test_general_page_renders_as_one_form(): void {
 		$settings = Settings::get_instance();
@@ -177,7 +171,7 @@ class Test_Settings_One_Page_3_2 extends WP_UnitTestCase {
 
 	/**
 	 * Privacy & Data with Pro active (the only state this shared environment
-	 * can exercise — see test_default_sections_omit_general_when_pro_is_active()):
+	 * can exercise: see test_default_sections_list_general_only_without_pro()):
 	 * FREE's own Anonymize IP switch must NOT render, leaving Pro's
 	 * `wbam_pro_settings[gdpr_anonymize_ip]` (rendered by Pro's own card,
 	 * appended via the `wbam_settings_privacy_content` action — see

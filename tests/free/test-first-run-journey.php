@@ -92,12 +92,19 @@ class Test_First_Run_Journey extends WP_UnitTestCase {
 		delete_option( 'wbam_setup_dismissed' );
 		set_current_screen( 'edit-wbam-ad' );
 
+		// Free hooks these on is_admin() requests only (Plugin::init_components); the
+		// test boot is not one, so hook them as an admin request does. Undone at tear_down.
+		( new \WBAM\Admin\Notice_Suppressor() )->init();
+		( new \WBAM\Admin\Setup_Wizard() )->init();
+		add_action( 'admin_notices', array( \WBAM\Admin\Admin::get_instance(), 'render_purge_cache_notice' ) );
+
 		ob_start();
 		do_action( 'admin_notices' );
 		$html = (string) ob_get_clean();
 		set_current_screen( 'front' );
 
-		$shown = preg_match_all( '/wbam-setup-notice|wbam-next-step-banner"|Purge your page cache/', $html );
+		// Each notice's class attribute once; the setup notice's own script names its class again.
+		$shown = preg_match_all( '/wbam-setup-notice is-dismissible"|wbam-next-step-banner"|Purge your page cache/', $html );
 		$this->assertSame( 1, $shown, 'Setup, next step and purge cache all want to show; one does.' );
 		$this->assertStringNotContainsString( 'Purge your page cache', $html, 'The leftover reminder waits its turn.' );
 	}
