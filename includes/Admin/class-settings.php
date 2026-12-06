@@ -215,7 +215,7 @@ class Settings {
 			array(
 				'id'          => 'links',
 				'label'       => __( 'Enable the link manager', 'wb-ads-rotator-with-split-test' ),
-				'description' => __( 'Adds the Links menu for managing outbound and affiliate links, link categories and partnership inquiries. Turn this off if you only run ads: links you already published keep redirecting, and your link data is kept for when you switch it back on.', 'wb-ads-rotator-with-split-test' ),
+				'description' => __( 'Adds link pages under Ad Manager for managing outbound and affiliate links, link categories and partnership inquiries. Turn this off if you only run ads: links you already published keep redirecting, and your link data is kept for when you switch it back on.', 'wb-ads-rotator-with-split-test' ),
 			)
 		);
 	}
