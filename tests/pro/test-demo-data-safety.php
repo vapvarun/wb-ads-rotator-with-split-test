@@ -100,9 +100,15 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 
 		// A real category at a slug the importer seeds, plus a real one of
 		// its own, both filed on a real listing.
-		$electronics = wp_insert_term( 'Electronics', 'wbam-classified-cat', array( 'slug' => 'electronics' ) );
-		$qa_cat      = wp_insert_term( 'QA Electronics', 'wbam-classified-cat', array( 'slug' => 'qa-electronics' ) );
-		$real_loc    = wp_insert_term( 'Miami', 'wbam-classified-loc', array( 'slug' => 'miami' ) );
+		// The Credits SDK commits its own transaction, so a term from an
+		// earlier test can survive the rollback: reuse it rather than fail.
+		$term        = static function ( string $name, string $taxonomy, string $slug ): array {
+			$found = term_exists( $slug, $taxonomy );
+			return is_array( $found ) ? $found : (array) wp_insert_term( $name, $taxonomy, array( 'slug' => $slug ) );
+		};
+		$electronics = $term( 'Electronics', 'wbam-classified-cat', 'electronics' );
+		$qa_cat      = $term( 'QA Electronics', 'wbam-classified-cat', 'qa-electronics' );
+		$real_loc    = $term( 'Miami', 'wbam-classified-loc', 'miami' );
 		$listing     = (int) self::factory()->post->create( array( 'post_type' => 'wbam-classified', 'post_title' => 'Real listing' ) );
 		wp_set_object_terms( $listing, array( (int) $electronics['term_id'], (int) $qa_cat['term_id'] ), 'wbam-classified-cat' );
 		wp_set_object_terms( $listing, array( (int) $real_loc['term_id'] ), 'wbam-classified-loc' );
