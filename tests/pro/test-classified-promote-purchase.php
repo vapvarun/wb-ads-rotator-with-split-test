@@ -83,11 +83,11 @@ class Test_Classified_Promote_Purchase extends Pro_Test_Case {
 	}
 
 	public function test_the_purchase_button_buys_and_applies_urgent(): void {
-		$this->assertMatchesRegularExpression( '/data-upgrade-type="urgent"\s+data-upgrade-name="[^"]*"\s+data-price="[^"]*"\s+data-nonce="([^"]+)"/', $this->promote_html() );
-		preg_match( '/data-upgrade-type="urgent"\s+data-upgrade-name="[^"]*"\s+data-price="[^"]*"\s+data-nonce="([^"]+)"/', $this->promote_html(), $m );
-
-		// What classified.js posts.
-		$this->assertStringContainsString( 'upgrades: [upgradeType]', (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/classified.js' ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- reading a plugin file in a test.
+		// The Promote form posts its ticked upgrades[] with the wbam_classified nonce (portal.js WBAMPromote).
+		$html = $this->promote_html();
+		$this->assertStringContainsString( 'name="action" value="wbam_purchase_upgrade"', $html );
+		$this->assertMatchesRegularExpression( '/name="upgrades\[\]" value="urgent"/', $html );
+		$this->assertSame( 1, preg_match( '/name="nonce" value="([^"]+)"/', $html, $m ) );
 		$_POST = array(
 			'nonce'         => $m[1],
 			'classified_id' => $this->classified_id,

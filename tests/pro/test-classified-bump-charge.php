@@ -59,9 +59,9 @@ class Test_Classified_Bump_Charge extends Pro_Test_Case {
 		$id     = $this->make_listing( 'active' );
 		$before = (float) Credits_Bridge::get_balance( $this->advertiser->id );
 
-		$result = Classified_Manager::get_instance()->bump_by_seller( $id, (int) $this->advertiser->id );
+		$result = Classified_Manager::get_instance()->promote_by_seller( $id, (int) $this->advertiser->id, array( 'bump' ) );
 
-		$this->assertTrue( $result );
+		$this->assertSame( array( 'bump' ), $result );
 		$this->assertSame( 1.25, round( $before - (float) Credits_Bridge::get_balance( $this->advertiser->id ), 2 ), 'Bump must cost the Settings price, not a hardcoded 2.' );
 	}
 
@@ -69,7 +69,7 @@ class Test_Classified_Bump_Charge extends Pro_Test_Case {
 		$id     = $this->make_listing( 'expired' );
 		$before = (float) Credits_Bridge::get_balance( $this->advertiser->id );
 
-		$result = Classified_Manager::get_instance()->bump_by_seller( $id, (int) $this->advertiser->id );
+		$result = Classified_Manager::get_instance()->promote_by_seller( $id, (int) $this->advertiser->id, array( 'bump' ) );
 
 		$this->assertWPError( $result );
 		$this->assertSame( $before, (float) Credits_Bridge::get_balance( $this->advertiser->id ) );

@@ -112,7 +112,7 @@ class Test_Paid_Options_Need_Payment_Method extends Pro_Test_Case {
 		);
 		$manager->update( (int) $classified->id, array( 'status' => 'active' ) );
 
-		$bump = $manager->bump_by_seller( (int) $classified->id, (int) $this->advertiser->id );
+		$bump = $manager->promote_by_seller( (int) $classified->id, (int) $this->advertiser->id, array( 'bump' ) );
 		$this->assertWPError( $bump );
 		$this->assertSame( 'wbam_no_payment_method', $bump->get_error_code() );
 	}

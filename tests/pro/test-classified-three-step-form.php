@@ -210,4 +210,73 @@ class Test_Classified_Three_Step_Form extends Pro_Test_Case {
 		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
 		$this->assertSame( 1, preg_match( '/updateCreditBanner: function.*?\$banner\.toggle\(cost > 0 && \$banner\.children\(\)\.filter/s', $js ), 'A banner with nothing showing inside is hidden, not an empty box.' );
 	}
+
+	/** One upgrade list: step 3 of a new listing and Promote offer the same upgrades, names, prices and days; Promote adds Bump for a live listing. */
+	public function test_new_listing_and_promote_offer_the_same_upgrades(): void {
+		$cards = static function ( string $html ): array {
+			$out = array();
+			foreach ( array_slice( explode( '<label class="wbam-upgrade-card', $html ), 1 ) as $card ) {
+				preg_match( '/value="([a-z]+)"/', $card, $key );
+				preg_match( '/<h5>(.*?)<\/h5>/', $card, $name );
+				preg_match( '/<div class="wbam-upgrade-price">(.*?)<\/div>/s', $card, $price );
+				$out[ $key[1] ] = array( $name[1], trim( (string) preg_replace( '/\s+/', ' ', wp_strip_all_tags( $price[1] ) ) ) );
+			}
+			return $out;
+		};
+		$form = $cards( $this->step( $this->form(), 3 ) );
+
+		$listing = Classified_Manager::get_instance()->create(
+			array(
+				'title'         => 'Same upgrades',
+				'advertiser_id' => $this->advertiser->id,
+			)
+		);
+		Classified_Manager::get_instance()->update( (int) $listing->id, array( 'status' => 'active' ) );
+		ob_start();
+		\WBAM_Pro\Modules\Classifieds\Classified_Shortcodes::get_instance()->render_promote( $this->advertiser, (int) $listing->id, home_url( '/' ) );
+		$promote = $cards( (string) ob_get_clean() );
+
+		$this->assertSame( array( 'featured', 'highlight', 'top', 'urgent', 'bundle' ), array_keys( $form ) );
+		$this->assertSame( array( 'bump' ), array_keys( array_diff_key( $promote, $form ) ), 'Promote adds only Bump, which moves a live listing.' );
+		unset( $promote['bump'] );
+		$this->assertSame( $form, $promote, 'The same names, prices and duration words on both.' );
+	}
+
+	/** The photo limit follows Settings > Classifieds > Max images: the hint (singular and plural), the JS limit and the server check. */
+	public function test_photo_limit_follows_the_max_images_setting(): void {
+		$settings = (array) get_option( 'wbam_pro_classifieds_settings', array() );
+		foreach ( array( 3 => 'Upload up to 3 images.', 1 => 'Upload up to 1 image.' ) as $max => $hint ) {
+			$settings['max_images'] = $max;
+			update_option( 'wbam_pro_classifieds_settings', $settings );
+			$step1 = $this->step( $this->form(), 1 );
+			$this->assertStringContainsString( 'data-max="' . $max . '"', $step1 );
+			$this->assertStringContainsString( $hint, $step1 );
+		}
+		$this->assertStringNotContainsString( 'up to 10 images', (string) file_get_contents( WBAM_PRO_PATH . 'templates/portal/classified-form.php' ) );
+		$this->assertStringContainsString( "this.maxImages = parseInt($('#image-upload').attr('data-max'), 10)", (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' ) );
+
+		// The server counts against the same setting (1 now).
+		$ids = array();
+		foreach ( array( 1, 2 ) as $n ) {
+			$ids[] = self::factory()->attachment->create_object(
+				"photo-{$n}.jpg",
+				0,
+				array(
+					'post_mime_type' => 'image/jpeg',
+					'post_author'    => $this->user,
+				)
+			);
+		}
+		$term = wp_insert_term( 'Photos ' . wp_generate_password( 6, false ), Classified_Manager::TAXONOMY_CATEGORY );
+		$sent = Classified_Manager::get_instance()->submit(
+			$this->advertiser,
+			array(
+				'title'      => 'Two photos',
+				'categories' => array( (int) $term['term_id'] ),
+				'image_ids'  => $ids,
+			)
+		);
+		$this->assertWPError( $sent );
+		$this->assertSame( 'too_many_images', $sent->get_error_code() );
+	}
 }

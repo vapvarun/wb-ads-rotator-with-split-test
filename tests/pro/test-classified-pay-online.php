@@ -248,4 +248,39 @@ class Test_Classified_Pay_Online extends Pro_Test_Case {
 		$this->assertSame( 'Old sofa, blue', $manager->get( (int) $new->id )->get_title() );
 		$this->assertSame( 'pending', $manager->get( (int) $new->id )->status );
 	}
+
+	/** Promote pays like a new listing (owner rule: one last step): the order box, Balance first, the rest online, applied once when it lands. */
+	public function test_promote_short_is_paid_online_and_applied_once(): void {
+		global $wpdb;
+		$this->fund( 10000 );
+		$listing = $this->send( 'Promote lamp' );
+		$manager = Classified_Manager::get_instance();
+		$wpdb->update( $wpdb->prefix . 'wbam_classifieds', array( 'status' => 'active' ), array( 'id' => (int) $listing->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+
+		// The Promote screen: the shared upgrade cards, order box and pay box, posting to the one endpoint.
+		ob_start();
+		\WBAM_Pro\Modules\Classifieds\Classified_Shortcodes::get_instance()->render_promote( $this->advertiser, (int) $listing->id, home_url( '/' ) );
+		$html = (string) ob_get_clean();
+		foreach ( array( 'name="action" value="wbam_purchase_upgrade"', 'class="wbam-order-box"', 'data-online-pay=', 'name="upgrades[]" value="top"' ) as $needle ) {
+			$this->assertStringContainsString( $needle, $html );
+		}
+		$this->assertStringNotContainsString( 'wbam-upgrade-featured', $html, 'No second, Balance-only pay button.' );
+
+		$cost = Classified_Manager::price_upgrades( array( 'top', 'urgent' ) )['cost'];
+		\WBAM_Pro\Core\Credits_Bridge::charge( (int) $this->advertiser->id, $this->balance() / 100 - 3, 0, 'drain', true, Revenue_Ledger::SOURCE_UNCLASSIFIED );
+		$short = $manager->promote_by_seller( (int) $listing->id, (int) $this->advertiser->id, array( 'top', 'urgent' ) );
+		$this->assertWPError( $short );
+		$this->assertSame( 'awaiting_payment', $short->get_error_code(), 'Short: "Send and pay", not "Insufficient funds".' );
+		$this->assertSame( round( $cost - 3, 2 ), $short->get_error_data()['pay']['short'], 'Exact cents.' );
+		$this->assertSame( max( 10.0, round( $cost - 3, 2 ) ), $short->get_error_data()['pay']['amount'], 'At least the $10 minimum.' );
+		$this->assertSame( 300, $this->balance(), 'Nothing charged yet.' );
+		$this->assertFalse( $manager->get( (int) $listing->id )->has_upgrade( 'top' ) );
+
+		$this->fund( 1000 );
+		$this->assertSame( 1300 - (int) round( $cost * 100 ), $this->balance(), 'Charged once when the payment lands.' );
+		$this->assertTrue( $manager->get( (int) $listing->id )->has_upgrade( 'top' ) );
+		$this->assertTrue( $manager->get( (int) $listing->id )->has_upgrade( 'urgent' ) );
+		$this->fund( 1000 );
+		$this->assertSame( 2300 - (int) round( $cost * 100 ), $this->balance(), 'A second webhook applies nothing more.' );
+	}
 }
