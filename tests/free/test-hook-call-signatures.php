@@ -48,6 +48,12 @@ class Test_Hook_Call_Signatures extends \WP_UnitTestCase {
 		$this->fired[] = $args;
 	}
 
+	private function assert_recorded_once( string $path ): void {
+		global $wpdb;
+		$this->assertSame( 1, (int) Link_Manager::get_instance()->get( $this->link_id )->click_count, $path . ': click_count +1.' );
+		$this->assertSame( 1, (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}wbam_link_clicks WHERE link_id = %d", $this->link_id ) ), $path . ': one click row.' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
 	private function assert_fired_with_id_and_link( string $path ): void {
 		$this->assertCount( 1, $this->fired, $path . ': fires once.' );
 		$args = $this->fired[0];
@@ -61,18 +67,24 @@ class Test_Hook_Call_Signatures extends \WP_UnitTestCase {
 		$link = Link_Manager::get_instance()->get( $this->link_id );
 		Link_Manager::get_instance()->increment_clicks( $this->link_id, $link );
 		$this->assert_fired_with_id_and_link( 'redirect' );
+		$this->assert_recorded_once( 'redirect' );
 	}
 
 	public function test_ajax_path_without_a_loaded_link_still_passes_it(): void {
 		Link_Manager::get_instance()->increment_clicks( $this->link_id );
 		$this->assert_fired_with_id_and_link( 'ajax' );
+		$this->assert_recorded_once( 'ajax' );
 	}
 
 	public function test_rest_path_passes_the_same_arguments(): void {
 		$request = new \WP_REST_Request( 'POST', '/wbam/v1/links/' . $this->link_id . '/track' );
 		$request->set_param( 'id', $this->link_id );
+		$request->set_param( 'referrer', 'https://example.org/from' );
 		( new Links_API() )->track_link_click( $request );
 		$this->assert_fired_with_id_and_link( 'rest' );
+		$this->assert_recorded_once( 'rest' );
+		global $wpdb;
+		$this->assertSame( 'https://example.org/from', $wpdb->get_var( $wpdb->prepare( "SELECT referrer FROM {$wpdb->prefix}wbam_link_clicks WHERE link_id = %d", $this->link_id ) ), 'rest: the referrer it was sent.' ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	/**

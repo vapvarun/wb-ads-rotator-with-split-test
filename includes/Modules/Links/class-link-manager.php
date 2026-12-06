@@ -483,11 +483,16 @@ class Link_Manager {
 	/**
 	 * Increment click count for a link.
 	 *
-	 * @param int       $id   Link ID.
-	 * @param Link|null $link The link, when the caller already loaded it.
+	 * The one place a click is recorded, for the redirect, the AJAX call
+	 * and the REST track endpoint alike: bumps click_count, writes the
+	 * click row and fires wbam_link_clicked.
+	 *
+	 * @param int         $id       Link ID.
+	 * @param Link|null   $link     The link, when the caller already loaded it.
+	 * @param string|null $referrer Referring page; null reads the request's Referer header.
 	 * @return bool
 	 */
-	public function increment_clicks( $id, $link = null ) {
+	public function increment_clicks( $id, $link = null, $referrer = null ) {
 		global $wpdb;
 
 		// Link-preview fetchers, crawlers and HEAD probes follow the redirect
@@ -515,7 +520,7 @@ class Link_Manager {
 			array(
 				'link_id'      => $id,
 				'visitor_hash' => Privacy_Helper::get_visitor_hash(),
-				'referrer'     => isset( $_SERVER['HTTP_REFERER'] ) ? substr( esc_url_raw( wp_unslash( $_SERVER['HTTP_REFERER'] ) ), 0, 255 ) : '',
+				'referrer'     => substr( esc_url_raw( null !== $referrer ? (string) $referrer : ( isset( $_SERVER['HTTP_REFERER'] ) ? wp_unslash( $_SERVER['HTTP_REFERER'] ) : '' ) ), 0, 255 ),
 				'clicked_at'   => current_time( 'mysql', true ),
 			),
 			array( '%d', '%s', '%s', '%s' )

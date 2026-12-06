@@ -575,7 +575,6 @@ class Links_API {
 		}
 
 		// Rate limiting: 30 requests per minute per IP.
-		$ip = \WBAM\Core\Privacy_Helper::visitor_ip();
 		if ( ! \WBAM\Frontend\Frontend::get_instance()->check_rate_limit( 'rest_link_track', 30, 60 ) ) {
 			return new \WP_Error(
 				'rate_limited',
@@ -584,29 +583,8 @@ class Links_API {
 			);
 		}
 
-		global $wpdb;
-		$clicks_table = $wpdb->prefix . 'wbam_link_clicks';
-
-		$visitor_hash = '';
-		if ( ! empty( $ip ) ) {
-			$daily_salt   = gmdate( 'Y-m-d' );
-			$visitor_hash = wp_hash( $ip . $daily_salt );
-		}
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-		$wpdb->insert(
-			$clicks_table,
-			array(
-				'link_id'      => $id,
-				'visitor_hash' => $visitor_hash,
-				'referrer'     => isset( $request['referrer'] ) ? esc_url_raw( $request['referrer'] ) : '',
-				'clicked_at'   => current_time( 'mysql', true ),
-			),
-			array( '%d', '%s', '%s', '%s' )
-		);
-
-		/** This action is documented in includes/Modules/Links/class-link-manager.php */
-		do_action( 'wbam_link_clicked', $id, $link );
+		// The same recording as the redirect: count, click row, wbam_link_clicked.
+		$manager->increment_clicks( $id, $link, isset( $request['referrer'] ) ? (string) $request['referrer'] : '' );
 
 		return rest_ensure_response( array( 'tracked' => true ) );
 	}
