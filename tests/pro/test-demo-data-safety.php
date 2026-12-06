@@ -421,7 +421,7 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 	 * row of an account the import created goes; a real account's, or an
 	 * existing account a demo login was matched to, stays.
 	 */
-	public function test_removal_takes_31_sample_money_and_no_real_money(): void {
+	public function test_removal_takes_31_sample_money_and_accounts_and_nothing_real(): void {
 		global $wpdb;
 		if ( ! \WBAM_Pro\Core\Credits_Bridge::is_enabled() ) {
 			$this->markTestSkipped( 'Credits ledger not available.' );
@@ -444,7 +444,9 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 
 		$in = static fn( array $ids ) => implode( ',', array_map( 'intval', $ids ) );
 		$this->assertGreaterThan( 0, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wbam_revenue WHERE ledger_id IN (" . $in( $demo_rows ) . ')' ), 'The sample money wrote revenue rows.' ); // phpcs:ignore WordPress.DB
-		$this->assertSame( 1, \WBAM_Demo_Data_Generator::count_tracked_demo_data()['money'], 'Currently installed counts the 3.1 sample money.' );
+		$installed = \WBAM_Demo_Data_Generator::count_tracked_demo_data();
+		$this->assertSame( 1, $installed['money'], 'Currently installed counts the 3.1 sample money.' );
+		$this->assertSame( 1, $installed['users'], 'And the one account 3.1 made, not the matched one.' );
 
 		$generator = new \WBAM_Demo_Data_Generator();
 		$generator->delete_tracked_demo_data();
@@ -453,5 +455,9 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 		$this->assertSame( 0, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wbam_revenue WHERE ledger_id IN (" . $in( $demo_rows ) . ')' ), 'Their revenue rows go too.' ); // phpcs:ignore WordPress.DB
 		$this->assertSame( 2, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$ledger} WHERE id IN (" . $in( $kept_rows ) . ')' ), 'Matched and real accounts keep their money, even with the same note.' ); // phpcs:ignore WordPress.DB
 		$this->assertSame( 1, $generator->removed_by_kind['money'] ?? 0 );
+		$this->assertFalse( get_userdata( $demo_user ), 'The 3.1-made account, still on the published password, is removed.' );
+		$this->assertNotFalse( get_userdata( $adopted_user ), 'A matched account with its own password stays.' );
+		$this->assertNotFalse( get_userdata( $real_user ), 'A real account stays.' );
+		$this->assertSame( 1, $generator->removed_by_kind['users'] ?? 0 );
 	}
 }
