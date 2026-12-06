@@ -123,6 +123,19 @@ class Test_Online_Pay extends Pro_Test_Case {
 		$this->assertNull( Credits_Bridge::online_payment( $id, 25.00 ), 'Managed: no money.' );
 	}
 
+	public function test_a_shortfall_above_the_largest_top_up_opens_no_checkout(): void {
+		$limits = static fn() => array( 'min' => 10, 'max' => 20 );
+		add_filter( 'wbam_pro_topup_limits', $limits );
+		$id = (int) $this->advertiser->id;
+
+		$this->assertSame( 20.0, Credits_Bridge::online_payment( $id, 20.00 )['amount'], 'At the largest top-up: still paid online.' );
+		$this->assertNull( Credits_Bridge::online_payment( $id, 20.01 ), 'Above it the SDK refuses the checkout: no online payment.' );
+		add_filter( 'wbam_pro_exact_checkout', '__return_false' );
+		$this->assertNull( Credits_Bridge::online_payment( $id, 20.01 ), 'Whole credits: 21 credits is above the largest top-up too.' );
+		remove_filter( 'wbam_pro_exact_checkout', '__return_false' );
+		remove_filter( 'wbam_pro_topup_limits', $limits );
+	}
+
 	public function test_short_order_waits_pay_now_recomputes_and_payment_sends_it_once(): void {
 		$sent = $this->send();
 		$this->assertSame( Ad_Submission::AWAITING_PAYMENT, $sent->status );
