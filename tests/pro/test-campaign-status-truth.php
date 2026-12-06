@@ -47,6 +47,14 @@ class Test_Campaign_Status_Truth extends Pro_Test_Case {
 		$this->assertSame( 'Live', Status_Labels::campaign( $this->row( array( 'pricing_model' => 'flat', 'budget' => 50, 'spent' => 50 ) ) )['label'] );
 		$this->assertStringStartsWith( 'Scheduled (starts', Status_Labels::campaign( $this->row( array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS ) ) ) )['label'] );
 		$this->assertSame( 'Paused', Status_Labels::campaign( $this->row( array( 'status' => 'paused' ) ) )['label'] );
+
+		// A list column shows the word alone and the date or reason under it (card 10579104206).
+		$sched = Status_Labels::campaign( $this->row( array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS ) ) ) );
+		$this->assertSame( 'Scheduled', $sched['badge'] );
+		$this->assertStringStartsWith( 'Starts ', $sched['reason'] );
+		$views = Status_Labels::campaign( $this->row( array( 'impressions' => 10, 'impressions_limit' => 10 ) ) );
+		$this->assertSame( array( 'Ended', 'Views delivered' ), array( $views['badge'], $views['reason'] ) );
+		$this->assertSame( '', Status_Labels::campaign( $this->row( array() ) )['reason'], 'Negative case: Live has no reason line.' );
 	}
 
 	public function test_serving_and_labels_share_one_rule(): void {

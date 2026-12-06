@@ -605,9 +605,12 @@
    Admin Columns
    ========================================================================== */
 
-/* The Ads list status column now renders the shared .wbam-status-badge
-   component (UX::status_badge(), admin-family.css) — no per-screen copy
-   needed here any more. */
+/* The Ads list status column renders the shared .wbam-status-badge
+   component (UX::status_badge(), components.css). 10rem keeps the longest
+   status word ("Waiting for review") on one line (card 10579104206). */
+.post-type-wbam-ad .wp-list-table .column-status {
+	width: 10rem;
+}
 
 /* ==========================================================================
    Full Width Fields
