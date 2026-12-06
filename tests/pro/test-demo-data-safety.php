@@ -515,4 +515,99 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 		$this->assertSame( array( 0, 1, 0, 1 ), array( $row( 'wbam_links', $sample_link ), $row( 'wbam_links', $owner_link ), $row( 'wbam_packages', $sample_package ), $row( 'wbam_packages', $owner_package ) ), 'Unchanged sample link and package go; changed ones stay.' );
 		$this->assertSame( 3, $generator->skipped_count, 'Only the matched account and the changed link and package are reported as kept.' );
 	}
+
+	/**
+	 * A kept 3.1 account (the owner's, at a demo login) loses only the money
+	 * 3.1.x seeded on it: its "Demo credits top-up" and the "Campaign: ..."
+	 * charges for sample campaigns this removal deleted. Its own top-up and
+	 * its charge for a real ad stay. An account that has spent past its own
+	 * money keeps the sample top-up, so its balance never goes negative.
+	 */
+	public function test_kept_accounts_lose_only_seeded_money_and_never_go_negative(): void {
+		global $wpdb;
+		if ( ! \WBAM_Pro\Core\Credits_Bridge::is_enabled() ) {
+			$this->markTestSkipped( 'Credits ledger not available.' );
+		}
+		$bridge = \WBAM_Pro\Core\Credits_Bridge::class;
+		$spend  = \WBAM_Pro\Core\Revenue_Ledger::SOURCE_CAMPAIGN_SPEND;
+		$ledger = \Wbcom\Credits\Ledger::table_name( $bridge::PREFIX );
+		$owner  = static function ( string $login ) {
+			$user_id = (int) wp_create_user( $login . wp_generate_password( 4, false ), 'own-' . wp_generate_password( 12, false ), $login . '@realmail.test' );
+			return array( $user_id, Advertiser_Manager::get_instance()->get_or_create( $user_id ) );
+		};
+		list( $fit, $fit_adv )   = $owner( 'fitness' );
+		list( $shop, $shop_adv ) = $owner( 'shop' );
+
+		$sample_ad = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_title' => 'Old sample ad' ) );
+		update_post_meta( $sample_ad, '_wbam_is_demo', 1 );
+		$real_ad   = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_title' => 'Their real ad' ) );
+		$campaign  = static function ( $adv, $ad ) use ( $wpdb ) {
+			$wpdb->insert( $wpdb->prefix . 'wbam_campaigns', array( 'advertiser_id' => $adv, 'ad_id' => $ad, 'name' => 'Sample run' ) ); // phpcs:ignore WordPress.DB
+			return (int) $wpdb->insert_id;
+		};
+		$fit_camp  = $campaign( $fit_adv->id, $sample_ad );
+		$shop_camp = $campaign( $shop_adv->id, $sample_ad );
+
+		// What 3.1.x seeded, then what each owner did themselves.
+		$fit_seed  = array( (int) $bridge::topup( $fit_adv->id, 250, 'Demo credits top-up' ), (int) $bridge::charge( $fit_adv->id, 50, $fit_camp, 'Campaign: Sample run', false, $spend ) );
+		$fit_own   = array( (int) $bridge::topup( $fit_adv->id, 30, 'Card payment' ), (int) $bridge::charge( $fit_adv->id, 20, $real_ad, 'Package purchase: Their real ad', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE ) );
+		$shop_seed = array( (int) $bridge::topup( $shop_adv->id, 100, 'Demo credits top-up' ), (int) $bridge::charge( $shop_adv->id, 20, $shop_camp, 'Campaign: Sample run', false, $spend ) );
+		(int) $bridge::charge( $shop_adv->id, 70, $real_ad, 'Package purchase: Their real ad', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+
+		update_option(
+			\WBAM_Demo_Data_Generator::DEMO_IDS_OPTION,
+			array(
+				'users'     => array( $fit, $shop ),
+				'ads'       => array( $sample_ad ),
+				'campaigns' => array( $fit_camp, $shop_camp ),
+			)
+		);
+
+		$generator = new \WBAM_Demo_Data_Generator();
+		$generator->delete_tracked_demo_data();
+
+		$left = static fn( array $ids ) => (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$ledger} WHERE id IN (" . implode( ',', array_map( 'intval', $ids ) ) . ')' ); // phpcs:ignore WordPress.DB
+		$this->assertSame( 0, $left( $fit_seed ), 'The seeded top-up and sample charge go.' );
+		$this->assertSame( 2, $left( $fit_own ), 'Their own top-up and real-ad charge stay.' );
+		$this->assertSame( 2, $left( $shop_seed ), 'An account that spent past its own money keeps the sample top-up.' );
+		$this->assertGreaterThanOrEqual( 0, $bridge::get_balance_minor( $shop_adv->id ) );
+		$this->assertNotFalse( get_userdata( $fit ) );
+
+		$lines = array_map( array( \WBAM_Pro\Core\Pro_Admin::class, 'demo_kept_line' ), $generator->kept );
+		$this->assertContains( get_userdata( $fit )->user_login . ' (the import did not create it) Its sample top-up and charges were removed.', $lines );
+		$this->assertContains( get_userdata( $shop )->user_login . ' (the import did not create it) It has spent the sample top-up on its own ads, so the sample top-up was kept.', $lines );
+	}
+
+	/**
+	 * Tools lists as sample logins, and counts, only the accounts Remove
+	 * takes: never an existing account at a demo login.
+	 */
+	public function test_tools_lists_only_the_sample_logins_remove_takes(): void {
+		$made    = (int) wp_create_user( 'made31_' . wp_generate_password( 4, false ), 'demo123!', 'made@example.com' );
+		$adopted = (int) wp_create_user( 'adopted_' . wp_generate_password( 4, false ), 'own-' . wp_generate_password( 12, false ), 'adopted@realmail.test' );
+		update_option( \WBAM_Demo_Data_Generator::DEMO_IDS_OPTION, array( 'users' => array( $made, $adopted ) ) );
+
+		$this->assertSame( array( $made ), wp_list_pluck( \WBAM_Demo_Data_Generator::sample_logins(), 'ID' ) );
+		$this->assertSame( 1, \WBAM_Demo_Data_Generator::count_tracked_demo_data()['users'] );
+	}
+
+	/**
+	 * Re-import after a removal that kept real accounts at the demo logins:
+	 * they are neither duplicated nor overwritten; the import uses its own
+	 * fallback logins.
+	 */
+	public function test_reimport_leaves_kept_accounts_at_demo_logins_alone(): void {
+		$fitness = (int) wp_create_user( 'fitnessguru', 'their-own-pass-123', 'coach@realmail.test' );
+		$shop    = (int) wp_create_user( 'localshop', 'their-own-pass-456', 'shop@realmail.test' );
+		$before  = array( get_userdata( $fitness )->user_pass, get_userdata( $shop )->user_pass );
+
+		$this->import();
+
+		$this->assertSame( $before, array( get_userdata( $fitness )->user_pass, get_userdata( $shop )->user_pass ), 'Not overwritten.' );
+		$this->assertSame( array( 'coach@realmail.test', 'shop@realmail.test' ), array( get_userdata( $fitness )->user_email, get_userdata( $shop )->user_email ) );
+		$this->assertNotContains( $fitness, array_map( 'intval', $this->registry()['users'] ), 'Not recorded as sample.' );
+		$this->assertNotContains( $shop, array_map( 'intval', $this->registry()['users'] ) );
+		$this->assertNotFalse( get_user_by( 'login', 'fitnessguru_wbamdemo' ), 'The import used its own login instead.' );
+		$this->assertSame( '', (string) get_user_meta( $fitness, \WBAM_Demo_Data_Generator::USER_MARKER, true ) );
+	}
 }

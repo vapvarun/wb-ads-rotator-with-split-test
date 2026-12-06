@@ -236,4 +236,46 @@ class Test_Revenue_Backfill extends Pro_Test_Case {
 		$this->assertSame( $after_first, $after_second, 'Re-running the backfill must not duplicate rows.' );
 		$this->assertGreaterThan( 0, $after_first );
 	}
+
+	/**
+	 * 3.1.x charged a campaign as "Campaign: <name>" with the campaign id.
+	 * When that id is also one of the advertiser's classified ids (small ids
+	 * collide across tables), the note settles it, so the charge counts as
+	 * campaign spend and Paid from balances adds up (card 10579010551).
+	 */
+	public function test_backfilled_31_campaign_charge_is_classified_despite_an_id_collision(): void {
+		global $wpdb;
+
+		$wpdb->insert(
+			$wpdb->prefix . 'wbam_campaigns',
+			array(
+				'advertiser_id' => $this->advertiser->id,
+				'name'          => 'Spring sale',
+				'status'        => 'active',
+				'pricing_model' => 'cpc',
+				'budget'        => 0,
+			)
+		);
+		$campaign_id = (int) $wpdb->insert_id;
+		$post_id     = (int) self::factory()->post->create( array( 'post_type' => 'wbam-classified' ) );
+		$wpdb->insert(
+			$wpdb->prefix . 'wbam_classifieds',
+			array(
+				'id'            => $campaign_id,
+				'post_id'       => $post_id,
+				'advertiser_id' => $this->advertiser->id,
+				'created_at'    => gmdate( 'Y-m-d H:i:s' ),
+			)
+		);
+		$this->assertSame( $campaign_id, (int) $wpdb->insert_id, 'The classified shares the campaign id.' );
+
+		$ledger_id = $this->write_legacy_ledger_row( 'deduction', -5000, $campaign_id, 'Campaign: Spring sale' );
+
+		$this->run_backfill();
+
+		$row = $this->revenue_row_for_ledger( $ledger_id );
+		$this->assertSame( Revenue_Ledger::SOURCE_CAMPAIGN_SPEND, $row->source );
+		$this->assertSame( 'usage', Revenue_Ledger::counts_as( $row->source ), 'Counted in Paid from balances.' );
+		$this->assertSame( 'campaign', $row->item_type );
+	}
 }
