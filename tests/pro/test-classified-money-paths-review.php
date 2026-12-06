@@ -10,7 +10,8 @@
  * - held edits never come back after expiry, sale or a direct edit, and approve deletes by value;
  * - expire() re-checks the status, and the Featured-expiry cron takes its lock;
  * - a short Promote or Renew on a manual-payment site waits and applies once, as a new listing does;
- * - approve() re-validates a held edit's custom fields, and an admin edit drops the held edit it replaces;
+ * - approve() re-validates a held edit's custom fields, and an admin edit (update(), the editor's meta box,
+ *   REST field or post fields) drops the held edit it replaces, only when a field it sets really changed;
  * - a funded resubmission fires the resubmitted notice, not the new-listing one.
  *
  * @package WBAM\Tests
@@ -18,6 +19,7 @@
 
 namespace WBAM\Tests\Pro;
 
+use WBAM_Pro\Admin\Classified_Meta_Box;
 use WBAM_Pro\Core\Credits_Bridge;
 use WBAM_Pro\Core\Cron_Manager;
 use WBAM_Pro\Core\Revenue_Ledger;
@@ -410,6 +412,59 @@ class Test_Classified_Money_Paths_Review extends Pro_Test_Case {
 		$manager->update_by_seller( (int) $other->id, array( 'title' => 'Seller version' ) );
 		$this->assertNotWPError( $manager->update( (int) $other->id, array( 'contact_name' => 'Front desk' ) ) );
 		$this->assertSame( array( 'title' => 'Seller version' ), $manager->get( (int) $other->id )->get_meta( Classified_Manager::PENDING_EDIT ) );
+	}
+
+	/** The wp-admin editor posts every field: only a real change to a field the held edit sets drops it. */
+	public function test_the_admin_editor_drops_the_held_edit_only_on_a_real_change(): void {
+		$manager = Classified_Manager::get_instance();
+		$listing = $this->live( 'Editor lamp' );
+		$manager->update_by_seller( (int) $listing->id, array( 'title' => 'Seller version', 'price' => 40, 'contact_name' => 'Seller' ) );
+		$held   = $manager->get( (int) $listing->id )->get_meta( Classified_Manager::PENDING_EDIT );
+		$stored = $manager->get( (int) $listing->id );
+		$form   = array(
+			'wbam_price'          => null === $stored->price ? '' : (string) $stored->price,
+			'wbam_currency'       => (string) $stored->currency,
+			'wbam_price_type'     => (string) $stored->price_type,
+			'wbam_condition'      => (string) $stored->condition,
+			'wbam_location_text'  => (string) $stored->location_text,
+			'wbam_contact_name'   => (string) $stored->contact_name,
+			'wbam_contact_email'  => (string) $stored->contact_email,
+			'wbam_contact_phone'  => (string) $stored->contact_phone,
+			'wbam_contact_method' => (string) $stored->contact_method,
+		);
+		$admin = (int) self::factory()->user->create( array( 'role' => 'administrator' ) );
+		$save  = function ( array $fields ) use ( $listing, $admin ) {
+			wp_set_current_user( $admin );
+			$_POST = array_merge( array( 'wbam_classified_nonce' => wp_create_nonce( 'wbam_classified_meta_box' ) ), $fields );
+			Classified_Meta_Box::get_instance()->save_meta_box( (int) $listing->post_id, get_post( (int) $listing->post_id ) );
+			wp_set_current_user( 0 );
+		};
+
+		// Untouched fields and a note: the seller's edit still waits.
+		$save( $form + array( 'wbam_moderation_notes' => 'Checked' ) );
+		$this->assertSame( $held, $manager->get( (int) $listing->id )->get_meta( Classified_Manager::PENDING_EDIT ) );
+
+		// The admin changes the price the held edit also sets: it must not come back on approve.
+		$save( array_merge( $form, array( 'wbam_price' => '55' ) ) );
+		$this->assertEmpty( $manager->get( (int) $listing->id )->get_meta( Classified_Manager::PENDING_EDIT ) );
+
+		// The block editor's REST field: same rule.
+		$rest = $this->live( 'Rest lamp' );
+		$manager->update_by_seller( (int) $rest->id, array( 'title' => 'Seller version', 'contact_name' => 'Seller' ) );
+		Classified_Meta_Box::get_instance()->update_classified_rest_data( array( 'contact_name' => (string) $rest->contact_name ), get_post( (int) $rest->post_id ) );
+		$this->assertIsArray( $manager->get( (int) $rest->id )->get_meta( Classified_Manager::PENDING_EDIT ), 'Unchanged: still waits.' );
+		Classified_Meta_Box::get_instance()->update_classified_rest_data( array( 'contact_name' => 'Front desk' ), get_post( (int) $rest->post_id ) );
+		$this->assertEmpty( $manager->get( (int) $rest->id )->get_meta( Classified_Manager::PENDING_EDIT ) );
+
+		// A title change in the post editor: same rule; approve() swapping an edit in is exempt.
+		$titled = $this->live( 'Title lamp' );
+		$manager->update_by_seller( (int) $titled->id, array( 'title' => 'Seller version' ) );
+		wp_update_post( array( 'ID' => (int) $titled->post_id, 'post_title' => 'Admin title' ) );
+		$this->assertEmpty( $manager->get( (int) $titled->id )->get_meta( Classified_Manager::PENDING_EDIT ) );
+		$approved = $this->live( 'Approved lamp' );
+		$manager->update_by_seller( (int) $approved->id, array( 'title' => 'Seller version' ) );
+		$this->assertTrue( $manager->approve( (int) $approved->id ) );
+		$this->assertSame( 'Seller version', $manager->get( (int) $approved->id )->get_title() );
 	}
 
 	/** A rejected, refunded listing paid for again is a resubmission, not a new listing. */
