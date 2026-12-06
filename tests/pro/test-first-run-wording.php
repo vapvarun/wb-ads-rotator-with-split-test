@@ -246,10 +246,39 @@ class Test_First_Run_Wording extends WP_UnitTestCase {
 			),
 			77
 		);
-		$this->assertSame( 'Sample content removed: 5 advertisers, 5 logins for the sample advertisers, 15 ads, 30 days of analytics data, sample top-ups and charges for 5 advertisers (shown in Balance and Revenue), 12 images. Nothing else was touched.', $summary, 'Money and analytics reported as planned; zero counts left out.' );
+		$this->assertSame( 'Sample content removed: 5 advertisers, 5 logins for the sample advertisers, 15 ads, 12 images, 30 days of analytics data, 5 advertisers with sample top-ups and charges (shown in Balance and Revenue). Nothing else was touched.', $summary, 'Images, money and analytics reported as planned; zero counts left out.' );
 		if ( $planned['money'] ) {
-			$this->assertStringContainsString( 'sample top-ups and charges for ' . $planned['money'] . ' advertisers', $items, 'The plan says what the import adds to money.' );
+			$this->assertStringContainsString( $planned['money'] . ' advertisers with sample top-ups and charges', $items, 'The plan says what the import adds to money.' );
 		}
+		$this->assertGreaterThan( 0, $planned['attachments'] );
+		$this->assertStringContainsString( $planned['attachments'] . ' images', $items, 'The plan names the images the removal lists.' );
 		$this->assertStringContainsString( '30 days of analytics data', $items, 'The plan promises the analytics the same way.' );
+	}
+
+	public function test_help_classifieds_sections_follow_the_module(): void {
+		$modules = (array) \WBAM_Pro\Core\Settings_Helper::get( 'enabled_modules', array() );
+		$render  = static function ( string $tab ): string {
+			$help = ( new ReflectionClass( \WBAM\Admin\Help_Docs::class ) )->newInstanceWithoutConstructor();
+			$prop = new ReflectionProperty( \WBAM\Admin\Help_Docs::class, 'is_pro_active' );
+			$prop->setValue( $help, true );
+			ob_start();
+			( new ReflectionMethod( \WBAM\Admin\Help_Docs::class, $tab ) )->invoke( $help );
+			return (string) ob_get_clean();
+		};
+		\WBAM_Pro\Core\Settings_Helper::update( 'enabled_modules', array_merge( $modules, array( 'classifieds' => false ) ) );
+		$pro_off = $render( 'render_pro_features_tab' );
+		$faq_off = $render( 'render_faq_tab' );
+		\WBAM_Pro\Core\Settings_Helper::update( 'enabled_modules', array_merge( $modules, array( 'classifieds' => true ) ) );
+		$pro_on = $render( 'render_pro_features_tab' );
+		\WBAM_Pro\Core\Settings_Helper::update( 'enabled_modules', $modules );
+
+		$this->assertStringNotContainsString( 'on your site; visitors browse them', $pro_off, 'No Classifieds section with the module off.' );
+		$this->assertStringNotContainsString( 'How do members post', $faq_off );
+		$this->assertStringContainsString( 'on your site; visitors browse them', $pro_on );
+	}
+
+	public function test_old_demo_top_up_note_reads_as_sample(): void {
+		$this->assertSame( 'Sample top-up', \WBAM_Pro\Core\Ledger_Row::display_note( 'Demo top-up' ), 'Rows written before the rename read the new word.' );
+		$this->assertSame( 'Sample top-up', \WBAM_Pro\Core\Ledger_Row::display_note( 'Sample top-up' ) );
 	}
 }

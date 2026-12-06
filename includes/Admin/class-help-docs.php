@@ -53,6 +53,17 @@ class Help_Docs {
 	}
 
 	/**
+	 * Whether the Classifieds sections apply: always for the Pro teaser
+	 * (no Pro, nothing to gate), otherwise only while Pro's Classifieds
+	 * module is on (card 10579010551).
+	 *
+	 * @return bool
+	 */
+	private function classifieds_on() {
+		return ! $this->is_pro_active || ( function_exists( 'wbam_is_classifieds_enabled' ) && wbam_is_classifieds_enabled() );
+	}
+
+	/**
 	 * The site's name for a classified item. Pro's label setting reaches
 	 * Free through the `wbam_classifieds_label` filter (Free never calls
 	 * Pro); the upsell text for sites without Pro keeps the generic name.
@@ -435,6 +446,7 @@ class Help_Docs {
 		<div class="wbam-help-section">
 			<h2><?php esc_html_e( 'PRO Features Guide', 'wb-ads-rotator-with-split-test' ); ?></h2>
 
+			<?php if ( $this->classifieds_on() ) : ?>
 			<div class="wbam-doc-section">
 				<h3><?php echo esc_html( $this->item( 'plural', false ) ); ?></h3>
 				<p><?php printf( /* translators: %s: the site's plural item label, e.g. "classifieds" */ esc_html__( 'Members post %s on your site; visitors browse them and get in touch.', 'wb-ads-rotator-with-split-test' ), esc_html( $this->item() ) ); ?></p>
@@ -447,6 +459,7 @@ class Help_Docs {
 					<li><?php esc_html_e( 'Custom fields builder for category-specific data', 'wb-ads-rotator-with-split-test' ); ?></li>
 				</ul>
 			</div>
+			<?php endif; ?>
 
 			<div class="wbam-doc-section">
 				<h3><?php esc_html_e( 'Advertiser Portal', 'wb-ads-rotator-with-split-test' ); ?></h3>
@@ -682,21 +695,23 @@ class Help_Docs {
 			</div>
 
 			<?php if ( $this->is_pro_active ) : ?>
-			<h3><?php echo esc_html( $this->item( 'plural', false ) ); ?></h3>
+			<h3><?php echo $this->classifieds_on() ? esc_html( $this->item( 'plural', false ) ) : esc_html__( 'Advertisers', 'wb-ads-rotator-with-split-test' ); ?></h3>
 
-			<div class="wbam-faq-item">
-				<h4><?php printf( /* translators: %s: the site's plural item label, e.g. "classifieds" */ esc_html__( 'How do members post %s?', 'wb-ads-rotator-with-split-test' ), esc_html( $this->item() ) ); ?></h4>
-				<p>
-					<?php
-					printf(
-						/* translators: 1: the site's plural item label as a tab name, e.g. "Classifieds", 2: the singular label, e.g. "classified" */
-						esc_html__( 'Members open the Advertiser Dashboard and use the %1$s tab. A step-by-step form asks for the title, description, images, category, price and contact details. You can require your approval before a %2$s goes live.', 'wb-ads-rotator-with-split-test' ),
-						esc_html( $this->item( 'plural', false ) ),
-						esc_html( $this->item( 'singular' ) )
-					);
-					?>
-				</p>
-			</div>
+				<?php if ( $this->classifieds_on() ) : ?>
+				<div class="wbam-faq-item">
+					<h4><?php printf( /* translators: %s: the site's plural item label, e.g. "classifieds" */ esc_html__( 'How do members post %s?', 'wb-ads-rotator-with-split-test' ), esc_html( $this->item() ) ); ?></h4>
+					<p>
+						<?php
+						printf(
+							/* translators: 1: the site's plural item label as a tab name, e.g. "Classifieds", 2: the singular label, e.g. "classified" */
+							esc_html__( 'Members open the Advertiser Dashboard and use the %1$s tab. A step-by-step form asks for the title, description, images, category, price and contact details. You can require your approval before a %2$s goes live.', 'wb-ads-rotator-with-split-test' ),
+							esc_html( $this->item( 'plural', false ) ),
+							esc_html( $this->item( 'singular' ) )
+						);
+						?>
+					</p>
+				</div>
+			<?php endif; ?>
 
 			<div class="wbam-faq-item">
 				<h4><?php esc_html_e( 'How does the balance system work?', 'wb-ads-rotator-with-split-test' ); ?></h4>

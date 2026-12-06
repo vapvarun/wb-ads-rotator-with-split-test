@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-06T00:01:38+00:00\n"
+"POT-Creation-Date: 2026-12-06T00:12:28+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wb-ads-rotator-with-split-test\n"
@@ -54,7 +54,7 @@ msgid "Not delivering: it is live, but its display rules keep it off this page."
 msgstr ""
 
 #: includes/Admin/class-admin.php:151
-#: includes/Admin/class-help-docs.php:639
+#: includes/Admin/class-help-docs.php:652
 msgid "Ads"
 msgstr ""
 
@@ -106,7 +106,7 @@ msgid "Waiting for review"
 msgstr ""
 
 #: includes/Admin/class-admin.php:238
-#: includes/Admin/class-help-docs.php:228
+#: includes/Admin/class-help-docs.php:239
 #: includes/Admin/class-settings.php:159
 #: includes/Admin/class-settings.php:1061
 #: includes/Admin/class-setup-wizard.php:928
@@ -734,7 +734,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: includes/Admin/class-demo-data-cleaner.php:111
-#: includes/Admin/class-help-docs.php:723
+#: includes/Admin/class-help-docs.php:738
 msgid "Sample content"
 msgstr ""
 
@@ -1327,898 +1327,903 @@ msgstr ""
 msgid "Tick every place this ad should show. It shows in each one you tick, sharing the spot with any other ad there."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:65
+#: includes/Admin/class-help-docs.php:76
 msgid "Classified"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:65
+#: includes/Admin/class-help-docs.php:76
 msgid "Classifieds"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:85
-#: includes/Admin/class-help-docs.php:86
-#: includes/Admin/class-help-docs.php:122
+#: includes/Admin/class-help-docs.php:96
+#: includes/Admin/class-help-docs.php:97
+#: includes/Admin/class-help-docs.php:133
 msgid "Help & Docs"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:123
+#: includes/Admin/class-help-docs.php:134
 msgid "Guides and answers for setting up and running ads."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:132
+#: includes/Admin/class-help-docs.php:143
 msgid "Getting Started"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:136
-#: includes/Admin/class-help-docs.php:324
+#: includes/Admin/class-help-docs.php:147
+#: includes/Admin/class-help-docs.php:335
 #: includes/Admin/class-settings.php:204
 msgid "Features"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:141
+#: includes/Admin/class-help-docs.php:152
 msgid "PRO Features"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:142
+#: includes/Admin/class-help-docs.php:153
 msgid "What's in PRO"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:146
+#: includes/Admin/class-help-docs.php:157
 msgid "FAQ"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:152
+#: includes/Admin/class-help-docs.php:163
 msgid "Help topics"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:191
+#: includes/Admin/class-help-docs.php:202
 msgid "If you just installed the plugin"
 msgstr ""
 
 #. translators: 1: opening anchor tag to the setup wizard, 2: closing anchor tag
-#: includes/Admin/class-help-docs.php:196
+#: includes/Admin/class-help-docs.php:207
 #, php-format
 msgid "Run the %1$sSetup Wizard%2$s. It takes under a minute and seeds three sample ads (header banner, sidebar code, in-content promo) so you can see how placements work. Remove the samples any time from Tools."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:205
-#: includes/Admin/class-help-docs.php:250
+#: includes/Admin/class-help-docs.php:216
+#: includes/Admin/class-help-docs.php:261
 msgid "Publish your first ad"
 msgstr ""
 
 #. translators: 1: opening anchor tag, 2: closing anchor tag
-#: includes/Admin/class-help-docs.php:211
+#: includes/Admin/class-help-docs.php:222
 #, php-format
 msgid "Go to %1$sAdd New Ad%2$s and give it a title (visitors never see this)."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:217
+#: includes/Admin/class-help-docs.php:228
 msgid "Pick an ad type (Image, Rich Content, HTML/JS Code, Google AdSense, or Email Capture) and fill in its content."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:218
+#: includes/Admin/class-help-docs.php:229
 msgid "Check one or more placements in the Placements box (header, footer, after paragraph X, sidebar widget, popup, sticky bar, etc.)."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:219
+#: includes/Admin/class-help-docs.php:230
 msgid "Set Priority 1 to 10 in the Ad Status box. When several ads share a placement, higher-priority ads are shown more often."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:220
+#: includes/Admin/class-help-docs.php:231
 msgid "Publish. The ad shows in the placements you selected from the next page load, or from its start date if you set one. A page cache can delay it until the cache refreshes."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:225
+#: includes/Admin/class-help-docs.php:236
 msgid "Where things live"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:227
+#: includes/Admin/class-help-docs.php:238
 #: includes/Core/class-plugin.php:407
 msgid "All Ads"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:227
+#: includes/Admin/class-help-docs.php:238
 msgid "the ad list with impression and click counts, plus status filters."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:228
+#: includes/Admin/class-help-docs.php:239
 msgid "global display options, AdSense publisher ID, geo-provider, privacy toggles."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:229
-#: includes/Admin/class-help-docs.php:672
+#: includes/Admin/class-help-docs.php:240
+#: includes/Admin/class-help-docs.php:685
 #: includes/Admin/class-settings.php:1122
 #: includes/Modules/Links/class-links-admin.php:72
 msgid "Links"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:229
+#: includes/Admin/class-help-docs.php:240
 msgid "short links for affiliate URLs and the [wbam_partnership_inquiry] admin queue."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:235
+#: includes/Admin/class-help-docs.php:246
 msgid "Integrations"
 msgstr ""
 
 #. translators: 1: opening link to Jetonomy store page, 2: closing link tag
-#: includes/Admin/class-help-docs.php:240
+#: includes/Admin/class-help-docs.php:251
 #, php-format
 msgid "Running a community forum? Install %1$sJetonomy%2$s to unlock seven more placement positions (sidebar, topic, and reply injection points)."
 msgstr ""
 
 #. translators: 1: opening anchor tag, 2: closing anchor tag
-#: includes/Admin/class-help-docs.php:256
+#: includes/Admin/class-help-docs.php:267
 #, php-format
 msgid "Go to %1$sAdd New Ad%2$s. Pick an ad type and fill in the content."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:262
+#: includes/Admin/class-help-docs.php:273
 msgid "Assign placements and priority, then publish."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:267
+#: includes/Admin/class-help-docs.php:278
 msgid "Pro-only admin areas"
 msgstr ""
 
 #. translators: 1: opening anchor tag, 2: closing anchor tag
-#: includes/Admin/class-help-docs.php:273
+#: includes/Admin/class-help-docs.php:284
 #, php-format
 msgid "Import sample content from %1$sTools%2$s so you can explore every Pro screen with real numbers. Tools lists exactly what it adds for the features you have on. \"Remove all sample content\" on the same screen deletes it when you are done."
 msgstr ""
 
 #. translators: 1: opening anchor tag, 2: closing anchor tag, 3: the site's plural item label, e.g. "Classifieds"
-#: includes/Admin/class-help-docs.php:283
+#: includes/Admin/class-help-docs.php:294
 #, php-format
 msgid "Turn modules on or off in %1$sSettings > General%2$s (%3$s, Campaigns, Payments, A/B Testing, etc.). Each module adds its own submenu under WB Ad Manager."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:295
+#: includes/Admin/class-help-docs.php:306
 msgid "Need help?"
 msgstr ""
 
 #. translators: 1: opening anchor tag for WP.org forum, 2: closing tag, 3: opening anchor tag for Wbcom contact, 4: closing tag
-#: includes/Admin/class-help-docs.php:300
+#: includes/Admin/class-help-docs.php:311
 #, php-format
 msgid "Free users: %1$sWordPress.org support forum%2$s. Pro customers: %3$sopen a priority ticket%4$s with Wbcom Designs."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:333
+#: includes/Admin/class-help-docs.php:344
 #: includes/Core/class-abilities.php:57
 msgid "Ad Management"
 msgstr ""
 
 #. translators: %d: number of ad types available
-#: includes/Admin/class-help-docs.php:339
+#: includes/Admin/class-help-docs.php:350
 #, php-format
 msgid "%d ad type:"
 msgid_plural "%d ad types:"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin/class-help-docs.php:343
+#: includes/Admin/class-help-docs.php:354
 msgid "Image, Rich Content (HTML editor), HTML/JS Code, Google AdSense, Email Capture (inline subscribe form), and Video (Pro)."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:345
+#: includes/Admin/class-help-docs.php:356
 msgid "Image, Rich Content (HTML editor), HTML/JS Code, Google AdSense, and Email Capture (inline subscribe form)."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:348
+#: includes/Admin/class-help-docs.php:359
 msgid "Weighted rotation:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:348
+#: includes/Admin/class-help-docs.php:359
 msgid "Assign each ad a 1-10 priority slider; higher priorities win more often in the same placement."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:349
+#: includes/Admin/class-help-docs.php:360
 msgid "A/B comparison box:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:349
+#: includes/Admin/class-help-docs.php:360
 msgid "Side-by-side impressions / clicks / CTR across ads sharing a placement, with an automatic \"winner\" badge at 100+ impressions."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:350
+#: includes/Admin/class-help-docs.php:361
 msgid "Frequency control:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:350
+#: includes/Admin/class-help-docs.php:361
 msgid "Per-ad session impression cap + global max-ads-per-page."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:355
+#: includes/Admin/class-help-docs.php:366
 msgid "Placements. 16+ positions"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:356
+#: includes/Admin/class-help-docs.php:367
 msgid "Each ad can be assigned to as many placements as you want, across standard WordPress and three community plugins."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:358
+#: includes/Admin/class-help-docs.php:369
 msgid "Page positions:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:358
+#: includes/Admin/class-help-docs.php:369
 msgid "Header, footer, before / after content, after paragraph X, before / after archive loop, between posts in blog, archive and search lists."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:359
+#: includes/Admin/class-help-docs.php:370
 msgid "Overlays:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:359
+#: includes/Admin/class-help-docs.php:370
 msgid "Popup / modal (delay, scroll %, or exit-intent triggers) and sticky bar (4 positions: top-bar, bottom-bar, bottom-right, bottom-left)."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:360
+#: includes/Admin/class-help-docs.php:371
 msgid "Widgets & shortcode:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:360
+#: includes/Admin/class-help-docs.php:371
 msgid "Sidebar widget plus a [wbam_ad id=\"123\"] shortcode for exact placement control."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:361
+#: includes/Admin/class-help-docs.php:372
 msgid "BuddyPress:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:361
+#: includes/Admin/class-help-docs.php:372
 msgid "Activity stream + 4 directory positions (before / after members and groups)."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:362
+#: includes/Admin/class-help-docs.php:373
 msgid "bbPress:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:362
+#: includes/Admin/class-help-docs.php:373
 msgid "7 positions including between-replies with a configurable frequency (every N replies, repeating or once)."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:363
+#: includes/Admin/class-help-docs.php:374
 msgid "Jetonomy:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:363
+#: includes/Admin/class-help-docs.php:374
 msgid "7 positions: sidebar top / bottom / after-about, after topic body, before / between / after replies."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:368
+#: includes/Admin/class-help-docs.php:379
 msgid "Targeting & Scheduling"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:370
+#: includes/Admin/class-help-docs.php:381
 msgid "Visitor targeting:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:370
+#: includes/Admin/class-help-docs.php:381
 msgid "Device (desktop / tablet / mobile), user status (logged in / out), and user role (Administrator, Editor, Author, Subscriber, or any custom role)."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:371
+#: includes/Admin/class-help-docs.php:382
 msgid "Content targeting:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:371
+#: includes/Admin/class-help-docs.php:382
 msgid "Include / exclude by specific post, page, category, tag, post type, or page template."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:372
+#: includes/Admin/class-help-docs.php:383
 msgid "Geo targeting:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:372
+#: includes/Admin/class-help-docs.php:383
 msgid "Country-level targeting with the provider you choose: a MaxMind GeoLite2 file on your server (nothing leaves your site) or ipinfo.io with your own key. There is no fallback to another service."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:373
+#: includes/Admin/class-help-docs.php:384
 msgid "Scheduling:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:373
+#: includes/Admin/class-help-docs.php:384
 msgid "Start / end dates, specific days of the week, and time-of-day ranges (using your WordPress timezone)."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:378
+#: includes/Admin/class-help-docs.php:389
 #: includes/Core/class-abilities.php:73
 msgid "Link Management"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:379
+#: includes/Admin/class-help-docs.php:390
 msgid "Turn long affiliate URLs into short, trackable links on your own domain. Each short link lives at /go/slug, redirects with a 307 by default, and every click is counted."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:381
+#: includes/Admin/class-help-docs.php:392
 msgid "Short URLs + click tracking:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:381
+#: includes/Admin/class-help-docs.php:392
 msgid "yoursite.com/go/book → destination, with per-link click counts in the list."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:382
+#: includes/Admin/class-help-docs.php:393
 msgid "Categories & filtering:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:382
+#: includes/Admin/class-help-docs.php:393
 msgid "Group links (e.g. \"Amazon\", \"Software deals\"), filter the list table, or render a category list with [wbam_links category=\"slug\"]."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:383
+#: includes/Admin/class-help-docs.php:394
 msgid "SEO controls:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:383
+#: includes/Admin/class-help-docs.php:394
 msgid "rel=\"nofollow\" and rel=\"sponsored\" toggles per link; 301 / 302 / 307 redirect type per link."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:384
+#: includes/Admin/class-help-docs.php:395
 msgid "Expiration dates:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:384
+#: includes/Admin/class-help-docs.php:395
 msgid "Optional expiry so time-limited offers stop redirecting automatically."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:385
+#: includes/Admin/class-help-docs.php:396
 msgid "Link Partnerships:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:385
+#: includes/Admin/class-help-docs.php:396
 msgid "Drop [wbam_partnership_inquiry] on any page to accept paid-link / exchange / sponsored-post inquiries with accept-reject workflow and auto emails."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:390
+#: includes/Admin/class-help-docs.php:401
 #: includes/Admin/class-settings.php:476
 msgid "Privacy & GDPR"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:392
+#: includes/Admin/class-help-docs.php:403
 msgid "IP anonymization:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:392
+#: includes/Admin/class-help-docs.php:403
 msgid "Raw IPs are hashed before storage in the analytics table."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:393
+#: includes/Admin/class-help-docs.php:404
 msgid "Consent-gated AdSense:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:393
+#: includes/Admin/class-help-docs.php:404
 msgid "Opt-in flag that delays AdSense script loading until a cookie consent plugin signals consent."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:394
+#: includes/Admin/class-help-docs.php:405
 msgid "Opt-in delete on uninstall:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:394
+#: includes/Admin/class-help-docs.php:405
 msgid "Plugin preserves your data by default; enable the setting for a full wipe when you uninstall."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:399
+#: includes/Admin/class-help-docs.php:410
 msgid "Developer API"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:401
+#: includes/Admin/class-help-docs.php:412
 msgid "REST API:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:401
+#: includes/Admin/class-help-docs.php:412
 msgid "Endpoints under /wp-json/wbam/v1/ covering ads, analytics, links, partnerships, settings, and email captures."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:402
+#: includes/Admin/class-help-docs.php:413
 msgid "Hooks & filters:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:402
+#: includes/Admin/class-help-docs.php:413
 msgid "100+ action and filter hooks on every write operation, with custom ad-type and placement extension points."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:403
+#: includes/Admin/class-help-docs.php:414
 msgid "Abilities API (WP 6.9+):"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:403
+#: includes/Admin/class-help-docs.php:414
 msgid "15 named abilities for AI and headless consumers of the ads data."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:404
+#: includes/Admin/class-help-docs.php:415
 msgid "i18n ready:"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:404
+#: includes/Admin/class-help-docs.php:415
 msgid "POT file ships in /languages; every user-facing string is translatable."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:410
+#: includes/Admin/class-help-docs.php:421
 msgid "Unlock PRO"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:411
+#: includes/Admin/class-help-docs.php:422
 msgid "Turn your site into an ad marketplace. Pro adds an advertiser portal, balance & payments, classifieds, campaigns with budgets, advanced analytics, and more. Keep all the Free features. Add revenue on top."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:414
+#: includes/Admin/class-help-docs.php:425
 msgid "See PRO Features"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:417
-#: includes/Admin/class-help-docs.php:620
+#: includes/Admin/class-help-docs.php:428
+#: includes/Admin/class-help-docs.php:633
 msgid "Full Free vs PRO Comparison"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:436
+#: includes/Admin/class-help-docs.php:447
 msgid "PRO Features Guide"
 msgstr ""
 
 #. translators: %s: the site's plural item label, e.g. "classifieds"
-#: includes/Admin/class-help-docs.php:440
+#: includes/Admin/class-help-docs.php:452
 #, php-format
 msgid "Members post %s on your site; visitors browse them and get in touch."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:442
+#: includes/Admin/class-help-docs.php:454
 msgid "Image galleries on every post"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:443
+#: includes/Admin/class-help-docs.php:455
 msgid "Category and location filters with sidebar search"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:444
+#: includes/Admin/class-help-docs.php:456
 msgid "Upgrades: Featured, Highlighted, Urgent, Bump"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:445
+#: includes/Admin/class-help-docs.php:457
 msgid "Inquiry system for buyer-seller communication"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:446
+#: includes/Admin/class-help-docs.php:458
 msgid "Reviews and ratings for sellers"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:447
-#: includes/Admin/class-help-docs.php:579
+#: includes/Admin/class-help-docs.php:459
+#: includes/Admin/class-help-docs.php:592
 msgid "Custom fields builder for category-specific data"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:452
-#: includes/Admin/class-help-docs.php:542
+#: includes/Admin/class-help-docs.php:465
+#: includes/Admin/class-help-docs.php:555
 msgid "Advertiser Portal"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:453
+#: includes/Admin/class-help-docs.php:466
 msgid "A self-service dashboard for advertisers with 14 tabs."
 msgstr ""
 
 #. translators: %s: the site's plural item label, e.g. "Classifieds"
-#: includes/Admin/class-help-docs.php:455
+#: includes/Admin/class-help-docs.php:468
 #, php-format
 msgid "Overview, My ads, Campaigns, %s, Inquiries"
 msgstr ""
 
 #. translators: %s: the site's plural item label, e.g. "Classifieds"
-#: includes/Admin/class-help-docs.php:456
+#: includes/Admin/class-help-docs.php:469
 msgid "Favorites, Following, Messages, Link Partnerships"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:457
+#: includes/Admin/class-help-docs.php:470
 msgid "Balance (running total and transaction history)"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:458
+#: includes/Admin/class-help-docs.php:471
 msgid "Membership plans, Analytics, Share of Voice, Profile"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:463
+#: includes/Admin/class-help-docs.php:476
 msgid "Balance & Payments System"
 msgstr ""
 
 #. translators: %s: the site's plural item label, e.g. "classifieds"
-#: includes/Admin/class-help-docs.php:464
+#: includes/Admin/class-help-docs.php:477
 #, php-format
 msgid "Built-in balance advertisers use to pay for ads and %s."
 msgstr ""
 
 #. translators: %s: the site's plural item label, e.g. "classifieds"
-#: includes/Admin/class-help-docs.php:466
+#: includes/Admin/class-help-docs.php:479
 #, php-format
 msgid "Advertisers add funds to pay for ads and %s"
 msgstr ""
 
 #. translators: %s: the site's plural item label, e.g. "classifieds"
-#: includes/Admin/class-help-docs.php:467
+#: includes/Admin/class-help-docs.php:480
 msgid "Supports WooCommerce, Stripe, PayPal, and manual payments"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:468
+#: includes/Admin/class-help-docs.php:481
 msgid "Hold > Deduct > Refund lifecycle for safe billing"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:469
+#: includes/Admin/class-help-docs.php:482
 msgid "Full transaction ledger with audit trail"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:474
-#: includes/Admin/class-help-docs.php:562
+#: includes/Admin/class-help-docs.php:487
+#: includes/Admin/class-help-docs.php:575
 msgid "Campaigns & Packages"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:476
+#: includes/Admin/class-help-docs.php:489
 msgid "Create ad packages with pricing, duration, and impression limits"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:477
+#: includes/Admin/class-help-docs.php:490
 msgid "Flat, CPM, and CPC pricing models"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:478
+#: includes/Admin/class-help-docs.php:491
 msgid "Campaign scheduling with start/end dates and budget caps"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:479
-#: includes/Admin/class-help-docs.php:566
+#: includes/Admin/class-help-docs.php:492
+#: includes/Admin/class-help-docs.php:579
 msgid "Budget-aware pacing and per-advertiser session caps"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:484
+#: includes/Admin/class-help-docs.php:497
 msgid "Advanced Analytics"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:486
+#: includes/Admin/class-help-docs.php:499
 msgid "Impressions, clicks, and CTR tracking with daily aggregation"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:487
+#: includes/Admin/class-help-docs.php:500
 msgid "Geographic and device breakdown"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:488
+#: includes/Admin/class-help-docs.php:501
 msgid "Revenue dashboard and billing-proof ledger"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:489
+#: includes/Admin/class-help-docs.php:502
 msgid "Placement inventory view (AdSense-style capacity overview)"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:490
-#: includes/Admin/class-help-docs.php:590
+#: includes/Admin/class-help-docs.php:503
+#: includes/Admin/class-help-docs.php:603
 msgid "Share of Voice analysis per advertiser"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:495
+#: includes/Admin/class-help-docs.php:508
 msgid "A/B Testing & Rotation"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:497
+#: includes/Admin/class-help-docs.php:510
 msgid "Test ad variations with traffic splitting"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:498
+#: includes/Admin/class-help-docs.php:511
 msgid "Fair rotation engine with equal-share distribution"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:499
+#: includes/Admin/class-help-docs.php:512
 msgid "Frequency caps per advertiser and campaign"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:504
+#: includes/Admin/class-help-docs.php:517
 msgid "Membership Plans"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:506
+#: includes/Admin/class-help-docs.php:519
 msgid "Create subscription plans with posting limits and billing cycles"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:507
+#: includes/Admin/class-help-docs.php:520
 msgid "Monthly, quarterly, and yearly billing"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:508
+#: includes/Admin/class-help-docs.php:521
 msgid "Automatic renewal and expiration notifications"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:513
+#: includes/Admin/class-help-docs.php:526
 msgid "Link Management (PRO)"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:515
+#: includes/Admin/class-help-docs.php:528
 msgid "Auto-linking keywords in your content"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:516
+#: includes/Admin/class-help-docs.php:529
 msgid "Link health checker (broken links, redirects)"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:517
+#: includes/Admin/class-help-docs.php:530
 msgid "Link scanner. Find monetization opportunities in existing content"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:518
-#: includes/Admin/class-help-docs.php:600
+#: includes/Admin/class-help-docs.php:531
+#: includes/Admin/class-help-docs.php:613
 msgid "CSV bulk import for links and keywords"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:536
+#: includes/Admin/class-help-docs.php:549
 msgid "What's in WB Ad Manager PRO"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:538
+#: includes/Admin/class-help-docs.php:551
 msgid "PRO keeps everything you have in the Free plugin and adds a full monetization layer. Advertiser portal, balance & payments, campaigns, classifieds, and revenue analytics. Here's what you get when you upgrade."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:543
+#: includes/Admin/class-help-docs.php:556
 msgid "Let advertisers sign up, submit, and manage their own ads. You review & approve."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:545
+#: includes/Admin/class-help-docs.php:558
 msgid "Advertiser registration and dedicated dashboard (14 tabs: Overview, My ads, Campaigns, Classifieds, Inquiries, Favorites, Following, Messages, Link Partnerships, Balance, Membership, Analytics, Share of Voice, Profile)"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:546
+#: includes/Admin/class-help-docs.php:559
 msgid "Self-service ad submission with admin review queue"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:547
+#: includes/Admin/class-help-docs.php:560
 msgid "Per-advertiser caps and share-of-voice reporting"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:552
+#: includes/Admin/class-help-docs.php:565
 msgid "Balance & Payments"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:554
+#: includes/Admin/class-help-docs.php:567
 msgid "Prepaid balance per advertiser (hold → deduct → refund lifecycle)"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:555
+#: includes/Admin/class-help-docs.php:568
 msgid "WooCommerce, Stripe, PayPal, and manual top-up integrations"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:556
+#: includes/Admin/class-help-docs.php:569
 msgid "Full transaction ledger with audit trail and CSV export"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:557
+#: includes/Admin/class-help-docs.php:570
 msgid "CPM, CPC, and flat-rate billing models"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:564
+#: includes/Admin/class-help-docs.php:577
 msgid "Ad packages with price, duration, and impression limits"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:565
+#: includes/Admin/class-help-docs.php:578
 msgid "Campaign scheduling with start / end dates and budget caps"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:567
+#: includes/Admin/class-help-docs.php:580
 msgid "Membership plans (monthly / quarterly / yearly) with listing limits and auto-renewal"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:572
+#: includes/Admin/class-help-docs.php:585
 msgid "Classifieds Marketplace"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:574
+#: includes/Admin/class-help-docs.php:587
 msgid "Full classified listings system with image galleries"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:575
+#: includes/Admin/class-help-docs.php:588
 msgid "Category + location taxonomies with sidebar search"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:576
+#: includes/Admin/class-help-docs.php:589
 msgid "Paid upgrades: Featured, Highlighted, Urgent, Bump to top"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:577
+#: includes/Admin/class-help-docs.php:590
 msgid "Multiple price types: fixed, negotiable, free"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:578
+#: includes/Admin/class-help-docs.php:591
 msgid "Buyer inquiry system, favorites / saved listings, seller profiles with reviews and ratings"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:584
+#: includes/Admin/class-help-docs.php:597
 msgid "Advanced Analytics & A/B Testing"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:586
+#: includes/Admin/class-help-docs.php:599
 msgid "Daily impression & click aggregation with time-series reports"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:587
+#: includes/Admin/class-help-docs.php:600
 msgid "CTR and revenue reports, geo + device breakdowns, CSV export"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:588
+#: includes/Admin/class-help-docs.php:601
 msgid "A/B testing with statistical significance and traffic splitting"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:589
+#: includes/Admin/class-help-docs.php:602
 msgid "Placement inventory view. AdSense-style capacity overview"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:595
+#: includes/Admin/class-help-docs.php:608
 msgid "Advanced Link Management"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:597
+#: includes/Admin/class-help-docs.php:610
 msgid "Keyword auto-linking. Automatically link mentions of your keywords"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:598
+#: includes/Admin/class-help-docs.php:611
 msgid "Link scanner. Find monetization opportunities in existing posts"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:599
+#: includes/Admin/class-help-docs.php:612
 msgid "Broken-link detection and redirect management"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:601
+#: includes/Admin/class-help-docs.php:614
 msgid "Advanced link analytics (referrer, device, country)"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:606
+#: includes/Admin/class-help-docs.php:619
 msgid "Community & Developer Extras"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:608
+#: includes/Admin/class-help-docs.php:621
 msgid "Enhanced BuddyPress integration. Seller profiles in member directory, following/favorites system"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:609
+#: includes/Admin/class-help-docs.php:622
 msgid "Admin audit logs of every ad / balance / campaign action"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:610
+#: includes/Admin/class-help-docs.php:623
 msgid "Ad review queue with approval workflow"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:611
+#: includes/Admin/class-help-docs.php:624
 msgid "Priority support from Wbcom Designs"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:616
+#: includes/Admin/class-help-docs.php:629
 msgid "Ready to turn your site into a revenue engine?"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:617
+#: includes/Admin/class-help-docs.php:630
 msgid "See the full side-by-side comparison and pick your plan."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:623
+#: includes/Admin/class-help-docs.php:636
 msgid "View Pricing on wbcomdesigns.com"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:637
+#: includes/Admin/class-help-docs.php:650
 msgid "Frequently Asked Questions"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:642
+#: includes/Admin/class-help-docs.php:655
 msgid "How do I display an ad?"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:643
+#: includes/Admin/class-help-docs.php:656
 msgid "Create an ad under WB Ad Manager > Add New Ad, select a placement (header, footer, sidebar, before/after content), and publish. The ad appears automatically in that position on your site."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:647
+#: includes/Admin/class-help-docs.php:660
 msgid "Can I show different ads on different pages?"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:648
+#: includes/Admin/class-help-docs.php:661
 msgid "Yes. Use the Display Rules box when editing an ad. You can target specific pages, categories, post types, or user roles."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:652
+#: includes/Admin/class-help-docs.php:665
 msgid "What ad types are supported?"
 msgstr ""
 
 #. translators: %s: comma-separated ad type names
-#: includes/Admin/class-help-docs.php:657
+#: includes/Admin/class-help-docs.php:670
 #, php-format
 msgid "This site can create: %s."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:663
+#: includes/Admin/class-help-docs.php:676
 msgid "How does the Email Capture ad type work?"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:664
+#: includes/Admin/class-help-docs.php:677
 msgid "Email Capture renders an inline subscribe form anywhere you assign it as a placement. You control the headline, description, button text, colours, and success message. Submissions fire the wbam_email_captured action so you can forward them to Mailchimp, ConvertKit, or any webhook. There's no external service tie-in."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:668
+#: includes/Admin/class-help-docs.php:681
 msgid "Can I accept partnership / paid link inquiries from my site?"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:669
+#: includes/Admin/class-help-docs.php:682
 msgid "Yes. Drop [wbam_partnership_inquiry] on any page. Visitors fill out a structured form (partnership type, budget, target page, anchor text). Inquiries appear under WB Ad Manager → Partnerships with accept / reject workflow and automatic email notifications."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:675
+#: includes/Admin/class-help-docs.php:688
 msgid "How do short links work?"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:676
+#: includes/Admin/class-help-docs.php:689
 msgid "Short links redirect visitors through your domain (e.g., yoursite.com/go/amazon) to the destination URL. This makes links cleaner and enables click tracking."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:680
+#: includes/Admin/class-help-docs.php:693
 msgid "My short links show a 404 page. How do I fix this?"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:681
+#: includes/Admin/class-help-docs.php:694
 msgid "Go to Settings > Permalinks and click \"Save Changes\" to flush the rewrite rules. This resolves the issue."
 msgstr ""
 
+#: includes/Admin/class-help-docs.php:698
+#: includes/Admin/class-placement-settings.php:165
+msgid "Advertisers"
+msgstr ""
+
 #. translators: %s: the site's plural item label, e.g. "classifieds"
-#: includes/Admin/class-help-docs.php:688
+#: includes/Admin/class-help-docs.php:702
 #, php-format
 msgid "How do members post %s?"
 msgstr ""
 
 #. translators: 1: the site's plural item label as a tab name, e.g. "Classifieds", 2: the singular label, e.g. "classified"
-#: includes/Admin/class-help-docs.php:693
+#: includes/Admin/class-help-docs.php:707
 #, php-format
 msgid "Members open the Advertiser Dashboard and use the %1$s tab. A step-by-step form asks for the title, description, images, category, price and contact details. You can require your approval before a %2$s goes live."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:702
+#: includes/Admin/class-help-docs.php:717
 msgid "How does the balance system work?"
 msgstr ""
 
 #. translators: 1: the site's plural item label, e.g. "classifieds", 2: the singular label, e.g. "classified"
-#: includes/Admin/class-help-docs.php:707
+#: includes/Admin/class-help-docs.php:722
 #, php-format
 msgid "Advertisers add funds to pay for ads, %1$s and upgrades. The amount is held when a %2$s is submitted, taken when it is approved, and returned if it is rejected. Set up payment methods in Settings > Payments."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:716
+#: includes/Admin/class-help-docs.php:731
 msgid "Where is the Advertiser Dashboard?"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:718
+#: includes/Admin/class-help-docs.php:733
 msgid "The page is created when you turn on a feature for advertisers (in the setup wizard or by choosing a site mode), or with Create Page. You can find or reassign it in"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:719
+#: includes/Admin/class-help-docs.php:734
 msgid "Settings > General > Pages"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:726
+#: includes/Admin/class-help-docs.php:741
 msgid "How do I import sample content?"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:728
+#: includes/Admin/class-help-docs.php:743
 msgid "Go to"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:729
+#: includes/Admin/class-help-docs.php:744
 msgid "Settings > Tools & license"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:732
+#: includes/Admin/class-help-docs.php:747
 msgid "and click \"Import sample content\". The list above the button shows exactly what it adds for the features you have on, including sample money in Balance and Revenue."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:738
+#: includes/Admin/class-help-docs.php:753
 msgid "How do I remove sample content?"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:739
+#: includes/Admin/class-help-docs.php:754
 msgid "After importing, Tools & license lists what is installed and shows a \"Remove all sample content\" button. Only what the import created is deleted; your real content is never touched."
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:744
+#: includes/Admin/class-help-docs.php:759
 msgid "Still have questions?"
 msgstr ""
 
-#: includes/Admin/class-help-docs.php:746
+#: includes/Admin/class-help-docs.php:761
 msgid "Contact Support"
 msgstr ""
 
@@ -2250,10 +2255,6 @@ msgstr ""
 
 #: includes/Admin/class-list-empty-states.php:171
 msgid "Create your first link"
-msgstr ""
-
-#: includes/Admin/class-placement-settings.php:165
-msgid "Advertisers"
 msgstr ""
 
 #: includes/Admin/class-placement-settings.php:166
