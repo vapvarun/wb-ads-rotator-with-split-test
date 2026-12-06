@@ -517,12 +517,12 @@ class Links_API {
 
 		if ( ! empty( $request['start_date'] ) ) {
 			$where[]  = 'clicked_at >= %s';
-			$values[] = sanitize_text_field( $request['start_date'] ) . ' 00:00:00';
+			$values[] = wbam_site_day_utc_bounds( sanitize_text_field( $request['start_date'] ), sanitize_text_field( $request['start_date'] ) )[0]; // A site day, stored clicks are UTC.
 		}
 
 		if ( ! empty( $request['end_date'] ) ) {
 			$where[]  = 'clicked_at <= %s';
-			$values[] = sanitize_text_field( $request['end_date'] ) . ' 23:59:59';
+			$values[] = wbam_site_day_utc_bounds( sanitize_text_field( $request['end_date'] ), sanitize_text_field( $request['end_date'] ) )[1];
 		}
 
 		$where_sql = implode( ' AND ', $where );
