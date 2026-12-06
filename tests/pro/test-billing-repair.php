@@ -117,6 +117,10 @@ class Test_Billing_Repair extends Pro_Test_Case {
 		$line = Pro_Admin::billing_fix_line( $rebuilt[ $ledger_id ] );
 		$this->assertStringContainsString( '#' . $ledger_id, $line );
 		$this->assertStringContainsString( '100.00', $line );
+		// Named, not "advertiser #7" (card 10579119704, QA on :8907).
+		$this->assertStringContainsString( Revenue_Query::advertiser_name( (int) $this->advertiser->id ), $line );
+		$this->assertStringNotContainsString( 'advertiser #', $line );
+		$this->assertSame( 'no advertiser', Revenue_Query::advertiser_name( 0 ) );
 	}
 
 	/**
