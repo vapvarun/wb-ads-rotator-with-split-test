@@ -12,11 +12,18 @@ On WordPress 6.9 and later (where the Abilities API is available), WB Ad Manager
 
 ## Abilities
 
-Abilities cover the same operations as the REST API - for example listing ads, getting an ad's details, and creating an ad - each with a defined input/output schema and a permission check. They run under the same `manage_options` gate as the admin REST routes.
+Sixteen abilities cover the same operations as the REST API, each with an input/output schema and a permission check.
+
+| Group | Abilities | Who can run them |
+|-------|-----------|------------------|
+| Ads | `wbam/list-ads`, `wbam/get-ad`, `wbam/create-ad`, `wbam/update-ad`, `wbam/delete-ad` | `manage_options` |
+| Serving | `wbam/serve-ad`, `wbam/list-placements`, `wbam/list-ad-types` | Anyone (public, read-only) |
+| Analytics | `wbam/get-analytics-overview`, `wbam/get-ad-stats` | `manage_options` |
+| Links | `wbam/list-links`, `wbam/create-link`, `wbam/update-link`, `wbam/delete-link`, `wbam/get-link-stats` | `manage_options` |
 
 ## When it loads
 
-Registration happens on dedicated Abilities API hooks only when `wp_register_ability()` exists. There is nothing to configure.
+Registration happens on the Abilities API's own `wp_abilities_api_categories_init` and `wp_abilities_api_init` hooks, and only when `wp_register_ability_category()` exists. There is nothing to configure.
 
 ## Next steps
 

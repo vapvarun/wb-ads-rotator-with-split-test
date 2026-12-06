@@ -1,62 +1,62 @@
 # Targeting and Scheduling
 
-Each ad carries four metaboxes that control when, where, and to whom it shows: **Display Rules**, **Visitor Conditions**, **Schedule**, and **Geo Targeting**. All of them are in the free plugin and applied on every request before an ad is chosen.
+Each ad has boxes that control where, when and to whom it shows: **Display rules**, **Visitor conditions**, **Schedule** and **Geo targeting**. All of them are in the free plugin and are checked on every request before an ad is chosen. An ad shows only when every rule it has passes. Anyone who can edit ads sees a short reason on the page when an ad is held back.
 
-## Display Rules
+## Display rules
 
-Decide which pages an ad may appear on.
+Decide which pages an ad may appear on. Under **Show this ad on:** pick one of two modes.
 
-- **Show on all pages (with exclusions)** - the default. The ad shows everywhere except the items you exclude.
-- **Show on specific pages only** - the ad shows only on the items you include.
+- **All pages** - the default. The ad shows everywhere, except where you tick an exclusion under **Exclude from:** (special templates, categories or tags).
+- **Specific pages** - the ad shows only where one of the choices under **Target by:** matches. Pick at least one, or the ad shows nowhere.
 
-Both modes can match by:
+| Choice | What it matches |
+|--------|-----------------|
+| Selected pages | Individual pages you search for and pick |
+| Special templates | Front page, Blog page, Archives, Search results, 404 Page |
+| Content types | Every post, page or custom content type you tick |
+| Categories | Posts in the category, and that category's archive |
+| Tags | Posts with the tag, and that tag's archive |
 
-- Post types (posts, pages, custom types)
-- Specific posts or pages
-- Categories and tags
-- Page types: front page, blog, singular, archive, search, 404, page, post
-
-## Visitor Conditions
+## Visitor conditions
 
 Target by who is viewing.
 
 | Condition | Options |
 |-----------|---------|
-| Device | Desktop, tablet, mobile (choose one or more) |
-| User status | All users, logged in only, logged out only |
-| User roles | Any WordPress roles (when targeting logged-in users) |
+| Devices | Desktop, Tablet, Mobile (tick one or more; none ticked means all devices) |
+| User status | All visitors, Logged in only, Logged out only |
+| User roles | Tick the roles that should see it; none ticked means every role |
 
-Device detection uses Client Hints where available, falling back to user-agent parsing.
+Device detection uses Client Hints where the browser sends them and falls back to the browser's user-agent. On a site with a page cache, turn on your cache plugin's separate mobile cache, or one saved copy of the page goes to every device.
 
 ## Schedule
 
-Limit an ad to a time window.
+Limit an ad to a time window. Leave a field empty for no limit.
 
 | Field | Effect |
 |-------|--------|
-| Start date | Ad becomes eligible on this date |
-| End date | Ad stops after this date |
-| Days of week | Restrict to chosen weekdays |
-| Time of day | Restrict to an hour range (uses your WordPress timezone) |
+| Start date | The ad goes live on this date; empty starts it at once |
+| End date | The ad stops after this date; empty runs it indefinitely |
+| Days of week | Show only on the days you tick; none ticked means every day |
+| Time of day | Show only between two times, in your site's timezone. An overnight window such as 22:00 to 06:00 works |
+| Total views | Stop showing the ad once it has been shown this many times in total, across every visitor and placement |
 
-Leave a field empty for no restriction.
+When a **Total views** cap is set, the box shows how many views were delivered and what percent of the cap is used, and says when the cap is reached. Tick **Reset the delivered count on save** to start counting again. Start and end dates also clear your page cache at the right moment, so a cached page does not keep showing an ended ad.
 
-## Geo Targeting
+## Geo targeting
 
-Show or hide an ad by visitor country.
+Show or hide an ad by the visitor's country. It needs a location source, which is off until you choose one under **Settings -> Location** (see [Target ads by device and country](../how-to/000-target-ads-by-device-and-country.md)).
 
-1. Open the **Geo Targeting** metabox on the ad.
-2. Enable geo targeting.
-3. Add countries to **include** (show only there) or **exclude** (hide there), and choose whether to show the ad when the country is unknown.
+1. Open the **Geo targeting** box on the ad.
+2. Tick **Enable geo targeting for this ad**.
+3. Choose a **Targeting mode**: **Show only in selected countries** or **Show everywhere except selected countries**.
+4. Pick the countries, and decide whether to **Show ad to visitors with unknown location**.
 
-Country is resolved from the visitor's BuddyPress profile where present, otherwise from IP geolocation. Configure the provider under **Settings -> Geo Targeting** (see [Settings](../usage/010-settings.md)). Geo targeting in the free plugin is country-level.
+The country comes from a logged-in member's BuddyPress profile when it has one, otherwise from the visitor's IP address. Geo targeting in the free plugin is country-level.
 
-## Frequency control
+## Limit how often one visitor sees an ad
 
-The **Ad Status** metabox exposes two caps:
-
-- **Max views per visitor per day** - the maximum times a single visitor sees the ad in a day (counted in a browser cookie that resets at midnight site time).
-- **Impression cap** - a total lifetime impression limit across all visitors; once reached, the ad stops serving.
+The **Ad status** box has **Max views per visitor per day**: the most times a single visitor sees the ad in a day. It is counted in a browser cookie and resets at midnight site time; a visitor who blocks cookies is not capped. Leave it empty for no limit.
 
 ## Next steps
 

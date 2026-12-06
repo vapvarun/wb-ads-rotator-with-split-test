@@ -1,6 +1,6 @@
 # Ad Shortcodes
 
-Use these shortcodes to display ads by ID anywhere shortcodes run - posts, pages, and text/HTML widgets. For automatic placement (header, footer, content), use the Placements checkboxes on the ad instead - no shortcode needed.
+Use these shortcodes to display ads by ID anywhere shortcodes run - posts, pages, and text/HTML widgets. The **Use this ad** box on every saved ad's edit screen gives you the exact shortcode with a Copy button. For automatic placement (header, footer, content), use the **Placements** box on the ad instead - no shortcode needed.
 
 ## `[wbam_ad]` - one ad by ID
 
@@ -10,7 +10,7 @@ Use these shortcodes to display ads by ID anywhere shortcodes run - posts, pages
 
 | Attribute | Default | Description |
 |-----------|---------|-------------|
-| `id` | `0` | Ad post ID (required - renders nothing if missing or 0) |
+| `id` | `0` | Ad post ID (required) |
 | `class` | (empty) | Extra CSS class on the ad wrapper |
 
 Example with a class:
@@ -35,6 +35,18 @@ Example:
 ```
 [wbam_ads ids="10,20,30" class="partner-logo"]
 ```
+
+## What visitors and editors see
+
+A shortcode shows the ad you named even if no placement is ticked on it. It still obeys the ad's schedule, caps, device and country rules, and an ad that is Off or not published never shows. If an ad cannot show, visitors see nothing, while anyone who can edit ads sees a short note saying why (for example "There is no ad with ID 7" or "Turned off in Ad status."). `[wbam_ads]` wraps the ads it shows in one container.
+
+## Blocks and widgets
+
+You can also place an ad without a shortcode:
+
+- **WB Ad** block - shows the one ad you pick.
+- **WB Ad Placement** block - shows the ad a placement's rotation and targeting pick on each page load, which is how you use [your own placements](../features/010-placements.md#your-own-placements) in a block theme.
+- **WB Ad** widget - on a classic theme, under **Appearance -> Widgets**: pick one ad, or choose a placement in **Rotate ads from**.
 
 ## Using shortcodes in templates
 

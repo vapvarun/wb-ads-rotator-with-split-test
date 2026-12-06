@@ -4,7 +4,7 @@ WB Ad Manager defines a few global PHP helpers you can call from a theme templat
 
 ## `wbam_display_ad( $ad_id, $options = array() )`
 
-Returns the rendered HTML for one ad by ID.
+Returns the rendered HTML for one ad by ID. Because you named the ad, it shows even when no placement is ticked on it, but its schedule, caps, device and country rules, and its On/Off switch still apply; an ad that cannot show returns an empty string.
 
 ```php
 echo wbam_display_ad( 123 );
@@ -13,11 +13,11 @@ echo wbam_display_ad( 123 );
 | Parameter | Type | Description |
 |-----------|------|-------------|
 | `$ad_id` | int | The ad post ID |
-| `$options` | array | Optional display options passed to the placement engine |
+| `$options` | array | Optional display options passed to the placement engine (for example `class`, an extra CSS class) |
 
 ## `wbam_get_ads( $placement_id )`
 
-Returns the array of ads eligible for a given placement.
+Returns the IDs of the ads that pass targeting and scheduling for a given placement, highest delivery tier and priority first.
 
 ```php
 $ads = wbam_get_ads( 'header' );
@@ -25,7 +25,7 @@ $ads = wbam_get_ads( 'header' );
 
 | Parameter | Type | Description |
 |-----------|------|-------------|
-| `$placement_id` | string | A placement ID (see [Placements](../features/010-placements.md)) |
+| `$placement_id` | string | A placement ID such as `header`, `footer`, `content` or `widget` (see [Placements](../features/010-placements.md)) |
 
 ## `wbam()`
 

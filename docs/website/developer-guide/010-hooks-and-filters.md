@@ -11,8 +11,8 @@ WB Ad Manager fires actions and filters throughout its lifecycle so you can exte
 | `wbam_register_placements` | `$engine` | Register custom placement objects |
 | `wbam_register_ad_types` | `$engine` | Register custom ad types |
 | `wbam_save_ad_meta` | `$post_id` | An ad's meta was saved |
-| `wbam_ad_impression` | `$ad_id, $placement` | An impression was recorded |
-| `wbam_ad_clicked` | `$ad_id, $placement` | A click was recorded |
+| `wbam_ad_impression` | `$ad_id, $placement, $context` | A view was recorded |
+| `wbam_ad_clicked` | `$ad_id, $placement, $context` | A click was recorded |
 | `wbam_ad_cap_reached` | `$ad_id, $delivered` | An ad hit its frequency cap |
 | `wbam_ad_serving_changed` | `$ad_id, $reason` | An ad started or stopped serving (`live`, `paused`, `unpublished`, `deleted`, `used_up`, `start`, `end`; Pro adds `campaign_{status}`, `campaign_start`, `campaign_end`). Purge a cache the plugin does not know here |
 | `wbam_email_captured` | `$email, $name, $ad_id` | An Email Capture form was submitted |
@@ -61,7 +61,7 @@ your own section without touching core files:
 
 ```php
 // Register your own option group, separate from the plugin's own
-// wbam_settings_group — an add-on section owns its own data, never the
+// wbam_settings_group - an add-on section owns its own data, never the
 // plugin's option.
 add_action( 'admin_init', function () {
     register_setting( 'my_addon_settings_group', 'my_addon_settings', array(
@@ -93,7 +93,7 @@ function my_addon_render_settings_section() {
 A section slug the built-in icon map does not recognise falls back to a
 plain circle in the settings rail rather than rendering with no icon. Each
 section renders its own `<form action="options.php">` and its own Save
-button — don't post through the plugin's `wbam_settings_group`; that group
+button - don't post through the plugin's `wbam_settings_group`; that group
 belongs to the plugin's own option and sanitizer.
 
 ## Recipe: register a custom placement and a custom ad type
@@ -116,7 +116,7 @@ add_action( 'wbam_register_ad_types', function ( $engine ) {
 `Ad_Type_Interface` (`includes/Modules/AdTypes/`). Look at one of the
 built-in placements/ad types for the minimal interface to satisfy. A
 placement registered after `wbam_placements_init` has already fired (for
-example from a plugin that loads late) still registers immediately — see
+example from a plugin that loads late) still registers immediately - see
 `Placement_Engine::register_placement()`.
 
 ## Example: forward captured emails
@@ -142,8 +142,8 @@ Text on buttons and Pro's tints follow it. Dark mode follows the theme's own dar
 ## Full hook reference
 
 The tables above are the hooks most site developers reach for. Every
-`wbam_` hook in the codebase — including internal form/admin hooks not
-listed above — is regenerated from source docblocks by
+`wbam_` hook in the codebase - including internal form/admin hooks not
+listed above - is regenerated from source docblocks by
 `php bin/generate-hooks-reference.php` (gate: `bash bin/check-hooks-documented.sh`).
 Run it after adding or changing a hook; it also refreshes the `hooks_fired`
 inventory in `audit/manifest.json`.
@@ -384,21 +384,6 @@ A hook below still fires (existing listeners keep working, with a core `_doing_i
 _None currently deprecated._
 
 <!-- END GENERATED HOOKS REFERENCE -->
-
-## Deprecated
-
-No `wbam_` hook is currently deprecated in this plugin — none has been
-renamed or removed since the 3.0.0 rewrite from the legacy
-`buddypress-ads-rotator` structure.
-
-When a hook does need to be renamed or removed, the policy (see
-`plan/roadmap-5-year.md`) is: once a `wbam_` action or filter ships, its name
-and signature are guaranteed for the lifetime of the major version. A rename
-goes through `do_action_deprecated()` / `apply_filters_deprecated()` for a
-full minor-version cycle before removal, so existing listeners keep firing
-(with a `_doing_it_wrong()`-style notice) until the old name is dropped. This
-generator lists any such hook under a "Deprecated" heading here automatically
-once one exists, sourced from the `@deprecated` tag on its docblock.
 
 ## Next steps
 

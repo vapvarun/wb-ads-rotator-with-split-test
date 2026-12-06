@@ -1,14 +1,14 @@
 # Add-on UI Kit
 
-Every admin screen in Free and Pro — 20-plus of them — builds its page chrome, status pills, tabs and empty states through one shared class: `\WBAM\Admin\UX` (`includes/Admin/class-ux.php`). Build your add-on's own admin screens with the same helpers and they read as one product instead of a bolted-on extra. The markup pairs with `assets/css/admin-family.css`, already enqueued on every `wbam-admin`-scoped screen.
+Every admin screen in Free and Pro - 20-plus of them - builds its page chrome, status pills, tabs and empty states through one shared class: `\WBAM\Admin\UX` (`includes/Admin/class-ux.php`). Build your add-on's own admin screens with the same helpers and they read as one product instead of a bolted-on extra. The markup pairs with `assets/css/admin-family.css`, already enqueued on every `wbam-admin`-scoped screen.
 
-Pro calls these as `\WBAM\Admin\UX::page_header( … )` — Free is always active under Pro, so no `class_exists()` guard is needed on the Pro side. A third-party add-on that requires Free (or Free+Pro) can call them the same way.
+Pro calls these as `\WBAM\Admin\UX::page_header( … )` - Free is always active under Pro, so no `class_exists()` guard is needed on the Pro side. A third-party add-on that requires Free (or Free+Pro) can call them the same way.
 
-Wrap your screen's markup in `<div class="wrap wbam-admin">…</div>` — the `wbam-admin` class is what scopes the family's WP-list-table normalisation and design tokens.
+Wrap your screen's markup in `<div class="wrap wbam-admin">…</div>` - the `wbam-admin` class is what scopes the family's WP-list-table normalisation and design tokens.
 
 ## `UX::page_header( $args = array() )`
 
-Renders the page's title, optional subtitle and optional right-aligned actions — replaces a hand-rolled `<h1 class="wp-heading-inline">` + `<hr>`.
+Renders the page's title, optional subtitle and optional right-aligned actions - replaces a hand-rolled `<h1 class="wp-heading-inline">` + `<hr>`.
 
 ```php
 \WBAM\Admin\UX::page_header( array(
@@ -23,7 +23,7 @@ Renders the page's title, optional subtitle and optional right-aligned actions �
 | `title` | string | Required. Page title (escaped by the helper). |
 | `desc` | string | Optional one-line subtitle. |
 | `actions` | string | Optional pre-escaped HTML for the right side (e.g. an "Add New" button). You escape it; the helper only constrains the allowed tags via `wp_kses()`. |
-| `back_url` | string | When set, renders a "back to list" link above the title — use on single-purpose action screens (reject, decline, adjust balance, add/edit) instead of hand-rolling your own back link. |
+| `back_url` | string | When set, renders a "back to list" link above the title - use on single-purpose action screens (reject, decline, adjust balance, add/edit) instead of hand-rolling your own back link. |
 | `back_label` | string | Back link text. Default `"Back to list"`. |
 | `echo` | bool | Echo (default `true`) or return the HTML. |
 
@@ -43,7 +43,7 @@ echo \WBAM\Admin\UX::status_badge( 'pending' );
 | `$status` | string | Status slug; also the fallback label (title-cased). |
 | `$label` | string\|null | Optional display label; defaults to the title-cased slug. |
 
-A status slug the built-in map doesn't recognise falls back to `muted` (grey) rather than erroring. Add your own slug's colour via the `wbam_admin_status_variant` filter (`$variant, $status`) instead of a new function — see [Hooks and Filters](010-hooks-and-filters.md).
+A status slug the built-in map doesn't recognise falls back to `muted` (grey) rather than erroring. Add your own slug's colour via the `wbam_admin_status_variant` filter (`$variant, $status`) instead of a new function - see [Hooks and Filters](010-hooks-and-filters.md).
 
 ## `UX::empty_state( $args = array() )`
 
@@ -66,7 +66,7 @@ echo \WBAM\Admin\UX::empty_state( array(
 
 ## `UX::status_variant( $status )`
 
-The status→colour lookup `status_badge()` uses internally. Call it directly when you need the colour name (`success`/`danger`/`warning`/`info`/`muted`) without the badge markup — for example to colour a table row or an icon.
+The status→colour lookup `status_badge()` uses internally. Call it directly when you need the colour name (`success`/`danger`/`warning`/`info`/`muted`) without the badge markup - for example to colour a table row or an icon.
 
 ```php
 $variant = \WBAM\Admin\UX::status_variant( 'rejected' ); // 'danger'
@@ -74,7 +74,7 @@ $variant = \WBAM\Admin\UX::status_variant( 'rejected' ); // 'danger'
 
 ## `UX::tabs( array $tabs, $current, $variant = 'underline', $aria_label = '' )`
 
-Renders the page-navigation tab row for a screen with more than one full sub-page (e.g. Help & Docs, or Overview/Audit views). Each tab is a plain link to its own URL — a `<nav aria-label>` of `<a>`s with `aria-current="page"` on the active one, not an ARIA tablist (this doesn't swap panels in place under one URL).
+Renders the page-navigation tab row for a screen with more than one full sub-page (e.g. Help & Docs, or Overview/Audit views). Each tab is a plain link to its own URL - a `<nav aria-label>` of `<a>`s with `aria-current="page"` on the active one, not an ARIA tablist (this doesn't swap panels in place under one URL).
 
 ```php
 \WBAM\Admin\UX::tabs(
@@ -90,12 +90,12 @@ Renders the page-navigation tab row for a screen with more than one full sub-pag
 |---|---|---|
 | `$tabs` | array | Ordered map of tab slug => `{ label, url }`. |
 | `$current` | string | Active tab slug. |
-| `$variant` | string | Deprecated, ignored — `'underline'` is the only style. |
+| `$variant` | string | Deprecated, ignored - `'underline'` is the only style. |
 | `$aria_label` | string | Accessible name for the nav landmark. Defaults to "Section navigation". |
 
 Renders nothing (`void`, echoes directly) when `$tabs` is empty.
 
-If your screen instead needs a same-page value picker (not a link to another URL), use a radiogroup of cards — see the ad-type picker in `Admin::render_settings_metabox()` — not this helper.
+If your screen instead needs a same-page value picker (not a link to another URL), use a radiogroup of cards - see the ad-type picker in `Admin::render_settings_metabox()` - not this helper.
 
 ## `UX::settings_nav( array $sections, string $current )`
 
@@ -118,7 +118,7 @@ Renders the left-hand section rail for a multi-section, single-URL admin screen 
 
 ## `UX::page_jump_nav( array $items )`
 
-Renders an "On this page" jump row of `#anchor` links for a settings section with 4 or more cards — deliberately renders nothing below that threshold (a jump row for 2-3 cards is clutter, not a navigation aid). Narrow screens get the same links swapped for a compact `<select>` once JS has run; a JS-less visitor keeps the always-functional link row.
+Renders an "On this page" jump row of `#anchor` links for a settings section with 4 or more cards - deliberately renders nothing below that threshold (a jump row for 2-3 cards is clutter, not a navigation aid). Narrow screens get the same links swapped for a compact `<select>` once JS has run; a JS-less visitor keeps the always-functional link row.
 
 ```php
 \WBAM\Admin\UX::page_jump_nav( array(
@@ -175,13 +175,13 @@ echo \WBAM\Admin\UX::action_bar( array(
 |---|---|---|
 | `submit_label` | string | Required. Button text. |
 | `submit_name` | string | Optional `name` attribute on the submit button. |
-| `variant` | string | `'primary'` (default) or `'danger'` — reject/decline/delete actions use `danger`. |
+| `variant` | string | `'primary'` (default) or `'danger'` - reject/decline/delete actions use `danger`. |
 | `cancel_url` | string | Required. Where Cancel goes (the list screen). |
 | `cancel_label` | string | Defaults to "Cancel". |
 
 ## Accent colour
 
-Buttons rendered through `action_bar()`/`page_header()` follow the same `--wbam-accent` CSS custom property the frontend ad chrome uses — see the accent-colour example in [Hooks and Filters](010-hooks-and-filters.md). You don't need your own colour variable for an add-on screen; token-driven CSS in `admin-family.css` already carries it.
+Buttons rendered through `action_bar()`/`page_header()` follow the same `--wbam-accent` CSS custom property the frontend ad chrome uses - see the accent-colour example in [Hooks and Filters](010-hooks-and-filters.md). You don't need your own colour variable for an add-on screen; token-driven CSS in `admin-family.css` already carries it.
 
 ## Next steps
 

@@ -6,28 +6,28 @@ When the Jetonomy community plugin is active, WB Ad Manager adds seven placement
 
 | Placement | Where it renders |
 |-----------|------------------|
-| Sidebar Top | Top of the Jetonomy sidebar |
-| Sidebar After About | Between the About card and the next widget (space pages) |
-| Sidebar Bottom | Bottom of the Jetonomy sidebar |
-| After Topic Body | Directly under the topic body, before replies |
-| Before Replies | Above the first reply |
-| Between Replies | Every N replies |
-| After Replies | Below the last reply |
+| Sidebar Top | Top of the Jetonomy sidebar, above all widgets |
+| Sidebar After About | Right after the About card (space pages only) |
+| Sidebar Bottom | Bottom of the Jetonomy sidebar, below all widgets |
+| After Topic Body | Between the topic and the replies |
+| Before Replies | Above the replies list on a topic |
+| Between Replies | After every Nth reply |
+| After Replies | Below the replies list, above the reply box |
 
 ## Between-reply frequency
 
 The "Between Replies" position has two extra options:
 
-- **Show after** - the reply number to anchor on (default 5).
-- **Repeat every** - if enabled, repeat every N replies instead of once.
+- **Show after every** - the number of replies before the ad (1-50, default 5).
+- **Repeat every N replies (instead of only once)** - tick it to repeat the ad.
 
 ## Use it
 
 1. Install and activate Jetonomy (v1.3.0+).
-2. Edit an ad, check the Jetonomy positions you want.
+2. Edit an ad and tick the Jetonomy positions you want in the **Placements** box.
 3. Publish.
 
-If Jetonomy is not active, the Ads list shows a dismissible notice pointing to it.
+If Jetonomy is not active, the **Help & Docs** page suggests installing it to unlock these placements.
 
 ## Next steps
 

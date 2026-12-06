@@ -23,6 +23,8 @@ The Email Capture ad type renders an inline newsletter/subscribe form anywhere a
 
 ## Review captured leads
 
+![Email Captures: each signup with name, email, the ad it came from and the date](../images/email-captures.webp)
+
 Go to **Ad Manager -> Email Captures** (right under Add New Ad) to see submissions (newest first), export them to CSV, and delete single rows for GDPR erasure requests. The CSV's **Visitor hash** column is a one-way hash of the visitor's IP, never the address itself.
 
 ## Forward leads to your email tool
