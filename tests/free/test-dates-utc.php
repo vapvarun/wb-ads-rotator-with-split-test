@@ -135,6 +135,49 @@ class Test_Dates_Utc extends WP_UnitTestCase {
 		$this->assertSame( array( '2026-01-15 15:00:00', '2026-07-15 14:00:00' ), $values );
 	}
 
+	public function test_rows_written_after_the_conversion_began_are_never_shifted(): void {
+		global $wpdb;
+		$table = $wpdb->prefix . 'wbam_utc_probe';
+		$plan  = array( 'wbam_utc_probe' => array( 'local_at' => 'local' ) );
+		$wpdb->query( "CREATE TABLE IF NOT EXISTS {$table} ( id bigint(20) unsigned NOT NULL AUTO_INCREMENT, local_at datetime DEFAULT NULL, PRIMARY KEY (id) )" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
+		delete_option( 'wbam_utc_probe_state' );
+
+		// Fixed-offset zone (one UPDATE): a row written after the state was built stays put.
+		$wpdb->insert( $table, array( 'local_at' => '2026-09-27 10:00:00' ) );
+		update_option(
+			'wbam_utc_probe_state',
+			array(
+				'done'          => array(),
+				'cursor'        => array(),
+				'server_offset' => 0,
+				'upto'          => array( 'wbam_utc_probe' => (int) $wpdb->insert_id ),
+			)
+		);
+		$wpdb->insert( $table, array( 'local_at' => '2026-09-27 10:00:00' ) ); // Written in UTC by 3.2.0.
+		wbam_convert_columns_to_utc( $plan, 'wbam_utc_probe_state' );
+		$fixed = $wpdb->get_col( "SELECT local_at FROM {$table} ORDER BY id" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		// Daylight-saving zone (per-row batches over several runs): the same.
+		$wpdb->query( "TRUNCATE TABLE {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		delete_option( 'wbam_utc_probe_state' );
+		update_option( 'timezone_string', 'America/New_York' );
+		$wpdb->insert( $table, array( 'local_at' => '2026-07-15 10:00:00' ) );
+		wbam_convert_columns_to_utc( $plan, 'wbam_utc_probe_state', -1 ); // Out of time after the first batch.
+		$wpdb->insert( $table, array( 'local_at' => '2026-07-15 10:00:00' ) ); // Written in UTC by 3.2.0.
+		wbam_convert_columns_to_utc( $plan, 'wbam_utc_probe_state' );
+		$dst = $wpdb->get_col( "SELECT local_at FROM {$table} ORDER BY id" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		// The per-row path's START TRANSACTION committed the test's transaction: clean up by hand.
+		$wpdb->query( "DROP TABLE {$table}" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange
+		update_option( 'timezone_string', $this->saved_zone[0] );
+		update_option( 'gmt_offset', $this->saved_zone[1] );
+		delete_option( 'wbam_utc_probe_state' );
+		$wpdb->query( 'COMMIT' ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+
+		$this->assertSame( array( '2026-09-27 04:30:00', '2026-09-27 10:00:00' ), $fixed );
+		$this->assertSame( array( '2026-07-15 14:00:00', '2026-07-15 10:00:00' ), $dst );
+	}
+
 	public function test_the_date_guard_is_clean(): void {
 		$guard = dirname( WBAM_PATH ) . '/wb-ad-manager-pro/bin/check-date-clocks.sh';
 		if ( ! file_exists( $guard ) ) {

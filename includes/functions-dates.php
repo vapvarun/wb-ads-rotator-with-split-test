@@ -310,7 +310,16 @@ if ( ! function_exists( 'wbam_convert_columns_to_utc' ) ) {
 	 *   offset in force on its own date.
 	 *
 	 * Progress is kept in $state_option, so a column is never converted twice
-	 * and a large table resumes where it stopped.
+	 * and a large table resumes where it stopped. Each table's MAX(id) is
+	 * recorded when the state is built and no row above it is touched: rows
+	 * written after the conversion began come from code that already writes
+	 * UTC, and shifting them would move them a second time.
+	 *
+	 * A state saved by an earlier build that recorded no bound gets the
+	 * MAX(id) of the first run that sees it. Nothing recorded tells the old
+	 * rows past the cursor apart from new ones, so this stops any further
+	 * double shift from then on; such states exist only on pre-release 3.2.0
+	 * test sites.
 	 *
 	 * @since 3.2.0
 	 * @param array<string,array<string,string>> $plan         table (no prefix) => array( column => 'server'|'local' ).
@@ -332,6 +341,16 @@ if ( ! function_exists( 'wbam_convert_columns_to_utc' ) ) {
 				'cursor'        => array(),
 				'server_offset' => (int) $wpdb->get_var( 'SELECT TIMESTAMPDIFF( SECOND, UTC_TIMESTAMP(), NOW() )' ),
 			);
+		}
+		if ( ! isset( $state['upto'] ) ) {
+			$state['upto'] = array();
+			$quiet         = $wpdb->suppress_errors( true );
+			foreach ( array_keys( $plan ) as $table ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is a code constant.
+				$state['upto'][ $table ] = (int) $wpdb->get_var( "SELECT COALESCE( MAX(id), 0 ) FROM {$wpdb->prefix}{$table}" );
+			}
+			$wpdb->suppress_errors( $quiet );
+			update_option( $state_option, $state, false );
 		}
 
 		$tz          = wp_timezone();
@@ -358,10 +377,12 @@ if ( ! function_exists( 'wbam_convert_columns_to_utc' ) ) {
 					continue;
 				}
 
+				// A table created after the conversion began holds only UTC rows.
+				$upto   = isset( $state['upto'][ $table ] ) ? (int) $state['upto'][ $table ] : 0;
 				$offset = 'server' === $clock ? (int) $state['server_offset'] : $site_offset;
-				if ( 'server' === $clock || $site_fixed ) {
-					if ( 0 !== $offset ) {
-						$wpdb->query( $wpdb->prepare( "UPDATE {$full} SET {$column} = DATE_SUB( {$column}, INTERVAL %d SECOND ) WHERE {$column} IS NOT NULL AND {$column} > '1000-01-01'", $offset ) );
+				if ( 'server' === $clock || $site_fixed || 0 === $upto ) {
+					if ( 0 !== $offset && $upto > 0 ) {
+						$wpdb->query( $wpdb->prepare( "UPDATE {$full} SET {$column} = DATE_SUB( {$column}, INTERVAL %d SECOND ) WHERE id <= %d AND {$column} IS NOT NULL AND {$column} > '1000-01-01'", $offset, $upto ) );
 					}
 					$state['done'][ $key ] = true;
 					update_option( $state_option, $state, false );
@@ -371,7 +392,7 @@ if ( ! function_exists( 'wbam_convert_columns_to_utc' ) ) {
 				// Site zone with daylight saving: per row, in id batches.
 				$cursor = isset( $state['cursor'][ $key ] ) ? (int) $state['cursor'][ $key ] : 0;
 				do {
-					$rows    = $wpdb->get_results( $wpdb->prepare( "SELECT id, {$column} AS v FROM {$full} WHERE id > %d AND {$column} IS NOT NULL AND {$column} > '1000-01-01' ORDER BY id LIMIT 500", $cursor ) );
+					$rows    = $wpdb->get_results( $wpdb->prepare( "SELECT id, {$column} AS v FROM {$full} WHERE id > %d AND id <= %d AND {$column} IS NOT NULL AND {$column} > '1000-01-01' ORDER BY id LIMIT 500", $cursor, $upto ) );
 					$fetched = count( (array) $rows );
 					// The batch and its cursor commit together, so a request that
 					// dies mid-batch never converts a row twice on resume.
