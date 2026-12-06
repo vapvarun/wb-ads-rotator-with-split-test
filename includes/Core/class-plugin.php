@@ -84,13 +84,17 @@ class Plugin {
 	 * Initialize the plugin.
 	 */
 	public function init() {
-		// Check for database updates (for existing installations). Deferred
-		// to admin_init (see maybe_update_database()) rather than run here -
-		// this init() runs on plugins_loaded, which fires on every front-end
-		// request too, and dbDelta's schema changes (e.g. widening a column
-		// on the analytics table) have no business running unlocked on a
-		// visitor's page load.
+		// Database updates for existing installs, run once under a lock (see
+		// maybe_update_database()). Not on plugins_loaded: too early. On
+		// wp_loaded too, not only admin_init: an auto-updated site runs the new
+		// code on visitor pages, REST and cron before any admin logs in, and
+		// those writes would hit the old schema (QA upgrade lab: "Table
+		// wp_wbam_revenue doesn't exist" from a cron run). wp_loaded fires
+		// before WP-Cron runs its events and before REST or a template is
+		// served; with the version current it is one option compare. Priority
+		// 5 so Free's tables exist before Pro's step (priority 10) runs.
 		add_action( 'admin_init', array( $this, 'maybe_update_database' ) );
+		add_action( 'wp_loaded', array( $this, 'maybe_update_database' ), 5 );
 
 		// Register post type on init hook (rewrite rules need this).
 		add_action( 'init', array( $this, 'register_post_type' ), 5 );
