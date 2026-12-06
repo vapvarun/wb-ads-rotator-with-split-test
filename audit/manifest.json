@@ -1443,7 +1443,7 @@
       "type": "action",
       "args": 2,
       "where": "includes/API/class-links-api.php:602",
-      "purpose": "Fired after link click is tracked via REST"
+      "purpose": "Fires after a partnership link click is recorded, with ($id, $link) on every path (redirect, AJAX, REST)."
     },
     {
       "name": "wbam_link_created",

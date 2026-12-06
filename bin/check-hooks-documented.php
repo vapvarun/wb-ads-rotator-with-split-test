@@ -27,7 +27,7 @@ $violations = array();
 
 // --- (a) docblock completeness -----------------------------------------
 // A hook needs ONE canonical docblock somewhere (WordPress convention), not
-// one per call site — the same hook commonly fires from several places
+// one per call site - the same hook commonly fires from several places
 // (e.g. `wbam_save_ad_meta` after every save path). Group by name first;
 // prefer the best-documented occurrence per name, same as the generator.
 
@@ -61,7 +61,7 @@ foreach ( $by_name as $name => $group ) {
 	}
 	if ( count( $best->doc_params ) < $max_args ) {
 		$violations[] = sprintf(
-			'MISSING @param: %s — the best-documented call site has %d @param tag(s) but the hook is fired with up to %d argument(s) elsewhere.',
+			'MISSING @param: %s - the best-documented call site has %d @param tag(s) but the hook is fired with up to %d argument(s) elsewhere.',
 			$label,
 			count( $best->doc_params ),
 			$max_args

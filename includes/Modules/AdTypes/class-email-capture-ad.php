@@ -103,7 +103,7 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 		/**
 		 * Filter how many days a dismissed email sign-up ad stays hidden.
 		 *
-		 * Plug and play (owner decision, card 10343726590): no Settings UI
+		 * Plug and play (owner decision): no Settings UI
 		 * field any more. This ad's already-stored `cookie_days` is this
 		 * filter's default, so nothing changes silently.
 		 *

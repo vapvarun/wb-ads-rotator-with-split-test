@@ -138,7 +138,7 @@ class Ad_Formats {
 		 * Filter the canonical ad format taxonomy.
 		 *
 		 * Downstream consumers may append site-specific formats here,
-		 * but should not remove or rename the built-in entries — ads
+		 * but should not remove or rename the built-in entries - ads
 		 * and packages reference them by slug.
 		 *
 		 * @since 2.8.1

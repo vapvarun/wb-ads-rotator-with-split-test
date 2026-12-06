@@ -160,7 +160,7 @@ class Placement_Engine {
 		 * custom placement; `My_Placement` must implement
 		 * `Placement_Interface`. Placements registered after `init` (id est
 		 * after `wbam_placements_init` has fired) still register
-		 * immediately — see `register_placement()`.
+		 * immediately - see `register_placement()`.
 		 *
 		 * @since 3.2.0
 		 * @param Placement_Engine $engine The placement engine instance.
@@ -945,7 +945,7 @@ class Placement_Engine {
 			 * Filter the extra CSS class added to every rendered ad's
 			 * container wrapper.
 			 *
-			 * Plug and play (owner decision, card 10343726590): no Settings
+			 * Plug and play (owner decision): no Settings
 			 * UI field any more. A site's already-stored `container_class`
 			 * is this filter's default, so nothing changes silently; a
 			 * developer who wants a class without a field to click uses

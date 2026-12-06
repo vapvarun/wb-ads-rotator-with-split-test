@@ -41,6 +41,7 @@
 		"verify-flow": "bash bin/verify-data-flow.sh",
 		"arch-checks": "bash ../wb-ad-manager-pro/bin/architecture-checks.sh",
 		"qa:journey-book": "php bin/check-journey-book.php",
+		"hooks:check": "bash bin/check-hooks-documented.sh",
 		"install-hooks": [
 			"@php -r \"chmod('bin/git-hooks/pre-push', 0755);\"",
 			"git config core.hooksPath bin/git-hooks",
@@ -53,6 +54,7 @@
 			"@test",
 			"@plugincheck",
 			"@qa:journey-book",
+			"@hooks:check",
 			"@verify-flow"
 		],
 		"verify-no-test": [
@@ -61,6 +63,7 @@
 			"@arch-checks",
 			"@plugincheck",
 			"@qa:journey-book",
+			"@hooks:check",
 			"@verify-flow"
 		],
 		"dist": "bash bin/build-zips.sh",

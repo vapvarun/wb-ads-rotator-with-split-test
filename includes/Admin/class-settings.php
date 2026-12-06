@@ -1019,7 +1019,7 @@ class Settings {
 		 * Filter the old section slug -> current section slug map.
 		 *
 		 * Old section slugs (pre-3.2.0 layout, or PRO's retired horizontal
-		 * tabs) that now render somewhere else — merged into another
+		 * tabs) that now render somewhere else - merged into another
 		 * section's body (License) or simply renamed (Ad Display,
 		 * Geolocation, Advertising). Map those here so both the nav
 		 * highlight and the body agree on which section is "current".
@@ -1253,8 +1253,7 @@ class Settings {
 			$this->render_settings_page_sections( $ids );
 			/**
 			 * Fires inside the Ads & Display section's one `<form>`, after
-			 * FREE's own cards and before the single Save button (card
-			 * 10343706274: one form, one Save per section) - PRO hooks its Ad
+			 * FREE's own cards and before the single Save button (one form, one Save per section) - PRO hooks its Ad
 			 * Rotation card here (when the rotation module is active). PRO's fields post
 			 * through this same `options.php` submission because
 			 * `wbam_pro_settings` is also registered under this page's
@@ -1287,8 +1286,7 @@ class Settings {
 			$this->render_settings_page_sections( array( 'wbam_links' ) );
 			/**
 			 * Fires inside the Links section's one `<form>`, after the short-link
-			 * settings and before the single Save button (card 10343706274:
-			 * one form, one Save per section).
+			 * settings and before the single Save button (one form, one Save per section).
 			 *
 			 * @since 3.2.0
 			 */
@@ -1317,8 +1315,7 @@ class Settings {
 			$this->render_settings_page_sections( array( 'wbam_geo' ) );
 			/**
 			 * Fires inside the Location section's one `<form>`, after
-			 * visitor geolocation and before the single Save button (card
-			 * 10343706274: one form, one Save per section). PRO's
+			 * visitor geolocation and before the single Save button (one form, one Save per section). PRO's
 			 * classified-maps card writes its own option
 			 * (`wbam_pro_geolocation_settings`) directly - it cannot share
 			 * this page's native `wbam_settings_group` Settings API
@@ -1360,8 +1357,7 @@ class Settings {
 			$this->render_settings_page_sections( $ids );
 			/**
 			 * Fires inside the Privacy & Data section's one `<form>`, after
-			 * FREE's own cards and before the single Save button (card
-			 * 10343706274: one form, one Save per section). PRO's
+			 * FREE's own cards and before the single Save button (one form, one Save per section). PRO's
 			 * analytics/GDPR card posts through this same `options.php`
 			 * submission because `wbam_pro_settings` is also registered
 			 * under this page's `wbam_settings_group`.

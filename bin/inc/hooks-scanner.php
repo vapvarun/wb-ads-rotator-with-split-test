@@ -25,6 +25,7 @@ final class Hook_Site {
 	public int $arg_count = 0; // Number of arguments passed after the hook name.
 	public ?string $doc_summary = null;
 	public array $doc_params = array(); // List of variable names with @param tags.
+	public array $doc_param_types = array(); // @param types, same order as $doc_params.
 	public ?string $doc_since = null;
 	public ?string $doc_return = null;
 	public bool $deprecated = false;
@@ -243,10 +244,15 @@ final class Hooks_Scanner {
 
 	/**
 	 * Parses a /** ... *\/ docblock into summary/@param/@since/@return.
+	 *
+	 * The summary is the prose before the first tag. A line after a tag is
+	 * that tag's continuation (e.g. a wrapped @param description), never
+	 * summary text.
 	 */
 	private static function apply_doc( Hook_Site $site, string $raw ): void {
 		$lines   = preg_split( '/\R/', $raw );
 		$summary = array();
+		$in_tags = false;
 		foreach ( $lines as $line ) {
 			$line = trim( $line );
 			$line = preg_replace( '#^/?\*+/?#', '', $line );
@@ -256,11 +262,12 @@ final class Hooks_Scanner {
 			}
 			if ( 0 === strpos( $line, '@param' ) ) {
 				// Type is everything between "@param" and the variable name,
-				// non-greedy so it stops at the FIRST "$var" — needed because
+				// non-greedy so it stops at the FIRST "$var" - needed because
 				// this codebase's array shape types commonly contain a space
 				// after the comma, e.g. "array<string, int>".
-				if ( preg_match( '/@param\s+.+?\s+(\$\w+)/', $line, $m ) ) {
-					$site->doc_params[] = $m[1];
+				if ( preg_match( '/@param\s+(.+?)\s+(?:\.\.\.)?(\$\w+)/', $line, $m ) ) {
+					$site->doc_params[]      = $m[2];
+					$site->doc_param_types[] = $m[1];
 				}
 			} elseif ( 0 === strpos( $line, '@since' ) ) {
 				$site->doc_since = trim( substr( $line, 6 ) );
@@ -269,15 +276,48 @@ final class Hooks_Scanner {
 			} elseif ( 0 === strpos( $line, '@deprecated' ) ) {
 				$site->deprecated = true;
 			} elseif ( 0 === strpos( $line, '@' ) ) {
-				continue; // Other tags, ignored for this report.
-			} else {
+				// Other tags, ignored for this report.
+			} elseif ( ! $in_tags ) {
 				$summary[] = $line;
+				continue;
 			}
+			$in_tags = true;
 		}
-		// WordPress's "This filter is documented in <file>" is a pointer, not a
-		// description: leave it undocumented so the real docblock wins.
-		if ( ! empty( $summary ) && ! preg_match( '/^This (filter|action|hook) is documented in\b/i', $summary[0] ) ) {
+		// WordPress's "This filter is documented in <file>" (or "below" /
+		// "above" / "elsewhere") is a pointer, not a description: leave it
+		// undocumented so the real docblock wins.
+		if ( ! empty( $summary ) && ! preg_match( '/^This (filter|action|hook) is documented (in|below|above|elsewhere)\b/i', $summary[0] ) ) {
 			$site->doc_summary = implode( ' ', $summary );
 		}
+	}
+
+	/**
+	 * Makes docblock text safe for the public developer reference: drops
+	 * internal tracker references (Basecamp card / ticket ids, QA round and
+	 * matrix cell labels), turns em/en dashes into plain hyphens and escapes
+	 * table pipes. Source comments keep their ids; only the output changes.
+	 */
+	public static function public_text( string $text ): string {
+		$id = '#?\d{6,}';
+		$patterns = array(
+			// "card 10343726590", "cards 1057..., 1057...", "ticket #123456", "Basecamp 1057...".
+			'/\b(?:cards?|tickets?|basecamp(?:\s+card)?)\s*' . $id . '(?:\s*(?:,|\/|and|&)\s*' . $id . ')*/i',
+			'/\bQA\s+round\s+\d+[a-z]?\b/i',
+			'/\bmatrix\s+[A-Z]{1,2}\d+\b/',
+			'/\b\d{9,}\b/', // Any other bare tracker id.
+		);
+		// Mark each removal with \0 so the tidy-up below only touches the
+		// punctuation a removal left behind, never the rest of the text.
+		$text = preg_replace( $patterns, "\0", $text );
+		$text = preg_replace( '/(?<=[.!?])\s*\0\s*\./', '', $text );          // "out. Card 1." -> "out.".
+		$text = preg_replace( '/\(\s*[,:;]?\s*\0[\s\0]*\)/', "\0", $text );   // "(card 1)" -> "".
+		$text = preg_replace( '/\(\s*\0\s*[,:;]?\s*/', '(', $text );          // "(card 1: one" -> "(one".
+		$text = preg_replace( '/\s*[,:;]?\s*\0\s*\)/', ')', $text );          // "decision, card 1)" -> "decision)".
+		$text = preg_replace( '/\s*\0\s*([.,;:])/', '$1', $text );             // "fixed card 1." -> "fixed.".
+		$text = str_replace( "\0", ' ', $text );
+		$text = preg_replace( '/\s*[\x{2014}\x{2013}]\s*/u', ' - ', $text );
+		$text = preg_replace( '/\s{2,}/', ' ', $text );
+		$text = trim( $text );
+		return str_replace( '|', '\\|', trim( $text ) );
 	}
 }

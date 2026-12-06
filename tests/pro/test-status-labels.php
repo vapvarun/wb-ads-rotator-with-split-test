@@ -97,6 +97,15 @@ class Test_Status_Labels extends Pro_Test_Case {
 		$this->assertSame( 'Dismissed', Status_Labels::get_label( 'report', 'dismissed' ) );
 	}
 
+	public function test_a_running_ad_campaign_or_order_reads_live_never_active(): void {
+		// The portal says Live; the owner's screens must say the same word.
+		// Active stays only for on/off items and accounts (switch, advertiser).
+		foreach ( array( 'ad', 'ad_submission', 'campaign', 'ab_test', 'classified' ) as $domain ) {
+			$this->assertNotContains( 'Active', Status_Labels::all( $domain ), $domain . ' must not say Active.' );
+		}
+		$this->assertSame( 'Live', Status_Labels::get_label( 'campaign', 'active' ) );
+	}
+
 	public function test_unknown_status_falls_back_to_a_readable_label_not_a_raw_slug(): void {
 		$this->assertSame( 'Some weird value', Status_Labels::get_label( 'campaign', 'some_weird_value' ) );
 	}

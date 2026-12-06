@@ -4,14 +4,15 @@
  * Regenerates the "Hooks and Filters" developer-guide reference and the
  * hooks inventory in audit/manifest.json from source docblocks.
  *
- * Scans includes/ and the main plugin file for do_action()/apply_filters()
- * (+ _ref_array/_deprecated variants) calls whose hook name starts with
- * 'wbam_', reads the docblock immediately above each call site, and writes:
+ * Scans includes/, templates/, blocks/ and the main plugin file for
+ * do_action()/apply_filters() (+ _ref_array/_deprecated variants) calls
+ * whose hook name starts with 'wbam_', reads the docblock immediately above
+ * each call site, and writes:
  *
- *   1. docs/website/developer-guide/010-hooks-and-filters.md — replaces the
+ *   1. docs/website/developer-guide/010-hooks-and-filters.md - replaces the
  *      block between the BEGIN/END GENERATED markers. Everything outside the
  *      markers (intro prose, recipes, deprecated section) is preserved.
- *   2. audit/manifest.json — replaces the "hooks" key with the current
+ *   2. audit/manifest.json - replaces the "hooks" key with the current
  *      inventory (name, type, file, line, dynamic flag, documented flag).
  *
  * Usage:
@@ -26,7 +27,7 @@ require __DIR__ . '/inc/hooks-scanner.php';
 
 use WBAM\Bin\Hooks_Scanner;
 
-$root      = dirname( __DIR__ );
+$root       = dirname( __DIR__ );
 $check_only = in_array( '--check', $argv, true );
 
 $sites = Hooks_Scanner::scan(
@@ -35,8 +36,8 @@ $sites = Hooks_Scanner::scan(
 	array( 'wb-ads-rotator-with-split-test.php' )
 );
 
-// Dedupe by hook name, keeping the first documented occurrence if any is
-// documented, else the first occurrence.
+// Dedupe by hook name, keeping the documented occurrence with the most
+// @param tags (same rule as check-hooks-documented.php), else the first one.
 $by_name = array();
 foreach ( $sites as $site ) {
 	$key = $site->name;
@@ -44,7 +45,10 @@ foreach ( $sites as $site ) {
 		$by_name[ $key ] = array( 'best' => $site, 'sites' => array() );
 	}
 	$by_name[ $key ]['sites'][] = $site;
-	if ( null !== $site->doc_summary && null === $by_name[ $key ]['best']->doc_summary ) {
+	$best = $by_name[ $key ]['best'];
+	if ( null !== $site->doc_summary
+		&& ( null === $best->doc_summary || count( $site->doc_params ) > count( $best->doc_params ) )
+	) {
 		$by_name[ $key ]['best'] = $site;
 	}
 }
@@ -63,7 +67,7 @@ foreach ( $by_name as $name => $group ) {
 
 	// A hook name that ONLY ever fires via do_action_deprecated()/
 	// apply_filters_deprecated() is a deprecated alias for a replacement
-	// hook, not an undocumented one — list it separately with its
+	// hook, not an undocumented one - list it separately with its
 	// replacement and version instead of the doc/no-doc tables.
 	$all_deprecated = true;
 	foreach ( $group['sites'] as $s ) {
@@ -84,10 +88,15 @@ foreach ( $by_name as $name => $group ) {
 		continue;
 	}
 
+	$args = array();
+	foreach ( $best->doc_params as $i => $param ) {
+		$type   = $best->doc_param_types[ $i ] ?? '';
+		$args[] = '`' . str_replace( '|', '\\|', trim( $type . ' ' . $param ) ) . '`';
+	}
 	$row = array(
 		'name'  => $name,
-		'args'  => implode( ', ', $best->doc_params ),
-		'desc'  => $best->doc_summary ?? '',
+		'args'  => implode( ', ', $args ),
+		'desc'  => Hooks_Scanner::public_text( $best->doc_summary ?? '' ),
 		'where' => $best->file . ':' . $best->line,
 	);
 	if ( 'action' === $best->type ) {
@@ -126,7 +135,7 @@ function name_list( array $rows ) {
 
 /**
  * Renders the Deprecated table: old hook name, type, its replacement, and
- * the version it was deprecated in — sourced from the do_action_deprecated()/
+ * the version it was deprecated in - sourced from the do_action_deprecated()/
  * apply_filters_deprecated() call itself, not a docblock (these shims
  * intentionally carry no @since/@param; they exist only to keep old
  * listeners firing with a core _doing_it_wrong()-style notice).
@@ -143,26 +152,26 @@ function deprecated_table( array $rows ) {
 	return $out;
 }
 
-$generated  = "<!-- BEGIN GENERATED HOOKS REFERENCE — DO NOT EDIT BY HAND. Run: php bin/generate-hooks-reference.php -->\n\n";
+$begin      = '<!-- BEGIN GENERATED HOOKS REFERENCE - DO NOT EDIT BY HAND. Run: php bin/generate-hooks-reference.php -->';
+$end        = '<!-- END GENERATED HOOKS REFERENCE -->';
+$generated  = $begin . "\n\n";
 $generated .= "### Actions (documented)\n\n" . table( $actions_documented, array( 'Hook', 'Arguments', 'Fires when' ) ) . "\n";
 $generated .= "### Filters (documented)\n\n" . table( $filters_documented, array( 'Hook', 'Arguments', 'Filters' ) ) . "\n";
 $generated .= "### Not yet documented\n\nThese hooks exist in the code but have no docblock summary yet. Run `bash bin/check-hooks-documented.sh` to see the full gate report; add a docblock at the call site and re-run the generator to move an entry into the tables above.\n\n";
 $generated .= "**Actions:**\n\n" . name_list( $actions_undocumented ) . "\n";
 $generated .= "**Filters:**\n\n" . name_list( $filters_undocumented ) . "\n";
-$generated .= "### Deprecated\n\nA hook below still fires (existing listeners keep working, with a core `_doing_it_wrong()`-style notice) but should be moved to its replacement — the old name is removed after a full minor-version cycle.\n\n" . deprecated_table( $deprecated_rows ) . "\n";
+$generated .= "### Deprecated\n\nA hook below still fires (existing listeners keep working, with a core `_doing_it_wrong()`-style notice) but should be moved to its replacement - the old name is removed after a full minor-version cycle.\n\n" . deprecated_table( $deprecated_rows ) . "\n";
 $generated .= "<!-- END GENERATED HOOKS REFERENCE -->\n";
 
 // --- Merge into the doc file -----------------------------------------------
 
 $doc_path = $root . '/docs/website/developer-guide/010-hooks-and-filters.md';
-$existing = is_file( $doc_path ) ? file_get_contents( $doc_path ) : "# Hooks and Filters\n\n<!-- BEGIN GENERATED HOOKS REFERENCE — DO NOT EDIT BY HAND. Run: php bin/generate-hooks-reference.php -->\n<!-- END GENERATED HOOKS REFERENCE -->\n";
+$existing = is_file( $doc_path ) ? file_get_contents( $doc_path ) : "# Hooks and Filters\n\n" . $begin . "\n" . $end . "\n";
 
-$begin = '<!-- BEGIN GENERATED HOOKS REFERENCE — DO NOT EDIT BY HAND. Run: php bin/generate-hooks-reference.php -->';
-$end   = '<!-- END GENERATED HOOKS REFERENCE -->';
-
-if ( false !== strpos( $existing, $begin ) && false !== strpos( $existing, $end ) ) {
-	$pattern = '/' . preg_quote( $begin, '/' ) . '.*?' . preg_quote( $end, '/' ) . '/s';
-	$new_doc = preg_replace( $pattern, rtrim( $generated ), $existing );
+// Match the BEGIN marker loosely: older pages carry an em dash in it.
+$pattern = '/<!-- BEGIN GENERATED HOOKS REFERENCE\b.*?-->.*?' . preg_quote( $end, '/' ) . '/s';
+if ( preg_match( $pattern, $existing ) ) {
+	$new_doc = preg_replace_callback( $pattern, static fn() => rtrim( $generated ), $existing );
 } else {
 	$new_doc = rtrim( $existing ) . "\n\n" . $generated;
 }
@@ -178,7 +187,7 @@ if ( ! is_array( $manifest ) ) {
 }
 
 // manifest.json already carries a hand-maintained "hooks_fired" array
-// (schema: name/type/args/where/purpose) — merge into it rather than adding
+// (schema: name/type/args/where/purpose) - merge into it rather than adding
 // a parallel key. Existing "purpose" text (often hand-written) is preserved;
 // only "type"/"args"/"where" are kept in sync with the source, and a
 // "purpose" is filled in from the source docblock only when the existing
