@@ -72,6 +72,50 @@ class Test_Spend_Reserved_And_Ledger_Labels extends Pro_Test_Case {
 		$this->assertMatchesRegularExpression( '/Total spent<\/th>\s*<td class="wbam-num"><strong>\$1\.50/', $html );
 	}
 
+	public function test_spent_on_campaigns_counts_every_campaign_not_the_latest_fifty(): void {
+		global $wpdb;
+		Advertiser_Manager::get_instance()->adjust_balance( $this->advertiser->id, 20.55, 'Bank transfer', Revenue_Ledger::SOURCE_OFFLINE_PAYMENT );
+
+		// Two running campaigns, 1.50 spent each; the first is older than the 50 listed.
+		foreach ( array( 'Old spender', 'New spender' ) as $name ) {
+			$campaign = Campaign_Manager::get_instance()->create(
+				array(
+					'advertiser_id'  => $this->advertiser->id,
+					'name'           => $name,
+					'pricing_model'  => 'cpc',
+					'price_per_unit' => 0.5,
+					'budget'         => 10.0,
+					'status'         => 'draft',
+				)
+			);
+			$this->assertNotWPError( Campaign_Manager::get_instance()->update_status( (int) $campaign->id, 'active' ) );
+			$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'spent' => 1.5 ), array( 'id' => (int) $campaign->id ) );
+			if ( 'Old spender' === $name ) {
+				$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'created_at' => '2020-01-01 00:00:00' ), array( 'id' => (int) $campaign->id ) );
+			}
+		}
+		for ( $i = 0; $i < 50; $i++ ) {
+			$wpdb->insert(
+				$wpdb->prefix . 'wbam_campaigns',
+				array(
+					'advertiser_id' => $this->advertiser->id,
+					'name'          => 'Draft ' . $i,
+					'pricing_model' => 'cpc',
+					'status'        => 'draft',
+					'created_at'    => current_time( 'mysql', true ),
+				)
+			);
+		}
+
+		$advertiser = $this->advertiser;
+		ob_start();
+		include WBAM_PRO_PATH . 'templates/portal/tabs/wallet.php';
+		$html = ob_get_clean();
+
+		$this->assertMatchesRegularExpression( '/Spent on campaigns<\/th>\s*<td class="wbam-num"><strong>\$3\.00/', $html, 'Both campaigns, not only those in the latest 50.' );
+		$this->assertStringContainsString( 'the total covers all of them', $html );
+	}
+
 	public function test_ledger_rows_keep_cents_say_what_they_are_and_read_site_time(): void {
 		Advertiser_Manager::get_instance()->adjust_balance( $this->advertiser->id, 20.55, 'Bank transfer', Revenue_Ledger::SOURCE_OFFLINE_PAYMENT );
 		Advertiser_Manager::get_instance()->adjust_balance( $this->advertiser->id, 5, 'Welcome gift', Revenue_Ledger::SOURCE_COMPLIMENTARY_CREDIT );
