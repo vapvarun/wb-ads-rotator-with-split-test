@@ -40,7 +40,8 @@ class Test_Control_Dead_Coupon_And_Role_Doc extends Pro_Test_Case {
 	public function test_role_matrix_names_only_checked_capabilities(): void {
 		$doc = (string) file_get_contents( WBAM_PRO_PATH . 'audit/ROLE_MATRIX.md' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		// Old doc: "one custom capability (`manage_wbam_ads`)", checked nowhere in the code.
-		$this->assertStringContainsString( 'no custom capability', $doc );
+		// 3.2.0: the one custom capability is the moderation one the code checks (card 10579127697).
+		$this->assertStringContainsString( '`' . \WBAM_Pro\Core\Installer::REVIEW_CAP . '`', $doc );
 		$this->assertStringNotContainsString( '(or `manage_wbam_ads`)', $doc );
 		$this->assertStringContainsString( '`manage_options`', $doc );
 	}
