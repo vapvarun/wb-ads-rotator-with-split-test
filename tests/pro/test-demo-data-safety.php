@@ -686,4 +686,34 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 		$this->assertSame( 'not_created', $reasons[ get_userdata( $real )->user_login ] );
 		$this->assertStringContainsString( '(a sample account you changed).', \WBAM_Pro\Core\Pro_Admin::demo_kept_line( array( 'label' => 'x', 'reason' => 'sample_changed' ) ) );
 	}
+
+	/**
+	 * A sample classified's own delete (cascade_delete_classified_data())
+	 * takes its images first; they still count, so the notice equals the
+	 * images actually gone (card 10579048295).
+	 */
+	public function test_images_a_classifieds_own_delete_takes_are_counted(): void {
+		global $wpdb;
+		$post_id = (int) self::factory()->post->create( array( 'post_type' => 'wbam-classified', 'post_title' => 'Sample classified' ) );
+		update_post_meta( $post_id, '_wbam_is_demo', 1 );
+		$seller  = Advertiser_Manager::get_instance()->get_or_create( (int) self::factory()->user->create() );
+		$wpdb->insert( $wpdb->prefix . 'wbam_classifieds', array( 'post_id' => $post_id, 'advertiser_id' => $seller->id, 'created_at' => gmdate( 'Y-m-d H:i:s' ) ) ); // phpcs:ignore WordPress.DB
+		$row    = (int) $wpdb->insert_id;
+		$images = array(
+			(int) self::factory()->attachment->create( array( 'post_parent' => $post_id, 'post_mime_type' => 'image/jpeg' ) ),
+			(int) self::factory()->attachment->create( array( 'post_parent' => $post_id, 'post_mime_type' => 'image/jpeg' ) ),
+		);
+		update_option( \WBAM_Demo_Data_Generator::DEMO_IDS_OPTION, array( 'classifieds' => array( $post_id ) ) );
+		$manager = \WBAM_Pro\Modules\Classifieds\Classified_Manager::get_instance();
+		if ( false === has_action( 'before_delete_post', array( $manager, 'cascade_delete_classified_data' ) ) ) {
+			add_action( 'before_delete_post', array( $manager, 'cascade_delete_classified_data' ), 10, 2 );
+		}
+		$this->assertGreaterThan( 0, $row, 'The classified row exists, so its own delete takes the images.' );
+
+		$generator = new \WBAM_Demo_Data_Generator();
+		$generator->delete_tracked_demo_data();
+
+		$this->assertSame( array( null, null ), array_map( 'get_post', $images ) );
+		$this->assertSame( 2, $generator->removed_by_kind['attachments'] ?? 0, 'Both images are counted.' );
+	}
 }
