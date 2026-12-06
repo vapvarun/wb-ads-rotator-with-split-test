@@ -62,4 +62,18 @@ class Test_Classified_Featured_First extends Pro_Test_Case {
 		$this->assertStringNotContainsString( "esc_html__( 'Length'", $form );
 		$this->assertStringNotContainsString( "'Promotions'", $form );
 	}
+
+	public function test_card_without_photo_upgrade_length_and_sent_notice_read_plainly(): void {
+		$card = (string) file_get_contents( WBAM_PRO_PATH . 'templates/classifieds/content.php' );
+		$this->assertStringContainsString( "'No photo'", $card, 'A listing with no photo shows a labelled placeholder, not a blank box.' );
+		$css = (string) file_get_contents( WBAM_PRO_PATH . 'assets/css/classified.css' );
+		$this->assertMatchesRegularExpression( '/\.wbam-card-image \.wbam-no-image \{[^}]*background: var\(--wbam-surface-alt\);/s', $css, 'Token-driven, so dark mode follows.' );
+
+		$form = (string) file_get_contents( WBAM_PRO_PATH . 'templates/portal/classified-form.php' );
+		$this->assertStringContainsString( 'then listed as normal until it ends', $form, 'The upgrade card says what happens after its days.' );
+
+		$handler = (string) file_get_contents( WBAM_PRO_PATH . 'includes/Modules/Classifieds/Shortcodes/class-ajax-handler.php' );
+		$this->assertStringContainsString( '"%s" sent. Waiting for the site owner to review it.', $handler );
+		$this->assertStringContainsString( "'\"%s\" is live.'", $handler );
+	}
 }
