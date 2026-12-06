@@ -270,7 +270,7 @@ inventory in `audit/manifest.json`.
 | `wbam_analytics_raw_retention_days` | `int $days` | Filters how many days raw analytics events are kept. Older events are summed into wbam_analytics_daily and deleted, so lifetime totals are unchanged. |
 | `wbam_analytics_row` | `array $row`, `int $ad_id`, `string $type`, `string $placement` | Filter the analytics row before it is written. Pro adds its columns (campaign, hashed IP, browser, page URL) here. Remove `country` to keep the row without one (it is then not looked up). |
 | `wbam_asset_suffix` | `string $suffix`, `string $relative_path` | Filter the minification suffix an asset URL resolves to. Exists so the test suite can drive the SCRIPT_DEBUG-on (source file) path without defining the SCRIPT_DEBUG constant globally, which would leak into every other test in the run. |
-| `wbam_billable_event_cap` | `int $cap`, `string $type`, `int $ad_id` | Filter how many impressions or clicks of one ad one visitor (IP and browser) may be billed in an hour. |
+| `wbam_billable_event_cap` | `int $cap`, `string $type`, `int $ad_id` | Filter how many impressions or clicks of one ad one visitor (IP address) may be billed in an hour. |
 | `wbam_bot_patterns` | `string[] $bot_patterns` | Filter the user-agent fragments treated as bots. |
 | `wbam_classifieds_label` | `string $label`, `string $form` | Filters the site's name for a classified item on Free screens. |
 | `wbam_cloudflare_ip_ranges` | `string[] $ranges` | Filter the Cloudflare edge ranges trusted for CF-Connecting-IP. |
