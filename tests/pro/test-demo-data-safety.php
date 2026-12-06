@@ -460,4 +460,59 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 		$this->assertNotFalse( get_userdata( $real_user ), 'A real account stays.' );
 		$this->assertSame( 1, $generator->removed_by_kind['users'] ?? 0 );
 	}
+
+	/**
+	 * The real upgrade order: 3.1.x data, then the 3.2 upgrade (which rotates
+	 * the sample logins off 'demo123!'), then Remove all sample content. The
+	 * upgrade marks the accounts it made first, so they still go; a real
+	 * account at a demo login, and links or packages the owner changed, stay.
+	 */
+	public function test_31_sample_content_is_removed_after_the_32_upgrade(): void {
+		global $wpdb;
+		$made    = (int) wp_create_user( 'fashionbrand', 'demo123!', 'fashion@example.com' );
+		$adopted = (int) wp_create_user( 'localshop', 'owners-own-pass-' . wp_generate_password( 8, false ), 'shop@example.com' );
+		$real    = (int) self::factory()->user->create();
+
+		$link    = static function ( $slug, $url ) use ( $wpdb ) {
+			$wpdb->insert( $wpdb->prefix . 'wbam_links', array( 'name' => $slug, 'slug' => $slug, 'destination_url' => $url, 'status' => 'active' ) ); // phpcs:ignore WordPress.DB
+			return (int) $wpdb->insert_id;
+		};
+		$package = static function ( $name, $description ) use ( $wpdb ) {
+			$wpdb->insert( $wpdb->prefix . 'wbam_packages', array( 'name' => $name, 'description' => $description, 'status' => 'active' ) ); // phpcs:ignore WordPress.DB
+			return (int) $wpdb->insert_id;
+		};
+		$sample_link     = $link( 'amazon-best', 'https://amazon.com/bestsellers?tag=demo-20' );
+		$owner_link      = $link( 'wp-guide', 'https://example.com/our-own-guide' );
+		$sample_package  = $package( 'Starter Package', 'Perfect for small businesses testing the waters. Get started with basic banner advertising.' );
+		$owner_package   = $package( 'Basic Package', 'Our own basic plan.' );
+
+		// What 3.1.x left: a registry with no version and no ledger key.
+		update_option(
+			\WBAM_Demo_Data_Generator::DEMO_IDS_OPTION,
+			array(
+				'users'    => array( $made, $adopted ),
+				'links'    => array( $sample_link, $owner_link ),
+				'packages' => array( $sample_package, $owner_package ),
+			)
+		);
+
+		( new \ReflectionMethod( \WBAM_Pro\Core\Installer::class, 'upgrade_to_4_3_1' ) )->invoke( null );
+
+		$this->assertFalse( wp_check_password( 'demo123!', get_userdata( $made )->user_pass, $made ), 'The upgrade still rotates the published password.' );
+		$this->assertSame( '1', (string) get_user_meta( $made, \WBAM_Demo_Data_Generator::MARKER_31, true ), 'It marks the account first.' );
+		$this->assertSame( '', (string) get_user_meta( $adopted, \WBAM_Demo_Data_Generator::MARKER_31, true ), 'A real account at a demo login is not marked.' );
+
+		$installed = \WBAM_Demo_Data_Generator::count_tracked_demo_data();
+		$this->assertSame( array( 1, 1, 1 ), array( $installed['users'], $installed['links'], $installed['packages'] ), 'Currently installed counts what Remove will take.' );
+
+		$generator = new \WBAM_Demo_Data_Generator();
+		$generator->delete_tracked_demo_data();
+
+		$this->assertFalse( get_userdata( $made ), 'The 3.1-made account goes after the upgrade.' );
+		$this->assertNotFalse( get_userdata( $adopted ) );
+		$this->assertNotFalse( get_userdata( $real ) );
+		$row = static fn( $table, $id ) => (int) $wpdb->get_var( $wpdb->prepare( "SELECT COUNT(*) FROM {$wpdb->prefix}{$table} WHERE id = %d", $id ) ); // phpcs:ignore WordPress.DB
+		$this->assertSame( array( 0, 1, 0, 1 ), array( $row( 'wbam_links', $sample_link ), $row( 'wbam_links', $owner_link ), $row( 'wbam_packages', $sample_package ), $row( 'wbam_packages', $owner_package ) ), 'Unchanged sample link and package go; changed ones stay.' );
+		$this->assertSame( 3, $generator->skipped_count, 'Only the matched account and the changed link and package are reported as kept.' );
+	}
 }
