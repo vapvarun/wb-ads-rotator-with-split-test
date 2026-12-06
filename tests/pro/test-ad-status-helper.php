@@ -540,7 +540,9 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$this->assertSame( array( $campaign => $start ), \WBAM_Pro\Modules\Campaigns\Campaign_Manager::future_starts( array( $campaign ) ) );
 		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ) ), array( 'id' => $campaign ) );
 		$this->assertSame( array(), \WBAM_Pro\Modules\Campaigns\Campaign_Manager::future_starts( array( $campaign ) ) );
-		$this->assertStringContainsString( 'kept as payment', $manager->approve_confirm( $submission ), 'A start already passed reads as before.' );
+		$this->assertSame( 'Approve "Probe ad"? It goes live, and the $29.99 held since it was sent now pays for it.', $manager->approve_confirm( $submission ), 'A start already passed: the held money pays for it, said plainly.' );
+		// The list row says the same, never "held when it was submitted, or taken from their Balance now".
+		$this->assertSame( 'Approve "Probe ad"? It goes live, and the $29.99 held since it was sent now pays for it.', $manager->approve_confirm( $submission, false, $package, $this->advertiser, '' ) );
 	}
 
 	/**
