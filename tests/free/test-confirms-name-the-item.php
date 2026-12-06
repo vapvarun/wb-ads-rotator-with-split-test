@@ -119,6 +119,14 @@ class Test_Confirms_Name_The_Item extends \WP_UnitTestCase {
 	 * Approve with no confirm sent a submission live by accident). A link
 	 * that opens a form (reject with a reason) is its own confirm step.
 	 */
+	/**
+	 * Row actions that open their own confirm screen instead of a dialog.
+	 */
+	private const ROW_OPENS_A_CONFIRM_SCREEN = array(
+		'class-advertisers-list-table.php approve_advertiser' => 'opens the advertiser page at its Approve form, with the billing mode (card 10579127496)',
+		'class-advertisers-list-table.php delete'             => 'opens the warning screen: what runs and is held, then Delete (card 10579127496)',
+	);
+
 	public function test_destructive_row_actions_ask_first(): void {
 		$roots = array( dirname( __DIR__, 2 ) );
 		if ( defined( 'WBAM_PRO_PATH' ) ) {
@@ -136,7 +144,7 @@ class Test_Confirms_Name_The_Item extends \WP_UnitTestCase {
 						continue;
 					}
 					$format = $line . ( $lines[ $n + 1 ] ?? '' );
-					if ( false === strpos( $format, 'data-wbam-confirm' ) && false === strpos( $format, '<button' ) ) {
+					if ( false === strpos( $format, 'data-wbam-confirm' ) && false === strpos( $format, '<button' ) && ! isset( self::ROW_OPENS_A_CONFIRM_SCREEN[ basename( $file->getPathname() ) . ' ' . $m[1] ] ) ) {
 						$bad[] = basename( $file->getPathname() ) . ':' . ( $n + 1 ) . ' ' . $m[1];
 					}
 				}

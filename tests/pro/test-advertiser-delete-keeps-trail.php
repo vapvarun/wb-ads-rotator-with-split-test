@@ -157,6 +157,7 @@ class Test_Advertiser_Delete_Keeps_Trail extends Pro_Test_Case {
 
 		// Its ads stop serving, even switched back on by hand.
 		$this->assertSame( '0', get_post_meta( $ad_id, '_wbam_enabled', true ) );
+		$this->assertSame( '1', get_post_meta( $ad_id, Advertiser_Manager::DELETED_OWNER_META, true ) );
 		update_post_meta( $ad_id, '_wbam_enabled', '1' );
 		$this->assertFalse( apply_filters( 'wbam_should_display_ad', true, $ad_id ) );
 
@@ -182,6 +183,10 @@ class Test_Advertiser_Delete_Keeps_Trail extends Pro_Test_Case {
 
 		// Negative: an ad with no advertiser is untouched.
 		$house = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad' ) );
+		$this->assertTrue( $fresh->hide_ads_of_stopped_advertisers( true, $house ) );
+
+		// Negative: an ad naming an advertiser row that never existed (an import, a fixture) is not taken for a deleted one.
+		update_post_meta( $house, '_wbam_advertiser_id', 99999999 );
 		$this->assertTrue( $fresh->hide_ads_of_stopped_advertisers( true, $house ) );
 	}
 
