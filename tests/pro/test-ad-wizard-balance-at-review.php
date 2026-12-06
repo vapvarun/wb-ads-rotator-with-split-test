@@ -53,9 +53,10 @@ class Test_Ad_Wizard_Balance_At_Review extends Pro_Test_Case {
 		$this->assertStringNotContainsString( 'window.location.href = purchaseUrl', $body );
 	}
 
-	/** The always-visible Review-step "Buy credits" link is also new-tab, for the no-JS/keyboard path. */
-	public function test_review_banner_buy_credits_link_opens_a_new_tab(): void {
+	/** The pay step has no Add funds link of its own: the order box shows the Balance and the rest is paid there, or requested on a manual site. */
+	public function test_review_banner_has_no_second_balance_panel(): void {
 		$html = (string) file_get_contents( WBAM_PRO_PATH . 'templates/portal/partials/cost-balance-banner.php' );
-		$this->assertStringContainsString( 'target="_blank"', $html );
+		$this->assertStringNotContainsString( 'wbam-credit-banner__cta', $html );
+		$this->assertStringNotContainsString( 'This submission', $html );
 	}
 }

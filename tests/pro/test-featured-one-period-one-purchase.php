@@ -171,9 +171,9 @@ class Test_Featured_One_Period_One_Purchase extends Pro_Test_Case {
 		$banner = (string) file_get_contents( WBAM_PRO_PATH . 'templates/portal/partials/cost-balance-banner.php' );
 		$js     = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
 
-		$this->assertStringContainsString( 'Short by', $banner, 'A shortfall reads "Short by $X", not a negative balance.' );
+		$this->assertStringNotContainsString( 'data-wbam-remaining', $banner, 'The figures are in the order box; the banner has no second Balance / Short by panel.' );
 		$this->assertStringNotContainsString( 'data-wbam-timing', $banner, 'The Review cost note already says when credits are charged.' );
 		$this->assertStringNotContainsString( '−', $js, 'No negative balance is printed any more.' );
-		$this->assertStringContainsString( "find('.wbam-credit-banner__cta').toggle(cost > 0)", $js, 'Buy credits hides when nothing is owed.' );
+		$this->assertStringContainsString( '$banner.toggle(cost > 0', $js, 'Nothing owed: no pay step at all.' );
 	}
 }

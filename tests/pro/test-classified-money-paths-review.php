@@ -22,6 +22,7 @@ namespace WBAM\Tests\Pro;
 use WBAM_Pro\Admin\Classified_Meta_Box;
 use WBAM_Pro\Core\Credits_Bridge;
 use WBAM_Pro\Core\Cron_Manager;
+use WBAM_Pro\Core\Pay_Target;
 use WBAM_Pro\Core\Revenue_Ledger;
 use WBAM_Pro\Core\Revenue_Query;
 use WBAM_Pro\Core\Settings_Helper;
@@ -89,10 +90,9 @@ class Test_Classified_Money_Paths_Review extends Pro_Test_Case {
 
 	/** Balance in without the wbam_credits_added funding pass (an admin grant seen before the hook). */
 	private function fund_quietly( int $minor ): void {
-		$manager = Classified_Manager::get_instance();
-		remove_action( 'wbam_credits_added', array( $manager, 'fund_awaiting_for_user' ), 25 );
+		remove_action( 'wbam_credits_added', array( Pay_Target::class, 'fund' ), 20 );
 		$this->fund( $minor );
-		add_action( 'wbam_credits_added', array( $manager, 'fund_awaiting_for_user' ), 25 );
+		add_action( 'wbam_credits_added', array( Pay_Target::class, 'fund' ), 20, 3 );
 	}
 
 	private function drain(): void {
@@ -224,17 +224,15 @@ class Test_Classified_Money_Paths_Review extends Pro_Test_Case {
 		$old     = $this->send( 'Old cheap chair', 1 ); // $5.
 		$named   = $this->send( 'Named bike', 2 );      // $15.
 
-		// The seller starts the checkout from Named bike's Pay now (online_pay_for() return URL).
-		$pay                 = $manager->pay_now( $named );
-		$_POST['return_url'] = $pay['return_url'];
-		apply_filters( 'wbcom_credits_checkout_item_name', 'Named bike', Credits_Bridge::SLUG, array(), $this->user );
-		unset( $_POST['return_url'] );
+		// The seller's checkout from Named bike's Pay now (Pay_Target keeps it against its session).
+		$this->assertSame( array( 'type' => 'listing', 'id' => (int) $named->id ), Pay_Target::from_url( $manager->pay_now( $named )['return_url'] ) );
+		add_user_meta( $this->user, Pay_Target::META, array( 'session' => 'cs_test_named', 'type' => 'listing', 'id' => (int) $named->id, 'time' => time() ) );
 
-		$this->fund( 1500 );
+		\Wbcom\Credits\Credits::topup( 'wbam-pro', $this->user, 1500, 'gateway:stripe:cs_test_named' );
 
 		$this->assertSame( 'pending', $manager->get( (int) $named->id )->status, 'The listing that was paid for is sent.' );
 		$this->assertSame( 'awaiting_payment', $manager->get( (int) $old->id )->status );
-		$this->assertSame( '', (string) get_user_meta( $this->user, Classified_Manager::PAY_TARGET, true ), 'Used once.' );
+		$this->assertSame( array(), get_user_meta( $this->user, Pay_Target::META ), 'Used once.' );
 	}
 
 	/** Item 7: two rejects racing refund once. */
