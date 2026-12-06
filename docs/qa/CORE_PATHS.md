@@ -9,14 +9,14 @@ Last confirmed: PROVISIONAL 2026-09-24 (seeded by QA; needs one human confirmati
 
 | # | Flow (owner's words) | Role | Surface | Why it is core (evidence) | Journey | Free/Pro |
 |---|---|---|---|---|---|---|
-| 1 | I create an image ad, tick a placement, publish, and see it on my site | admin, then anon | Ads > Add New -> any post | Zero-config path; first CTA on the empty Ads list | audit/journeys/admin/01-create-publish-ad.md, customer/01 | Free |
-| 2 | Header, footer, in-content and after-paragraph ads render on my theme, desktop and phone | anon | single post, home | Wizard sample ads use these; readme lead | customer/01 | Free |
-| 3 | I limit an ad by page type, device, logged-in state, role and schedule | admin -> anon | Display Rules, Visitor Conditions, Schedule | Every ad editor shows these metaboxes | - | Free |
-| 4 | Several ads in one slot rotate by priority, and impressions/clicks are counted | anon -> admin | slot on a post; ad Performance metabox | Plugin name promise ("rotator") | customer/02 | Free |
-| 5 | I run Google AdSense (unit or Auto Ads) and it respects cookie consent | admin -> anon | Settings > AdSense, Privacy | Readme lead; consent plugins listed | - | Free |
-| 6 | I cloak an affiliate link at /go/slug and see its clicks | admin -> anon | Links menu | Own top-level menu | - | Free |
-| 7 | The setup wizard creates sample ads I can see on my site | admin | index.php?page=wbam-setup | First-run notice | - | Free |
-| 8 | Ads show in BuddyPress activity/directories and bbPress forums | anon, member | BP/bbPress pages | Community-plugin audience | - | Free |
+| 1 | I create an image ad, tick a placement, publish, and see it on my site | admin, then anon | Ads > Add New -> any post | Zero-config path; first CTA on the empty Ads list | J1 (audit/journeys/admin/01-create-publish-ad.md, customer/01) | Free |
+| 2 | Header, footer, in-content and after-paragraph ads render on my theme, desktop and phone | anon | single post, home | Wizard sample ads use these; readme lead | J11 (customer/01) | Free |
+| 3 | I limit an ad by page type, device, logged-in state, role and schedule | admin -> anon | Display Rules, Visitor Conditions, Schedule | Every ad editor shows these metaboxes | J11 | Free |
+| 4 | Several ads in one slot rotate by priority, and impressions/clicks are counted | anon -> admin | slot on a post; ad Performance metabox | Plugin name promise ("rotator") | J11 (customer/02) | Free |
+| 5 | I run Google AdSense (unit or Auto Ads) and it respects cookie consent | admin -> anon | Settings > AdSense, Privacy | Readme lead; consent plugins listed | J1, J11 | Free |
+| 6 | I cloak an affiliate link at /go/slug and see its clicks | admin -> anon | Links menu | Own top-level menu | J10 | Free |
+| 7 | The setup wizard creates sample ads I can see on my site | admin | index.php?page=wbam-setup | First-run notice | J1 | Free |
+| 8 | Ads show in BuddyPress activity/directories and bbPress forums | anon, member | BP/bbPress pages | Community-plugin audience | J11 | Free |
 
 ## Edge (walk after core)
 

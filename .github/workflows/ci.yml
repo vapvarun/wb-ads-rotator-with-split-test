@@ -118,6 +118,12 @@ jobs:
         working-directory: wp-content/plugins/wb-ads-rotator-with-split-test
         run: composer install --no-interaction --prefer-dist --no-progress
 
+      # Journey book (card 10579116540). With PRO checked out above the
+      # Free/Pro pair check is real; without the token it warns and checks Free.
+      - name: Journey book in step
+        working-directory: wp-content/plugins/wb-ads-rotator-with-split-test
+        run: php bin/check-journey-book.php
+
       # install-wp-tests.sh pulls the test suite over Subversion, and
       # ubuntu-latest images no longer ship it - the scaffold step fails with
       # "svn: command not found" (exit 127) without this.

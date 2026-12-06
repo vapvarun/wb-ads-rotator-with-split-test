@@ -129,6 +129,40 @@ Ads show in the places sold, rotate fairly, never break the page at 390; a click
 
 ---
 
+## Journey files
+
+Each line is one journey file: the repo, its path, and the journeys it walks. `bin/check-journey-book.php` (in both repos) keeps this list, the files, the coverage matrix, CORE_PATHS.md and audit/escapes.json in step. Add a file here in the same change that adds it.
+
+- Pro `audit/journeys/advertiser/01-owner-sets-up-selling.md` J1
+- Pro `audit/journeys/advertiser/02-new-advertiser-one-time-from-zero.md` J2
+- Pro `audit/journeys/advertiser/03-new-advertiser-per-click-from-zero.md` J3
+- Pro `audit/journeys/advertiser/04-new-advertiser-per-view-from-zero.md` J4
+- Pro `audit/journeys/advertiser/05-advertiser-unhappy-paths.md` J5
+- Pro `audit/journeys/advertiser/06-returning-advertiser.md` J6
+- Pro `audit/journeys/advertiser/07-managed-advertiser-no-money.md` J7
+- Pro `audit/journeys/advertiser/08-owner-daily-review-and-revenue.md` J8
+- Pro `audit/journeys/advertiser/09-classifieds-seller-and-buyer.md` J9
+- Free `audit/journeys/customer/10-link-partnership.md` J10
+- Free `audit/journeys/customer/11-visitor-sees-and-clicks-ads.md` J11
+
+Single-check regression journeys (run by `composer journeys`; each sits under the book journey named):
+
+- Free `audit/journeys/admin/01-create-publish-ad.md` J1
+- Free `audit/journeys/admin/02-admin-surfaces-render-clean.md` J8
+- Free `audit/journeys/admin/03-tag-and-bulk-action-ads.md` J8
+- Free `audit/journeys/customer/01-ad-renders-on-frontend.md` J11
+- Free `audit/journeys/customer/02-click-tracking-records-event.md` J11
+- Free `audit/journeys/customer/03-partnership-inquiry-submission.md` J10
+- Free `audit/journeys/customer/04-advertiser-sees-where-credits-went.md` J6
+- Free `audit/journeys/security/01-rest-permission-gates.md` J8
+- Free `audit/journeys/security/02-setup-wizard-blocks-non-admins.md` J1
+- Free `audit/journeys/security/03-advertiser-cannot-reach-another-advertiser.md` J6
+- Pro `audit/journeys/upscale/01-frequency-cap-chain.md` J8
+- Pro `audit/journeys/upscale/02-settings-bridge-link-cloak.md` J8
+- Pro `audit/journeys/upscale/03-credits-then-analytics-write-path.md` J8
+- Pro `audit/journeys/upscale/04-pro-deactivation-graceful.md` J8
+- Pro `audit/journeys/upscale/05-activation-order-determinism.md` J8
+
 ## Coverage matrix (fill at each cycle)
 
 | | One-time | Per click | Per 1,000 views | Managed | Owner |

@@ -155,6 +155,13 @@ Pro (`wb-ad-manager-pro`) adds: classifieds, advertiser portal, **credits/wallet
 
 ---
 
+## Journeys first: QA and developer self-check (owner, 6 Dec 2026)
+
+- QA and developer self-checks start at `docs/qa/JOURNEYS.md` (the same file in Free and Pro), not at the card. Cards are checked inside the journey they belong to.
+- Ready for Testing needs the card's named journey re-walked as its persona from a brand-new $0 account, in every pricing type the change touches (one-time, per click, per 1,000 views), in the browser at 1440 and 390. Seeded accounts with money never replace that walk.
+- Every bounce or escape adds, in the same fix, a step tagged `card:<id>` in its journey file and a row in `audit/escapes.json`.
+- `composer qa:journey-book` (`bin/check-journey-book.php`, the same file in both repos) keeps the book, the journey files, the coverage matrix, CORE_PATHS.md, escapes.json and the Free/Pro pair in step. It runs in the pre-push gate, CI and Pro's `bin/release-gate.sh`; never bypass it.
+
 ## Verify-Per-Item Rule
 
 Every plan item touching frontend/CSS/templates MUST be browser-verified before marked done:
