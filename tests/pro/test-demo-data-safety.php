@@ -414,4 +414,44 @@ class Test_Demo_Data_Safety extends Pro_Test_Case {
 		$this->assertSame( '1', get_post_meta( $demo, '_wbam_is_demo', true ), 'A real demo page keeps its flag.' );
 		$this->assertSame( array( $demo ), get_option( 'wbam_pro_demo_data_ids' )['pages'] );
 	}
+
+	/**
+	 * 3.1.x seeded sample money but its registry kept no ledger ids, so a
+	 * 3.2 removal left those ledger and revenue rows behind for good. Every
+	 * row of an account the import created goes; a real account's, or an
+	 * existing account a demo login was matched to, stays.
+	 */
+	public function test_removal_takes_31_sample_money_and_no_real_money(): void {
+		global $wpdb;
+		if ( ! \WBAM_Pro\Core\Credits_Bridge::is_enabled() ) {
+			$this->markTestSkipped( 'Credits ledger not available.' );
+		}
+		$bridge  = \WBAM_Pro\Core\Credits_Bridge::class;
+		$ledger  = \Wbcom\Credits\Ledger::table_name( $bridge::PREFIX );
+		$account = static function ( string $login, string $pass ) {
+			$user_id = (int) wp_create_user( $login, $pass, $login . '@example.com' );
+			return array( $user_id, Advertiser_Manager::get_instance()->get_or_create( $user_id ) );
+		};
+
+		list( $demo_user, $demo_adv )       = $account( 'legacy_demo_' . wp_generate_password( 4, false ), 'demo123!' );
+		list( $adopted_user, $adopted_adv ) = $account( 'legacy_adopted_' . wp_generate_password( 4, false ), wp_generate_password( 20 ) );
+		list( $real_user, $real_adv )       = $account( 'real_buyer_' . wp_generate_password( 4, false ), wp_generate_password( 20 ) );
+		$demo_rows  = array( (int) $bridge::topup( $demo_adv->id, 500, 'Demo credits top-up' ), (int) $bridge::charge( $demo_adv->id, 50, 0, 'Campaign: Old demo', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_CAMPAIGN_SPEND ) );
+		$kept_rows  = array( (int) $bridge::topup( $adopted_adv->id, 70, 'Demo credits top-up' ), (int) $bridge::topup( $real_adv->id, 90, 'Demo credits top-up' ) );
+
+		// A 3.1.x registry: users recorded, no ledger key.
+		update_option( \WBAM_Demo_Data_Generator::LEGACY_IDS_OPTION, array( 'users' => array( $demo_user, $adopted_user ) ) );
+
+		$in = static fn( array $ids ) => implode( ',', array_map( 'intval', $ids ) );
+		$this->assertGreaterThan( 0, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wbam_revenue WHERE ledger_id IN (" . $in( $demo_rows ) . ')' ), 'The sample money wrote revenue rows.' ); // phpcs:ignore WordPress.DB
+		$this->assertSame( 1, \WBAM_Demo_Data_Generator::count_tracked_demo_data()['money'], 'Currently installed counts the 3.1 sample money.' );
+
+		$generator = new \WBAM_Demo_Data_Generator();
+		$generator->delete_tracked_demo_data();
+
+		$this->assertSame( 0, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$ledger} WHERE id IN (" . $in( $demo_rows ) . ')' ), 'The 3.1 sample ledger rows go.' ); // phpcs:ignore WordPress.DB
+		$this->assertSame( 0, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$wpdb->prefix}wbam_revenue WHERE ledger_id IN (" . $in( $demo_rows ) . ')' ), 'Their revenue rows go too.' ); // phpcs:ignore WordPress.DB
+		$this->assertSame( 2, (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$ledger} WHERE id IN (" . $in( $kept_rows ) . ')' ), 'Matched and real accounts keep their money, even with the same note.' ); // phpcs:ignore WordPress.DB
+		$this->assertSame( 1, $generator->removed_by_kind['money'] ?? 0 );
+	}
 }
