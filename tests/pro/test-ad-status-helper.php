@@ -300,11 +300,13 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$this->campaign( $never_held, 'cancelled' );
 		$held = $this->ad( 'publish' );
 		$this->campaign( $held, 'cancelled' );
+		// Fresh ledger IDs: post IDs restart between runs, so an ID built from one collided with an earlier run's row.
+		$next_ledger_id = 1 + (int) $wpdb->get_var( "SELECT COALESCE( MAX( ledger_id ), 900000 ) FROM {$wpdb->prefix}wbam_revenue" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		foreach ( array( 4900, -4900 ) as $i => $amount ) {
 			$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 				$wpdb->prefix . 'wbam_revenue',
 				array(
-					'ledger_id'     => 900000 + $held * 10 + $i,
+					'ledger_id'     => $next_ledger_id + $i,
 					'advertiser_id' => (int) $this->advertiser->id,
 					'source'        => 'ad_package',
 					'item_type'     => 'ad',
@@ -447,5 +449,88 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		foreach ( $this->advertiser->get_recent_activity( 10, false ) as $activity ) {
 			$this->assertStringNotContainsString( 'Paid', (string) $activity['message'] );
 		}
+	}
+
+	/**
+	 * QA round 10, the day of the start (QA cannot move the clock): a
+	 * future-start flat ad paid at submit reads Held in member_kind(),
+	 * start_holds() and money(); once its start date is in the past the
+	 * same readers say Paid / spent with nothing written (the switch is
+	 * computed), and the budget sweep leaves the campaign running.
+	 */
+	public function test_on_its_start_day_a_held_ad_becomes_paid_without_a_write(): void {
+		global $wpdb;
+		$id       = (int) $this->advertiser->id;
+		$bridge   = \WBAM_Pro\Core\Credits_Bridge::class;
+		$ad       = $this->ad( 'publish' );
+		$campaign = $this->campaign( $ad, 'active', array( 'budget' => 29.99, 'start_date' => gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ) ) );
+		update_post_meta( $ad, '_wbam_campaign_id', $campaign );
+		$wpdb->insert( $wpdb->prefix . 'wbam_ad_submissions', array( 'advertiser_id' => $id, 'ad_id' => $ad, 'campaign_id' => $campaign, 'status' => 'approved', 'submitted_at' => gmdate( 'Y-m-d H:i:s' ), 'reviewed_at' => gmdate( 'Y-m-d H:i:s' ) ) );
+		$bridge::topup( $id, 100, 'Funds' );
+		$bridge::charge( $id, 29.99, $ad, \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::held_note( 'Start day ad' ), false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+		$manager = \WBAM_Pro\Modules\Campaigns\Campaign_Manager::get_instance();
+		$row     = static function () use ( $bridge, $id ) {
+			foreach ( $bridge::get_ledger( $id, 10 ) as $entry ) {
+				if ( 'deduction' === $entry->get_kind() ) {
+					return $entry;
+				}
+			}
+			return null;
+		};
+
+		$this->assertSame( 'held', $row()->member_kind() );
+		$this->assertEqualsWithDelta( 29.99, $bridge::get_held_until_start( $id ), 0.001 );
+		$this->assertEqualsWithDelta( 29.99, $manager->money( array( $manager->get( $campaign ) ) )[ $campaign ]['reserved'], 0.001 );
+		$user = (int) $this->advertiser->user_id;
+		$this->assertEqualsWithDelta( 29.99, $bridge::wallet_totals( array( $user ) )[ $user ]['until_start'], 0.001, 'The admin Advertisers list reads the start hold.' );
+
+		// The start date passes. Nothing is written but the date; a new request has no cache.
+		$ledger_before = $bridge::get_ledger( $id, 10 );
+		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ) ), array( 'id' => $campaign ) );
+		wp_cache_delete( $ad, 'wbam_pro_start_held' );
+		wp_cache_delete( $ad, 'wbam_pro_approved_ads' );
+
+		$this->assertSame( 'paid', $row()->member_kind() );
+		$this->assertSame( 0.0, $bridge::get_held_until_start( $id ) );
+		$this->assertSame( 0.0, $bridge::wallet_totals( array( $user ) )[ $user ]['until_start'] );
+		$money = $manager->money( array( $manager->get( $campaign ) ) )[ $campaign ];
+		$this->assertEqualsWithDelta( 29.99, $money['spent'], 0.001 );
+		$this->assertSame( 0.0, $money['reserved'] );
+		$this->assertCount( count( $ledger_before ), $bridge::get_ledger( $id, 10 ), 'The switch writes no ledger row.' );
+
+		$manager->check_all_budgets();
+		$this->assertSame( 'active', $manager->get( $campaign )->status, 'The sweep leaves a started, paid flat ad running.' );
+	}
+
+	/**
+	 * QA round 10: the Approve confirm for an ad whose start date is ahead
+	 * says it is scheduled and the money stays held, on the review screen
+	 * (money read) and on the list (start passed in, no read per row).
+	 */
+	public function test_approve_confirm_for_a_future_ad_says_scheduled_and_held(): void {
+		global $wpdb;
+		$id       = (int) $this->advertiser->id;
+		$ad       = $this->ad( 'pending' );
+		$start    = gmdate( 'Y-m-d H:i:s', time() + 3 * DAY_IN_SECONDS );
+		$campaign = $this->campaign( $ad, 'pending', array( 'budget' => 29.99, 'start_date' => $start ) );
+		$package  = Package_Manager::get_instance()->create( array( 'name' => 'Future package', 'pricing_model' => 'flat', 'price' => 29.99, 'duration_days' => 7, 'requires_approval' => 1, 'status' => 'active' ) );
+		$wpdb->insert( $wpdb->prefix . 'wbam_ad_submissions', array( 'advertiser_id' => $id, 'ad_id' => $ad, 'campaign_id' => $campaign, 'package_id' => (int) $package->id, 'status' => 'pending', 'submitted_at' => gmdate( 'Y-m-d H:i:s' ) ) );
+		$submission_id = (int) $wpdb->insert_id;
+		\WBAM_Pro\Core\Credits_Bridge::topup( $id, 100, 'Funds' );
+		\WBAM_Pro\Core\Credits_Bridge::charge( $id, 29.99, $ad, \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::held_note( 'Future ad' ), false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+		$manager    = \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::get_instance();
+		$submission = $manager->get( $submission_id );
+		$date       = wbam_format_datetime( $start, (string) get_option( 'date_format' ) );
+
+		$confirm = $manager->approve_confirm( $submission );
+		$this->assertStringContainsString( 'scheduled to start on ' . $date, $confirm );
+		$this->assertStringContainsString( 'stays held until then', $confirm );
+		$this->assertStringNotContainsString( 'kept as payment', $confirm );
+		$this->assertStringNotContainsString( 'goes live', $confirm );
+
+		$this->assertSame( array( $campaign => $start ), \WBAM_Pro\Modules\Campaigns\Campaign_Manager::future_starts( array( $campaign ) ) );
+		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ) ), array( 'id' => $campaign ) );
+		$this->assertSame( array(), \WBAM_Pro\Modules\Campaigns\Campaign_Manager::future_starts( array( $campaign ) ) );
+		$this->assertStringContainsString( 'kept as payment', $manager->approve_confirm( $submission ), 'A start already passed reads as before.' );
 	}
 }
