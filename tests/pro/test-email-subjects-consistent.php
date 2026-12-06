@@ -67,4 +67,26 @@ class Test_Email_Subjects_Consistent extends Pro_Test_Case {
 		$this->assertStringContainsString( 'ends in 1 day', $subjects[4] );
 		$this->assertStringNotContainsString( '1 days', $subjects[4] );
 	}
+
+	public function test_message_email_names_the_sender_never_by_login(): void {
+		$subjects = array();
+		add_filter(
+			'pre_wp_mail',
+			function ( $short, $atts ) use ( &$subjects ) {
+				$subjects[] = $atts['subject'];
+				return true;
+			},
+			10,
+			2
+		);
+
+		// WordPress sets display_name to the login: a seller who never set one.
+		$sender    = (int) self::factory()->user->create( array( 'user_login' => 'qaivy2', 'display_name' => 'qaivy2', 'first_name' => 'Ivy', 'last_name' => 'Quinn' ) );
+		$recipient = (int) self::factory()->user->create();
+		Email_Notifications::get_instance()->send_message_notification( 1, 2, $sender, $recipient, null );
+
+		$this->assertCount( 1, $subjects );
+		$this->assertStringEndsWith( 'New message from Ivy Quinn', $subjects[0] );
+		$this->assertStringNotContainsString( 'qaivy2', $subjects[0] );
+	}
 }
