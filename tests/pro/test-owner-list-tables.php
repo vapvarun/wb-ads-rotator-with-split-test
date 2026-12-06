@@ -306,6 +306,39 @@ class Test_Owner_List_Tables extends Pro_Test_Case {
 		$this->assertSame( array(), $deprecations, 'A deleted listing post must not feed null/false into esc_url().' );
 	}
 
+	public function test_classified_rows_show_their_upgrades_and_what_was_paid(): void {
+		global $wpdb;
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		set_current_screen( 'wbam-ad_page_wbam-classifieds' );
+		$wpdb->insert( $wpdb->prefix . 'wbam_advertisers', array( 'user_id' => (int) self::factory()->user->create(), 'status' => 'active' ) );
+		$adv = (int) $wpdb->insert_id;
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}wbam_classifieds" );
+		$post = (int) self::factory()->post->create( array( 'post_type' => 'wbam_classified', 'post_title' => 'Old lamp' ) );
+		$wpdb->insert( $wpdb->prefix . 'wbam_classifieds', array( 'post_id' => $post, 'advertiser_id' => $adv, 'status' => 'active', 'listing_type' => 'featured' ) );
+		$paid_id = (int) $wpdb->insert_id;
+		$wpdb->insert( $wpdb->prefix . 'wbam_classified_upgrades', array( 'classified_id' => $paid_id, 'upgrade_type' => 'urgent', 'status' => 'active', 'starts_at' => gmdate( 'Y-m-d H:i:s', time() - HOUR_IN_SECONDS ), 'expires_at' => gmdate( 'Y-m-d H:i:s', time() + WEEK_IN_SECONDS ) ) );
+		\WBAM_Pro\Core\Credits_Bridge::topup( $adv, 50, 'Funds' );
+		\WBAM_Pro\Core\Credits_Bridge::charge( $adv, 12.5, $paid_id, 'Listing fee', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_CLASSIFIED_LISTING );
+		// A free listing: no upgrades, nothing paid.
+		$free_post = (int) self::factory()->post->create( array( 'post_type' => 'wbam_classified', 'post_title' => 'Free chair' ) );
+		$wpdb->insert( $wpdb->prefix . 'wbam_classifieds', array( 'post_id' => $free_post, 'advertiser_id' => $adv, 'status' => 'active', 'listing_type' => 'standard' ) );
+		$free_id = (int) $wpdb->insert_id;
+
+		$table = new \WBAM_Pro\Admin\Classifieds_List_Table();
+		$table->prepare_items();
+		set_current_screen( 'front' );
+		$rows = array();
+		foreach ( $table->items as $item ) {
+			$rows[ (int) $item->id ] = $item;
+		}
+
+		$this->assertSame( '$12.50', $table->column_paid( $rows[ $paid_id ] ) );
+		$this->assertStringContainsString( 'Urgent', $table->column_listing_type( $rows[ $paid_id ] ) );
+		$this->assertSame( 1, substr_count( $table->column_listing_type( $rows[ $paid_id ] ), 'Featured' ), 'Featured is the type, not repeated as an upgrade.' );
+		$this->assertSame( '—', $table->column_paid( $rows[ $free_id ] ) );
+		$this->assertStringNotContainsString( '<br>', $table->column_listing_type( $rows[ $free_id ] ) );
+	}
+
 	public function test_featured_count_and_submission_package_filter(): void {
 		global $wpdb;
 		$wpdb->insert( $wpdb->prefix . 'wbam_advertisers', array( 'user_id' => (int) self::factory()->user->create(), 'status' => 'active' ) );
