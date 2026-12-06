@@ -438,7 +438,7 @@ class Analytics_Rollup {
 	/**
 	 * One raw_events() row as the callers read it.
 	 *
-	 * @param object $row Row from the raw events SELECT.
+	 * @param \stdClass $row Row from the raw events SELECT.
 	 * @return array{ad_id:int, campaign_id:int, event_type:string, placement:string, created_at:string, visitor_hash:string, invalid:bool}
 	 */
 	private static function event_row( $row ) {
