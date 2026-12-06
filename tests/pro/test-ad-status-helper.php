@@ -574,4 +574,27 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$this->assertSame( 2, $bridge::wallet_totals( array( $user ) )[ $user ]['until_start_ads'] );
 		$this->assertEqualsWithDelta( 59.98, $bridge::get_held_until_start( $id ), 0.001 );
 	}
+
+	/**
+	 * QA round 12: a scheduled, paid flat campaign's By campaign cell is
+	 * labelled Held, not Spent (flat_is_held()), and a started one Spent.
+	 */
+	public function test_by_campaign_cell_says_held_for_a_scheduled_campaign(): void {
+		$ad       = $this->ad( 'publish' );
+		$campaign = $this->campaign( $ad, 'active', array( 'name' => 'Winter launch', 'start_date' => gmdate( 'Y-m-d H:i:s', time() + 2 * DAY_IN_SECONDS ) ) );
+		update_post_meta( $ad, '_wbam_campaign_id', $campaign );
+		Credits_Bridge::topup( (int) $this->advertiser->id, 100, 'Funds' );
+		Credits_Bridge::charge( (int) $this->advertiser->id, 49, $ad, 'Package purchase: Probe', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+
+		$render = static function ( $advertiser ): string {
+			$shortcodes = new \WBAM_Pro\Modules\Advertisers\Advertiser_Shortcodes();
+			$method     = new \ReflectionMethod( $shortcodes, 'render_tab_wallet' );
+			ob_start();
+			$method->invoke( $shortcodes, $advertiser );
+			return (string) ob_get_clean();
+		};
+		$html = $render( $this->advertiser );
+		$this->assertMatchesRegularExpression( '#data-label="Held"><span class="wbam-campaign-spend__held-word">Held </span>\$49\.00</td>#', $html );
+		$this->assertStringNotContainsString( 'data-label="Spent">Held', $html );
+	}
 }

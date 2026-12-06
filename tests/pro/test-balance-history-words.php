@@ -147,4 +147,27 @@ class Test_Balance_History_Words extends Pro_Test_Case {
 		$this->assertSame( 'paid', $all['rows'][0]->member_kind() );
 		$this->assertSame( 'Paid: Summer sale', $all['rows'][0]->member_line( $all['rows'][0]->get_display_note() ) );
 	}
+
+	/**
+	 * QA round 12: complimentary funds use the admin's word in the member
+	 * history, and the Added card counts payments only.
+	 */
+	public function test_complimentary_funds_read_as_admin_and_are_not_payments(): void {
+		Credits_Bridge::adjust( $this->advertiser->id, 10, 'Welcome bonus', Revenue_Ledger::SOURCE_COMPLIMENTARY_CREDIT );
+		Credits_Bridge::adjust( $this->advertiser->id, 20, 'Cheque 1042', Revenue_Ledger::SOURCE_OFFLINE_PAYMENT );
+		$html = $this->render();
+
+		$this->assertStringContainsString( 'Complimentary funds: Welcome bonus', $html );
+		$this->assertStringNotContainsString( 'Funds added: Welcome bonus', $html );
+		foreach ( Credits_Bridge::get_ledger( $this->advertiser->id, 20 ) as $row ) {
+			if ( false !== strpos( (string) $row->get_display_note(), 'Welcome bonus' ) ) {
+				$this->assertSame( 'Complimentary funds', $row->get_type_label(), 'Admin reads the same word.' );
+			}
+		}
+
+		$totals = Credits_Bridge::member_period_totals( $this->advertiser->id, gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) );
+		$this->assertSame( 1, $totals['paid_count'], 'The offline payment only; the gift and the owner grant are not payments.' );
+		$this->assertStringContainsString( 'Last 30 days · 1 payment', $html );
+		$this->assertStringNotContainsString( '2 payments', $html );
+	}
 }
