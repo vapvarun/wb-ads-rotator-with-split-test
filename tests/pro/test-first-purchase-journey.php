@@ -122,7 +122,7 @@ class Test_First_Purchase_Journey extends Pro_Test_Case {
 		// No template greets by the raw WordPress display name any more.
 		$bad = array();
 		foreach ( (array) glob( rtrim( WBAM_PRO_PATH, '/' ) . '/templates/emails/*.php' ) as $file ) {
-			if ( preg_match( '/Hi %s[^;]{0,200}?\$user->display_name/s', (string) file_get_contents( $file ) ) ) {
+			if ( preg_match( '/Hi %(1\$)?s[^;]{0,400}?\$user->display_name/s', (string) file_get_contents( $file ) ) ) {
 				$bad[] = basename( $file );
 			}
 		}
