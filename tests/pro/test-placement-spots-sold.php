@@ -99,4 +99,24 @@ class Test_Placement_Spots_Sold extends Pro_Test_Case {
 		$this->assertTrue( Inventory_Dashboard::has_house_ad( 'header' ) );
 		$this->assertSame( array(), wp_list_filter( Sales_Blockers::collect(), array( 'id' => 'sold-placement-no-house-ad' ) ) );
 	}
+
+	public function test_approve_confirm_warns_the_owner_only_when_the_spot_is_oversold(): void {
+		( new \ReflectionProperty( Inventory_Dashboard::class, 'load' ) )->setValue( null, null );
+		$soon = gmdate( 'Y-m-d H:i:s', time() + 9 * DAY_IN_SECONDS );
+		// 900 views still owed over 9 days in the header, and it served none.
+		$this->order( $this->ad( 'header', true ), array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ), 'end_date' => $soon, 'impressions_limit' => 1000, 'impressions' => 100 ) );
+		// The sidebar sells no views a day, so it is not oversold.
+		$this->order( $this->ad( 'sidebar', true ), array( 'end_date' => $soon ) );
+
+		$manager = \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::get_instance();
+		$header  = new \WBAM_Pro\Modules\AdSubmissions\Ad_Submission( (object) array( 'ad_id' => $this->ad( 'header', true ) ) );
+		$sidebar = new \WBAM_Pro\Modules\AdSubmissions\Ad_Submission( (object) array( 'ad_id' => $this->ad( 'sidebar', true ) ) );
+
+		$confirm = $manager->approve_confirm( $header, false );
+		$this->assertStringContainsString( wbam_pro_get_placement_label( 'header' ) . ': 100 views a day already sold, 0 a day served; this order shares the spot in rotation.', $confirm );
+		$this->assertStringStartsWith( 'Approve "', $confirm, 'The money sentence still leads.' );
+
+		$this->assertSame( '', $manager->approve_oversold_note( $sidebar ), 'No warning when the spot is not oversold.' );
+		$this->assertStringNotContainsString( 'shares the spot', $manager->approve_confirm( $sidebar, false ) );
+	}
 }
