@@ -149,25 +149,59 @@ class Test_Balance_History_Words extends Pro_Test_Case {
 	}
 
 	/**
-	 * QA round 12: complimentary funds use the admin's word in the member
-	 * history, and the Added card counts payments only.
+	 * QA round 12, with the shapes the SDK writes on a real site (:8907,
+	 * user 17): a Stripe credit-pack checkout is ledger reason "purchase",
+	 * note and reference "gateway:stripe:<session>", revenue source
+	 * "topup"; the admin Complimentary adjustment is ledger reason
+	 * "admin_adjust", the owner's note, revenue source
+	 * "complimentary_credit". The checkout is a payment, the gift is not.
 	 */
+	private function real_stripe_and_complimentary_rows(): void {
+		$user    = (int) $this->advertiser->user_id;
+		$session = 'gateway:stripe:cs_test_a0Um07X2FI0DQIzrCgGalQNRTMakFhaHhJz8SACVAUgBsco2duIH8DxTez';
+		// The Stripe adapter's path: claim the event and credit it once; record_paid_topup() books the revenue.
+		$paid = \Wbcom\Credits\Credits::topup_once( Credits_Bridge::SLUG, 'gateway:stripe', $session, $user, 10000, $session );
+		$this->assertIsInt( $paid );
+		// Admin > Advertiser > Adjust Balance with "Complimentary funds" picked.
+		Credits_Bridge::adjust( $this->advertiser->id, 60, 'QA M1 funds', Revenue_Ledger::SOURCE_COMPLIMENTARY_CREDIT );
+
+		global $wpdb;
+		$shapes = $wpdb->get_results( $wpdb->prepare( "SELECT l.reason, l.note, r.source FROM {$wpdb->prefix}wbam_credit_ledger l JOIN {$wpdb->prefix}wbam_revenue r ON r.ledger_id = l.id WHERE l.user_id = %d AND l.entry_type = 'topup' AND l.id >= %d ORDER BY l.id", $user, $paid ), ARRAY_A ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$this->assertSame(
+			array(
+				array( 'reason' => 'purchase', 'note' => $session, 'source' => 'topup' ),
+				array( 'reason' => 'admin_adjust', 'note' => 'QA M1 funds', 'source' => 'complimentary_credit' ),
+			),
+			$shapes,
+			'The fixture writes what the real site holds.'
+		);
+	}
+
 	public function test_complimentary_funds_read_as_admin_and_are_not_payments(): void {
-		Credits_Bridge::adjust( $this->advertiser->id, 10, 'Welcome bonus', Revenue_Ledger::SOURCE_COMPLIMENTARY_CREDIT );
-		Credits_Bridge::adjust( $this->advertiser->id, 20, 'Cheque 1042', Revenue_Ledger::SOURCE_OFFLINE_PAYMENT );
+		$this->real_stripe_and_complimentary_rows();
 		$html = $this->render();
 
-		$this->assertStringContainsString( 'Complimentary funds: Welcome bonus', $html );
-		$this->assertStringNotContainsString( 'Funds added: Welcome bonus', $html );
+		$this->assertStringContainsString( 'Complimentary funds: QA M1 funds', $html );
+		$this->assertStringNotContainsString( 'Funds added: QA M1 funds', $html );
+		$this->assertStringContainsString( 'Funds added: Card payment (Stripe)', $html );
 		foreach ( Credits_Bridge::get_ledger( $this->advertiser->id, 20 ) as $row ) {
-			if ( false !== strpos( (string) $row->get_display_note(), 'Welcome bonus' ) ) {
+			if ( 'QA M1 funds' === (string) $row->get_display_note() ) {
 				$this->assertSame( 'Complimentary funds', $row->get_type_label(), 'Admin reads the same word.' );
 			}
 		}
 
-		$totals = Credits_Bridge::member_period_totals( $this->advertiser->id, gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) );
-		$this->assertSame( 1, $totals['paid_count'], 'The offline payment only; the gift and the owner grant are not payments.' );
-		$this->assertStringContainsString( 'Last 30 days · 1 payment', $html );
-		$this->assertStringNotContainsString( '2 payments', $html );
+		// The set_up owner grant (unclassified) and the gift are not payments; the checkout is.
+		$this->assertSame( 1, Credits_Bridge::member_period_totals( $this->advertiser->id, gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) )['paid_count'] );
+		$this->assertStringContainsString( 'Last 30 days · 1 payment<', preg_replace( '/\s+</', '<', $html ) );
+	}
+
+	/** QA round 12: no payments in the period shows the period alone, never "0 payments". */
+	public function test_added_card_hides_a_zero_payment_count(): void {
+		Credits_Bridge::adjust( $this->advertiser->id, 60, 'QA M1 funds', Revenue_Ledger::SOURCE_COMPLIMENTARY_CREDIT );
+		$html = $this->render();
+
+		$this->assertSame( 0, Credits_Bridge::member_period_totals( $this->advertiser->id, gmdate( 'Y-m-d H:i:s', time() - DAY_IN_SECONDS ) )['paid_count'] );
+		$this->assertStringNotContainsString( '0 payments', $html );
+		$this->assertDoesNotMatchRegularExpression( '/Last 30 days · \d+ payment/', $html );
 	}
 }
