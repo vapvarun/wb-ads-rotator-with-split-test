@@ -282,7 +282,8 @@ class Test_Order_Hold extends Pro_Test_Case {
 	public function test_versions_respect_max_ads_ownership_and_ended_orders(): void {
 		$this->fund( 10000 );
 		$first = $this->send( 'First', $this->package( 'flat', 2 ) );
-		$this->assertNotWPError( $this->send( 'Second', 0, (int) $first->campaign_id ) );
+		$second = $this->send( 'Second', 0, (int) $first->campaign_id );
+		$this->assertNotWPError( $second );
 		$full = $this->send( 'Third', 0, (int) $first->campaign_id );
 		$this->assertWPError( $full );
 		$this->assertSame( 'wbam_order_full', $full->get_error_code() );
@@ -290,7 +291,6 @@ class Test_Order_Hold extends Pro_Test_Case {
 		// A rejected version leaves the order, so a new one fits.
 		$manager = Ad_Submission_Manager::get_instance();
 		$this->assertTrue( $manager->approve( (int) $first->id ) );
-		$second = $manager->get_by_ad( (int) get_posts( array( 'post_type' => 'wbam-ad', 'post_status' => 'any', 'title' => 'Second', 'fields' => 'ids' ) )[0] );
 		$this->assertTrue( $manager->reject( (int) $second->id, 'No' ) );
 		$this->assertNotWPError( $this->send( 'Third', 0, (int) $first->campaign_id ) );
 

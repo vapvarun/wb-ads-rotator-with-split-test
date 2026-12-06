@@ -153,6 +153,54 @@ class Test_Online_Pay extends Pro_Test_Case {
 		$this->assertSame( array(), Revenue_Query::billing_mismatches() );
 	}
 
+	public function test_cents_round_up_to_a_whole_credit_and_the_rest_stays_in_the_balance(): void {
+		// The SDK sells whole credits (1 credit = 1 currency unit here): a $99.99 shortfall pays $100.00.
+		$pay = Credits_Bridge::online_payment( (int) $this->advertiser->id, 99.99 );
+		$this->assertSame( 99.99, $pay['short'] );
+		$this->assertSame( 100, $pay['credits'] );
+		$this->assertSame( 100.0, $pay['amount'] );
+	}
+
+	public function test_a_revenue_row_for_a_deleted_order_still_names_it(): void {
+		global $wpdb;
+		$this->fund( 10000 );
+		$sent = $this->send();
+		$this->assertSame( 'pending', $sent->status );
+		// The order's row is gone; its money rows stay.
+		$wpdb->delete( $wpdb->prefix . 'wbam_campaigns', array( 'id' => (int) $sent->campaign_id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$day   = wp_date( 'Y-m-d' );
+		$found = '';
+		foreach ( Revenue_Query::recent( $day, $day, 50 ) as $row ) {
+			if ( 'campaign' === $row['item_type'] && (int) $row['item_id'] === (int) $sent->campaign_id ) {
+				$found = $row['item_title'];
+			}
+		}
+		$this->assertSame( sprintf( 'Order #%d (deleted)', (int) $sent->campaign_id ), $found, 'Never a blank name.' );
+	}
+
+	public function test_owner_approve_confirm_for_a_budget_says_it_runs_on_the_budget(): void {
+		global $wpdb;
+		$wpdb->insert( // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+			$wpdb->prefix . 'wbam_packages',
+			array(
+				'name'              => 'Online pay flat',
+				'price'             => 0,
+				'price_per_unit'    => 0.50,
+				'clicks_limit'      => 100,
+				'pricing_model'     => 'cpc',
+				'status'            => 'active',
+				'requires_approval' => 1,
+				'created_at'        => current_time( 'mysql' ),
+			)
+		);
+		$package    = \WBAM_Pro\Modules\Packages\Package_Manager::get_instance()->get( (int) $wpdb->insert_id );
+		$this->fund( 10000 );
+		$submission = Ad_Submission_Manager::get_instance()->submit_ad( $this->advertiser->id, array( 'title' => 'Clicks', 'ad_type' => 'image', 'image_url' => 'https://example.com/x.png', 'link_url' => 'https://example.com' ), (int) $package->id );
+		$confirm    = Ad_Submission_Manager::get_instance()->approve_confirm( $submission, false, $package, $this->advertiser, '' );
+		$this->assertStringContainsString( 'runs on its $50.00 budget', $confirm );
+		$this->assertStringNotContainsString( 'kept as payment', $confirm, 'A budget is not a payment.' );
+	}
+
 	public function test_deleting_an_ad_waiting_for_payment_moves_no_money(): void {
 		$this->fund( 500 );
 		$sent = $this->send();
