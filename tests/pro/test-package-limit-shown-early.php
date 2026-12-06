@@ -1,8 +1,9 @@
 <?php
 /**
- * A package's "Up to N ads" limit is said on step 2 and at purchase from
- * one count, and a refused submit removes the image it uploaded
- * (card 10578452306).
+ * A package's "Up to N ads" is versions per order, never a cap on how many
+ * orders an advertiser buys (owner decision D5, card 10579111511; replaces
+ * the per-advertiser count of card 10578452306), and a refused submit
+ * removes the image it uploaded.
  *
  * @package WBAM\Tests
  */
@@ -15,24 +16,25 @@ use WBAM_Pro\Modules\Packages\Package;
 
 class Test_Package_Limit_Shown_Early extends Pro_Test_Case {
 
-	public function test_limit_message_from_one_count(): void {
-		$package = new Package( (object) array( 'name' => 'One ad', 'status' => 'active', 'pricing_model' => 'flat', 'price' => 0, 'max_ads' => 1 ) );
+	/**
+	 * Owner decision D5 (card 10579111511): max_ads is versions per order
+	 * (Campaign_Manager::can_add_version()), never a cap on orders. QA:
+	 * Ivy Two with 3 open Basic orders was refused a 4th.
+	 */
+	public function test_max_ads_never_caps_how_many_orders_are_bought(): void {
+		$package = new Package( (object) array( 'name' => 'Basic three', 'status' => 'active', 'pricing_model' => 'flat', 'price' => 0, 'max_ads' => 3 ) );
 		$package->save();
 		$advertiser = Advertiser_Manager::get_instance()->get_or_create( (int) self::factory()->user->create() );
+		$this->assertTrue( $package->can_purchase( $advertiser->id ), 'Negative case: the first order.' );
 
-		$this->assertSame( '', $package->limit_reached_message( $advertiser->id ), 'Negative case: under the limit.' );
-		$this->assertTrue( $package->can_purchase( $advertiser->id ) );
-
-		$campaign = Campaign_Manager::get_instance()->create( array( 'advertiser_id' => $advertiser->id, 'name' => 'Used', 'pricing_model' => 'flat', 'budget' => 0, 'status' => 'draft' ) );
 		global $wpdb;
-		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'package_id' => $package->id ), array( 'id' => $campaign->id ) ); // phpcs:ignore
+		foreach ( array( 'pending', 'active', 'draft' ) as $status ) {
+			$campaign = Campaign_Manager::get_instance()->create( array( 'advertiser_id' => $advertiser->id, 'name' => 'Open ' . $status, 'pricing_model' => 'flat', 'budget' => 0, 'status' => 'draft' ) );
+			$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'package_id' => $package->id, 'status' => $status ), array( 'id' => $campaign->id ) ); // phpcs:ignore
+		}
 		$fresh = new Package( $package->id );
-		$this->assertStringStartsWith( "You've used 1 of 1 ads", $fresh->limit_reached_message( $advertiser->id ) );
-		$this->assertIsString( $fresh->can_purchase( $advertiser->id ), 'The same count refuses the purchase.' );
-
-		// A deleted or rejected ad cancels its campaign: it no longer uses the package.
-		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'status' => 'cancelled' ), array( 'id' => $campaign->id ) ); // phpcs:ignore
-		$this->assertSame( '', $fresh->limit_reached_message( $advertiser->id ) );
+		$this->assertTrue( $fresh->can_purchase( $advertiser->id ), 'Three open orders of a 3-ad package: a 4th order is still sold.' );
+		$this->assertFalse( method_exists( $fresh, 'limit_reached_message' ), 'No per-advertiser cap is left to read.' );
 	}
 
 	public function test_refused_submit_removes_its_upload(): void {
