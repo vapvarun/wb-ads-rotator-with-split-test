@@ -503,7 +503,7 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 		$meta_box = (string) file_get_contents( WBAM_PRO_PATH . 'includes/Admin/class-classified-meta-box.php' );
 		$this->assertStringContainsString( '$manager->moderate(', $meta_box );
 		$list = (string) file_get_contents( WBAM_PRO_PATH . 'includes/Admin/class-classifieds-list-table.php' );
-		$this->assertSame( 2, substr_count( $list, "\$actions['reject_classified']" ), 'Pending and active rows both offer Reject.' );
+		$this->assertSame( 3, substr_count( $list, "\$actions['reject_classified']" ), 'Pending and active rows offer Reject; a live row with a waiting edit offers Reject edit.' );
 	}
 
 	/**
@@ -583,8 +583,10 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 
 		$updated = $manager->update_by_seller( (int) $classified->id, array( 'title' => 'Swapped title' ) );
 
-		$this->assertSame( 'pending', $updated->status );
-		$this->assertSame( 'pending', get_post_status( (int) $classified->post_id ) );
+		// Owner decision (card 10579111511): it stays live; the edit waits for review.
+		$this->assertSame( 'active', $updated->status );
+		$this->assertSame( 'publish', get_post_status( (int) $classified->post_id ) );
+		$this->assertSame( 'Live listing edit', $manager->get( (int) $classified->id )->get_title() );
 		$this->assertNotEmpty( preg_grep( '/" to review$/', (array) $subjects ), 'The admin is told it needs review.' );
 		$this->assertEquals( 1, $updated->get_meta( 'followers_notified' ), 'Followers were told at first approval; re-approval must not tell them again.' );
 

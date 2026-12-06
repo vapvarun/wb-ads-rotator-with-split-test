@@ -122,8 +122,9 @@ class Test_Classified_Seller_Actions extends Pro_Test_Case {
 
 		Classified_Manager::get_instance()->update_by_seller( $listing->id, array( 'title' => 'Renamed title' ) );
 		clean_post_cache( $listing->post_id );
-		$this->assertSame( 'pending', get_post_status( $listing->post_id ) );
-		$this->assertSame( 'original-title', get_post_field( 'post_name', $listing->post_id ), 'Back in review, the address is kept.' );
+		// Owner decision (card 10579111511): a live listing stays live while its edit is reviewed.
+		$this->assertSame( 'publish', get_post_status( $listing->post_id ) );
+		$this->assertSame( 'original-title', get_post_field( 'post_name', $listing->post_id ), 'While the edit waits, the address is kept.' );
 
 		Classified_Manager::get_instance()->approve( $listing->id );
 		clean_post_cache( $listing->post_id );

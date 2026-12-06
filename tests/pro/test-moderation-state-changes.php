@@ -299,7 +299,11 @@ class Test_Moderation_State_Changes extends Pro_Test_Case {
 		);
 		$this->assertNotWPError( $result );
 
-		$this->assertSame( 'pending', Classified_Manager::get_instance()->get( (int) $classified->id )->status );
+		// Owner decision (card 10579111511): it stays live and the edit waits for review.
+		$after = Classified_Manager::get_instance()->get( (int) $classified->id );
+		$this->assertSame( 'active', $after->status );
+		$this->assertSame( 'Live listing', $after->get_title() );
+		$this->assertSame( 'Swapped title', $after->get_meta( Classified_Manager::PENDING_EDIT )['title'] );
 	}
 
 	public function test_campaign_goes_live_only_through_its_submission(): void {

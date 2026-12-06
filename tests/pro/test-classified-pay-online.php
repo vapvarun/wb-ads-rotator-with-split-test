@@ -179,4 +179,73 @@ class Test_Classified_Pay_Online extends Pro_Test_Case {
 		$this->fund( 1000 );
 		$this->assertSame( 1800, $this->balance(), 'A second webhook renews nothing more.' );
 	}
+
+	public function test_a_listing_with_a_blocked_word_paid_later_still_waits_for_review(): void {
+		$settings                     = (array) get_option( 'wbam_pro_classifieds_settings', array() );
+		$settings['require_approval'] = false;
+		update_option( 'wbam_pro_classifieds_settings', $settings );
+		Settings_Helper::update( 'blocked_terms', 'casino' );
+		$this->fund( 100 );
+
+		$listing = $this->send( 'Casino chips' );
+		$this->assertSame( 'awaiting_payment', $listing->status );
+		$this->fund( 2000 );
+		$this->assertSame( 'pending', Classified_Manager::get_instance()->get( (int) $listing->id )->status, 'The blocked word still sends it to review once paid.' );
+
+		// Negative case: the same with no blocked word goes live, as the setting says.
+		$clean = $this->send( 'Garden chairs' );
+		$this->assertSame( 'active', $clean->status );
+		Settings_Helper::update( 'blocked_terms', '' );
+	}
+
+	public function test_an_edited_live_listing_stays_live_until_the_edit_is_approved(): void {
+		$this->fund( 10000 );
+		$manager = Classified_Manager::get_instance();
+		$listing = $this->send( 'Blue bike' );
+		$manager->approve( (int) $listing->id );
+		$this->assertSame( 'active', $manager->get( (int) $listing->id )->status );
+
+		$emails = array();
+		add_filter(
+			'pre_wp_mail',
+			function ( $short, $atts ) use ( &$emails ) {
+				$emails[] = $atts['subject'];
+				return true;
+			},
+			10,
+			2
+		);
+
+		$saved = $manager->update_by_seller( (int) $listing->id, array( 'title' => 'Red bike', 'price' => 120 ) );
+		$live  = $manager->get( (int) $listing->id );
+		$this->assertSame( 'active', $live->status, 'Still live while the edit is reviewed.' );
+		$this->assertSame( 'publish', get_post_status( (int) $live->post_id ) );
+		$this->assertSame( 'Blue bike', $live->get_title(), 'Buyers see the approved version.' );
+		$changes = Classified_Manager::pending_edit_changes( $live );
+		$this->assertSame( array( 'Blue bike', 'Red bike' ), $changes['Title'] );
+		$this->assertArrayHasKey( 'Price', $changes );
+		$this->assertSame( 1, $manager->get_stats()['edit_pending'] );
+		$this->assertSame( array( (int) $listing->id ), array_map( static fn( $c ) => (int) $c->id, $manager->get_classifieds( array( 'status' => 'edit_pending' ) )['items'] ) );
+
+		// Approve swaps the edit in; the listing stays live.
+		$this->assertTrue( $manager->approve( (int) $listing->id ) );
+		$after = $manager->get( (int) $listing->id );
+		$this->assertSame( 'Red bike', $after->get_title() );
+		$this->assertSame( 'active', $after->status );
+		$this->assertSame( array(), Classified_Manager::pending_edit_changes( $after ) );
+
+		// Reject drops a new edit, keeps the listing live, and tells the seller why.
+		$manager->update_by_seller( (int) $listing->id, array( 'title' => 'Green bike' ) );
+		$this->assertTrue( $manager->reject( (int) $listing->id, 'Photos do not match.' ) );
+		$kept = $manager->get( (int) $listing->id );
+		$this->assertSame( 'active', $kept->status );
+		$this->assertSame( 'Red bike', $kept->get_title() );
+		$this->assertStringContainsString( 'Your changes to "Red bike" were not approved', implode( ' | ', $emails ) );
+
+		// A listing never approved behaves as before: the edit applies and it stays in review.
+		$new = $this->send( 'Old sofa' );
+		$manager->update_by_seller( (int) $new->id, array( 'title' => 'Old sofa, blue' ) );
+		$this->assertSame( 'Old sofa, blue', $manager->get( (int) $new->id )->get_title() );
+		$this->assertSame( 'pending', $manager->get( (int) $new->id )->status );
+	}
 }
