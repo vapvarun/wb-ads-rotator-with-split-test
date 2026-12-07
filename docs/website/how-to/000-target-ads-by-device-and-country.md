@@ -30,7 +30,7 @@ Then, on the ad:
 1. Open the **Geo targeting** box and tick **Enable geo targeting for this ad**.
 2. Choose a **Targeting mode**: **Show only in selected countries** or **Show everywhere except selected countries**.
 3. Pick the countries.
-4. Decide whether to **Show ad to visitors with unknown location**. Location can be unknown behind a VPN or on a local address.
+4. Decide whether to **Show ad to visitors with unknown location**. Location can be unknown behind a VPN or on a local address. It is also unknown on a new visitor's first page view: the country is looked up in the background so the page never waits, and from the next page view the visitor's country is used.
 5. Click **Update**.
 
 If Geolocation is still off, the box warns you that the rules have no effect yet and links to the setting.
