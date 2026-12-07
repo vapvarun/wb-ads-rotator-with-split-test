@@ -1,92 +1,65 @@
 # WB Ad Manager
 
-Complete ad management, affiliate link tracking, and community monetization for WordPress.
-
-- **Product page:** https://store.wbcomdesigns.com/wb-ad-manager
-- **Documentation:** https://store.wbcomdesigns.com/wb-ad-manager/docs/
-
-![WB Ad Manager Pro — Advertiser Portal](docs/website/images/pro/portal-overview.png)
-
----
+Ad management for WordPress: place ads, rotate and compare them, track affiliate links, and run ads inside BuddyPress, bbPress and Jetonomy.
 
 ## What it does
 
-WB Ad Manager gives you one plugin to handle every part of WordPress monetization: display ads, affiliate links, BuddyPress/bbPress community ads, and — with the Pro add-on — a full classified marketplace and self-service advertiser portal.
+WB Ad Manager places ads on your site and decides who sees them. Create an ad, pick where it shows, and set rules for device, country, schedule and user.
 
-Free version is on WordPress.org. Pro is a separate add-on from [wbcomdesigns.com](https://wbcomdesigns.com/downloads/wb-ad-manager-pro/).
+- **Five ad types:** image, rich content, HTML or JavaScript code, Google AdSense and email capture.
+- **Many placements:** header, footer, before and after content, after a chosen paragraph, archives, between posts, sticky bars, popups, comments, widgets and a shortcode.
+- **Rotation and comparison:** several ads share one placement by weight, with a side-by-side click-through comparison and a winner badge.
+- **Targeting:** device, country (your own MaxMind file or ipinfo.io key), schedule, day of week, time of day, user and post type.
+- **Frequency control:** limit how often one visitor sees an ad per day.
+- **Short links:** clean branded links on your own domain, with click tracking, categories and expiry dates.
+- **Link partnerships:** an inquiry form with an accept or reject workflow.
+- **Email capture:** an inline subscribe form, with leads shown and exported to CSV in the admin.
+- **Community placements:** BuddyPress activity and directories, bbPress forums and topics, and Jetonomy sidebar and reply positions.
+- **Privacy:** visitor IP addresses are stored only as a one-way hash, and AdSense waits for consent.
 
----
+## Who it is for
 
-## Feature Matrix
+Publishers, bloggers, affiliate sites and community owners who want to monetise a WordPress site without a separate ad server.
 
-See [`docs/website/feature-matrix.md`](docs/website/feature-matrix.md) for the full row-by-row comparison. Summary below.
+## Free and Pro
 
-| Capability | Free | Pro |
-|------------|------|-----|
-| 5 ad types (Image, Rich Content, HTML/JS, AdSense, Email Capture) | ✓ | ✓ |
-| 14+ auto-placements (content, popup, sticky, sidebar, archive) | ✓ | ✓ |
-| Device, user role, schedule, and post-type targeting | ✓ | ✓ |
-| Affiliate short links and click tracking | ✓ | ✓ |
-| BuddyPress activity stream and profile ads | ✓ | ✓ |
-| bbPress forum topic and reply ads | ✓ | ✓ |
-| Basic impressions and clicks dashboard | ✓ | ✓ |
-| Classified marketplace (user submissions, paid upgrades) | — | ✓ |
-| Advertiser self-service portal | — | ✓ |
-| Credit wallet with Wbcom Credits SDK adapters | — | ✓ |
-| Campaign management (CPM, CPC, flat-rate) | — | ✓ |
-| Advanced analytics with charts and revenue tracking | — | ✓ |
-| A/B testing module | — | ✓ |
-| Geographic targeting | — | ✓ |
-| Priority support | — | ✓ |
+This repository is the free plugin. **WB Ad Manager Pro** is a separate add-on that adds an advertiser portal, a credit wallet, campaigns, classifieds, full A/B testing with traffic splitting, advanced analytics and priority support. See the [Pro page](https://wbcomdesigns.com/downloads/wb-ad-manager-pro/) for what it includes.
 
----
+## Where to get it
 
-## Screenshots
+- Free: [WordPress.org](https://wordpress.org/plugins/wb-ads-rotator-with-split-test/)
+- Product page: https://wbcomdesigns.com/downloads/wb-ad-manager/
+- Pro: https://wbcomdesigns.com/downloads/wb-ad-manager-pro/
 
-**Admin — ads list**
-![Ads list in the WB Ad Manager admin](docs/website/images/free/ads-list.png)
+## Documentation
 
-**Advertiser Portal — overview**
-![Advertiser Portal overview tab](docs/website/images/pro/portal-overview.png)
-
-**Frontend — live ad**
-![Ad rendering on the front end](docs/website/images/free/frontend-first-ad.png)
-
----
-
-## Why Pro
-
-Pro adds the revenue-generating layer on top of the free plugin. The key architectural decision is the **Wbcom Credits SDK**: Pro does not ship its own Stripe or PayPal integration. Instead, it ships five adapters — WooCommerce Products, WooCommerce Subscriptions, WooCommerce Memberships, Paid Memberships Pro, and MemberPress — that connect the advertiser wallet to whatever payment setup you already run. Any gateway WooCommerce supports (Stripe, PayPal, bank transfer) automatically becomes a wallet top-up path.
-
-See [`docs/website/payments/wallet-and-payments.md`](docs/website/payments/wallet-and-payments.md) for the full configuration guide.
-
----
-
-## Get Started
-
-Installation guide: [`docs/website/getting-started/installation.md`](docs/website/getting-started/installation.md)
-
-**Five flows to get things running:**
-
-| Flow | Guide |
-|------|-------|
-| Publish your first ad | [`docs/website/flows/publish-first-ad.md`](docs/website/flows/publish-first-ad.md) |
-| Monetize affiliate links | [`docs/website/flows/monetize-affiliate-links.md`](docs/website/flows/monetize-affiliate-links.md) |
-| Accept paid ads from advertisers | [`docs/website/flows/accept-paid-ads.md`](docs/website/flows/accept-paid-ads.md) |
-| Launch a classifieds marketplace | [`docs/website/flows/launch-classifieds-marketplace.md`](docs/website/flows/launch-classifieds-marketplace.md) |
-| Extend via hooks | [`docs/website/flows/extend-via-hooks.md`](docs/website/flows/extend-via-hooks.md) |
-
----
+- Docs hub: https://docs.wbcomdesigns.com/products/wb-ad-manager/
+- Release notes: https://wbcomdesigns.com/release-notes/wb-ad-manager/
+- In this repo: [`docs/website/`](docs/website/)
 
 ## Requirements
 
-- WordPress 5.8+
-- PHP 7.4+
-- Pro add-on requires the free plugin to be installed first (declared via `Requires Plugins` header)
-- Pro DB version: `3.8.0` (option `wbam_pro_db_version`)
+- WordPress 6.9 or later
+- PHP 8.1 or later
+- BuddyPress, bbPress and Jetonomy are optional and only needed for their placements
 
----
+## Install
 
-## Repository naming
+1. Install the plugin from the WordPress.org directory, or upload the zip under Plugins, Add New.
+2. Activate it.
+3. Follow the setup wizard, which creates sample ads you can delete in one click.
 
-This repo is `wb-ad-manager` on GitHub but the plugin ships on WordPress.org as `wb-ads-rotator-with-split-test`. The wp.org slug, plugin folder, main file name (`wb-ads-rotator-with-split-test.php`), text domain, and `.pot` filename intentionally stay on the original slug to preserve auto-updates, translation pull from translate.wordpress.org, and existing-install continuity. Only the GitHub URL and the display name ("WB Ad Manager") reflect the rebrand.
+Step-by-step: [`docs/website/getting-started/`](docs/website/getting-started/).
+
+## Developer info
+
+- REST namespace: `wbam/v1`, with endpoints for ads, analytics, links, partnerships and email captures.
+- Hooks and filters: [`docs/website/developer-guide/010-hooks-and-filters.md`](docs/website/developer-guide/010-hooks-and-filters.md). The `wbam_email_captured` action forwards new leads to your own service.
+- Shortcode: `[wbam_ad id="123"]`.
+- Text domain and plugin folder: `wb-ads-rotator-with-split-test`. The GitHub repository was renamed, but the slug stays the same so updates and translations keep working.
+
+## Support and licence
+
+Support: https://wbcomdesigns.com/support/
+
+Licensed under GPLv2 or later.
