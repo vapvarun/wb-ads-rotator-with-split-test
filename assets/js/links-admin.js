@@ -1,5 +1,5 @@
 /**
- * WB Ad Manager - Add / Edit Link screen.
+ * WB Ad Manager - All Links and Add / Edit Link screens.
  *
  * Copy buttons on the "Your link is ready" box, and a new link's rel / target
  * boxes following its Link Type (Link::default_flags(), printed on the select)
@@ -38,6 +38,29 @@
 			);
 		} else {
 			finish( i18n.pressCopy );
+		}
+	} );
+
+	// All Links: a row's Copy link puts the short URL on the clipboard.
+	document.addEventListener( 'click', function ( e ) {
+		var link = e.target.closest( '.wbam-copy-row' );
+		if ( ! link ) {
+			return;
+		}
+		e.preventDefault();
+		var text = link.getAttribute( 'data-copy' );
+		var done = link.getAttribute( 'data-done' ) || i18n.copied;
+		var original = link.textContent;
+		var finish = function () {
+			link.textContent = done;
+			setTimeout( function () {
+				link.textContent = original;
+			}, 1500 );
+		};
+		if ( navigator.clipboard && navigator.clipboard.writeText ) {
+			navigator.clipboard.writeText( text ).then( finish, finish );
+		} else {
+			finish();
 		}
 	} );
 

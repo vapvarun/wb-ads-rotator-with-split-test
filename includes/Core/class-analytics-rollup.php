@@ -937,8 +937,8 @@ class Analytics_Rollup {
 		global $wpdb;
 
 		$raw = $wpdb->prefix . 'wbam_analytics';
-		$day = wp_date( 'Y-m-d 00:00:00', time() - self::retention_days() * DAY_IN_SECONDS );
-		if ( false === $day ) {
+		$day = wbam_format_datetime( gmdate( 'Y-m-d H:i:s', time() - self::retention_days() * DAY_IN_SECONDS ), 'Y-m-d 00:00:00' );
+		if ( '' === $day ) {
 			return false;
 		}
 		$cutoff = self::utc_start_of( $day );

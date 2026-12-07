@@ -611,6 +611,12 @@ class Partnership_Form {
 			wp_send_json_success( array( 'message' => __( 'Your request was updated.', 'wb-ads-rotator-with-split-test' ) ) );
 		}
 
+		// A new request from a logged-out form: cap them per visitor IP, so a
+		// script cannot fill the requests list by changing the email each time.
+		if ( ! \WBAM\Frontend\Frontend::get_instance()->check_rate_limit( 'partnership_submit', 5, HOUR_IN_SECONDS ) ) {
+			wp_send_json_error( array( 'message' => __( 'Too many requests. Please try again later.', 'wb-ads-rotator-with-split-test' ) ), 429 );
+		}
+
 		$next_allowed = $duplicate_hours > 0 ? $this->manager->get_next_submission_time( $data['email'], $data['website_url'], $duplicate_hours ) : 0;
 		if ( $next_allowed > time() ) {
 			wp_send_json_error(

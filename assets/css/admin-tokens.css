@@ -8,8 +8,8 @@
  * Manager admin screen, so the tokens are defined before any consumer loads.
  *
  * Why one file: the palette was previously hand-copied across seven
- * stylesheets and had already drifted (--wbam-border was #e5e5e5 on free
- * screens and #c3c4c7 on Pro screens, inside the same menu). Centralising it
+ * stylesheets and had already drifted (--wbam-border was one grey on free
+ * screens and a darker grey on Pro screens, inside the same menu). Centralising it
  * makes that class of drift impossible.
  *
  * Note on theme-awareness: wp-admin is NOT theme-aware. theme.json presets
@@ -49,13 +49,13 @@ body {
 	/* Text */
 	--wbam-text:          var(--text-1, var(--wp--preset--color--contrast, #1d2327));
 	--wbam-text-muted:    var(--text-2, #646970);
-	/* Was #8c8f94 (3.24:1 on white): every consumer is readable text or an
+	/* Was a lighter grey (3.24:1 on white): every consumer is readable text or an
 	   icon, so the subtle tier is the muted colour; size and weight set it apart. */
 	--wbam-text-subtle:   var(--wbam-text-muted);
 	--wbam-text-inverse:  #ffffff;
 
-	/* Accent — follows the WP admin colour scheme; #2271b1 (the "Fresh"
-	   scheme) is only the fallback for a context somehow missing core's
+	/* Accent — follows the WP admin colour scheme; the "Fresh" scheme blue
+	   is only the fallback for a context somehow missing core's
 	   scheme variables. */
 	--wbam-accent:        var(--wp-admin-theme-color, #2271b1);
 	--wbam-accent-hover:  var(--wp-admin-theme-color-darker-10, #135e96);
@@ -82,7 +82,7 @@ body {
 	--wbam-info-text:     #1d4e73;
 
 	/* Borders — a deliberate three-tier gradient, lightest to darkest:
-	   border (#e5e5e5) < border-subtle (#dcdcde) < border-strong (#c3c4c7). */
+	   border < border-subtle < border-strong (values below). */
 	--wbam-border:        #e5e5e5;
 	--wbam-border-subtle: #dcdcde;
 	--wbam-border-strong: #c3c4c7;

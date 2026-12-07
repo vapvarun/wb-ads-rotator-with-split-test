@@ -1,0 +1,2 @@
+# gate-check.sh allowlist: one "ID path/fragment  # reason" per line (P2/P5/P9 only).
+P9 includes/Modules/GeoTargeting/class-geo-engine.php  # provider HTTP runs from the wbam_geo_lookup background job (run_lookup); page renders and counting read the cache only (matches_targeting / get_visitor_location( false )), a local MaxMind file is not HTTP

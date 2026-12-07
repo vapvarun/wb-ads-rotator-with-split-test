@@ -18,18 +18,18 @@
 }
 
 .wbam-type-paid_link {
-	background: #e3f2fd;
-	color: #1565c0;
+	background: var(--wbam-info-bg);
+	color: var(--wbam-info-text);
 }
 
 .wbam-type-exchange {
-	background: #e8f5e9;
-	color: #2e7d32;
+	background: var(--wbam-success-bg);
+	color: var(--wbam-success-text);
 }
 
 .wbam-type-sponsored_post {
-	background: #fff3e0;
-	color: #e65100;
+	background: var(--wbam-warning-bg);
+	color: var(--wbam-warning-text);
 }
 
 /* Single View */

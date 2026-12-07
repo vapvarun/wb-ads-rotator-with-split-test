@@ -148,17 +148,15 @@ class Setup_Wizard {
 				</a>
 			</p>
 		</div>
-		<script>
-		jQuery(function($) {
-			$('.wbam-setup-notice').on('click', '.notice-dismiss', function() {
-				$.post(ajaxurl, {
-					action: 'wbam_dismiss_setup',
-					nonce: $('.wbam-setup-notice').data('nonce')
-				});
-			});
-		});
-		</script>
 		<?php
+		// The notice shows on any admin screen, so its dismiss rides on a
+		// footer handle of its own rather than one of the plugin's screen scripts.
+		wp_register_script( 'wbam-setup-notice', false, array( 'jquery' ), WBAM_VERSION, true );
+		wp_enqueue_script( 'wbam-setup-notice' );
+		wp_add_inline_script(
+			'wbam-setup-notice',
+			'jQuery(function($){$(".wbam-setup-notice").on("click",".notice-dismiss",function(){$.post(ajaxurl,{action:"wbam_dismiss_setup",nonce:$(".wbam-setup-notice").data("nonce")});});});'
+		);
 	}
 
 	/**

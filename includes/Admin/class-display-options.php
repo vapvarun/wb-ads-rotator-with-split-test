@@ -627,7 +627,7 @@ class Display_Options {
 				</div>
 
 				<div class="wbam-geo-row">
-					<label class="wbam-section-label wbam-geo-countries-label" for="wbam_geo_countries">
+					<label class="wbam-section-label wbam-geo-countries-label" for="wbam_geo_countries" data-include="<?php esc_attr_e( 'Countries to show in', 'wb-ads-rotator-with-split-test' ); ?>" data-exclude="<?php esc_attr_e( 'Countries to exclude', 'wb-ads-rotator-with-split-test' ); ?>">
 						<?php
 						if ( 'exclude' === $mode ) {
 							esc_html_e( 'Countries to exclude', 'wb-ads-rotator-with-split-test' );
@@ -636,7 +636,7 @@ class Display_Options {
 						}
 						?>
 					</label>
-					<p class="description wbam-geo-countries-desc">
+					<p class="description wbam-geo-countries-desc" data-include="<?php esc_attr_e( 'The ad will only be shown to visitors in these countries. Leave empty to show in all countries.', 'wb-ads-rotator-with-split-test' ); ?>" data-exclude="<?php esc_attr_e( 'The ad will be hidden from visitors in these countries.', 'wb-ads-rotator-with-split-test' ); ?>">
 						<?php
 						if ( 'exclude' === $mode ) {
 							esc_html_e( 'The ad will be hidden from visitors in these countries.', 'wb-ads-rotator-with-split-test' );
@@ -664,24 +664,6 @@ class Display_Options {
 			</div>
 		</div>
 
-		<script>
-		jQuery(document).ready(function($) {
-			// Update label and description when mode changes.
-			$('.wbam-geo-mode-radio').on('change', function() {
-				var mode = $(this).val();
-				var $label = $('.wbam-geo-countries-label');
-				var $desc = $('.wbam-geo-countries-desc');
-
-				if (mode === 'exclude') {
-					$label.text('<?php echo esc_js( __( 'Countries to exclude', 'wb-ads-rotator-with-split-test' ) ); ?>');
-					$desc.text('<?php echo esc_js( __( 'The ad will be hidden from visitors in these countries.', 'wb-ads-rotator-with-split-test' ) ); ?>');
-				} else {
-					$label.text('<?php echo esc_js( __( 'Countries to show in', 'wb-ads-rotator-with-split-test' ) ); ?>');
-					$desc.text('<?php echo esc_js( __( 'The ad will only be shown to visitors in these countries. Leave empty to show in all countries.', 'wb-ads-rotator-with-split-test' ) ); ?>');
-				}
-			});
-		});
-		</script>
 		<?php
 	}
 

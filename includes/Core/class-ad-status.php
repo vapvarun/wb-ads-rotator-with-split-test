@@ -249,7 +249,7 @@ final class Ad_Status {
 		}
 
 		$dates = self::dates( $ad_id );
-		$today = wp_date( 'Y-m-d' );
+		$today = wbam_format_datetime( gmdate( 'Y-m-d H:i:s' ), 'Y-m-d' );
 		if ( $dates['start'] && $dates['start'] > $today ) {
 			/* translators: %s: start date */
 			return self::make( self::SCHEDULED, sprintf( __( 'Starts on %s.', 'wb-ads-rotator-with-split-test' ), wbam_format_day( $dates['start'] ) ) );

@@ -375,8 +375,10 @@ class Installer {
 			return;
 		}
 
-		$add_column = (int) $state->has_column ? '' : "ADD COLUMN placement varchar(100) NOT NULL DEFAULT '', ";
-		$wpdb->query( "ALTER TABLE {$table} {$add_column}DROP INDEX ad_date, ADD UNIQUE KEY ad_date_placement (ad_id,date,placement)" );
+		$sql = (int) $state->has_column
+			? 'ALTER TABLE %i DROP INDEX ad_date, ADD UNIQUE KEY ad_date_placement (ad_id,date,placement)'
+			: "ALTER TABLE %i ADD COLUMN placement varchar(100) NOT NULL DEFAULT '', DROP INDEX ad_date, ADD UNIQUE KEY ad_date_placement (ad_id,date,placement)";
+		$wpdb->query( $wpdb->prepare( $sql, $table ) ); // phpcs:ignore WordPress.DB.PreparedSQL.NotPrepared -- one of the two literal statements above.
 		// phpcs:enable
 	}
 

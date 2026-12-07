@@ -181,8 +181,14 @@ class Links_Module {
 			wp_send_json_error( array( 'message' => __( 'Invalid link ID.', 'wb-ads-rotator-with-split-test' ) ), 400 );
 		}
 
+		// Only a live link counts: a made-up or retired id must not add click rows.
+		$link = $this->manager->get( $link_id );
+		if ( ! $link || ! $link->is_active() ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid link ID.', 'wb-ads-rotator-with-split-test' ) ), 404 );
+		}
+
 		// Track the click.
-		$this->manager->increment_clicks( $link_id );
+		$this->manager->increment_clicks( $link_id, $link );
 
 		/**
 		 * Fires after a link click AJAX request has incremented the click

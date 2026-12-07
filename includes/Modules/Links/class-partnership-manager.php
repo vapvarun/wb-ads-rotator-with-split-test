@@ -285,7 +285,7 @@ class Partnership_Manager {
 		// $this->table from $wpdb->prefix (ctor).
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$results = '' === (string) $email
-			? $wpdb->get_results( "SELECT status, COUNT(*) as count FROM {$this->table} GROUP BY status" )
+			? $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) as count FROM %i GROUP BY status', $this->table ) )
 			: $wpdb->get_results( $wpdb->prepare( "SELECT status, COUNT(*) as count FROM {$this->table} WHERE email = %s GROUP BY status", $email ) );
 		// phpcs:enable
 

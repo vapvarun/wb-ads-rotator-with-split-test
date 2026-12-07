@@ -1,10 +1,8 @@
 <?php
 /**
- * The Jetonomy spacing <style> tag prints only when a Jetonomy ad
- * actually renders, not unconditionally on every page via wp_head - a
- * raw <style> tag applies wherever in the document it lands, so there is
- * no "too late for the head" concern the way there is for
- * wp_enqueue_style(). Owner decision, card 10342761510.
+ * The Jetonomy spacing rules load only where an ad renders (owner decision,
+ * card 10342761510). Since 3.2.0 they live in frontend.css, which itself
+ * loads only when an ad renders, so a Jetonomy ad prints no <style> tag.
  *
  * @package WBAM\Tests
  */
@@ -28,16 +26,18 @@ class Test_Jetonomy_Spacing_Style_Scope extends WP_UnitTestCase {
 
 	public function tear_down(): void {
 		Factory::reset_page_ads();
-		$printed = new \ReflectionProperty( Jetonomy_Module::class, 'spacing_styles_printed' );
-		$printed->setValue( null, false );
 		parent::tear_down();
 	}
 
-	public function test_wp_head_no_longer_prints_the_style_unconditionally(): void {
-		$this->assertFalse( has_action( 'wp_head', array( Jetonomy_Module::class, 'print_spacing_styles' ) ) );
+	public function test_spacing_rules_live_in_the_frontend_stylesheet(): void {
+		$this->assertFalse( method_exists( Jetonomy_Module::class, 'print_spacing_styles' ) );
+		$css = (string) file_get_contents( WBAM_PATH . 'assets/css/frontend.css' );
+		foreach ( array( '.wbam-jetonomy-ad {', '.wbam-jetonomy-sidebar_before,', '.wbam-jetonomy-between_replies {' ) as $selector ) {
+			$this->assertStringContainsString( $selector, $css );
+		}
 	}
 
-	public function test_style_prints_only_when_a_jetonomy_ad_renders(): void {
+	public function test_a_rendered_jetonomy_ad_prints_no_style_tag(): void {
 		$ad_id = Factory::make_ad();
 		update_post_meta( $ad_id, '_wbam_enabled', '1' );
 		update_post_meta( $ad_id, '_wbam_placements', array( 'jetonomy_after_post_article' ) );
@@ -57,8 +57,8 @@ class Test_Jetonomy_Spacing_Style_Scope extends WP_UnitTestCase {
 		$placement->render( 1 );
 		$output = ob_get_clean();
 
-		$this->assertStringContainsString( '<style id="wbam-jetonomy-spacing">', $output, 'The style must print the moment an ad actually renders.' );
-		$this->assertSame( 1, substr_count( $output, 'id="wbam-jetonomy-spacing"' ), 'Only one copy per request even if the same placement fires more than once.' );
+		$this->assertStringContainsString( 'wbam-jetonomy-ad', $output, 'The ad renders in its Jetonomy wrapper.' );
+		$this->assertStringNotContainsString( '<style', $output, 'The spacing comes from frontend.css, not a printed <style> tag.' );
 	}
 
 	public function test_style_does_not_print_when_no_ad_is_assigned(): void {

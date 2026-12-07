@@ -104,9 +104,9 @@ class Links_Admin {
 			WBAM_VERSION
 		);
 
-		// Add / Edit Link: copy buttons and type-driven rel / target defaults.
-		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only screen routing.
-		if ( isset( $_GET['action'] ) && in_array( sanitize_key( wp_unslash( $_GET['action'] ) ), array( 'add', 'edit' ), true ) ) {
+		// All Links (row copy links) and Add / Edit Link (copy buttons and
+		// type-driven rel / target defaults).
+		if ( 'wbam-ad_page_wbam-links' === $hook ) {
 			wp_enqueue_script( 'wbam-links-admin', wbam_asset_url( 'js/links-admin.js' ), array(), WBAM_VERSION, true );
 			wp_localize_script(
 				'wbam-links-admin',
@@ -204,27 +204,6 @@ class Links_Admin {
 			$list_table->display();
 			?>
 		</form>
-		<script>
-		document.addEventListener( 'click', function ( e ) {
-			var link = e.target.closest( '.wbam-copy-row' );
-			if ( ! link ) {
-				return;
-			}
-			e.preventDefault();
-			var text     = link.getAttribute( 'data-copy' );
-			var done     = link.getAttribute( 'data-done' ) || 'Copied';
-			var original = link.textContent;
-			var finish   = function () {
-				link.textContent = done;
-				setTimeout( function () { link.textContent = original; }, 1500 );
-			};
-			if ( navigator.clipboard && navigator.clipboard.writeText ) {
-				navigator.clipboard.writeText( text ).then( finish, finish );
-			} else {
-				finish();
-			}
-		} );
-		</script>
 		<?php
 	}
 

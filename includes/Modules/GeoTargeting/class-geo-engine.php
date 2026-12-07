@@ -128,7 +128,8 @@ class Geo_Engine {
 	 * @since 3.2.0 $remote: false answers from the cache only and returns
 	 *              null when the visitor's IP is not cached yet (the ad
 	 *              counting request, which must never wait on a provider).
-	 * @param bool $remote Ask the provider when the IP is not cached.
+	 *              A local MaxMind file still answers: it is not a network call.
+	 * @param bool $remote Ask an HTTP provider when the IP is not cached.
 	 * @return array|null Null only when $remote is false and the IP is not cached.
 	 */
 	public function get_visitor_location( $remote = true ) {
@@ -255,7 +256,9 @@ class Geo_Engine {
 			return $cached;
 		}
 
-		if ( ! $remote ) {
+		// A local MaxMind file answers inside the request; an HTTP provider
+		// never does when the caller asked for the cache only.
+		if ( ! $remote && 'maxmind' !== $primary ) {
 			return null;
 		}
 
@@ -535,7 +538,14 @@ class Geo_Engine {
 			return true;
 		}
 
-		$location = $this->get_visitor_location();
+		// A page never waits on a geolocation provider: a visitor whose IP is
+		// not cached yet is looked up in the background and counts as unknown
+		// location (the ad's show_unknown rule) until the answer is cached.
+		$location = $this->get_visitor_location( false );
+		if ( null === $location ) {
+			$this->lookup_later( \WBAM\Core\Privacy_Helper::visitor_ip() );
+			$location = $this->empty_location();
+		}
 
 		if ( empty( $location['country_code'] ) && empty( $location['country'] ) ) {
 			// Unknown location - check default behavior.
@@ -802,12 +812,14 @@ class Geo_Engine {
 	 *
 	 * @since 3.2.0
 	 * @param string $ip     Visitor IP.
-	 * @param int    $row_id wbam_analytics row ID waiting for the country.
+	 * @param int    $row_id wbam_analytics row ID waiting for the country, or 0
+	 *                       to only cache the country for the visitor's next views
+	 *                       (geo targeting on a page view).
 	 * @return void
 	 */
-	public function lookup_later( $ip, $row_id ) {
+	public function lookup_later( $ip, $row_id = 0 ) {
 		$row_id = absint( $row_id );
-		if ( '' === (string) $ip || ! $row_id ) {
+		if ( '' === (string) $ip ) {
 			return;
 		}
 
@@ -816,7 +828,7 @@ class Geo_Engine {
 		$pending = get_transient( $key );
 
 		if ( is_array( $pending ) ) {
-			if ( count( $pending['rows'] ) < self::LOOKUP_MAX_ROWS ) {
+			if ( $row_id && count( $pending['rows'] ) < self::LOOKUP_MAX_ROWS ) {
 				$pending['rows'][] = $row_id;
 				set_transient( $key, $pending, HOUR_IN_SECONDS );
 			}
@@ -833,7 +845,7 @@ class Geo_Engine {
 			$key,
 			array(
 				'ip'   => (string) $ip,
-				'rows' => array( $row_id ),
+				'rows' => $row_id ? array( $row_id ) : array(),
 			),
 			HOUR_IN_SECONDS
 		);
@@ -885,13 +897,16 @@ class Geo_Engine {
 			$key     = self::CACHE_PREFIX . 'q_' . preg_replace( '/[^a-f0-9]/', '', (string) array_shift( $queue ) );
 			$pending = get_transient( $key );
 			delete_transient( $key );
-			if ( ! is_array( $pending ) || empty( $pending['ip'] ) || empty( $pending['rows'] ) ) {
+			if ( ! is_array( $pending ) || empty( $pending['ip'] ) ) {
 				continue;
 			}
 
 			$country = (string) ( $engine->get_location_by_ip( (string) $pending['ip'] )['country_code'] ?? '' );
 			$failed  = '' === $country ? $failed + 1 : 0;
-			$ids     = array_values( array_filter( array_map( 'absint', (array) $pending['rows'] ) ) );
+			$ids     = array_values( array_filter( array_map( 'absint', (array) ( $pending['rows'] ?? array() ) ) ) );
+			if ( ! $ids ) {
+				continue; // A page view's lookup: the answer is now cached, no rows wait.
+			}
 
 			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- this plugin's own table; IDs absint()ed and bound via prepare().
 			$wpdb->query(

@@ -92,4 +92,32 @@ class Test_Geo_Off_Counting_Path extends WP_UnitTestCase {
 		$this->assertSame( 1, $this->http_calls );
 		$this->assertSame( array( 'DE', 'DE', 'DE' ), $this->countries() );
 	}
+
+	public function test_geo_targeting_on_a_page_view_makes_no_http_call(): void {
+		update_post_meta(
+			$this->ad_id,
+			'_wbam_geo_targeting',
+			array(
+				'enabled'           => true,
+				'include_countries' => array( 'FR' ),
+				'show_unknown'      => false,
+			)
+		);
+		$engine = Geo_Engine::get_instance();
+
+		// Not cached yet: unknown location (show_unknown decides), lookup queued.
+		$this->assertFalse( $engine->matches_targeting( $this->ad_id ) );
+		$this->assertSame( 0, $this->http_calls, 'Rendering an ad never asks the provider.' );
+		$this->assertNotFalse( wp_next_scheduled( Geo_Engine::LOOKUP_HOOK ) );
+		$this->assertCount( 1, get_transient( Geo_Engine::QUEUE_KEY ) );
+
+		// The background job caches the country; the next page view targets on it.
+		Geo_Engine::run_lookup();
+		$this->assertSame( 1, $this->http_calls );
+		( new \ReflectionProperty( Geo_Engine::class, 'current_location' ) )->setValue( $engine, null );
+		$this->assertFalse( $engine->matches_targeting( $this->ad_id ), 'DE is not in the FR-only list.' );
+		update_post_meta( $this->ad_id, '_wbam_geo_targeting', array( 'enabled' => true, 'include_countries' => array( 'DE' ), 'show_unknown' => false ) );
+		$this->assertTrue( $engine->matches_targeting( $this->ad_id ) );
+		$this->assertSame( 1, $this->http_calls );
+	}
 }

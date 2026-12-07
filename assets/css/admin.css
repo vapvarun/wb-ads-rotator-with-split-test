@@ -1731,6 +1731,20 @@
 	box-shadow: none;
 }
 
+/* No ads at all: the callout stands alone, without the empty list chrome.
+   Body classes from List_Empty_States::ads_empty_state_body_class(). */
+.wbam-ads-list-empty .wrap .subsubsub,
+.wbam-ads-list-empty .wrap .search-box,
+.wbam-ads-list-empty .wrap .tablenav,
+.wbam-ads-list-empty .wrap #posts-filter {
+	display: none;
+}
+
+/* A search with no results: keep the search and tabs, drop core's "Not found" row. */
+.wbam-ads-list-no-results .wrap .wp-list-table .no-items {
+	display: none;
+}
+
 /* .wbam-empty-state itself (container, icon, title, message, actions, width
    and centering, including the WP_List_Table placeholder-row variant) is the
    shared component: admin-family.css, rendered via UX::empty_state(). */

@@ -215,7 +215,7 @@ composer journeys            # run all (needs reachable $LOCAL_CI_SITE_URL)
 
 When a bug is fixed, add a journey for it under the appropriate sub-directory. The journey IS the regression test. See `audit/journeys/README.md` and `audit/journeys/.template.md`.
 
-**Note:** This plugin's local-CI gate is `composer verify-no-test` (driven by `bin/git-hooks/pre-push`), NOT the skill's default `composer ci:no-journeys`. The skill's default `bin/local-ci.sh` was intentionally NOT installed because the existing `verify-no-test` chain (lint + phpstan + arch-checks + plugincheck + verify-flow) is more comprehensive than the skill's template. Journeys are wired as a separate composer script and can be invoked manually.
+**Note:** The pre-push gate is `composer verify-no-test` (driven by `bin/git-hooks/pre-push`). `bin/local-ci.sh` (same shape as Pro's) runs every local check in one go: PHP lint, WPCS, PHPStan, PHPUnit when `WP_TESTS_DIR` is set, hooks, journey book, time standard, arch checks, manifest and journeys. `bin/build-release.sh` runs `npm run release`. Release-gate and security-sweep triage lives in `audit/security/<version>.md`.
 
 ## Recent changes
 

@@ -42,7 +42,7 @@ class List_Empty_States {
 	public function init() {
 		// Core Ads post-type list (edit.php?post_type=wbam-ad).
 		add_action( 'admin_notices', array( $this, 'maybe_render_ads_empty_state' ) );
-		add_action( 'admin_head-edit.php', array( $this, 'maybe_print_ads_empty_state_style' ) );
+		add_filter( 'admin_body_class', array( $this, 'ads_empty_state_body_class' ) );
 
 		// The Links list table shares the same '.wbam-empty-state' markup,
 		// but does NOT need its own admin.css enqueue: that screen's
@@ -59,7 +59,7 @@ class List_Empty_States {
 	 *
 	 * Hooked to `admin_notices` so it sits above the list-table UI,
 	 * where a first-time user's eye naturally lands. Paired with
-	 * `maybe_print_ads_empty_state_style()` which hides the otherwise
+	 * `ads_empty_state_body_class()`, whose body class hides the otherwise
 	 * empty list chrome to keep the screen focused on the CTA.
 	 */
 	public function maybe_render_ads_empty_state() {
@@ -134,26 +134,27 @@ class List_Empty_States {
 	/**
 	 * Hide the native WordPress list-table chrome when the Ads list
 	 * is empty so the friendly callout stands alone instead of
-	 * floating above a half-empty table skeleton.
+	 * floating above a half-empty table skeleton. The body class is all
+	 * this adds; the rules that hide the chrome are in admin.css.
+	 *
+	 * @since 3.2.0 A body class instead of a printed <style> block.
+	 * @param string $classes Space-separated admin body classes.
+	 * @return string
 	 */
-	public function maybe_print_ads_empty_state_style() {
+	public function ads_empty_state_body_class( $classes ) {
 		if ( $this->is_empty_ads_list_screen() ) {
-			echo '<style>'
-				. '.post-type-' . esc_attr( self::POST_TYPE_AD ) . ' .wrap .subsubsub,'
-				. '.post-type-' . esc_attr( self::POST_TYPE_AD ) . ' .wrap .search-box,'
-				. '.post-type-' . esc_attr( self::POST_TYPE_AD ) . ' .wrap .tablenav,'
-				. '.post-type-' . esc_attr( self::POST_TYPE_AD ) . ' .wrap #posts-filter{display:none;}'
-				. '</style>';
-			return;
+			return $classes . ' wbam-ads-list-empty';
 		}
 
 		// Filtered-empty: keep the search box, status tabs and tablenav so
-		// the owner can see/adjust what they searched for — only the
+		// the owner can see/adjust what they searched for - only the
 		// native "Not found" row (WP_List_Table's own `.no-items` row)
 		// is replaced by the callout above it.
 		if ( $this->is_filtered_empty_ads_list_screen() ) {
-			echo '<style>.post-type-' . esc_attr( self::POST_TYPE_AD ) . ' .wrap .wp-list-table .no-items{display:none;}</style>';
+			return $classes . ' wbam-ads-list-no-results';
 		}
+
+		return $classes;
 	}
 
 	/**

@@ -40,7 +40,7 @@ if ( ! function_exists( 'wbam_format_datetime' ) ) {
 			$format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 		}
 
-		return (string) wp_date( $format, $timestamp );
+		return (string) wp_date( $format, $timestamp ); // time-ok: this is the plugin's one formatter (site zone).
 	}
 }
 
@@ -62,7 +62,7 @@ if ( ! function_exists( 'wbam_format_day' ) ) {
 		}
 
 		// Noon UTC of that day, formatted in UTC: the same calendar day in every zone.
-		return (string) wp_date( '' === $format ? (string) get_option( 'date_format' ) : $format, $timestamp, new DateTimeZone( 'UTC' ) );
+		return (string) wp_date( '' === $format ? (string) get_option( 'date_format' ) : $format, $timestamp, new DateTimeZone( 'UTC' ) ); // time-ok: the day helper, formats a site-calendar day in UTC on purpose.
 	}
 }
 
@@ -108,7 +108,7 @@ if ( ! function_exists( 'wbam_short_day' ) ) {
 	 * @return string '' for an empty or invalid value.
 	 */
 	function wbam_short_day( $utc ) {
-		$same_year = wbam_format_datetime( $utc, 'Y' ) === wp_date( 'Y' );
+		$same_year = wbam_format_datetime( $utc, 'Y' ) === wbam_format_datetime( gmdate( 'Y-m-d H:i:s' ), 'Y' );
 		return wbam_format_datetime(
 			$utc,
 			$same_year
@@ -289,9 +289,9 @@ if ( ! function_exists( 'wbam_drop_on_update_clock' ) ) {
 
 		$full = $wpdb->prefix . $table;
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.DirectDatabaseQuery.SchemaChange, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- one-time migration on the plugin's own table; names are code constants.
-		$extra = $wpdb->get_var( $wpdb->prepare( "SHOW COLUMNS FROM {$full} LIKE %s", $column ), 5 );
+		$extra = $wpdb->get_var( $wpdb->prepare( 'SHOW COLUMNS FROM %i LIKE %s', $full, $column ), 5 );
 		if ( is_string( $extra ) && false !== stripos( $extra, 'on update' ) ) {
-			$wpdb->query( "ALTER TABLE {$full} MODIFY {$column} DATETIME NULL DEFAULT NULL" );
+			$wpdb->query( $wpdb->prepare( 'ALTER TABLE %i MODIFY %i DATETIME NULL DEFAULT NULL', $full, $column ) );
 		}
 		// phpcs:enable
 	}
@@ -365,7 +365,7 @@ if ( ! function_exists( 'wbam_convert_columns_to_utc' ) ) {
 			$full = $wpdb->prefix . $table;
 			// A table this site never created (a module never enabled) is skipped.
 			$quiet  = $wpdb->suppress_errors( true );
-			$exists = false !== $wpdb->query( "SELECT 1 FROM {$full} LIMIT 0" );
+			$exists = false !== $wpdb->query( $wpdb->prepare( 'SELECT 1 FROM %i LIMIT 0', $full ) );
 			$wpdb->suppress_errors( $quiet );
 			if ( ! $exists ) {
 				continue;

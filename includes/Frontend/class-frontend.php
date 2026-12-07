@@ -755,7 +755,8 @@ class Frontend {
 		$ad_id     = isset( $_POST['ad_id'] ) ? absint( wp_unslash( $_POST['ad_id'] ) ) : 0;
 		$placement = isset( $_POST['placement'] ) ? sanitize_key( wp_unslash( $_POST['placement'] ) ) : '';
 
-		if ( $ad_id && self::is_known_placement( $placement ) ) {
+		// Only a published ad counts: the legacy door has no slot key to prove the ad was shown.
+		if ( $ad_id && 'wbam-ad' === get_post_type( $ad_id ) && 'publish' === get_post_status( $ad_id ) && self::is_known_placement( $placement ) ) {
 			$this->record_event( $ad_id, 'click', $placement, 'legacy-' . md5( Privacy_Helper::get_visitor_hash() . '|' . (int) floor( time() / 1800 ) ) );
 		}
 
@@ -974,7 +975,8 @@ class Frontend {
 			),
 		);
 
-		return '<amp-analytics><script type="application/json">' . wp_json_encode( $config, JSON_UNESCAPED_SLASHES ) . '</script></amp-analytics>';
+		// AMP reads its config only from a JSON script inside <amp-analytics>.
+		return '<amp-analytics>' . wp_get_inline_script_tag( (string) wp_json_encode( $config, JSON_UNESCAPED_SLASHES ), array( 'type' => 'application/json' ) ) . '</amp-analytics>';
 	}
 
 	/**

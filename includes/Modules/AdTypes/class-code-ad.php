@@ -156,10 +156,12 @@ class Code_Ad implements Ad_Type_Interface {
 
 		// The frame's origin is opaque, so the page cannot read its height;
 		// the frame reports it instead.
-		$resize = '<script>(function(){function r(){parent.postMessage({wbamSandboxHeight:document.body.scrollHeight},"*");}addEventListener("load",r);if(window.ResizeObserver){new ResizeObserver(r).observe(document.body);}})();</script>';
+		// Inline by necessity: it runs inside the frame's own document, which
+		// cannot load the page's enqueued scripts.
+		$resize = wp_get_inline_script_tag( '(function(){function r(){parent.postMessage({wbamSandboxHeight:document.body.scrollHeight},"*");}addEventListener("load",r);if(window.ResizeObserver){new ResizeObserver(r).observe(document.body);}})();' );
 
 		// Build srcdoc content with proper HTML structure.
-		$srcdoc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;padding:0;overflow:hidden;}</style></head><body>' . $code . $resize . '</body></html>';
+		$srcdoc = '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;overflow:hidden;">' . $code . $resize . '</body></html>';
 
 		$sandbox_attrs = 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation';
 
@@ -185,12 +187,15 @@ class Code_Ad implements Ad_Type_Interface {
 		$html .= '</iframe>';
 
 		// Size the frame from the height it reports - only its own messages.
-		$html .= '<script>';
-		$html .= '(function(){';
-		$html .= 'var f=document.getElementById("' . esc_js( $iframe_id ) . '");';
-		$html .= 'if(f){addEventListener("message",function(e){if(e.source===f.contentWindow&&e.data&&e.data.wbamSandboxHeight>0){f.style.height=Math.ceil(e.data.wbamSandboxHeight)+"px";}});}';
-		$html .= '})();';
-		$html .= '</script>';
+		// Inline, right after the frame, so the listener exists before the
+		// frame's first report (an enqueued footer script can arrive later),
+		// and it works where the ad HTML is inserted after the page loaded.
+		$html .= wp_get_inline_script_tag(
+			'(function(){'
+			. 'var f=document.getElementById("' . esc_js( $iframe_id ) . '");'
+			. 'if(f){addEventListener("message",function(e){if(e.source===f.contentWindow&&e.data&&e.data.wbamSandboxHeight>0){f.style.height=Math.ceil(e.data.wbamSandboxHeight)+"px";}});}'
+			. '})();'
+		);
 
 		return $html;
 	}

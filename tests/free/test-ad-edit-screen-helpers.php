@@ -57,7 +57,8 @@ class Test_Ad_Edit_Screen_Helpers extends \WP_UnitTestCase {
 		$this->ad( array( 'header' ), 10 );
 		ob_start();
 		$admin->render_status_metabox( get_post( $ad_id ) );
-		$this->assertStringContainsString( '"others":10', ob_get_clean(), 'The hint counts the real competitor and its priority.' );
+		$this->assertSame( 1, preg_match( '/data-hint="([^"]*)"/', (string) ob_get_clean(), $m ) );
+		$this->assertSame( 10, json_decode( html_entity_decode( $m[1] ), true )['others'] ?? null, 'The hint counts the real competitor and its priority.' );
 	}
 
 	public function test_image_ad_prints_known_dimensions(): void {

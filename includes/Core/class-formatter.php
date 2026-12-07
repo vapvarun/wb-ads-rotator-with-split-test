@@ -155,7 +155,7 @@ class Formatter {
 		}
 
 		if ( is_numeric( $date ) ) {
-			return (string) wp_date( $format, (int) $date );
+			return wbam_format_datetime( gmdate( 'Y-m-d H:i:s', (int) $date ), $format );
 		}
 
 		// A bare 'Y-m-d' is a site-calendar day; anything longer is a stored UTC moment.
@@ -174,7 +174,7 @@ class Formatter {
 			$format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 		}
 
-		return is_numeric( $datetime ) ? (string) wp_date( $format, (int) $datetime ) : wbam_format_datetime( $datetime, $format );
+		return wbam_format_datetime( is_numeric( $datetime ) ? gmdate( 'Y-m-d H:i:s', (int) $datetime ) : $datetime, $format );
 	}
 
 	/**

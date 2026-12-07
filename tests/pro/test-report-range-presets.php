@@ -69,7 +69,8 @@ class Test_Report_Range_Presets extends Pro_Test_Case {
 
 		$this->assertStringNotContainsString( 'toISOString', $html );
 		$this->assertStringContainsString( 'date_from=' . $month['start'], $html );
-		$this->assertMatchesRegularExpression( '/is-active[^>]*data-range="month"/', $html, 'The applied preset is highlighted.' );
+		// Matched by its dates: on the 7th, "7 days" and "This month" are the same range.
+		$this->assertMatchesRegularExpression( '/is-active"[^>]*data-start="' . $month['start'] . '" data-end="' . $month['end'] . '"/', $html, 'The applied preset is highlighted.' );
 		$this->assertStringContainsString( '>' . Report_Shell::preset_labels()['ytd'] . '<', $html );
 	}
 

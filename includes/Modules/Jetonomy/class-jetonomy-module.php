@@ -124,37 +124,6 @@ class Jetonomy_Module {
 	public static function is_jetonomy_active() {
 		return class_exists( '\\Jetonomy\\Jetonomy' ) || defined( 'JETONOMY_VERSION' );
 	}
-
-	/**
-	 * Whether print_spacing_styles() has already run this request.
-	 *
-	 * @var bool
-	 */
-	private static $spacing_styles_printed = false;
-
-	/**
-	 * Inline spacing styles so ad wrappers don't collide with Jetonomy
-	 * cards, reply borders, or sidebar widgets.
-	 *
-	 * Printed from Jetonomy_Placement::render(), the moment the first ad
-	 * actually renders - not unconditionally on every page from `wp_head`.
-	 * A raw `<style>` tag applies wherever in the document it lands, so
-	 * there is no "printed too late for the head" concern the way there is
-	 * for `wp_enqueue_style()`. Idempotent per request.
-	 */
-	public static function print_spacing_styles() {
-		if ( self::$spacing_styles_printed ) {
-			return;
-		}
-		self::$spacing_styles_printed = true;
-
-		echo '<style id="wbam-jetonomy-spacing">'
-			. '.wbam-jetonomy-ad{margin:16px 0;padding:4px;box-sizing:border-box;}'
-			. '.wbam-jetonomy-ad img{max-width:100%;height:auto;display:block;margin:0 auto;}'
-			. '.wbam-jetonomy-sidebar_before,.wbam-jetonomy-sidebar_after_about,.wbam-jetonomy-sidebar_after{margin:0 0 16px 0;}'
-			. '.wbam-jetonomy-between_replies{margin:12px 0;}'
-			. '</style>';
-	}
 }
 
 /**
@@ -247,8 +216,6 @@ class Jetonomy_Placement implements Placement_Interface {
 			if ( empty( $html ) ) {
 				continue;
 			}
-
-			Jetonomy_Module::print_spacing_styles();
 
 			printf(
 				'<div class="wbam-jetonomy-ad wbam-jetonomy-%s">%s</div>',

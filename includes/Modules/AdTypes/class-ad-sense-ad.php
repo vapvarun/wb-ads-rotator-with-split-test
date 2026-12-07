@@ -280,7 +280,8 @@ class AdSense_Ad implements Ad_Type_Interface {
 			}
 		}
 		$html .= '></ins>';
-		$html .= '<script>(adsbygoogle = window.adsbygoogle || []).push({});</script>';
+		// AdSense's own per-unit call: it must follow its <ins> in the markup.
+		$html .= wp_get_inline_script_tag( '(adsbygoogle = window.adsbygoogle || []).push({});' );
 		$html .= '</div>';
 
 		return $html;
@@ -375,16 +376,6 @@ class AdSense_Ad implements Ad_Type_Interface {
 				<?php esc_html_e( 'Enable full-width responsive', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 		</div>
-
-		<script>
-		jQuery(function($) {
-			$('#wbam_adsense_format').on('change', function() {
-				var format = $(this).val();
-				$('.wbam-adsense-layout').toggle(format === 'in-feed');
-				$('.wbam-adsense-responsive').toggle(format === 'auto');
-			});
-		});
-		</script>
 
 		<?php
 	}
