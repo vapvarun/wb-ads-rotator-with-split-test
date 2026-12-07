@@ -207,7 +207,7 @@ Ads are counted once they are seen, every screen reads the same numbers, and pai
 * New      - When an ad starts or stops serving, the page cache of common caching plugins and hosts is cleared, so visitors see the change. Return false from the `wbam_purge_page_cache` filter to keep your cache's own expiry.
 * Improve  - All Ads, Ad Analytics and the advertiser screens read impressions and clicks from one place, so the same ad shows the same numbers everywhere.
 * Improve  - Daily totals keep the placement, so placement reports cover older days too. Days counted before this update show as "Before 3.2.0 (placement not recorded)".
-* Improve  - A visitor's country is looked up in the background, so counting an ad never waits on the location provider.
+* Improve  - A visitor's country is looked up in the background, so showing, counting or redirecting never waits on the location provider. Until it is known, the ad's "show to unknown locations" rule applies.
 * Improve  - Link Cloaking is now called Short links on every screen, in the help and in the docs. Existing links, prefixes and settings are unchanged.
 * Improve  - Short link click totals and the link reports always agree, whichever way the click was recorded.
 * Improve  - Campaign reports load faster on large sites thanks to a new analytics index.
