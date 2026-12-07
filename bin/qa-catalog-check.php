@@ -295,7 +295,8 @@ foreach ( get_declared_classes() as $class ) {
 		continue;
 	}
 	foreach ( $r->getMethods( ReflectionMethod::IS_PUBLIC ) as $m ) {
-		$all = str_ends_with( $short, 'Email_Notifications' ) && ! preg_match( '/^(get_|init|deliver|__)|_url$/', $m->name );
+		// Helpers that build or style an email but send nothing are not emails.
+		$all = str_ends_with( $short, 'Email_Notifications' ) && ! preg_match( '/^(get_|init|deliver|__)|_url$|^(greeting_name|inline_styles|test_emails|test_email_link)$/', $m->name );
 		if ( $m->class === $class && ( $all || preg_match( '/^(send|notify)_/', $m->name ) ) ) {
 			$wbam_add( 'email:' . $short . '::' . $m->name, $wbam_owner( array( $class, $m->name ) ) );
 		}
@@ -314,6 +315,13 @@ foreach ( $wbam_types as $key ) {
 	}
 	$wbam_add( $key, $wbam_by_source( $name, str_starts_with( $key, 'cpt:' ) ? 'register_post_type' : 'register_taxonomy' ) );
 }
+
+// Integration surfaces and whether their host plugin is active here.
+$wbam_hosts = array(
+	'bbPress_Placement'       => class_exists( 'bbPress' ),
+	'wbam_bbpress_forum_ad'   => class_exists( 'bbPress' ),
+	'wbam_bbpress_topic_ad'   => class_exists( 'bbPress' ),
+);
 
 // Compare with each catalog.
 ksort( $wbam_found );
@@ -348,6 +356,23 @@ foreach ( $wbam_plugins as $who => $dir ) {
 	$stale = array_filter(
 		$listed,
 		static fn ( $e ) => str_contains( $e, '*' ) ? ! array_filter( array_keys( $wbam_found ), static fn ( $k ) => fnmatch( $e, $k ) ) : ! isset( $wbam_found[ $e ] )
+	);
+	// An integration surface registers only while its host plugin is active.
+	// Not stale then, as long as the plugin's own source still defines it.
+	$stale = array_filter(
+		$stale,
+		static function ( $e ) use ( $wbam_hosts, $wbam_src, $who ) {
+			foreach ( $wbam_hosts as $name => $active ) {
+				if ( ! $active && str_contains( $e, $name ) ) {
+					foreach ( $wbam_src as $src ) {
+						if ( $who === $src[0] && str_contains( $src[2], $name ) ) {
+							return false;
+						}
+					}
+				}
+			}
+			return true;
+		}
 	);
 	foreach ( $stale as $key ) {
 		WP_CLI::log( '  STALE in catalog (not registered): ' . $key );

@@ -146,7 +146,7 @@ active, Pro's General section replaces it (listed in Pro's catalog).
 - **Roles:** anon (views, clicks); admin (reads the counts).
 - **Where:** any page with two or more ads in one placement.
 - **Surfaces:** `rest:/wbam/v1/ads/serve` `rest:/wbam/v1/ads/track`
-  `rest:/wbam/v1/analytics/track` `ajax:wbam_track_click`
+  `rest:/wbam/v1/analytics/track` `ajax:wbam_track_click` `ajax:wbam_viewed`
   `ability:wbam/serve-ad` `cron:wbam_ad_serving_edge`
 - **Expected behaviour:** `docs/website/features/020-rotation-and-split-testing.md`;
   on a cached site `docs/website/troubleshooting/000-common-issues.md` (Ads on a cached site)
@@ -162,6 +162,7 @@ active, Pro's General section replaces it (listed in Pro's catalog).
 - **Where:** ad editor > Performance meta box; the All Ads list columns.
 - **Surfaces:** `rest:/wbam/v1/ads/(?P<id>\d+)/stats` `rest:/wbam/v1/analytics/overview`
   `rest:/wbam/v1/analytics/daily` `rest:/wbam/v1/analytics/ads/(?P<id>\d+)`
+  `cron:wbam_analytics_rollup`
   `ability:wbam/get-analytics-overview` `ability:wbam/get-ad-stats`
 - **Expected behaviour:** `docs/website/features/020-rotation-and-split-testing.md`
 - **Core:** 4
@@ -175,7 +176,7 @@ active, Pro's General section replaces it (listed in Pro's catalog).
 - **Roles:** admin.
 - **Where:** Ads > Settings (sections in the left sidebar).
 - **Surfaces:** `admin:wbam-settings` `rest:/wbam/v1/settings`
-  `rest:/wbam/v1/settings/display` `post:wbam_dismiss_size_matching`
+  `rest:/wbam/v1/settings/display` `post:wbam_dismiss_size_matching` `post:wbam_dismiss_purge_cache`
   `settings:ads-display` `settings:privacy`
 - **Expected behaviour:** `docs/website/usage/010-settings.md`
 - **Also check:** every option is read somewhere (a saved option that changes nothing
@@ -189,7 +190,7 @@ active, Pro's General section replaces it (listed in Pro's catalog).
 - **Roles:** admin.
 - **Where:** the setup wizard (`index.php?page=wbam-setup`), first-run pointers,
   Ads > Help & Docs, Ads > Settings > Tools & License > Sample content.
-- **Surfaces:** `admin:wbam-setup` `ajax:wbam_dismiss_setup` `post:wbam_skip_setup`
+- **Surfaces:** `admin:wbam-setup` `ajax:wbam_dismiss_setup` `post:wbam_skip_setup` `post:wbam_finish_setup`
   `ajax:wbam_dismiss_pointer` `post:wbam_clear_demo_data` `admin:wbam-help`
   `settings:tools`
 - **Expected behaviour:** `docs/website/usage/020-setup-wizard.md`,
