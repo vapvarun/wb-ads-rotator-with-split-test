@@ -65,7 +65,8 @@ function die(code, msg) {
 
 function run(cmd, args, opts = {}) {
 	// execFileSync avoids shell interpolation entirely (no command-injection surface).
-	return execFileSync(cmd, args, { encoding: 'utf8', ...opts });
+	// 64 MB: WP-CLI's deprecation notices on new PHP overflow the 1 MB default (ENOBUFS).
+	return execFileSync(cmd, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, ...opts });
 }
 
 function walk(dir, exts = null) {
