@@ -1,6 +1,7 @@
-# The ONE list of what never ships in the free zip. Read with rsync
-# --exclude-from semantics by bin/build-zips.sh and scripts/build-release.mjs
-# (npm run release). Gruntfile.js has no dist task, so there is no other list.
+# The ONE list of what never ships in the free zip. Read by bin/build-release.sh
+# (each rule expanded as a shell glob from the zip root) and with rsync
+# --exclude-from semantics by bin/build-zips.sh. Gruntfile.js has no dist task,
+# so there is no other list. Write rules that mean the same in both.
 #
 # Directories
 # NOTE: entries are anchored with a leading "/" (root-relative) on purpose.
@@ -14,7 +15,8 @@
 # .eslintrc.json, .pa11yci, .phpcs.xml.dist, .phpcs-cache, .superpowers, ...).
 # Nothing at the root that starts with a dot is ever runtime, so new config
 # files are excluded without anyone having to remember to list them.
-/.*
+# ".[!.]*", not ".*": as a shell glob ".*" also matches "." and "..".
+/.[!.]*
 .git
 node_modules
 .gitkeep
@@ -85,3 +87,7 @@ npm-debug.log*
 
 # Internal scripts (root-relative)
 /scripts
+
+# Nested files a root-level shell glob cannot reach (rsync matched them at any depth).
+/libs/maxmind-db-reader/composer.json
+/libs/maxmind-db-reader/README.md
