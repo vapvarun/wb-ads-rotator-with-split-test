@@ -221,6 +221,7 @@ Ads are counted once they are seen, every screen reads the same numbers, and pai
 * Fix      - Views and clicks over the per-visitor hourly limit are left out of every report, the same as billing.
 * Fix      - Report date ranges, the audit log and short link stats follow the site's time zone.
 * Fix      - The update that moves stored dates to UTC converts each row once, and resumes after the plugin is deactivated and activated again.
+* Fix      - Activating the plugin from WP-CLI or a script no longer stops the next command, such as installing Pro straight after.
 * Security - The hourly limit on billable views and clicks no longer resets when a visitor changes their browser details, so paid ads cannot be inflated by a script.
 * Dev      - REST POST /wbam/v1/ads/track and /analytics/track now require the ad's view key (k, its data-wbam-k attribute); add_filter( 'wbam_allow_keyless_track', '__return_true' ) re-allows keyless calls for headless clients in 3.2.x.
 * Dev      - New filter `wbam_is_known_placement` lets an add-on accept clicks from its own placement, and new action `wbam_ad_serving_changed` fires whenever an ad starts or stops serving.

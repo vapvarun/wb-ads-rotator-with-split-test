@@ -540,6 +540,13 @@ class Plugin {
 	 * Activation redirect.
 	 */
 	public function activation_redirect() {
+		// Only on a normal admin page load: a redirect and exit inside WP-CLI,
+		// AJAX or the network admin ends that process silently (a scripted
+		// install of Pro right after Free did nothing). The flag stays set, so
+		// the owner still lands on setup at their next admin visit.
+		if ( ( defined( 'WP_CLI' ) && WP_CLI ) || wp_doing_ajax() || is_network_admin() ) {
+			return;
+		}
 		if ( get_transient( '_wbam_activation_redirect' ) ) {
 			delete_transient( '_wbam_activation_redirect' );
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- No form data processed, just checking activation type.
