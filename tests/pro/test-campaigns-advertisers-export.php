@@ -55,7 +55,7 @@ class Test_Campaigns_Advertisers_Export extends Pro_Test_Case {
 		Campaigns_List_Table::stream_csv( $handle );
 		rewind( $handle );
 		$lines = array();
-		while ( false !== ( $line = fgetcsv( $handle ) ) ) {
+		while ( false !== ( $line = fgetcsv( $handle, null, ',', '"', '\\' ) ) ) {
 			$lines[] = $line;
 		}
 		fclose( $handle );
@@ -87,7 +87,7 @@ class Test_Campaigns_Advertisers_Export extends Pro_Test_Case {
 		Campaigns_List_Table::stream_csv( $handle );
 		rewind( $handle );
 		$lines = array();
-		while ( false !== ( $line = fgetcsv( $handle ) ) ) {
+		while ( false !== ( $line = fgetcsv( $handle, null, ',', '"', '\\' ) ) ) {
 			$lines[] = $line;
 		}
 		fclose( $handle );
@@ -104,7 +104,7 @@ class Test_Campaigns_Advertisers_Export extends Pro_Test_Case {
 		Advertisers_List_Table::stream_csv( $handle );
 		rewind( $handle );
 		$lines = array();
-		while ( false !== ( $line = fgetcsv( $handle ) ) ) {
+		while ( false !== ( $line = fgetcsv( $handle, null, ',', '"', '\\' ) ) ) {
 			$lines[] = $line;
 		}
 		fclose( $handle );

@@ -34,8 +34,8 @@ class Test_Revenue_Csv_Readable extends Pro_Test_Case {
 		$handle = fopen( 'php://memory', 'w+' );
 		Revenue_Query::stream_csv( gmdate( 'Y-m-d', strtotime( '-1 day' ) ), gmdate( 'Y-m-d', strtotime( '+1 day' ) ), $handle );
 		rewind( $handle );
-		$header = fgetcsv( $handle );
-		$row    = fgetcsv( $handle );
+		$header = fgetcsv( $handle, null, ',', '"', '\\' );
+		$row    = fgetcsv( $handle, null, ',', '"', '\\' );
 		fclose( $handle );
 
 		$this->assertSame( array( 'Date', 'Transaction ID', 'Advertiser', 'Type', 'Item', 'Amount', 'Currency', 'Counts as' ), $header );

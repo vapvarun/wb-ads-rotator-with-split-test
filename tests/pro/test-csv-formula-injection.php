@@ -31,7 +31,7 @@ class Test_CSV_Formula_Injection extends Pro_Test_Case {
 		$handle = fopen( 'php://memory', 'w+' );
 		wbam_fputcsv( $handle, $row );
 		rewind( $handle );
-		$line = fgetcsv( $handle );
+		$line = fgetcsv( $handle, null, ',', '"', '\\' );
 		fclose( $handle );
 		return $line;
 	}
