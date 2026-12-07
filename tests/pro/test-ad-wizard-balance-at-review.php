@@ -21,7 +21,7 @@ namespace WBAM\Tests\Pro;
 class Test_Ad_Wizard_Balance_At_Review extends Pro_Test_Case {
 
 	private function portal_js(): string {
-		return (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
+		return (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' ) . file_get_contents( WBAM_PRO_PATH . 'assets/js/portal-wizards.js' );
 	}
 
 	private function validate_step_case( int $case, string $js ): string {

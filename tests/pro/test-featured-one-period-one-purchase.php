@@ -169,7 +169,7 @@ class Test_Featured_One_Period_One_Purchase extends Pro_Test_Case {
 	/** Card 10343726490 (c): Review copy - shortfall wording, one charge-timing line, no Buy credits when nothing is owed. */
 	public function test_review_banner_copy(): void {
 		$banner = (string) file_get_contents( WBAM_PRO_PATH . 'templates/portal/partials/cost-balance-banner.php' );
-		$js     = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
+		$js     = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' ) . file_get_contents( WBAM_PRO_PATH . 'assets/js/portal-wizards.js' );
 
 		$this->assertStringNotContainsString( 'data-wbam-remaining', $banner, 'The figures are in the order box; the banner has no second Balance / Short by panel.' );
 		$this->assertStringNotContainsString( 'data-wbam-timing', $banner, 'The Review cost note already says when credits are charged.' );

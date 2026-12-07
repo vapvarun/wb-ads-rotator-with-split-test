@@ -171,7 +171,7 @@ class Test_New_Ad_Flow extends Pro_Test_Case {
 
 	/** The three Balance cases name the button and the note from one place (portal.js wbamOrderBox(), used by the ad and the listing). */
 	public function test_review_balance_cases_name_the_button(): void {
-		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
+		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' ) . file_get_contents( WBAM_PRO_PATH . 'assets/js/portal-wizards.js' );
 		$this->assertSame( 2, substr_count( $js, 'wbamOrderBox(this.$wizard.find' ) + substr_count( $js, 'wbamOrderBox($box, {' ), 'The ad and the listing wizards both call the one renderer.' );
 		preg_match( '/function wbamOrderBox\(.*?\n    \}/s', $js, $m );
 		$body = $m[0] ?? '';

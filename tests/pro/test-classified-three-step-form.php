@@ -116,7 +116,7 @@ class Test_Classified_Three_Step_Form extends Pro_Test_Case {
 		if ( '' === $node ) {
 			$this->markTestSkipped( 'node is not installed.' );
 		}
-		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
+		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' ) . file_get_contents( WBAM_PRO_PATH . 'assets/js/portal-wizards.js' );
 		$this->assertStringContainsString( "words: \$.extend({}, (typeof wbamPortal !== 'undefined' && wbamPortal.i18n) ? wbamPortal.i18n : {}, words.pay || {})", $js, 'The listing box uses the ad renderer with the item word.' );
 		$src = '';
 		foreach ( array( 'wbamMoney', 'wbamPaySplit', 'wbamOrderBox' ) as $fn ) {
@@ -207,8 +207,8 @@ class Test_Classified_Three_Step_Form extends Pro_Test_Case {
 		$ad_form = (string) file_get_contents( WBAM_PRO_PATH . 'templates/portal/ad-form.php' );
 		$this->assertStringContainsString( "partials/terms-checkbox.php'", $ad_form, 'The ad wizard prints the same terms partial.' );
 
-		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
-		$this->assertSame( 1, preg_match( '/updateCreditBanner: function.*?\$banner\.toggle\(cost > 0 && \$banner\.children\(\)\.filter/s', $js ), 'A banner with nothing showing inside is hidden, not an empty box.' );
+		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' ) . file_get_contents( WBAM_PRO_PATH . 'assets/js/portal-wizards.js' );
+		$this->assertSame( 1, preg_match( '/function wbamUpdateCreditBanner\(.*?\$banner\.toggle\(cost > 0 && \$banner\.children\(\)\.filter/s', $js ), 'A banner with nothing showing inside is hidden, not an empty box.' );
 	}
 
 	/** One upgrade list: step 3 of a new listing and Promote offer the same upgrades, names, prices and days; Promote adds Bump for a live listing. */
@@ -253,7 +253,7 @@ class Test_Classified_Three_Step_Form extends Pro_Test_Case {
 			$this->assertStringContainsString( $hint, $step1 );
 		}
 		$this->assertStringNotContainsString( 'up to 10 images', (string) file_get_contents( WBAM_PRO_PATH . 'templates/portal/classified-form.php' ) );
-		$this->assertStringContainsString( "this.maxImages = parseInt($('#image-upload').attr('data-max'), 10)", (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' ) );
+		$this->assertStringContainsString( "this.maxImages = parseInt($('#image-upload').attr('data-max'), 10)", (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' ) . file_get_contents( WBAM_PRO_PATH . 'assets/js/portal-wizards.js' ) );
 
 		// The server counts against the same setting (1 now).
 		$ids = array();

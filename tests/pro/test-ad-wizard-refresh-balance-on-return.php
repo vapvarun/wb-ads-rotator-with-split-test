@@ -15,7 +15,7 @@ namespace WBAM\Tests\Pro;
 class Test_Ad_Wizard_Refresh_Balance_On_Return extends Pro_Test_Case {
 
 	private function portal_js(): string {
-		return (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
+		return (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' ) . file_get_contents( WBAM_PRO_PATH . 'assets/js/portal-wizards.js' );
 	}
 
 	public function test_tab_focus_while_on_review_refetches_the_balance(): void {

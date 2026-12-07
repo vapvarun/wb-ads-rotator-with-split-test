@@ -81,4 +81,21 @@ class Test_Portal_Script_Registration extends Pro_Test_Case {
 		$this->assertContains( 'wbam-lucide', $scripts['wbam-pro-classified']->deps );
 		$this->assertContains( 'wbam-toast', $scripts['wbam-pro-classified']->deps );
 	}
+
+	/**
+	 * The wizards' script (portal-wizards.js) loads only with a wizard form,
+	 * after portal.js, so the other portal screens skip it.
+	 */
+	public function test_wizard_script_loads_only_with_a_wizard_form(): void {
+		global $wp_scripts;
+		$wp_scripts = null;
+
+		\WBAM_Pro\Core\Pro_Plugin::enqueue_portal_wizards( array(), 'portal/tabs/wallet' );
+		$this->assertFalse( wp_script_is( 'wbam-pro-portal-wizards', 'enqueued' ), 'Balance has no wizard.' );
+
+		\WBAM_Pro\Core\Pro_Plugin::enqueue_portal_wizards( array(), 'portal/classified-form' );
+		$this->assertTrue( wp_script_is( 'wbam-pro-portal-wizards', 'enqueued' ) );
+		$this->assertSame( array( 'wbam-pro-portal' ), wp_scripts()->registered['wbam-pro-portal-wizards']->deps );
+		$this->assertStringEndsWith( 'assets/js/portal-wizards.min.js', wp_scripts()->registered['wbam-pro-portal-wizards']->src );
+	}
 }

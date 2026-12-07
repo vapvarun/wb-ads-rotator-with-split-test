@@ -1042,7 +1042,7 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 		// disagrees with the visible one.
 		$this->assertSame( 2, substr_count( $form, 'name="new_tab"' ) );
 		$this->assertSame( 2, substr_count( $form, 'data-wbam-new-tab' ) );
-		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
+		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' ) . file_get_contents( WBAM_PRO_PATH . 'assets/js/portal-wizards.js' );
 		$this->assertStringContainsString( "self.\$wizard.find('input[data-wbam-new-tab]').prop('checked', this.checked)", $js );
 	}
 

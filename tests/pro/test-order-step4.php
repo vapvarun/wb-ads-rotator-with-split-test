@@ -192,7 +192,7 @@ class Test_Order_Step4 extends Pro_Test_Case {
 		if ( '' === $node ) {
 			$this->markTestSkipped( 'node is not installed.' );
 		}
-		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
+		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' ) . file_get_contents( WBAM_PRO_PATH . 'assets/js/portal-wizards.js' );
 		$this->assertSame( 1, preg_match( '/function wbamPaySplit\(.*?\n    \}/s', $js, $m ), 'portal.js has wbamPaySplit().' );
 		$cases  = array_values( $this->split_cases() );
 		$script = $m[0] . ';console.log(JSON.stringify(' . wp_json_encode( $cases ) . '.map(function(c){return wbamPaySplit(c[0],c[1],c[2]);})));';
@@ -243,7 +243,7 @@ class Test_Order_Step4 extends Pro_Test_Case {
 		$this->assertSame( array(), $manager->pay_return_notice( (int) $this->advertiser->id, (int) $sent->ad_id, 'pending' ), 'Old code said "Payment received" for a deleted ad.' );
 		$this->assertStringNotContainsString( 'Payment sent', $this->ads_tab() );
 
-		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
+		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' ) . file_get_contents( WBAM_PRO_PATH . 'assets/js/portal-wizards.js' );
 		$this->assertStringContainsString( "here.searchParams.delete('wbam_pay')", $js, 'Delete drops the pay-return args from the address.' );
 	}
 
@@ -252,7 +252,7 @@ class Test_Order_Step4 extends Pro_Test_Case {
 		$this->send();
 		$html = $this->ads_tab();
 		$this->assertMatchesRegularExpression( '/wbam-delete-ad[^>]*data-unpaid="1"/', $html );
-		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' );
+		$js = (string) file_get_contents( WBAM_PRO_PATH . 'assets/js/portal.js' ) . file_get_contents( WBAM_PRO_PATH . 'assets/js/portal-wizards.js' );
 		$this->assertStringContainsString( "attr('data-unpaid')", $js );
 
 		// Negative: a held ad says what comes back, not "nothing was charged".
