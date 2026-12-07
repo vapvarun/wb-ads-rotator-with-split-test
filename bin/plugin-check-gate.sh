@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 #
 # WordPress.org gate: run Plugin Check on exactly the files that ship
-# (git archive HEAD, then .distignore, the same tree scripts/build-release.mjs
+# (git archive HEAD, then .distignore, the same tree bin/build-release.sh
 # zips) and fail on any ERROR. Warnings are printed but do not fail: the
 # directory blocks on errors, and the legacy WPCS style warnings are tracked
 # separately.

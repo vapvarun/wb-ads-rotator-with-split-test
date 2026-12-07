@@ -8,7 +8,7 @@
 **Plugin Name:** WB Ads Rotator with Split Test (FREE)
 **Slug:** `wb-ads-rotator-with-split-test`
 **Main File:** `wb-ads-rotator-with-split-test.php`
-**Current Stable:** `3.1.1`, with `3.2.0` in development (free + Pro share one version number and release together)
+**Current Stable:** `3.1.2`, with `3.2.0` in development (free + Pro share one version number and release together)
 **Type:** WordPress Plugin (Free — paired with `wb-ad-manager-pro`)
 
 Ad rotation + A/B split-test plugin. Renamed from the legacy `buddypress-ads-rotator` plugin. **The old directory layout (`admin/`, `public/`, `buddypress-ads-rotator.php`) no longer exists** — everything is now under `includes/` with PSR-like class organization.
@@ -114,7 +114,7 @@ wb-ads-rotator-with-split-test/
 
 | Branch | Purpose |
 |--------|---------|
-| `main` | Stable, latest release (currently `3.1.1`) |
+| `main` | Stable, latest release |
 | `3.2.0` | Current dev branch; free and Pro use the same branch name |
 
 ---
@@ -176,16 +176,11 @@ Code quality checks (WPCS/PHPStan/PHPUnit) passing ≠ feature done.
 
 ## Release Workflow
 
-Use `/wp-plugin-release` when ready to ship. Build output goes to `build/` (gitignored; `distignore` controls what ships).
+Use `/wp-plugin-release` when ready to ship. Build output goes to `dist/` (gitignored; `.distignore` controls what ships).
 
-**`npm run release`** (`scripts/build-release.mjs`) is the one release command. It first runs the hooks gate (`bash bin/check-hooks-documented.sh`: every `wbam_` hook needs a docblock and an `audit/manifest.json` entry; regenerate the reference with `php bin/generate-hooks-reference.php`), then, in order:
-1. Regenerates every `*-rtl.css` from its LTR source (`rtlcss`) — only stylesheets that already have an `-rtl.css` sibling.
-2. Rebuilds every `.min.css`/`.min.js` from current source (`grunt minify` — `cssmin` + `uglify`, covers `assets/css`, `assets/js`, `blocks/`).
-3. Regenerates `languages/wb-ads-rotator-with-split-test.pot` with `wp i18n make-pot` (PHP + JS + `block.json` in one pass — this is the ONLY .pot generator; there is no `grunt makepot` any more, because it read PHP only and would silently drop every block-editor string).
-4. Fails the build if any of the above changed a file that isn't committed (`git status --porcelain` on `assets/`, `blocks/`, `languages/`). Commit the regenerated files, then run `npm run release` again.
-5. Packages via `.distignore` (the one exclude list — read the same way by `bin/build-zips.sh`) and runs the completeness checks (every CSS/JS/PHP file present, every `require`/`include` target resolvable, PHP-lints the shipped tree).
+**`bash bin/build-release.sh`** (`npm run dist`) is the one release command, the Wbcom standard build for WordPress.org plugins. It zips the committed tree (`git archive HEAD`) minus `.distignore` into `dist/wb-ads-rotator-with-split-test-<version>.zip`, so the zip always equals the repo, and enforces the WordPress.org folder lock (zip folder = the `wb-ads-rotator-with-split-test` slug, checked again in CI by `.github/workflows/wporg-folder-lock.yml`), no plain-text PHP, and no dev files.
 
-Requires `npm install` once (grunt + rtlcss) and WP-CLI (`wp`) on `PATH`.
+Because it ships only what is committed, regenerate and commit the generated files first: `npx grunt minify` (`.min.css`/`.min.js`, including `blocks/`), `npx rtlcss` for any stylesheet with an `-rtl.css` sibling, and `wp i18n make-pot . languages/wb-ads-rotator-with-split-test.pot` (the ONLY .pot generator: PHP + JS + `block.json`). The hooks gate (`bash bin/check-hooks-documented.sh`) runs in the pre-push gate and `bin/local-ci.sh`.
 
 **Functionality catalog.** Every admin screen, REST route, shortcode, block, widget, AJAX/admin-post handler, cron job, post type, taxonomy, placement, ad type and email belongs to a feature row in `docs/qa/FUNCTIONALITY_CATALOG.md` (Pro: its own copy). Add or remove the row in the same change that adds or removes the surface. `wp --exec='define("WP_ADMIN", true);' eval-file bin/qa-catalog-check.php` (on a site with Free + Pro active) must print "Every surface is in a catalog" before a release. Independent audits follow `docs/qa/AUDIT_PROTOCOL.md`.
 
@@ -215,7 +210,7 @@ composer journeys            # run all (needs reachable $LOCAL_CI_SITE_URL)
 
 When a bug is fixed, add a journey for it under the appropriate sub-directory. The journey IS the regression test. See `audit/journeys/README.md` and `audit/journeys/.template.md`.
 
-**Note:** The pre-push gate is `composer verify-no-test` (driven by `bin/git-hooks/pre-push`). `bin/local-ci.sh` (same shape as Pro's) runs every local check in one go: PHP lint, WPCS, PHPStan, PHPUnit when `WP_TESTS_DIR` is set, hooks, journey book, time standard, arch checks, manifest and journeys. `bin/build-release.sh` runs `npm run release`. Release-gate and security-sweep triage lives in `audit/security/<version>.md`.
+**Note:** The pre-push gate is `composer verify-no-test` (driven by `bin/git-hooks/pre-push`). `bin/local-ci.sh` (same shape as Pro's) runs every local check in one go: PHP lint, WPCS, PHPStan, PHPUnit when `WP_TESTS_DIR` is set, hooks, journey book, time standard, arch checks, manifest and journeys. `bin/build-release.sh` builds the release zip. Release-gate and security-sweep triage lives in `audit/security/<version>.md`.
 
 ## Recent changes
 

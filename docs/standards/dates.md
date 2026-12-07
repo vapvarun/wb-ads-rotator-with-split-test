@@ -45,7 +45,7 @@ Every `*_at` field, and a post's `created` / `modified`, is the stored UTC value
 - `date_i18n()`;
 - `gmdate()` shown to a person: escaped for HTML, or a human format (`M j`, `F`, `g:i A`). HTTP and cookie dates (`GMT`) and machine ISO values (`gmdate( 'c' )`) are allowed.
 
-It runs in `bin/architecture-checks.sh` and in `npm run release`.
+It runs in `bin/architecture-checks.sh`, which the pre-push gate and `bin/local-ci.sh` run.
 
 ## The one exception
 

@@ -71,14 +71,14 @@ module.exports = function( grunt ) {
 			}
 		},
 
-		// No makepot task. wp i18n make-pot (run by scripts/build-release.mjs /
-		// npm run release) is the ONLY .pot generator - grunt-wp-i18n scanned
-		// PHP only and would silently drop every block-editor string.
+		// No makepot task. wp i18n make-pot is the ONLY .pot generator -
+		// grunt-wp-i18n scanned PHP only and would silently drop every
+		// block-editor string. Regenerate the .pot and commit it before a release.
 
 		// No copy/compress dist task on purpose. The release zip is built by
-		// npm run release (scripts/build-release.mjs) or the free plugin's
-		// bin/build-zips.sh, and both read .distignore - the one list of what
-		// ships. A third hand-kept list here drifted from it and shipped dev files.
+		// bin/build-release.sh (git archive of the committed tree, minus
+		// .distignore) or bin/build-zips.sh, both reading .distignore - the one
+		// list of what ships.
 
 		// Watch for changes.
 		watch: {
@@ -101,4 +101,6 @@ module.exports = function( grunt ) {
 	grunt.registerTask( 'minify', [ 'cssmin', 'uglify' ] );
 	grunt.registerTask( 'build', [ 'clean:build', 'minify' ] );
 	grunt.registerTask( 'default', [ 'build' ] );
+
+	// Release zip: bin/build-release.sh (WordPress.org folder standard).
 };
