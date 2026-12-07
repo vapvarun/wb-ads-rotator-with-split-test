@@ -6,85 +6,6 @@
  */
 
 /* ==========================================================================
-   CSS Variables
-   ========================================================================== */
-
-:root {
-	/* ── Semantic tokens — chained through the active host theme ──
-	   BuddyX 5.1 (--bx-color-*) wins first, then Reign (--reign-*), then the
-	   plugin's own literal fallback. On a BuddyX/Reign dark theme these tokens
-	   resolve to the theme's dark values automatically; the explicit dark block
-	   below covers every other dark trigger. */
-	--wbam-bg:            var(--bx-color-bg-page, var(--reign-site-body-bg-color, var(--bg, var(--wp--preset--color--base, #ffffff))));
-	--wbam-surface:       var(--bx-color-bg-elevated, var(--reign-site-sections-bg-color, var(--surface, #f6f7f7)));
-	--wbam-card-bg:       var(--bx-color-bg-elevated, var(--reign-site-sections-bg-color, var(--surface, #ffffff)));
-	--wbam-surface-alt:   var(--bx-color-bg-subtle, var(--reign-site-secondary-bg-color, var(--surface-alt, #f0f0f1)));
-	--wbam-text:          var(--bx-color-fg, var(--reign-site-body-text-color, var(--text-1, var(--wp--preset--color--contrast, #1d2327))));
-	--wbam-text-muted:    var(--bx-color-fg-muted, var(--reign-site-alternate-text-color, var(--text-2, #646970)));
-	--wbam-text-subtle:   #8c8f94;
-	--wbam-text-inverse:  #ffffff;
-	--wbam-accent:        var(--bx-color-accent, var(--reign-colors-theme, var(--brand, var(--wp--preset--color--primary, #2271b1))));
-	--wbam-accent-hover:  var(--bx-color-link-hover, var(--reign-site-link-hover-color, var(--brand-hover, #135e96)));
-	--wbam-accent-fg:     #ffffff;
-	--wbam-link:          var(--bx-color-link, var(--reign-site-link-color, var(--brand, #2271b1)));
-	--wbam-success:       #00a32a;
-	--wbam-danger:        #d63638;
-	--wbam-danger-bg:     #f8d7da;
-	--wbam-warning:       #dba617;
-	--wbam-border:        var(--bx-color-border, var(--reign-site-border-color, #e5e5e5));
-	--wbam-border-strong: #c3c4c7;
-	--wbam-border-subtle: #dcdcde;
-	--wbam-shadow-sm:     0 1px 2px rgba(0, 0, 0, 0.04);
-	--wbam-shadow-md:     0 2px 6px rgba(0, 0, 0, 0.08);
-	--wbam-shadow-lg:     0 4px 12px rgba(0, 0, 0, 0.12);
-	--wbam-r-sm: 4px;
-	--wbam-r-md: 8px;
-	--wbam-r-lg: 12px;
-	--wbam-font-size-xs: 0.75rem;
-	--wbam-font-size-sm: 0.8125rem;
-	--wbam-font-size-md: 1rem;
-	--wbam-font-size-lg: 1.125rem;
-	--wbam-font-size-xl: 1.25rem;
-
-	--wbam-spacing: 20px;
-	--wbam-spacing-sm: 15px;
-	--wbam-border-radius: 4px;
-	--wbam-label-size: 11px;
-	--wbam-transition: 0.2s ease;
-
-	/* ── Legacy aliases — deprecated, mapped onto the chained semantic tokens
-	   above so older selectors inherit host-theme colours and the dark palette
-	   automatically. Do not introduce new usages. ── */
-	--wbam-bg-white:      var(--wbam-card-bg);
-	--wbam-bg-light:      var(--wbam-surface);
-	--wbam-bg-placeholder: var(--wbam-surface-alt);
-	--wbam-bg-dark: #333;
-	--wbam-bg-darker: #2a2a2a;
-	--wbam-bg-button:     var(--wbam-accent);
-	--wbam-bg-transparent-light: rgba(255, 255, 255, 0.05);
-	--wbam-text-dark:     var(--wbam-text);
-	--wbam-text-light:    var(--wbam-text-inverse);
-	--wbam-text-body:     var(--wbam-text);
-	--wbam-text-meta:     var(--wbam-text-subtle);
-	--wbam-label-color:   var(--wbam-text-muted);
-	--wbam-border-color:  var(--wbam-border);
-	--wbam-border-color-dark: var(--wbam-border-subtle);
-	--wbam-border-color-darker: #444;
-	--wbam-hover-bg-light: #fce8e6;
-	--wbam-hover-text-danger: #c5221f;
-	--wbam-hover-bg-dark: rgba(0, 0, 0, 0.2);
-	--wbam-hover-bg-darker: rgba(0, 0, 0, 0.1);
-	--wbam-success-color: var(--wbam-success);
-	--wbam-error-color:   var(--wbam-danger);
-	--wbam-error-bg:      #fcf0f1;
-	--wbam-error-bg-dark: rgba(214, 54, 56, 0.1);
-	--wbam-shadow-color: rgba(0, 0, 0, 0.15);
-	--wbam-shadow-medium: rgba(0, 0, 0, 0.1);
-	--wbam-shadow-strong: rgba(0, 0, 0, 0.3);
-	--wbam-overlay-bg: rgba(0, 0, 0, 0.7);
-}
-
-/* ==========================================================================
    Base Ad Styles
    ========================================================================== */
 
@@ -100,7 +21,10 @@
 	box-sizing: border-box;
 }
 
-.wbam-placement {
+/* Every placement wrapper carries .wbam-placement .wbam-placement-{id}, so a
+   theme styles all ads one way. The in-flow spacing is not for the overlay
+   ones (sticky bar, popup), which position themselves. */
+.wbam-placement:not(.wbam-placement-sticky):not(.wbam-placement-popup) {
 	margin: var(--wbam-spacing) 0;
 	clear: both;
 	position: relative;
@@ -114,8 +38,9 @@
 	display: block;
 	font-size: var(--wbam-label-size);
 	color: var(--wbam-label-color);
-	text-transform: uppercase;
-	letter-spacing: 0.5px;
+	/* The owner's own wording and casing, whatever the theme does to small text. */
+	text-transform: none;
+	letter-spacing: normal;
 	text-align: center;
 	margin: 0;
 	padding: 5px 0;
@@ -178,6 +103,7 @@
 .wbam-placement-before-content .wbam-ad-image,
 .wbam-placement-after-content .wbam-ad-image,
 .wbam-placement-paragraph .wbam-ad-image,
+.wbam-placement-between-posts .wbam-ad-image,
 .wbam-placement-shortcode .wbam-ad-image {
 	max-width: 970px;
 }
@@ -237,8 +163,15 @@
    Rich Content Ads
    ========================================================================== */
 
+/* Media centres in the slot (.wbam-ad); prose reads from the start edge,
+   inside a bounded card so it is never mistaken for the article. */
 .wbam-ad-rich-content {
-	text-align: right;
+	text-align: start;
+	padding: var(--wbam-spacing-sm) var(--wbam-spacing);
+	background: var(--wbam-surface);
+	color: var(--wbam-text);
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-md);
 }
 
 .wbam-ad-rich-content p:first-child {
@@ -258,13 +191,29 @@
 	color: inherit;
 }
 
+/* Whole-creative click-through (set when the ad has a click URL): an empty
+   link laid over the creative, so block content is never wrapped in <a>. */
+.wbam-ad-rich-content--linked {
+	position: relative;
+}
+
+.wbam-ad-rich-content__link {
+	position: absolute;
+	inset: 0;
+	z-index: 1;
+}
+
 /* ==========================================================================
    Code Ads (AdSense, etc.)
    ========================================================================== */
 
+/* Horizontal only: a fixed-width tag (a 728px iframe on a phone) must not
+   push the page sideways. Never vertical: clipping a code or AdSense unit
+   hides content and breaks AdSense policy. clip, not hidden, so the box
+   never becomes a scroll container. */
 .wbam-ad-code {
 	display: block;
-	overflow: hidden;
+	overflow-x: clip;
 }
 
 .wbam-ad-code iframe {
@@ -276,15 +225,215 @@
 }
 
 /* ==========================================================================
+   Shape height caps (owner decision 13, card 10343726460)
+
+   Banner-only placements (header, footer, before/after archive, sticky's
+   own overlay CSS covers itself further down) reserve just their own
+   tallest size — this is what stops the header jumping between 82px and
+   219px across reloads, without leaving dead space around a 728x90/970x90
+   strip ad. Images already never crop or stretch (object-fit: contain,
+   below); centering keeps a shorter ad (e.g. 320x50) from looking stuck
+   to one edge.
+
+   Between-content placements (before/after content, after paragraph) also
+   accept Box (up to 336x280) and Billboard (970x250) — Box is the taller
+   of the two, so THAT is the reserved height here, not Billboard's 250px;
+   reserving only 250px would clip a legitimate 336x280 Box ad that these
+   slots already sold before Billboard existed.
+
+   The height is reserved on each ad's CREATIVE (.wbam-ad-slot > .wbam-ad).
+   Placement_Engine::render_ad() prints the outer .wbam-ad.wbam-ad-slot
+   wrapper, then the "Advertisement" label, then the creative as its own
+   .wbam-ad.wbam-ad-{type} child. Reserving on the outer wrapper made it a
+   flex row, so the label sat beside the ad instead of above it. On the
+   child, the label keeps its natural, theme-dependent height above, a
+   stack of several ads reserves one row each, and a taller text/rich/code
+   ("Any" shape) ad grows instead of being
+   clipped. Nothing here ever uses overflow: hidden.
+   ========================================================================== */
+
+.wbam-placement-header .wbam-ad-slot > .wbam-ad,
+.wbam-placement-footer .wbam-ad-slot > .wbam-ad,
+.wbam-placement-before-archive .wbam-ad-slot > .wbam-ad,
+.wbam-placement-after-archive .wbam-ad-slot > .wbam-ad {
+	min-height: var(--wbam-shape-banner-h);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.wbam-placement-before-content .wbam-ad-slot > .wbam-ad,
+.wbam-placement-after-content .wbam-ad-slot > .wbam-ad,
+.wbam-placement-paragraph .wbam-ad-slot > .wbam-ad,
+.wbam-placement-between-posts .wbam-ad-slot > .wbam-ad {
+	min-height: var(--wbam-shape-box-h);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* Between-content reserves by the ad's OWN shape when it has one (QA wave
+   5, card 10343726460): render_ad() tags the slot .wbam-ad-slot--shape-*,
+   so a 728x90 Banner reserves 90px here, not Box's 280px. A Box keeps the
+   280px default above; a responsive or text ad (no shape) does too. These
+   sit before the phone block so its 100px floor still wins at 480px.
+   They are the fallback: a creative whose pixel size is known uses the
+   aspect-ratio rule below instead. */
+.wbam-placement-before-content .wbam-ad-slot--shape-banner > .wbam-ad,
+.wbam-placement-after-content .wbam-ad-slot--shape-banner > .wbam-ad,
+.wbam-placement-paragraph .wbam-ad-slot--shape-banner > .wbam-ad,
+.wbam-placement-between-posts .wbam-ad-slot--shape-banner > .wbam-ad {
+	min-height: var(--wbam-shape-banner-h);
+}
+
+.wbam-placement-before-content .wbam-ad-slot--shape-billboard > .wbam-ad,
+.wbam-placement-after-content .wbam-ad-slot--shape-billboard > .wbam-ad,
+.wbam-placement-paragraph .wbam-ad-slot--shape-billboard > .wbam-ad,
+.wbam-placement-between-posts .wbam-ad-slot--shape-billboard > .wbam-ad {
+	min-height: var(--wbam-shape-billboard-h);
+}
+
+/* Known pixel size (render_ad() prints --wbam-ad-ar, --wbam-ad-w and
+   --wbam-ad-h on .wbam-ad-slot--sized). The extra .wbam-ad-slot outranks
+   the phone floor below: that floor exists only because an unsized
+   Banner's phone height is unknown (320x50/320x100).
+
+   An image creative has known intrinsic media, so it reserves exactly its
+   own aspect ratio, never wider than its own width: a 970x250 in a 650px
+   column reserves the ~168px it scales to, not a fixed 250px.
+
+   Code and AdSense creatives are third-party markup whose real height is
+   decided by the network, so they only get a floor at their declared
+   height: no aspect-ratio, no max-height, no vertical clip, so taller
+   markup always grows.
+
+   Header, footer and archive take the same reserve (card 10344285037): a
+   fixed 90px/100px Banner floor left a 30px gap under a 468x60 at 1440
+   and 52px at 390. */
+.wbam-placement-before-content .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
+.wbam-placement-after-content .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
+.wbam-placement-paragraph .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
+.wbam-placement-between-posts .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
+.wbam-placement-header .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
+.wbam-placement-footer .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
+.wbam-placement-before-archive .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image,
+.wbam-placement-after-archive .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-image {
+	min-height: auto;
+	aspect-ratio: var(--wbam-ad-ar);
+	width: 100%;
+	max-width: var(--wbam-ad-w);
+	margin-inline: auto;
+}
+
+.wbam-placement-before-content .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
+.wbam-placement-after-content .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
+.wbam-placement-paragraph .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
+.wbam-placement-between-posts .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
+.wbam-placement-before-content .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-adsense,
+.wbam-placement-after-content .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-adsense,
+.wbam-placement-paragraph .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-adsense,
+.wbam-placement-between-posts .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-adsense,
+.wbam-placement-header .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
+.wbam-placement-footer .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
+.wbam-placement-before-archive .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
+.wbam-placement-after-archive .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-code,
+.wbam-placement-header .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-adsense,
+.wbam-placement-footer .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-adsense,
+.wbam-placement-before-archive .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-adsense,
+.wbam-placement-after-archive .wbam-ad-slot--sized.wbam-ad-slot > .wbam-ad-adsense {
+	min-height: var(--wbam-ad-h);
+}
+
+/* Sidebar takes Box OR Tower (owner decision 13) — a min-height only,
+   not a hard cap: reserving the shorter Box height stops the sidebar
+   collapsing to nothing between ads, without clipping a legitimate
+   600px-tall Tower creative the way a fixed max would. */
+.wbam-placement-widget {
+	min-height: var(--wbam-shape-box-h);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+}
+
+/* Phone breakpoint matches the rest of this file (480px, see below) — a
+   Banner ad on phones is one of the mobile sizes (320x50/320x100), so the
+   reserved box shrinks to match instead of leaving a 90px-tall gap that
+   still doesn't fit the desktop cap's own reasoning.
+
+   Between-content also drops to the Banner floor here (QA wave 4, card
+   10343726460): after_paragraph/content both accept Banner now, and a
+   728x90-shaped creative scaled to a 390px viewport is ~100px tall, so the
+   desktop 280px (sized for Box/Billboard) left ~190px of dead space around
+   it. min-height is a floor, not a cap - object-fit: contain plus the
+   image's own width/height attributes (native aspect-ratio, see
+   .wbam-ad-image img) still grow a Box or Billboard creative past 100px to
+   its own full, unclipped height; only the common Banner case tightens up. */
+@media screen and (max-width: 480px) {
+	.wbam-placement-header .wbam-ad-slot > .wbam-ad,
+	.wbam-placement-footer .wbam-ad-slot > .wbam-ad,
+	.wbam-placement-before-archive .wbam-ad-slot > .wbam-ad,
+	.wbam-placement-after-archive .wbam-ad-slot > .wbam-ad {
+		min-height: var(--wbam-shape-banner-h-mobile);
+	}
+
+	.wbam-placement-before-content .wbam-ad-slot > .wbam-ad,
+	.wbam-placement-after-content .wbam-ad-slot > .wbam-ad,
+	.wbam-placement-paragraph .wbam-ad-slot > .wbam-ad,
+	.wbam-placement-between-posts .wbam-ad-slot > .wbam-ad {
+		min-height: var(--wbam-shape-banner-h-mobile);
+	}
+}
+
+/* Exceptions to the shape reserve above.
+   A Rich Content ad is prose: it reads top to bottom at its own height, so
+   it is never a flex row (heading and paragraph side by side) and never
+   holds a shape's empty height.
+   A responsive Code ad scales to the column and its height is the pasted
+   markup's own; reserving Box height left ~230px of space under a 53px
+   creative. A fixed-size Code ad keeps its declared floor (--sized). */
+.wbam-placement .wbam-ad-slot > .wbam-ad.wbam-ad-rich-content {
+	display: block;
+	min-height: auto;
+}
+
+.wbam-placement .wbam-ad-slot--responsive > .wbam-ad.wbam-ad-code {
+	min-height: auto;
+}
+
+/* Video creatives (Pro's Video ad) fill the column; the click-through is a
+   separate link under the player, never a link around its controls. */
+.wbam-ad video {
+	display: block;
+	inline-size: 100%;
+	block-size: auto;
+	border-radius: var(--wbam-r-md);
+}
+
+.wbam-ad .wbam-video-ad__link {
+	display: inline-block;
+	margin-block-start: var(--wbam-space-2);
+	color: var(--wbam-accent-text);
+	font-weight: 600;
+}
+
+/* AdSense marks a unit it could not fill: hide the slot with its label,
+   not leave "Advertisement" over a blank reserved box. */
+.wbam-ad-slot:has(ins.adsbygoogle[data-ad-status="unfilled"]) {
+	display: none;
+}
+
+/* ==========================================================================
    Placement Positions
    ========================================================================== */
 
 .wbam-placement-header {
 	margin: 0 0 var(--wbam-spacing);
+	padding-inline: var(--wbam-spacing-sm);
 }
 
 .wbam-placement-footer {
 	margin: var(--wbam-spacing) 0 0;
+	padding-inline: var(--wbam-spacing-sm);
 }
 
 .wbam-placement-before-content {
@@ -301,6 +450,35 @@
 
 .wbam-placement-shortcode {
 	margin: var(--wbam-spacing) 0;
+}
+
+/* Theme hooks for the archive slots often sit in a flex row; take the full
+   row instead of shrinking to the creative's intrinsic width. */
+.wbam-placement-before-archive,
+.wbam-placement-after-archive {
+	inline-size: 100%;
+	flex-basis: 100%;
+}
+
+/* Between posts takes a full row of the post list in every layout the
+   theme uses: CSS grid (grid-column), flex rows (flex-basis), plain block
+   flow, a Query Loop <ul> (list-style), and Isotope/Masonry grids, where
+   between-posts.js makes it a full-width grid item. */
+.wbam-placement-between-posts {
+	grid-column: 1 / -1;
+	flex-basis: 100%;
+	inline-size: 100%;
+	box-sizing: border-box;
+	margin-block: var(--wbam-spacing);
+	margin-inline: 0;
+	padding-inline: var(--wbam-between-posts-inset-start, 0) var(--wbam-between-posts-inset-end, 0);
+	list-style: none;
+}
+
+/* A full-width Query Loop (Twenty Twenty-Five) pads each post's content by
+   the site's root padding; the ad keeps the same edges. */
+.wp-block-post-template.alignfull > .wbam-placement-between-posts {
+	padding-inline: var(--wp--style--root--padding-left, 0) var(--wp--style--root--padding-right, 0);
 }
 
 /* Stacked creatives in a multi-ad shortcode need separation - flush
@@ -407,7 +585,6 @@
 	:root {
 		--wbam-spacing: 12px;
 		--wbam-spacing-sm: 8px;
-		--wbam-label-size: 10px;
 	}
 }
 
@@ -445,61 +622,6 @@
 }
 
 /* ==========================================================================
-   Dark Mode Support — host-theme dark triggers
-   ========================================================================== */
-
-/* Triggered by the host theme's actual dark switch (BuddyX .buddyx-dark-mode,
- * BuddyBoss .bb-dark-mode, generic [data-theme="dark"] / html.dark /
- * body.dark-*). Values are EXPLICIT dark hex — NOT chained through the
- * --bx-color-* / --reign-* tokens, because those vars stay light unless the theme itself is
- * in dark mode, so chaining here would resolve to light on a generic
- * [data-theme="dark"] toggle. BuddyX/Reign native dark is already handled by
- * the light :root chain flipping the theme's own tokens; this block guarantees
- * a correct dark palette for every other dark trigger and a consistent
- * baseline. Accent stays the theme/brand colour. */
-html[data-bx-mode="dark"],
-body.buddyx-dark-theme,
-html.dark-mode,
-body.dark-mode,
-body.dark-scheme,
-html.dark,
-[data-theme="dark"],
-.buddyx-dark-mode,
-.bb-dark-mode {
-	--wbam-bg:            #16191f;
-	--wbam-surface:       #1f2430;
-	--wbam-card-bg:       #1f2430;
-	--wbam-surface-alt:   #262c3a;
-	--wbam-border:        #3a4253;
-	--wbam-border-strong: #4a5263;
-	--wbam-border-subtle: #2f3645;
-	--wbam-text:          #e4e4e7;
-	--wbam-text-muted:    #b4b4b8;
-	--wbam-text-subtle:   #8a8a90;
-
-	/* Legacy aliases follow the dark surfaces/text above. */
-	--wbam-bg-white:      #1f2430;
-	--wbam-bg-light:      #262c3a;
-	--wbam-bg-placeholder: #262c3a;
-	--wbam-bg-dark:       #16191f;
-	--wbam-bg-darker:     #16191f;
-	--wbam-bg-transparent-light: rgba(255, 255, 255, 0.05);
-	--wbam-text-dark:     #e4e4e7;
-	--wbam-text-light:    #ffffff;
-	--wbam-text-body:     #e4e4e7;
-	--wbam-text-meta:     #8a8a90;
-	--wbam-label-color:   #b4b4b8;
-	--wbam-border-color:  #3a4253;
-	--wbam-border-color-dark: #2f3645;
-	--wbam-border-color-darker: #3a4253;
-	--wbam-error-bg:      rgba(214, 54, 56, 0.18);
-	--wbam-shadow-color:  rgba(0, 0, 0, 0.4);
-	--wbam-shadow-medium: rgba(0, 0, 0, 0.3);
-	--wbam-shadow-strong: rgba(0, 0, 0, 0.6);
-	--wbam-overlay-bg:    rgba(0, 0, 0, 0.85);
-}
-
-/* ==========================================================================
    Sticky/Floating Ads
    ========================================================================== */
 
@@ -519,28 +641,26 @@ html.dark,
 }
 
 .wbam-sticky-bottom-right {
-	bottom: 20px;
-	left: 20px;
+	inset-block-end: 20px;
+	inset-inline-end: 20px;
 }
 
 .wbam-sticky-bottom-left {
-	bottom: 20px;
-	right: 20px;
+	inset-block-end: 20px;
+	inset-inline-start: 20px;
 }
 
 .wbam-sticky-bottom-bar {
-	bottom: 0;
-	right: 0;
-	left: 0;
+	inset-block-end: 0;
+	inset-inline: 0;
 	max-width: 100%;
 	border-radius: 0;
 	padding: 15px 20px;
 }
 
 .wbam-sticky-top-bar {
-	top: 0;
-	right: 0;
-	left: 0;
+	inset-block-start: 0;
+	inset-inline: 0;
 	max-width: 100%;
 	border-radius: 0;
 	padding: 15px 20px;
@@ -548,16 +668,16 @@ html.dark,
 
 .wbam-sticky-close {
 	position: absolute;
-	top: -10px;
-	left: -10px;
-	width: 28px;
-	height: 28px;
+	inset-block-start: -12px;
+	inset-inline-end: -12px;
+	width: var(--wbam-close-size);
+	height: var(--wbam-close-size);
 	padding: 0;
 	background: var(--wbam-text);
 	color: var(--wbam-bg);
 	border: none;
 	border-radius: 50%;
-	font-size: var(--wbam-font-size-lg);
+	font-size: var(--wbam-font-size-xl);
 	line-height: 1;
 	cursor: pointer;
 	display: flex;
@@ -573,9 +693,19 @@ html.dark,
 
 .wbam-sticky-bottom-bar .wbam-sticky-close,
 .wbam-sticky-top-bar .wbam-sticky-close {
-	top: 50%;
-	left: 15px;
+	inset-block-start: 50%;
+	inset-inline-end: 8px;
 	transform: translateY(-50%);
+}
+
+.wbam-sticky-bottom-bar,
+.wbam-sticky-top-bar {
+	padding-inline-end: calc(var(--wbam-close-size) + 16px);
+}
+
+/* One interruption at a time: the sticky ad steps aside while a popup is open. */
+.wbam-popup-open .wbam-sticky-ad {
+	display: none;
 }
 
 @keyframes wbam-slide-in {
@@ -592,6 +722,10 @@ html.dark,
 /* ==========================================================================
    Popup/Modal Ads
    ========================================================================== */
+
+.wbam-popup-overlay[hidden] {
+	display: none;
+}
 
 .wbam-popup-overlay {
 	position: fixed;
@@ -621,6 +755,8 @@ html.dark,
 
 .wbam-popup-content {
 	padding: 25px;
+	/* Clear the close button so it never covers the disclosure label. */
+	padding-block-start: calc(var(--wbam-close-size) + 16px);
 }
 
 .wbam-popup-content .wbam-placement {
@@ -629,10 +765,10 @@ html.dark,
 
 .wbam-popup-close {
 	position: absolute;
-	top: 10px;
-	left: 10px;
-	width: 32px;
-	height: 32px;
+	inset-block-start: 8px;
+	inset-inline-end: 8px;
+	width: var(--wbam-close-size);
+	height: var(--wbam-close-size);
 	padding: 0;
 	background: var(--wbam-text);
 	color: var(--wbam-bg);
@@ -697,14 +833,43 @@ html.dark,
    ========================================================================== */
 
 @media screen and (max-width: 480px) {
-	.wbam-sticky-ad {
-		max-width: calc(100% - 40px);
+	/* Phones: every sticky ad becomes a slim, full-width, dismissible bar
+	   (owner decision 9: at most about 100px tall). */
+	.wbam-sticky-ad,
+	.wbam-sticky-bottom-right,
+	.wbam-sticky-bottom-left,
+	.wbam-sticky-bottom-bar {
+		inset-block-start: auto;
+		inset-block-end: 0;
+		inset-inline: 0;
+		max-width: none;
+		max-height: 100px;
+		overflow-y: auto;
+		border-radius: 0;
+		padding-block: 4px;
+		padding-inline: 8px calc(var(--wbam-close-size) + 12px);
 	}
 
-	.wbam-sticky-bottom-right,
-	.wbam-sticky-bottom-left {
-		right: 20px;
-		left: 20px;
+	.wbam-sticky-top-bar {
+		inset-block-start: 0;
+		inset-block-end: auto;
+	}
+
+	.wbam-sticky-ad .wbam-sticky-close {
+		inset-block-start: 50%;
+		inset-inline-end: 4px;
+		transform: translateY(-50%);
+	}
+
+	.wbam-sticky-ad .wbam-ad-image img,
+	.wbam-sticky-ad .wbam-ad-slot img {
+		max-height: 64px;
+		width: auto;
+		margin-inline: auto;
+	}
+
+	.wbam-sticky-ad .wbam-ad-label {
+		padding: 0;
 	}
 
 	.wbam-popup-modal {
@@ -714,6 +879,7 @@ html.dark,
 
 	.wbam-popup-content {
 		padding: 20px;
+		padding-block-start: calc(var(--wbam-close-size) + 12px);
 	}
 }
 
@@ -742,8 +908,6 @@ html.dark,
 
 .wbam-comment-between {
 	margin: 15px 0;
-	border-right: 3px solid var(--wbam-border-color-dark, #ddd);
-	padding-right: 15px;
 }
 
 /* ==========================================================================
@@ -775,8 +939,6 @@ html.dark,
 
 .wbam-bbpress-between-replies {
 	margin: 15px 0;
-	border-right: 3px solid var(--wbam-border-color-dark, #ddd);
-	padding-right: 15px;
 }
 
 /* bbPress widget styles */
@@ -838,8 +1000,8 @@ html.dark,
 
 .wbam-ad-email-capture {
 	position: relative;
-	background: var(--wbam-bg-white, #ffffff);
-	color: var(--wbam-text-body, #1d2327);
+	background: var(--wbam-email-bg, var(--wbam-bg-white, #ffffff));
+	color: var(--wbam-email-text, var(--wbam-text-body, #1d2327));
 	border-radius: 8px;
 	padding: 30px;
 	box-shadow: 0 4px 20px var(--wbam-shadow-medium, rgba(0, 0, 0, 0.1));
@@ -850,10 +1012,11 @@ html.dark,
 
 .wbam-email-close {
 	position: absolute;
-	top: 10px;
-	left: 10px;
-	width: 28px;
-	height: 28px;
+	inset-block-start: 4px;
+	inset-inline-end: 4px;
+	width: var(--wbam-close-size);
+	height: var(--wbam-close-size);
+	color: inherit;
 	background: var(--wbam-hover-bg-darker, rgba(0, 0, 0, 0.1));
 	border: none;
 	border-radius: 50%;
@@ -865,11 +1028,16 @@ html.dark,
 	padding: 0;
 }
 
+/* With a close button, the headline keeps clear of it (matrix A23). */
+.wbam-ad-email-capture:has(> .wbam-email-close) .wbam-email-headline {
+	padding-inline: calc(var(--wbam-close-size) + 4px);
+}
+
 .wbam-email-close:hover {
 	background: var(--wbam-hover-bg-dark, rgba(0, 0, 0, 0.2));
 }
 
-.wbam-email-close .dashicons {
+.wbam-email-close .wbam-icon {
 	font-size: var(--wbam-font-size-lg);
 	width: 18px;
 	height: 18px;
@@ -907,31 +1075,38 @@ html.dark,
 
 .wbam-email-field {
 	width: 100%;
+	text-align: start;
 }
 
-.wbam-email-input {
+.wbam-email-label {
+	display: block;
+	margin-block-end: 4px;
+	font-size: var(--wbam-font-size-sm);
+	font-weight: 600;
+}
+
+/* Scoped under the ad so theme input[type] rules cannot thin the border
+   below 3:1 (WCAG 1.4.11). */
+.wbam-ad-email-capture .wbam-email-input {
 	width: 100%;
 	padding: 12px 15px;
-	font-size: 15px;
-	border: 2px solid var(--wbam-border-color, #e0e0e0);
+	/* 16px: smaller text makes iOS zoom the page on focus. */
+	font-size: var(--wbam-font-size-md);
+	border: 2px solid var(--wbam-input-border, rgba(0, 0, 0, 0.42));
 	border-radius: 6px;
 	background: var(--wbam-bg-white, #fff);
 	color: var(--wbam-text-body, #1d2327);
 	transition: border-color 0.2s ease;
 }
 
-.wbam-email-input:focus {
+.wbam-ad-email-capture .wbam-email-input:focus {
 	outline: none;
-	border-color: var(--wbam-email-btn, var(--wbam-bg-button, #2271b1));
+	border-color: var(--wbam-accent);
 }
 
-.wbam-email-input:focus-visible {
-	outline: 2px solid var(--wbam-email-btn, var(--wbam-bg-button, #2271b1));
+.wbam-ad-email-capture .wbam-email-input:focus-visible {
+	outline: 2px solid var(--wbam-accent);
 	outline-offset: 2px;
-}
-
-.wbam-email-input::placeholder {
-	color: var(--wbam-text-meta, #999);
 }
 
 .wbam-email-submit {
@@ -943,8 +1118,8 @@ html.dark,
 	padding: 14px 20px;
 	font-size: var(--wbam-font-size-md);
 	font-weight: 600;
-	color: var(--wbam-text-light, #fff);
-	background: var(--wbam-email-btn, var(--wbam-bg-button, #2271b1));
+	color: var(--wbam-accent-fg);
+	background: var(--wbam-accent);
 	border: none;
 	border-radius: 6px;
 	cursor: pointer;
@@ -972,6 +1147,11 @@ html.dark,
 }
 
 /* Success State */
+.wbam-email-success[hidden],
+.wbam-email-error[hidden] {
+	display: none;
+}
+
 .wbam-email-success {
 	padding: 20px;
 	text-align: center;
@@ -981,7 +1161,7 @@ html.dark,
 	margin-bottom: 15px;
 }
 
-.wbam-email-success-icon .dashicons {
+.wbam-email-success-icon .wbam-icon {
 	font-size: 48px;
 	width: 48px;
 	height: 48px;
@@ -1044,10 +1224,9 @@ html.dark,
 		font-size: var(--wbam-font-size-lg);
 	}
 
-	.wbam-email-input,
+	.wbam-ad-email-capture .wbam-email-input,
 	.wbam-email-button {
 		padding: 12px;
-		font-size: 14px;
 	}
 }
 
@@ -1057,24 +1236,11 @@ html.dark,
 		box-shadow: 0 4px 20px var(--wbam-shadow-strong);
 	}
 
-	.wbam-email-input {
-		background: var(--wbam-bg-darker);
-		border-color: var(--wbam-border-color-darker);
-		color: var(--wbam-text-light);
-	}
-
 	.wbam-email-error {
 		background: var(--wbam-error-bg-dark, rgba(214, 54, 56, 0.1));
 	}
 }
 
-.dark-mode .wbam-email-input,
-.theme-dark .wbam-email-input,
-[data-theme="dark"] .wbam-email-input {
-	background: var(--wbam-bg-darker);
-	border-color: var(--wbam-border-color-darker);
-	color: var(--wbam-text-light);
-}
 
 /* ==========================================================================
    Universal ad slot wrapper
@@ -1118,4 +1284,42 @@ html.dark,
 .wbam-ad-slot--responsive ins,
 .wbam-ad-slot--responsive .adsbygoogle {
 	width: 100% !important;
+}
+
+/* Editors-only note in place of an empty ad (card 10344382789). */
+.wbam-editor-hint {
+	margin-block: var(--wbam-spacing-sm);
+	padding: var(--wbam-spacing-sm) var(--wbam-spacing);
+	background: var(--wbam-surface-alt);
+	color: var(--wbam-text);
+	font-size: var(--wbam-font-size-sm);
+	line-height: 1.5;
+}
+
+/* ==========================================================================
+   Jetonomy placements: room between an ad and Jetonomy's cards, reply
+   borders and sidebar widgets. Wrapper markup from Jetonomy_Placement::render().
+   ========================================================================== */
+
+.wbam-jetonomy-ad {
+	margin-block: var(--wbam-space-4);
+	padding: var(--wbam-space-1);
+	box-sizing: border-box;
+}
+
+.wbam-jetonomy-ad img {
+	max-width: 100%;
+	height: auto;
+	display: block;
+	margin-inline: auto;
+}
+
+.wbam-jetonomy-sidebar_before,
+.wbam-jetonomy-sidebar_after_about,
+.wbam-jetonomy-sidebar_after {
+	margin-block: 0 var(--wbam-space-4);
+}
+
+.wbam-jetonomy-between_replies {
+	margin-block: var(--wbam-space-3);
 }

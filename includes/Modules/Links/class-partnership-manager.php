@@ -78,6 +78,11 @@ class Partnership_Manager {
 			return false;
 		}
 
+		// "Budget from" above "Budget up to" is a typo, never a range.
+		if ( self::budget_is_reversed( $data ) ) {
+			return false;
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$result = $wpdb->insert(
 			$this->table,
@@ -94,8 +99,11 @@ class Partnership_Manager {
 				'status'           => $data['status'],
 				'admin_notes'      => $data['admin_notes'],
 				'ip_address'       => $data['ip_address'],
+				// Site time, like responded_at. The column default is the DB
+				// server's clock, which is hours off on most hosts.
+				'created_at'       => current_time( 'mysql', true ),
 			),
-			array( '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%f', '%f', '%s', '%s', '%s' )
+			array( '%s', '%s', '%s', '%s', '%d', '%s', '%s', '%f', '%f', '%s', '%s', '%s', '%s' )
 		);
 
 		if ( false === $result ) {
@@ -105,6 +113,12 @@ class Partnership_Manager {
 		$partnership_id = $wpdb->insert_id;
 		$partnership    = $this->get( $partnership_id );
 
+		/**
+		 * Fires after a new partnership inquiry is inserted.
+		 *
+		 * @since 2.0.0
+		 * @param Partnership $partnership Newly created partnership object.
+		 */
 		do_action( 'wbam_partnership_created', $partnership );
 
 		return $partnership;
@@ -149,6 +163,7 @@ class Partnership_Manager {
 			'status'           => '',
 			'partnership_type' => '',
 			'search'           => '',
+			'email'            => '',
 			'orderby'          => 'created_at',
 			'order'            => 'DESC',
 			'limit'            => 20,
@@ -157,26 +172,7 @@ class Partnership_Manager {
 
 		$args = wp_parse_args( $args, $defaults );
 
-		$where  = array( '1=1' );
-		$values = array();
-
-		if ( ! empty( $args['status'] ) ) {
-			$where[]  = 'status = %s';
-			$values[] = $args['status'];
-		}
-
-		if ( ! empty( $args['partnership_type'] ) ) {
-			$where[]  = 'partnership_type = %s';
-			$values[] = $args['partnership_type'];
-		}
-
-		if ( ! empty( $args['search'] ) ) {
-			$where[]  = '(name LIKE %s OR email LIKE %s OR website_url LIKE %s)';
-			$search   = '%' . $wpdb->esc_like( $args['search'] ) . '%';
-			$values[] = $search;
-			$values[] = $search;
-			$values[] = $search;
-		}
+		list( $where, $values ) = $this->build_where( $args );
 
 		$allowed_orderby = array( 'id', 'name', 'email', 'created_at', 'responded_at', 'status', 'partnership_type' );
 		$orderby         = in_array( $args['orderby'], $allowed_orderby, true ) ? $args['orderby'] : 'created_at';
@@ -213,30 +209,12 @@ class Partnership_Manager {
 			'status'           => '',
 			'partnership_type' => '',
 			'search'           => '',
+			'email'            => '',
 		);
 
 		$args = wp_parse_args( $args, $defaults );
 
-		$where  = array( '1=1' );
-		$values = array();
-
-		if ( ! empty( $args['status'] ) ) {
-			$where[]  = 'status = %s';
-			$values[] = $args['status'];
-		}
-
-		if ( ! empty( $args['partnership_type'] ) ) {
-			$where[]  = 'partnership_type = %s';
-			$values[] = $args['partnership_type'];
-		}
-
-		if ( ! empty( $args['search'] ) ) {
-			$where[]  = '(name LIKE %s OR email LIKE %s OR website_url LIKE %s)';
-			$search   = '%' . $wpdb->esc_like( $args['search'] ) . '%';
-			$values[] = $search;
-			$values[] = $search;
-			$values[] = $search;
-		}
+		list( $where, $values ) = $this->build_where( $args );
 
 		$sql = "SELECT COUNT(*) FROM {$this->table} WHERE " . implode( ' AND ', $where );
 
@@ -250,18 +228,65 @@ class Partnership_Manager {
 	}
 
 	/**
-	 * Get status counts.
+	 * The WHERE clause shared by get_partnerships() and count_partnerships(),
+	 * so a page and its total always agree. Every filter is an indexed column
+	 * except the LIKE search.
 	 *
-	 * @return array
+	 * @since 3.2.0
+	 * @param array<string,mixed> $args status (a key, or several keys for an IN), partnership_type, email, search.
+	 * @return array{0: string[], 1: array<int,mixed>} WHERE parts and their prepare() values.
 	 */
-	public function get_status_counts() {
+	private function build_where( array $args ) {
 		global $wpdb;
 
-		// $this->table from $wpdb->prefix (ctor). Literal SQL.
+		$where  = array( '1=1' );
+		$values = array();
+
+		$statuses = array_values( array_filter( array_map( 'strval', (array) ( $args['status'] ?? '' ) ) ) );
+		if ( $statuses ) {
+			$where[] = 'status IN (' . implode( ', ', array_fill( 0, count( $statuses ), '%s' ) ) . ')';
+			$values  = array_merge( $values, $statuses );
+		}
+
+		if ( ! empty( $args['partnership_type'] ) ) {
+			$where[]  = 'partnership_type = %s';
+			$values[] = $args['partnership_type'];
+		}
+
+		// Exact address: one requester's own requests (Pro's advertiser
+		// dashboard lists them). Indexed column.
+		if ( ! empty( $args['email'] ) ) {
+			$where[]  = 'email = %s';
+			$values[] = $args['email'];
+		}
+
+		// By who sent it, their site, or the anchor text they asked for.
+		if ( ! empty( $args['search'] ) ) {
+			$where[]  = '(name LIKE %s OR email LIKE %s OR website_url LIKE %s OR anchor_text LIKE %s)';
+			$search   = '%' . $wpdb->esc_like( $args['search'] ) . '%';
+			$values[] = $search;
+			$values[] = $search;
+			$values[] = $search;
+			$values[] = $search;
+		}
+
+		return array( $where, $values );
+	}
+
+	/**
+	 * Get status counts.
+	 *
+	 * @param string $email Optional: count only the requests sent from this address (indexed).
+	 * @return array
+	 */
+	public function get_status_counts( $email = '' ) {
+		global $wpdb;
+
+		// $this->table from $wpdb->prefix (ctor).
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$results = $wpdb->get_results(
-			"SELECT status, COUNT(*) as count FROM {$this->table} GROUP BY status"
-		);
+		$results = '' === (string) $email
+			? $wpdb->get_results( $wpdb->prepare( 'SELECT status, COUNT(*) as count FROM %i GROUP BY status', $this->table ) )
+			: $wpdb->get_results( $wpdb->prepare( "SELECT status, COUNT(*) as count FROM {$this->table} WHERE email = %s GROUP BY status", $email ) );
 		// phpcs:enable
 
 		$counts = array(
@@ -313,6 +338,7 @@ class Partnership_Manager {
 			'budget_max'       => '%f',
 			'status'           => '%s',
 			'admin_notes'      => '%s',
+			'owner_reply'      => '%s',
 			'responded_at'     => '%s',
 		);
 
@@ -327,6 +353,18 @@ class Partnership_Manager {
 			return true;
 		}
 
+		// The range as it would be after this update, half of it possibly
+		// unchanged. Only when this update touches the budget: a status
+		// change on an old row saved backwards must still go through.
+		if ( ( array_key_exists( 'budget_min', $update_data ) || array_key_exists( 'budget_max', $update_data ) ) && self::budget_is_reversed(
+			array(
+				'budget_min' => array_key_exists( 'budget_min', $update_data ) ? $update_data['budget_min'] : $existing->budget_min,
+				'budget_max' => array_key_exists( 'budget_max', $update_data ) ? $update_data['budget_max'] : $existing->budget_max,
+			)
+		) ) {
+			return false;
+		}
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$result = $wpdb->update(
 			$this->table,
@@ -338,6 +376,13 @@ class Partnership_Manager {
 
 		if ( false !== $result ) {
 			$updated_partnership = $this->get( $id );
+			/**
+			 * Fires after a partnership inquiry is updated.
+			 *
+			 * @since 2.0.0
+			 * @param Partnership $updated_partnership Partnership object after the update.
+			 * @param Partnership $existing            Partnership object before the update.
+			 */
 			do_action( 'wbam_partnership_updated', $updated_partnership, $existing );
 		}
 
@@ -345,53 +390,99 @@ class Partnership_Manager {
 	}
 
 	/**
-	 * Accept a partnership.
+	 * Change a partnership's status: the one path every screen and route uses.
 	 *
-	 * @param int    $id    Partnership ID.
-	 * @param string $notes Admin notes (optional).
-	 * @return bool
+	 * Writes the status and responded_at only when the status really changes,
+	 * so the requester is emailed (via the accepted/rejected hooks) exactly once
+	 * per change. Notes and the reply are written only when passed; null
+	 * leaves them as saved. The reply is saved before the accepted/rejected
+	 * hooks fire, so the email carries it.
+	 *
+	 * @since 3.2.0
+	 * @param int         $id     Partnership ID.
+	 * @param string      $status New status (a Partnership::get_statuses() key), or '' to keep the current one.
+	 * @param string|null $notes  Internal admin notes to save, or null to leave them untouched.
+	 * @param string|null $reply  Reply to the requester (shown to them and emailed), or null to leave it untouched.
+	 * @return bool False when the partnership is missing, the status is unknown or the write failed.
 	 */
-	public function accept( $id, $notes = '' ) {
-		$result = $this->update(
-			$id,
-			array(
-				'status'       => 'accepted',
-				'admin_notes'  => $notes,
-				'responded_at' => current_time( 'mysql' ),
-			)
-		);
-
-		if ( $result ) {
-			$partnership = $this->get( $id );
-			do_action( 'wbam_partnership_accepted', $partnership );
+	public function set_status( $id, $status, $notes = null, $reply = null ) {
+		$existing = $this->get( $id );
+		if ( ! $existing ) {
+			return false;
 		}
 
-		return $result;
+		$status = '' === $status ? $existing->status : $status;
+		if ( ! array_key_exists( $status, Partnership::get_statuses() ) ) {
+			return false;
+		}
+
+		$data = array();
+		if ( null !== $notes ) {
+			$data['admin_notes'] = $notes;
+		}
+		if ( null !== $reply ) {
+			$data['owner_reply'] = $reply;
+		}
+
+		$changed = $status !== $existing->status;
+		if ( $changed ) {
+			$data['status'] = $status;
+			if ( 'pending' !== $status ) {
+				$data['responded_at'] = current_time( 'mysql', true );
+			}
+		}
+
+		// shortcut: two admins changing the same inquiry in the same second can both email; add a status-guarded UPDATE if that ever shows up.
+		if ( ! $this->update( $id, $data ) ) {
+			return false;
+		}
+
+		if ( $changed && in_array( $status, array( 'accepted', 'rejected' ), true ) ) {
+			$partnership = $this->get( $id );
+			if ( 'accepted' === $status ) {
+				/**
+				 * Fires after a partnership inquiry is accepted. Notifies the
+				 * requester by default (see Partnership_Emails::notify_requester_accepted()).
+				 *
+				 * @since 2.0.0
+				 * @param Partnership $partnership Partnership object, now accepted.
+				 */
+				do_action( 'wbam_partnership_accepted', $partnership );
+			} else {
+				/**
+				 * Fires after a partnership inquiry is rejected. Notifies the
+				 * requester by default (see Partnership_Emails::notify_requester_rejected()).
+				 *
+				 * @since 2.0.0
+				 * @param Partnership $partnership Partnership object, now rejected.
+				 */
+				do_action( 'wbam_partnership_rejected', $partnership );
+			}
+		}
+
+		return true;
+	}
+
+	/**
+	 * Accept a partnership.
+	 *
+	 * @param int         $id    Partnership ID.
+	 * @param string|null $notes Admin notes, or null to keep the saved ones.
+	 * @return bool
+	 */
+	public function accept( $id, $notes = null ) {
+		return $this->set_status( $id, 'accepted', $notes );
 	}
 
 	/**
 	 * Reject a partnership.
 	 *
-	 * @param int    $id    Partnership ID.
-	 * @param string $notes Admin notes (optional).
+	 * @param int         $id    Partnership ID.
+	 * @param string|null $notes Admin notes, or null to keep the saved ones.
 	 * @return bool
 	 */
-	public function reject( $id, $notes = '' ) {
-		$result = $this->update(
-			$id,
-			array(
-				'status'       => 'rejected',
-				'admin_notes'  => $notes,
-				'responded_at' => current_time( 'mysql' ),
-			)
-		);
-
-		if ( $result ) {
-			$partnership = $this->get( $id );
-			do_action( 'wbam_partnership_rejected', $partnership );
-		}
-
-		return $result;
+	public function reject( $id, $notes = null ) {
+		return $this->set_status( $id, 'rejected', $notes );
 	}
 
 	/**
@@ -401,13 +492,7 @@ class Partnership_Manager {
 	 * @return bool
 	 */
 	public function mark_as_spam( $id ) {
-		return $this->update(
-			$id,
-			array(
-				'status'       => 'spam',
-				'responded_at' => current_time( 'mysql' ),
-			)
-		);
+		return $this->set_status( $id, 'spam' );
 	}
 
 	/**
@@ -424,6 +509,13 @@ class Partnership_Manager {
 			return false;
 		}
 
+		/**
+		 * Fires before a partnership inquiry is deleted, while it still exists.
+		 *
+		 * @since 2.0.0
+		 * @param int         $id          Partnership ID about to be deleted.
+		 * @param Partnership $partnership Partnership object about to be deleted.
+		 */
 		do_action( 'wbam_before_partnership_delete', $id, $partnership );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
@@ -434,6 +526,12 @@ class Partnership_Manager {
 		);
 
 		if ( false !== $result ) {
+			/**
+			 * Fires after a partnership inquiry is deleted.
+			 *
+			 * @since 2.0.0
+			 * @param int $id ID of the deleted partnership.
+			 */
 			do_action( 'wbam_partnership_deleted', $id );
 		}
 
@@ -497,6 +595,10 @@ class Partnership_Manager {
 			$data['admin_notes'] = sanitize_textarea_field( $data['admin_notes'] );
 		}
 
+		if ( isset( $data['owner_reply'] ) ) {
+			$data['owner_reply'] = sanitize_textarea_field( $data['owner_reply'] );
+		}
+
 		return $data;
 	}
 
@@ -511,6 +613,48 @@ class Partnership_Manager {
 	}
 
 	/**
+	 * Whether a request's budget range runs backwards (from above up to).
+	 *
+	 * @since 3.2.0
+	 * @param array<string,mixed> $data Request data with budget_min / budget_max.
+	 * @return bool
+	 */
+	public static function budget_is_reversed( $data ) {
+		$min = $data['budget_min'] ?? null;
+		$max = $data['budget_max'] ?? null;
+		return null !== $min && '' !== $min && null !== $max && '' !== $max && (float) $min > (float) $max;
+	}
+
+	/**
+	 * When the same email or website may send its next request.
+	 *
+	 * @since 3.2.0
+	 * @param string $email      Email address.
+	 * @param string $website    Website URL.
+	 * @param int    $hours_back The wait between two requests, in hours.
+	 * @return int Unix time the next request is allowed, or 0 when no recent request blocks one.
+	 */
+	public function get_next_submission_time( $email, $website, $hours_back = 24 ) {
+		global $wpdb;
+
+		// $this->table from $wpdb->prefix (ctor).
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$latest = $wpdb->get_var(
+			$wpdb->prepare(
+				"SELECT MAX(created_at) FROM {$this->table}
+				WHERE (email = %s OR website_url = %s)
+				AND created_at > %s",
+				$email,
+				$website,
+				gmdate( 'Y-m-d H:i:s', time() - ( (int) $hours_back * HOUR_IN_SECONDS ) ) // UTC, like created_at.
+			)
+		);
+		// phpcs:enable
+
+		return $latest ? strtotime( $latest . ' UTC' ) + (int) $hours_back * HOUR_IN_SECONDS : 0;
+	}
+
+	/**
 	 * Check for duplicate submission (spam prevention).
 	 *
 	 * @param string $email      Email address.
@@ -519,22 +663,6 @@ class Partnership_Manager {
 	 * @return bool True if duplicate exists.
 	 */
 	public function has_recent_submission( $email, $website, $hours_back = 24 ) {
-		global $wpdb;
-
-		// $this->table from $wpdb->prefix (ctor).
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$count = $wpdb->get_var(
-			$wpdb->prepare(
-				"SELECT COUNT(*) FROM {$this->table}
-				WHERE (email = %s OR website_url = %s)
-				AND created_at > DATE_SUB(NOW(), INTERVAL %d HOUR)",
-				$email,
-				$website,
-				$hours_back
-			)
-		);
-		// phpcs:enable
-
-		return (int) $count > 0;
+		return $this->get_next_submission_time( $email, $website, $hours_back ) > time();
 	}
 }

@@ -42,11 +42,15 @@ class List_Empty_States {
 	public function init() {
 		// Core Ads post-type list (edit.php?post_type=wbam-ad).
 		add_action( 'admin_notices', array( $this, 'maybe_render_ads_empty_state' ) );
-		add_action( 'admin_head-edit.php', array( $this, 'maybe_print_ads_empty_state_style' ) );
+		add_filter( 'admin_body_class', array( $this, 'ads_empty_state_body_class' ) );
 
-		// Links list table shares the markup via its no_items() override
-		// but needs admin.css present on its screen to pick up the styles.
-		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_shared_styles' ) );
+		// The Links list table shares the same '.wbam-empty-state' markup,
+		// but does NOT need its own admin.css enqueue: that screen's
+		// get_current_screen()->post_type resolves to 'wbam-ad' (Links_Admin's
+		// parent_slug is 'edit.php?post_type=wbam-ad'), so Admin::enqueue_assets()
+		// already loads admin.css there with the correct wbam-admin-tokens
+		// dependency. A second registration here under 'dashicons' instead
+		// was a duplicate-handle risk, not a real gap.
 	}
 
 	/**
@@ -55,42 +59,102 @@ class List_Empty_States {
 	 *
 	 * Hooked to `admin_notices` so it sits above the list-table UI,
 	 * where a first-time user's eye naturally lands. Paired with
-	 * `maybe_print_ads_empty_state_style()` which hides the otherwise
+	 * `ads_empty_state_body_class()`, whose body class hides the otherwise
 	 * empty list chrome to keep the screen focused on the CTA.
 	 */
 	public function maybe_render_ads_empty_state() {
-		if ( ! $this->is_empty_ads_list_screen() ) {
+		if ( $this->is_empty_ads_list_screen() ) {
+			$this->render_empty_state(
+				array(
+					'icon'      => 'megaphone',
+					'title'     => __( 'No ads yet', 'wb-ads-rotator-with-split-test' ),
+					'body'      => __( 'This is what your visitors will see. Create your first ad to choose where and how it displays.', 'wb-ads-rotator-with-split-test' ),
+					'cta_label' => __( 'Add New Ad', 'wb-ads-rotator-with-split-test' ),
+					'cta_url'   => admin_url( 'post-new.php?post_type=' . self::POST_TYPE_AD ),
+				)
+			);
 			return;
 		}
 
-		$this->render_empty_state(
+		// A search that matches nothing is a different situation from having
+		// no ads at all — the site has ads, this search just didn't find
+		// any, so the copy and CTA (adjust the search) must say so instead
+		// of "No ads yet".
+		if ( $this->is_filtered_empty_ads_list_screen() ) {
+			$this->render_empty_state(
+				array(
+					'icon'  => 'search',
+					'title' => __( 'No results match', 'wb-ads-rotator-with-split-test' ),
+					'body'  => __( 'Try a different search term, or clear the search to see every ad.', 'wb-ads-rotator-with-split-test' ),
+				)
+			);
+		}
+	}
+
+	/**
+	 * Determine whether the current request is the Ads edit list with an
+	 * active search term ('s') that matches zero ads. Runs a bare, capped
+	 * query mirroring the list table's search so the check works whether
+	 * or not the site has ads overall — is_empty_ads_list_screen() only
+	 * catches the zero-ads-total case.
+	 *
+	 * @return bool
+	 */
+	private function is_filtered_empty_ads_list_screen() {
+		if ( ! function_exists( 'get_current_screen' ) ) {
+			return false;
+		}
+
+		$screen = get_current_screen();
+		if ( ! $screen || 'edit' !== $screen->base || self::POST_TYPE_AD !== $screen->post_type ) {
+			return false;
+		}
+
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display routing, no state change.
+		$search = isset( $_GET['s'] ) ? sanitize_text_field( wp_unslash( $_GET['s'] ) ) : '';
+		if ( '' === $search ) {
+			return false;
+		}
+
+		$query = new \WP_Query(
 			array(
-				'icon'      => 'dashicons-megaphone',
-				'title'     => __( 'No ads yet', 'wb-ads-rotator-with-split-test' ),
-				'body'      => __( 'Ads are the creatives your visitors will see. Create your first ad to choose where and how it displays.', 'wb-ads-rotator-with-split-test' ),
-				'cta_label' => __( 'Create your first ad', 'wb-ads-rotator-with-split-test' ),
-				'cta_url'   => admin_url( 'post-new.php?post_type=' . self::POST_TYPE_AD ),
+				'post_type'              => self::POST_TYPE_AD,
+				's'                      => $search,
+				'post_status'            => 'any',
+				'posts_per_page'         => 1,
+				'fields'                 => 'ids',
+				'update_post_meta_cache' => false,
+				'update_post_term_cache' => false,
 			)
 		);
+
+		return 0 === (int) $query->found_posts;
 	}
 
 	/**
 	 * Hide the native WordPress list-table chrome when the Ads list
 	 * is empty so the friendly callout stands alone instead of
-	 * floating above a half-empty table skeleton.
+	 * floating above a half-empty table skeleton. The body class is all
+	 * this adds; the rules that hide the chrome are in admin.css.
+	 *
+	 * @since 3.2.0 A body class instead of a printed <style> block.
+	 * @param string $classes Space-separated admin body classes.
+	 * @return string
 	 */
-	public function maybe_print_ads_empty_state_style() {
-		if ( ! $this->is_empty_ads_list_screen() ) {
-			return;
+	public function ads_empty_state_body_class( $classes ) {
+		if ( $this->is_empty_ads_list_screen() ) {
+			return $classes . ' wbam-ads-list-empty';
 		}
 
-		echo '<style>'
-			. '.post-type-' . esc_attr( self::POST_TYPE_AD ) . ' .wrap .page-title-action,'
-			. '.post-type-' . esc_attr( self::POST_TYPE_AD ) . ' .wrap .subsubsub,'
-			. '.post-type-' . esc_attr( self::POST_TYPE_AD ) . ' .wrap .search-box,'
-			. '.post-type-' . esc_attr( self::POST_TYPE_AD ) . ' .wrap .tablenav,'
-			. '.post-type-' . esc_attr( self::POST_TYPE_AD ) . ' .wrap #posts-filter{display:none;}'
-			. '</style>';
+		// Filtered-empty: keep the search box, status tabs and tablenav so
+		// the owner can see/adjust what they searched for - only the
+		// native "Not found" row (WP_List_Table's own `.no-items` row)
+		// is replaced by the callout above it.
+		if ( $this->is_filtered_empty_ads_list_screen() ) {
+			return $classes . ' wbam-ads-list-no-results';
+		}
+
+		return $classes;
 	}
 
 	/**
@@ -102,40 +166,13 @@ class List_Empty_States {
 		$instance = new self();
 		$instance->render_empty_state(
 			array(
-				'icon'      => 'dashicons-admin-links',
+				'icon'      => 'link',
 				'title'     => __( 'No links yet', 'wb-ads-rotator-with-split-test' ),
-				'body'      => __( 'Cloaked links let you track clicks, shorten destinations, and manage affiliate URLs. Create your first link to start tracking.', 'wb-ads-rotator-with-split-test' ),
+				'body'      => __( 'Short links let you track clicks, shorten destinations, and manage affiliate URLs. Create your first link to start tracking.', 'wb-ads-rotator-with-split-test' ),
 				'cta_label' => __( 'Create your first link', 'wb-ads-rotator-with-split-test' ),
 				'cta_url'   => admin_url( 'admin.php?page=wbam-links&action=add' ),
 				'inline'    => true,
 			)
-		);
-	}
-
-	/**
-	 * Ensure admin.css is loaded on screens that render a shared
-	 * empty state but don't already depend on it (currently the
-	 * Links page, which enqueues only links-admin.css).
-	 *
-	 * @param string $hook Current admin page hook suffix.
-	 */
-	public function enqueue_shared_styles( $hook ) {
-		$shared_css_hooks = array(
-			'toplevel_page_wbam-links',
-		);
-
-		if ( ! in_array( $hook, $shared_css_hooks, true ) ) {
-			return;
-		}
-
-		$suffix = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
-
-		wp_enqueue_style( 'dashicons' );
-		wp_enqueue_style(
-			'wbam-admin',
-			WBAM_URL . 'assets/css/admin' . $suffix . '.css',
-			array( 'dashicons' ),
-			WBAM_VERSION
 		);
 	}
 
@@ -174,10 +211,15 @@ class List_Empty_States {
 	/**
 	 * Render the empty-state callout markup.
 	 *
+	 * Thin wrapper around the shared UX::empty_state() component (one
+	 * empty-state look for the whole admin, per the design-system plan)
+	 * that adds the list-screen-specific chrome: the CTA button and the
+	 * `.notice` wrapper core needs to reposition this below the page title.
+	 *
 	 * @param array $args {
 	 *     Render arguments.
 	 *
-	 *     @type string $icon      Dashicon class (e.g. 'dashicons-megaphone').
+	 *     @type string $icon      Lucide icon name (e.g. 'megaphone').
 	 *     @type string $title     Heading copy.
 	 *     @type string $body      Explanatory sentence.
 	 *     @type string $cta_label Primary button label.
@@ -190,7 +232,7 @@ class List_Empty_States {
 		$args = wp_parse_args(
 			$args,
 			array(
-				'icon'      => 'dashicons-megaphone',
+				'icon'      => 'megaphone',
 				'title'     => '',
 				'body'      => '',
 				'cta_label' => '',
@@ -199,26 +241,29 @@ class List_Empty_States {
 			)
 		);
 
-		$card  = '<div class="wbam-empty-state">';
-		$card .= '<span class="wbam-empty-state__icon dashicons ' . esc_attr( $args['icon'] ) . '" aria-hidden="true"></span>';
-		$card .= '<h2 class="wbam-empty-state__title">' . esc_html( $args['title'] ) . '</h2>';
-		$card .= '<p class="wbam-empty-state__body">' . esc_html( $args['body'] ) . '</p>';
-
+		$actions = '';
 		if ( ! empty( $args['cta_label'] ) && ! empty( $args['cta_url'] ) ) {
-			$card .= '<a class="button button-primary button-hero wbam-empty-state__cta" href="'
+			$actions = '<a class="wbam-admin-btn wbam-admin-btn--primary" href="'
 				. esc_url( $args['cta_url'] ) . '">'
 				. esc_html( $args['cta_label'] ) . '</a>';
 		}
 
-		$card .= '</div>';
+		$card = UX::empty_state(
+			array(
+				'icon'    => $args['icon'],
+				'title'   => $args['title'],
+				'message' => $args['body'],
+				'actions' => $actions,
+			)
+		);
 
 		if ( $args['inline'] ) {
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All fields escaped above.
-			echo $card;
+			echo wp_kses_post( $card );
 			return;
 		}
 
-		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- All fields escaped above.
-		echo '<div class="wbam-empty-state-wrap">' . $card . '</div>';
+		// .notice: core common.js moves notices below the page heading; without
+		// it the card printed above the title and the admin notices.
+		echo '<div class="notice wbam-empty-state-wrap">' . wp_kses_post( $card ) . '</div>';
 	}
 }

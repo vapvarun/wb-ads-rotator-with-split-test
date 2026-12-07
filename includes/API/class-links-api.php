@@ -168,6 +168,12 @@ class Links_API {
 					),
 					'admin_notes' => array(
 						'type'              => 'string',
+						'description'       => 'Internal notes, never shown or sent to the requester.',
+						'sanitize_callback' => 'sanitize_textarea_field',
+					),
+					'owner_reply' => array(
+						'type'              => 'string',
+						'description'       => 'Reply to the requester: shown on their dashboard and sent in the accepted / not accepted email.',
 						'sanitize_callback' => 'sanitize_textarea_field',
 					),
 				),
@@ -511,12 +517,12 @@ class Links_API {
 
 		if ( ! empty( $request['start_date'] ) ) {
 			$where[]  = 'clicked_at >= %s';
-			$values[] = sanitize_text_field( $request['start_date'] ) . ' 00:00:00';
+			$values[] = wbam_site_day_utc_bounds( sanitize_text_field( $request['start_date'] ), sanitize_text_field( $request['start_date'] ) )[0]; // A site day, stored clicks are UTC.
 		}
 
 		if ( ! empty( $request['end_date'] ) ) {
 			$where[]  = 'clicked_at <= %s';
-			$values[] = sanitize_text_field( $request['end_date'] ) . ' 23:59:59';
+			$values[] = wbam_site_day_utc_bounds( sanitize_text_field( $request['end_date'] ), sanitize_text_field( $request['end_date'] ) )[1];
 		}
 
 		$where_sql = implode( ' AND ', $where );
@@ -569,8 +575,7 @@ class Links_API {
 		}
 
 		// Rate limiting: 30 requests per minute per IP.
-		$ip = $this->get_client_ip();
-		if ( ! $this->check_rate_limit( 'rest_link_track_' . md5( $ip ), 30, 60 ) ) {
+		if ( ! \WBAM\Frontend\Frontend::get_instance()->check_rate_limit( 'rest_link_track', 30, 60 ) ) {
 			return new \WP_Error(
 				'rate_limited',
 				__( 'Too many requests. Please try again later.', 'wb-ads-rotator-with-split-test' ),
@@ -578,28 +583,8 @@ class Links_API {
 			);
 		}
 
-		global $wpdb;
-		$clicks_table = $wpdb->prefix . 'wbam_link_clicks';
-
-		$visitor_hash = '';
-		if ( ! empty( $ip ) ) {
-			$daily_salt   = gmdate( 'Y-m-d' );
-			$visitor_hash = wp_hash( $ip . $daily_salt );
-		}
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
-		$wpdb->insert(
-			$clicks_table,
-			array(
-				'link_id'      => $id,
-				'visitor_hash' => $visitor_hash,
-				'referrer'     => isset( $request['referrer'] ) ? esc_url_raw( $request['referrer'] ) : '',
-				'clicked_at'   => current_time( 'mysql' ),
-			),
-			array( '%d', '%s', '%s', '%s' )
-		);
-
-		do_action( 'wbam_link_clicked', $id, $link );
+		// The same recording as the redirect: count, click row, wbam_link_clicked.
+		$manager->increment_clicks( $id, $link, isset( $request['referrer'] ) ? (string) $request['referrer'] : '' );
 
 		return rest_ensure_response( array( 'tracked' => true ) );
 	}
@@ -663,8 +648,10 @@ class Links_API {
 				'slug'        => $slug,
 				'description' => $description,
 				'count'       => 0,
+				'created_at'  => current_time( 'mysql', true ),
+				'updated_at'  => current_time( 'mysql', true ),
 			),
-			array( '%s', '%s', '%s', '%d' )
+			array( '%s', '%s', '%s', '%d', '%s', '%s' )
 		);
 
 		if ( false === $result ) {
@@ -744,29 +731,11 @@ class Links_API {
 		}
 
 		$status = sanitize_text_field( $request['status'] );
-		$notes  = isset( $request['admin_notes'] ) ? sanitize_textarea_field( $request['admin_notes'] ) : '';
+		$notes  = isset( $request['admin_notes'] ) ? sanitize_textarea_field( $request['admin_notes'] ) : null;
+		$reply  = isset( $request['owner_reply'] ) ? sanitize_textarea_field( $request['owner_reply'] ) : null;
 
-		// Route status transitions through the same methods the admin workflow
-		// uses so their side effects (accept/reject emails, spam handling) fire.
-		// A bare update() would set the column but skip all of that.
-		switch ( $status ) {
-			case 'accepted':
-				$result = $manager->accept( $id, $notes );
-				break;
-			case 'rejected':
-				$result = $manager->reject( $id, $notes );
-				break;
-			case 'spam':
-				$result = $manager->mark_as_spam( $id );
-				break;
-			default:
-				$data = array( 'status' => $status );
-				if ( '' !== $notes ) {
-					$data['admin_notes'] = $notes;
-				}
-				$result = $manager->update( $id, $data );
-				break;
-		}
+		// The same status-change path the admin screen uses: requester email once on a real change, notes and reply kept unless sent.
+		$result = $manager->set_status( $id, $status, $notes, $reply );
 
 		if ( ! $result ) {
 			return new \WP_Error(
@@ -807,7 +776,7 @@ class Links_API {
 	/**
 	 * Prepare partnership object for REST response.
 	 *
-	 * @param object $partnership Partnership object.
+	 * @param \WBAM\Modules\Links\Partnership $partnership Partnership object.
 	 * @return array
 	 */
 	private function prepare_partnership_for_response( $partnership ) {
@@ -821,6 +790,7 @@ class Links_API {
 			'message'          => $partnership->message,
 			'status'           => $partnership->status,
 			'admin_notes'      => $partnership->admin_notes,
+			'owner_reply'      => (string) $partnership->owner_reply,
 			'created_at'       => $partnership->created_at,
 		);
 	}
@@ -891,51 +861,5 @@ class Links_API {
 				'maximum' => 100,
 			),
 		);
-	}
-
-	/**
-	 * Check rate limit using transients.
-	 *
-	 * @param string $key    Unique rate limit key.
-	 * @param int    $limit  Maximum number of requests allowed.
-	 * @param int    $window Time window in seconds.
-	 * @return bool True if under limit, false if limit exceeded.
-	 */
-	private function check_rate_limit( $key, $limit, $window ) {
-		$transient_key = 'wbam_rl_' . md5( $key );
-		$current       = (int) get_transient( $transient_key );
-
-		if ( $current >= $limit ) {
-			return false;
-		}
-
-		if ( 0 === $current ) {
-			set_transient( $transient_key, 1, $window );
-		} else {
-			set_transient( $transient_key, $current + 1, $window );
-		}
-
-		return true;
-	}
-
-	/**
-	 * Get the client IP address.
-	 *
-	 * @return string
-	 */
-	private function get_client_ip() {
-		$ip = '';
-
-		if ( ! empty( $_SERVER['HTTP_CLIENT_IP'] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) );
-		} elseif ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
-			$ip    = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) );
-			$parts = explode( ',', $ip );
-			$ip    = trim( $parts[0] );
-		} elseif ( ! empty( $_SERVER['REMOTE_ADDR'] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
-		}
-
-		return $ip;
 	}
 }

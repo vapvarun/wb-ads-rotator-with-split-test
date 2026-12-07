@@ -61,6 +61,16 @@ class Ads_API {
 							'minimum'           => 1,
 							'sanitize_callback' => 'absint',
 						),
+						'search'   => array(
+							'type'              => 'string',
+							'default'           => '',
+							'sanitize_callback' => 'sanitize_text_field',
+						),
+						'include'  => array(
+							'type'    => 'array',
+							'items'   => array( 'type' => 'integer' ),
+							'default' => array(),
+						),
 					),
 				),
 				array(
@@ -127,26 +137,10 @@ class Ads_API {
 			'/ads/track',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => array( $this, 'track_event' ),
+				// public: rate-limited tracking endpoint (Frontend::rest_track(): per-IP limit, slot key required).
+				'callback'            => array( \WBAM\Frontend\Frontend::get_instance(), 'rest_track' ),
 				'permission_callback' => '__return_true',
-				'args'                => array(
-					'ad_id'      => array(
-						'type'              => 'integer',
-						'required'          => true,
-						'sanitize_callback' => 'absint',
-					),
-					'event_type' => array(
-						'type'              => 'string',
-						'required'          => true,
-						'enum'              => array( 'impression', 'click' ),
-						'sanitize_callback' => 'sanitize_text_field',
-					),
-					'placement'  => array(
-						'type'              => 'string',
-						'default'           => '',
-						'sanitize_callback' => 'sanitize_text_field',
-					),
-				),
+				'args'                => \WBAM\Frontend\Frontend::rest_track_args(),
 			)
 		);
 
@@ -235,6 +229,10 @@ class Ads_API {
 
 		$query = new \WP_Query(
 			array(
+				// The block editor's ad picker searches by title and fetches
+				// the selected ad by id, so it works past one page of ads.
+				's'                      => (string) $request['search'],
+				'post__in'               => array_map( 'absint', (array) $request['include'] ),
 				'post_type'              => 'wbam-ad',
 				'post_status'            => 'publish',
 				// This endpoint is public (permission_callback __return_true), so
@@ -312,10 +310,12 @@ class Ads_API {
 		}
 
 		$post_id = wp_insert_post(
-			array(
-				'post_title'  => $title,
-				'post_type'   => 'wbam-ad',
-				'post_status' => 'publish',
+			wp_slash(
+				array(
+					'post_title'  => $title,
+					'post_type'   => 'wbam-ad',
+					'post_status' => $this->requested_status( $request, 'publish' ),
+				)
 			),
 			true
 		);
@@ -328,10 +328,7 @@ class Ads_API {
 			);
 		}
 
-		$this->save_ad_meta( $post_id, $request );
-
-		$post = get_post( $post_id );
-		return rest_ensure_response( $this->prepare_ad_for_response( $post, true ) );
+		return $this->saved_ad_response( $post_id, $this->save_ad_meta( $post_id, $request ), true );
 	}
 
 	/**
@@ -360,14 +357,12 @@ class Ads_API {
 			$update_data['post_title'] = sanitize_text_field( $request['title'] );
 		}
 
-		if ( isset( $request['status'] ) ) {
-			$allowed_statuses = array( 'publish', 'draft', 'pending' );
-			if ( in_array( $request['status'], $allowed_statuses, true ) ) {
-				$update_data['post_status'] = $request['status'];
-			}
+		$status = $this->requested_status( $request, '' );
+		if ( '' !== $status ) {
+			$update_data['post_status'] = $status;
 		}
 
-		$result = wp_update_post( $update_data, true );
+		$result = wp_update_post( wp_slash( $update_data ), true );
 
 		if ( is_wp_error( $result ) ) {
 			return new \WP_Error(
@@ -377,10 +372,42 @@ class Ads_API {
 			);
 		}
 
-		$this->save_ad_meta( $id, $request );
+		// Only a save that changes the data or the status is judged, so a
+		// rename never takes a live ad off the air.
+		return $this->saved_ad_response( $id, $this->save_ad_meta( $id, $request ), isset( $request['ad_data'] ) || '' !== $status );
+	}
 
-		$post = get_post( $id );
-		return rest_ensure_response( $this->prepare_ad_for_response( $post, true ) );
+	/**
+	 * The status a create/update request asks for.
+	 *
+	 * @param \WP_REST_Request $request Request object.
+	 * @param string           $fallback Status when the request names none (or an unknown one).
+	 * @return string
+	 */
+	private function requested_status( $request, $fallback ) {
+		$status = isset( $request['status'] ) ? (string) $request['status'] : '';
+		return in_array( $status, array( 'publish', 'draft', 'pending' ), true ) ? $status : $fallback;
+	}
+
+	/**
+	 * Response for a saved ad. An ad missing a required setting (AdSense
+	 * without a Slot ID) is kept as a Draft, like the editor does, and the
+	 * response says why.
+	 *
+	 * @param int   $id      Ad ID.
+	 * @param array<int, array<string, string>> $dropped Placements dropped by the fit check.
+	 * @param bool  $judge   Whether this save can leave the ad incomplete.
+	 * @return \WP_REST_Response
+	 */
+	private function saved_ad_response( $id, $dropped, $judge ) {
+		$notice = $judge ? \WBAM\Core\Ad_Status::draft_notice( \WBAM\Core\Ad_Status::draft_if_incomplete( $id ) ) : '';
+
+		$data                       = $this->prepare_ad_for_response( get_post( $id ), true );
+		$data['dropped_placements'] = $dropped;
+		if ( '' !== $notice ) {
+			$data['notice'] = $notice;
+		}
+		return rest_ensure_response( $data );
 	}
 
 	/**
@@ -497,46 +524,6 @@ class Ads_API {
 	}
 
 	/**
-	 * POST /ads/track — Track event (public, IP-rate-limited).
-	 *
-	 * @param \WP_REST_Request $request Request object.
-	 * @return \WP_REST_Response|\WP_Error
-	 */
-	public function track_event( $request ) {
-		$ad_id      = absint( $request['ad_id'] );
-		$event_type = sanitize_text_field( $request['event_type'] );
-		$placement  = sanitize_text_field( $request['placement'] );
-
-		// IP-based rate limiting: max 60 events per minute per IP.
-		$ip = $this->get_client_ip();
-		if ( ! $this->check_rate_limit( 'rest_track_' . md5( $ip ), 60, 60 ) ) {
-			return new \WP_Error(
-				'rate_limited',
-				__( 'Too many requests. Please try again later.', 'wb-ads-rotator-with-split-test' ),
-				array( 'status' => 429 )
-			);
-		}
-
-		// Verify the ad exists.
-		$post = get_post( $ad_id );
-		if ( ! $post || 'wbam-ad' !== $post->post_type ) {
-			return new \WP_Error(
-				'ad_not_found',
-				__( 'Ad not found.', 'wb-ads-rotator-with-split-test' ),
-				array( 'status' => 404 )
-			);
-		}
-
-		// Delegate to Frontend::record_analytics() via direct DB write to keep logic consistent.
-		$frontend = \WBAM\Frontend\Frontend::get_instance();
-		$frontend->record_analytics( $ad_id, $event_type, $placement );
-
-		do_action( 'wbam_rest_event_tracked', $ad_id, $event_type, $placement );
-
-		return rest_ensure_response( array( 'tracked' => true ) );
-	}
-
-	/**
 	 * GET /ads/{id}/stats — Per-ad performance stats (admin).
 	 *
 	 * @param \WP_REST_Request $request Request object.
@@ -554,48 +541,14 @@ class Ads_API {
 			);
 		}
 
-		global $wpdb;
-		$table = $wpdb->prefix . 'wbam_analytics';
-
-		$where  = 'WHERE ad_id = %d';
-		$values = array( $id );
-
-		if ( ! empty( $request['start_date'] ) ) {
-			$where   .= ' AND timestamp >= %s';
-			$values[] = sanitize_text_field( $request['start_date'] ) . ' 00:00:00';
-		}
-
-		if ( ! empty( $request['end_date'] ) ) {
-			$where   .= ' AND timestamp <= %s';
-			$values[] = sanitize_text_field( $request['end_date'] ) . ' 23:59:59';
-		}
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-		$impressions = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-				"SELECT COUNT(*) FROM {$table} {$where} AND type = 'impression'",
-				$values
-			)
-		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-		$clicks = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-				"SELECT COUNT(*) FROM {$table} {$where} AND type = 'click'",
-				$values
-			)
-		);
-
-		$ctr = $impressions > 0 ? round( ( $clicks / $impressions ) * 100, 2 ) : 0;
+		$stats = \WBAM\Core\Analytics_Rollup::ad_stats( $id, (string) $request['start_date'], (string) $request['end_date'] );
 
 		return rest_ensure_response(
 			array(
 				'ad_id'       => $id,
-				'impressions' => $impressions,
-				'clicks'      => $clicks,
-				'ctr'         => $ctr,
+				'impressions' => $stats['impressions'],
+				'clicks'      => $stats['clicks'],
+				'ctr'         => $stats['ctr'],
 			)
 		);
 	}
@@ -620,14 +573,16 @@ class Ads_API {
 
 		// phpcs:ignore WordPress.WP.I18n.MissingArgDomain
 		$new_id = wp_insert_post(
-			array(
-				'post_title'  => sprintf(
-					/* translators: %s: original ad title */
-					__( '%s (Copy)', 'wb-ads-rotator-with-split-test' ),
-					$post->post_title
-				),
-				'post_type'   => 'wbam-ad',
-				'post_status' => 'draft',
+			wp_slash(
+				array(
+					'post_title'  => sprintf(
+						/* translators: %s: original ad title */
+						__( '%s (Copy)', 'wb-ads-rotator-with-split-test' ),
+						$post->post_title
+					),
+					'post_type'   => 'wbam-ad',
+					'post_status' => 'draft',
+				)
 			),
 			true
 		);
@@ -645,10 +600,17 @@ class Ads_API {
 		foreach ( $meta_keys as $meta_key ) {
 			$value = get_post_meta( $id, $meta_key, true );
 			if ( '' !== $value ) {
-				update_post_meta( $new_id, $meta_key, $value );
+				update_post_meta( $new_id, $meta_key, wp_slash( $value ) );
 			}
 		}
 
+		/**
+		 * Fires after an ad has been duplicated.
+		 *
+		 * @since 2.7.0
+		 * @param int $new_id ID of the newly created duplicate.
+		 * @param int $id     ID of the ad that was duplicated.
+		 */
 		do_action( 'wbam_ad_duplicated', $new_id, $id );
 
 		$new_post = get_post( $new_id );
@@ -715,7 +677,7 @@ class Ads_API {
 			'title'   => $post->post_title,
 			'type'    => $this->get_ad_type_from_meta( $post->ID ),
 			'enabled' => (bool) get_post_meta( $post->ID, '_wbam_enabled', true ),
-			'created' => $post->post_date,
+			'created' => $post->post_date_gmt, // UTC, like every date this API returns.
 			'status'  => $post->post_status,
 		);
 
@@ -726,7 +688,7 @@ class Ads_API {
 			$ad_data          = get_post_meta( $post->ID, '_wbam_ad_data', true );
 			$data['ad_data']  = is_array( $ad_data ) ? $ad_data : array();
 			$data['priority'] = (int) get_post_meta( $post->ID, '_wbam_priority', true );
-			$data['modified'] = $post->post_modified;
+			$data['modified'] = $post->post_modified_gmt;
 		}
 
 		return $data;
@@ -737,11 +699,13 @@ class Ads_API {
 	 *
 	 * @param int              $post_id Post ID.
 	 * @param \WP_REST_Request $request REST request.
+	 * @return array<int,array{id:string,label:string}> Placements dropped because the ad's size does not fit them.
 	 */
 	private function save_ad_meta( $post_id, $request ) {
+		$dropped = array();
+
 		if ( isset( $request['ad_data'] ) && is_array( $request['ad_data'] ) ) {
-			$ad_data = $this->sanitize_ad_data( $request['ad_data'] );
-			update_post_meta( $post_id, '_wbam_ad_data', $ad_data );
+			wbam_update_ad_data( $post_id, $this->sanitize_ad_data( $request['ad_data'] ) );
 		}
 
 		if ( isset( $request['enabled'] ) ) {
@@ -750,7 +714,12 @@ class Ads_API {
 
 		if ( isset( $request['placements'] ) && is_array( $request['placements'] ) ) {
 			$placements = array_map( 'sanitize_text_field', $request['placements'] );
-			update_post_meta( $post_id, '_wbam_placements', $placements );
+			// QA wave 4 (10343726460): the same fit check the admin editor
+			// and the advertiser portal enforce on save, routed through the
+			// one shared helper. A no-op unless format_matching is on.
+			$split   = wbam_split_placements_by_fit( $post_id, $placements );
+			$dropped = $split['dropped'];
+			update_post_meta( $post_id, '_wbam_placements', $split['kept'] );
 		}
 
 		if ( isset( $request['priority'] ) ) {
@@ -758,6 +727,8 @@ class Ads_API {
 		}
 
 		do_action( 'wbam_save_ad_meta', $post_id );
+
+		return $dropped;
 	}
 
 	/**
@@ -776,6 +747,9 @@ class Ads_API {
 				$sanitized[ $key ] = $this->sanitize_ad_data( $value );
 			} elseif ( 'content' === $key || 'html' === $key ) {
 				$sanitized[ $key ] = wp_kses_post( $value );
+			} elseif ( 'code' === $key ) {
+				// Same rule as Code_Ad::save(): raw only for unfiltered_html.
+				$sanitized[ $key ] = current_user_can( 'unfiltered_html' ) ? (string) $value : wp_kses_post( $value );
 			} else {
 				$sanitized[ $key ] = sanitize_text_field( $value );
 			}
@@ -830,52 +804,5 @@ class Ads_API {
 				'enum' => array( 'publish', 'draft', 'pending' ),
 			),
 		);
-	}
-
-	/**
-	 * Check rate limit using transients.
-	 *
-	 * @param string $key     Unique rate limit key.
-	 * @param int    $limit   Maximum number of requests allowed.
-	 * @param int    $window  Time window in seconds.
-	 * @return bool True if under limit, false if limit exceeded.
-	 */
-	private function check_rate_limit( $key, $limit, $window ) {
-		$transient_key = 'wbam_rl_' . md5( $key );
-		$current       = (int) get_transient( $transient_key );
-
-		if ( $current >= $limit ) {
-			return false;
-		}
-
-		if ( 0 === $current ) {
-			set_transient( $transient_key, 1, $window );
-		} else {
-			set_transient( $transient_key, $current + 1, $window );
-		}
-
-		return true;
-	}
-
-	/**
-	 * Get the client IP address.
-	 *
-	 * @return string
-	 */
-	private function get_client_ip() {
-		$ip = '';
-
-		if ( ! empty( $_SERVER['HTTP_CLIENT_IP'] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) );
-		} elseif ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) );
-			// X-Forwarded-For can be a comma-separated list; take the first.
-			$parts = explode( ',', $ip );
-			$ip    = trim( $parts[0] );
-		} elseif ( ! empty( $_SERVER['REMOTE_ADDR'] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
-		}
-
-		return $ip;
 	}
 }

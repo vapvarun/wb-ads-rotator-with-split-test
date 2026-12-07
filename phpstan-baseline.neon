@@ -551,11 +551,6 @@ parameters:
 			path: includes/Admin/class-help-docs.php
 
 		-
-			message: "#^Method WBAM\\\\Admin\\\\List_Empty_States\\:\\:enqueue_shared_styles\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: includes/Admin/class-list-empty-states.php
-
-		-
 			message: "#^Method WBAM\\\\Admin\\\\List_Empty_States\\:\\:init\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: includes/Admin/class-list-empty-states.php
@@ -597,6 +592,11 @@ parameters:
 
 		-
 			message: "#^Method WBAM\\\\Admin\\\\Settings\\:\\:init\\(\\) has no return type specified\\.$#"
+			count: 1
+			path: includes/Admin/class-settings.php
+
+		-
+			message: "#^Method WBAM\\\\Admin\\\\Settings\\:\\:maybe_render_legacy_geo_notice\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: includes/Admin/class-settings.php
 
@@ -1132,6 +1132,11 @@ parameters:
 
 		-
 			message: "#^Method WBAM\\\\Core\\\\Installer\\:\\:maybe_backfill_demo_markers\\(\\) has no return type specified\\.$#"
+			count: 1
+			path: includes/Core/class-installer.php
+
+		-
+			message: "#^Method WBAM\\\\Core\\\\Installer\\:\\:maybe_set_geo_enabled_default\\(\\) has no return type specified\\.$#"
 			count: 1
 			path: includes/Core/class-installer.php
 
@@ -1706,12 +1711,17 @@ parameters:
 			path: includes/Modules/GeoTargeting/class-geo-engine.php
 
 		-
+			message: "#^Method WBAM\\\\Modules\\\\GeoTargeting\\\\Geo_Engine\\:\\:empty_location\\(\\) return type has no value type specified in iterable type array\\.$#"
+			count: 1
+			path: includes/Modules/GeoTargeting/class-geo-engine.php
+
+		-
 			message: "#^Method WBAM\\\\Modules\\\\GeoTargeting\\\\Geo_Engine\\:\\:get_location_by_ip\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: includes/Modules/GeoTargeting/class-geo-engine.php
 
 		-
-			message: "#^Method WBAM\\\\Modules\\\\GeoTargeting\\\\Geo_Engine\\:\\:get_provider_order\\(\\) return type has no value type specified in iterable type array\\.$#"
+			message: "#^Method WBAM\\\\Modules\\\\GeoTargeting\\\\Geo_Engine\\:\\:query_maxmind\\(\\) return type has no value type specified in iterable type array\\.$#"
 			count: 1
 			path: includes/Modules/GeoTargeting/class-geo-engine.php
 
@@ -2801,46 +2811,6 @@ parameters:
 			path: includes/Modules/Placements/interface-placement.php
 
 		-
-			message: "#^Method WBAM\\\\Modules\\\\Targeting\\\\Content_Analyzer\\:\\:analyze\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/class-content-analyzer.php
-
-		-
-			message: "#^Method WBAM\\\\Modules\\\\Targeting\\\\Content_Analyzer\\:\\:clear_cache\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/class-content-analyzer.php
-
-		-
-			message: "#^Method WBAM\\\\Modules\\\\Targeting\\\\Content_Analyzer\\:\\:get_heading_count\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/class-content-analyzer.php
-
-		-
-			message: "#^Method WBAM\\\\Modules\\\\Targeting\\\\Content_Analyzer\\:\\:get_reading_time\\(\\) should return int but returns float\\|int\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/class-content-analyzer.php
-
-		-
-			message: "#^Method WBAM\\\\Modules\\\\Targeting\\\\Content_Analyzer\\:\\:get_suggested_positions\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/class-content-analyzer.php
-
-		-
-			message: "#^Method WBAM\\\\Modules\\\\Targeting\\\\Content_Analyzer\\:\\:meets_requirements\\(\\) has parameter \\$min_reqs with no value type specified in iterable type array\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/class-content-analyzer.php
-
-		-
-			message: "#^Property WBAM\\\\Modules\\\\Targeting\\\\Content_Analyzer\\:\\:\\$cache type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/class-content-analyzer.php
-
-		-
-			message: "#^Unsafe usage of new static\\(\\)\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/class-content-analyzer.php
-
-		-
 			message: "#^Method WBAM\\\\Modules\\\\Targeting\\\\Frequency_Manager\\:\\:filter_by_frequency\\(\\) has parameter \\$ad_ids with no value type specified in iterable type array\\.$#"
 			count: 1
 			path: includes/Modules/Targeting/class-frequency-manager.php
@@ -2934,36 +2904,6 @@ parameters:
 			message: "#^Unsafe usage of new static\\(\\)\\.$#"
 			count: 1
 			path: includes/Modules/Targeting/class-targeting-engine.php
-
-		-
-			message: "#^Method WBAM\\\\Modules\\\\Targeting\\\\Targeting_Rule_Interface\\:\\:check\\(\\) has parameter \\$conditions with no value type specified in iterable type array\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/interface-targeting-rule.php
-
-		-
-			message: "#^Method WBAM\\\\Modules\\\\Targeting\\\\Targeting_Rule_Interface\\:\\:check\\(\\) has parameter \\$context with no value type specified in iterable type array\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/interface-targeting-rule.php
-
-		-
-			message: "#^Method WBAM\\\\Modules\\\\Targeting\\\\Targeting_Rule_Interface\\:\\:render_settings\\(\\) has no return type specified\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/interface-targeting-rule.php
-
-		-
-			message: "#^Method WBAM\\\\Modules\\\\Targeting\\\\Targeting_Rule_Interface\\:\\:render_settings\\(\\) has parameter \\$conditions with no value type specified in iterable type array\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/interface-targeting-rule.php
-
-		-
-			message: "#^Method WBAM\\\\Modules\\\\Targeting\\\\Targeting_Rule_Interface\\:\\:sanitize\\(\\) has parameter \\$conditions with no value type specified in iterable type array\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/interface-targeting-rule.php
-
-		-
-			message: "#^Method WBAM\\\\Modules\\\\Targeting\\\\Targeting_Rule_Interface\\:\\:sanitize\\(\\) return type has no value type specified in iterable type array\\.$#"
-			count: 1
-			path: includes/Modules/Targeting/interface-targeting-rule.php
 
 		-
 			message: "#^Function bbp_is_single_forum not found\\.$#"

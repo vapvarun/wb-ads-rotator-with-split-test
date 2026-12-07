@@ -1,0 +1,10 @@
+# Allowed CREATE TABLE statements. Editing this file needs the owner's yes in the commit body.
+# Standard: wbcom-scope-and-schema-standard.md
+{$table_analytics}
+{$table_categories}
+{$table_clicks}
+{$table_daily}
+{$table_links}
+{$table_partnerships}
+{$table_rate_limits}
+{$table_submissions}

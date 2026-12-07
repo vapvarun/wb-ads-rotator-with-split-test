@@ -69,8 +69,8 @@
         "methods": [
           "POST"
         ],
-        "handler": "WBAM\\API\\Ads_API::track_event",
-        "permission": "__return_true (rate-limited 60/min/IP)",
+        "handler": "WBAM\\Frontend\\Frontend::rest_track",
+        "permission": "__return_true; requires the ad's view key k (filter wbam_allow_keyless_track re-allows keyless calls in 3.2.x) and a known placement (filter wbam_is_known_placement; Pro admits mediashield_video clicks on video ads), rate-limited 60/min/IP",
         "where": "includes/API/class-ads-api.php:125",
         "purpose": "Track impression or click event"
       },
@@ -141,8 +141,8 @@
         "methods": [
           "POST"
         ],
-        "handler": "WBAM\\API\\Analytics_API::track_event",
-        "permission": "__return_true (rate-limited 60/min/IP)",
+        "handler": "WBAM\\Frontend\\Frontend::rest_track",
+        "permission": "__return_true; requires the ad's view key k (filter wbam_allow_keyless_track re-allows keyless calls in 3.2.x) and a known placement (filter wbam_is_known_placement; Pro admits mediashield_video clicks on video ads), rate-limited 60/min/IP",
         "where": "includes/API/class-analytics-api.php:119",
         "purpose": "Alternative tracking endpoint"
       },
@@ -186,7 +186,7 @@
         "handler": "WBAM\\API\\Links_API::update_partnership",
         "permission": "manage_options",
         "where": "includes/API/class-links-api.php:155",
-        "purpose": "Update partnership status"
+        "purpose": "Update partnership status; owner_reply (shown to the requester, sent in the decision email) and admin_notes (internal) are optional"
       },
       {
         "route": "/links/(?P<id>\\d+)",
@@ -246,6 +246,15 @@
   },
   "ajax": [
     {
+      "action": "wbam_upload_geo_db",
+      "nopriv": false,
+      "handler": "WBAM\\Admin\\Settings::ajax_upload_geo_db",
+      "nonce": "wbam_upload_geo_db",
+      "capability": "manage_options",
+      "where": "includes/Admin/class-settings.php",
+      "purpose": "Store an uploaded MaxMind .mmdb under uploads/wbam-geo/ and return its path"
+    },
+    {
       "action": "wbam_dismiss_notice",
       "nopriv": false,
       "handler": "WBAM\\Core\\Plugin::ajax_dismiss_notice",
@@ -261,7 +270,16 @@
       "nonce": "wbam_frontend",
       "capability": null,
       "where": "includes/Frontend/class-frontend.php:38",
-      "purpose": "Track ad click event from frontend JS"
+      "purpose": "Legacy click request from a cached copy of the pre-3.2.0 frontend.js; counts through Frontend::record_event(). Removed in 3.3.0"
+    },
+    {
+      "action": "wbam_viewed",
+      "nopriv": true,
+      "handler": "WBAM\\Frontend\\Frontend::handle_viewed",
+      "nonce": null,
+      "capability": null,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "Counting endpoint (3.2.0): one beacon per page view from frontend.js or amp-analytics; pv token + up to 20 events, each proven by its HMAC view key (data-wbam-k), every field validated, per-IP rate limit, no nonce so cached pages count"
     },
     {
       "action": "wbam_email_capture",
@@ -522,18 +540,23 @@
       "where": "includes/Core/class-installer.php:425"
     },
     {
+      "name": "{prefix}wbam_analytics_daily",
+      "purpose": "Daily totals per ad, site day and placement (UNIQUE ad_id,date,placement since DB 1.9.5; pre-3.2.0 rows keep placement ''). Free alone defines it; Pro writes only through Analytics_Rollup::roll_up_before()",
+      "where": "includes/Core/class-installer.php"
+    },
+    {
       "name": "{prefix}wbam_email_submissions",
       "purpose": "Email capture form submissions",
       "where": "includes/Core/class-installer.php:455"
     },
     {
       "name": "{prefix}wbam_link_partnerships",
-      "purpose": "Partnership inquiry form submissions",
+      "purpose": "Partnership inquiry form submissions; owner_reply (DB 1.9.7) is the reply the requester sees, admin_notes stays internal",
       "where": "includes/Core/class-installer.php:472"
     },
     {
       "name": "{prefix}wbam_rate_limits",
-      "purpose": "REST/AJAX rate limit transient store",
+      "purpose": "REST/AJAX rate limit counters; expired rows pruned in bounded batches by Frontend::prune_rate_limits() from the rollup run and ~1 in 100 writes (KEY expires)",
       "where": "includes/Core/class-installer.php:499"
     }
   ],
@@ -619,6 +642,12 @@
       "where": "includes/Core/class-installer.php"
     },
     {
+      "key": "Analytics_Rollup",
+      "class": "WBAM\\Core\\Analytics_Rollup",
+      "where": "includes/Core/class-analytics-rollup.php",
+      "purpose": "Roll-up job and the one reader of wbam_analytics + wbam_analytics_daily: totals, event_totals, series, by_placement, top_ads, overview, ad_stats, raw_breakdown. Args: ad_ids, placement, scope_sql (caller-prepared ' AND ...' on ad_id/campaign_id). Site days converted with wbam_site_day_utc_bounds()"
+    },
+    {
       "key": "Settings_Helper",
       "class": "WBAM\\Core\\Settings_Helper",
       "where": "includes/Core/class-settings-helper.php"
@@ -642,6 +671,12 @@
       "key": "Placement_Engine",
       "class": "WBAM\\Modules\\Placements\\Placement_Engine",
       "where": "includes/Modules/Placements/class-placement-engine.php"
+    },
+    {
+      "key": "Between_Posts_Placement",
+      "class": "WBAM\\Modules\\Placements\\Between_Posts_Placement",
+      "where": "includes/Modules/Placements/class-between-posts-placement.php",
+      "purpose": "Placement 'between_posts': after every N posts of the main blog/archive/search list, at most 3 per page (wbam_settings between_posts_every / between_posts_max, set on the Placements matrix row and through REST /wbam/v1/settings). Classic themes: the_post of the main query; block themes: render_block_core/post-template when the Query Loop inherits the query. Renders through Placement_Engine::render_placement( id, 'li' ) inside a Query Loop list; assets/js/between-posts.js joins Isotope/Masonry grids and matches card gutters."
     },
     {
       "key": "Targeting_Engine",
@@ -774,25 +809,46 @@
   ],
   "hooks_fired": [
     {
-      "name": "wbam_init",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Core/class-plugin.php:95",
-      "purpose": "Plugin initialization complete — extension point for Pro/themes"
-    },
-    {
-      "name": "wbam_ad_impression",
+      "name": "wbam_ad_cap_reached",
       "type": "action",
       "args": 2,
-      "where": "includes/Frontend/class-frontend.php",
-      "purpose": "Fired when ad impression is recorded"
+      "where": "includes/Modules/Targeting/class-frequency-manager.php",
+      "purpose": "Fired when an ad reaches its total impression cap and stops being eligible for delivery"
     },
     {
       "name": "wbam_ad_clicked",
       "type": "action",
+      "args": 3,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "An ad was clicked, counted once per ad per page view by Frontend::record_event(); context { invalid, page_view }. Pro bills, Share of Voice and A/B listen"
+    },
+    {
+      "name": "wbam_ad_container_class",
+      "type": "filter",
+      "purpose": "Extra CSS class on every rendered ad's container wrapper (card 10343726590, replaces the removed Custom Container Class field; default = stored value).",
+      "args": 1,
+      "where": "includes/Modules/Placements/class-placement-engine.php:735"
+    },
+    {
+      "name": "wbam_ad_data_before_save",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Admin/class-admin.php",
+      "purpose": "Filter ad meta before save"
+    },
+    {
+      "name": "wbam_ad_delivery_tier",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Modules/Placements/class-placement-engine.php",
+      "purpose": "An ad's delivery tier (sample 0, house 10, paid 20); the highest tier with a renderable ad wins the slot"
+    },
+    {
+      "name": "wbam_ad_display_rules",
+      "type": "filter",
       "args": 2,
       "where": "includes/Frontend/class-frontend.php",
-      "purpose": "Fired when ad click is tracked"
+      "purpose": "Filter ad display rules"
     },
     {
       "name": "wbam_ad_duplicated",
@@ -802,128 +858,191 @@
       "purpose": "Fired after REST ad duplication"
     },
     {
-      "name": "wbam_save_ad_meta",
-      "type": "action",
+      "name": "wbam_ad_event_total",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Admin/class-admin.php:3397",
+      "purpose": "Filters the lifetime event total shown in the ads list table."
+    },
+    {
+      "name": "wbam_ad_event_totals",
+      "type": "filter",
       "args": 1,
-      "where": "includes/API/class-ads-api.php:748",
-      "purpose": "Fired after REST ad meta save"
+      "where": "includes/Admin/class-admin.php",
+      "purpose": "Lifetime impression/click totals for a page of ads in the All Ads list, keyed by ad ID (3.2.0)"
+    },
+    {
+      "name": "wbam_ad_formats",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/functions-ad-formats.php",
+      "purpose": "Filter the registered ad-format catalog"
+    },
+    {
+      "name": "wbam_ad_impression",
+      "type": "action",
+      "args": 3,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "An ad was on screen (half of it for one second, once per page view), from Frontend::record_event(); context { invalid, page_view }. Pro bills, Share of Voice and A/B listen"
+    },
+    {
+      "name": "wbam_ad_link_rel",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Modules/Placements/class-placement-engine.php",
+      "purpose": "rel on an ad's click-through link (sponsored noopener for paid ads, noopener for house ads)"
     },
     {
       "name": "wbam_ad_metabox_options",
       "type": "action",
-      "args": 0,
+      "args": 1,
       "where": "includes/Admin/",
       "purpose": "Extension point in ad edit metabox"
     },
     {
-      "name": "wbam_demo_data_cleared",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Admin/class-demo-data-cleaner.php",
-      "purpose": "Fired after demo data wipe"
+      "name": "wbam_ad_not_delivering_reason",
+      "type": "filter",
+      "args": 2,
+      "where": "blocks/wb-ad/render.php",
+      "purpose": "Editor-preview notice for a WB Ad block whose ad renders nothing"
     },
     {
-      "name": "wbam_email_captured",
+      "name": "wbam_ad_output",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Modules/Placements/class-placement-engine.php",
+      "purpose": "Filter rendered ad HTML — KEY EXTENSION POINT for PRO impression tracking"
+    },
+    {
+      "name": "wbam_ad_serving_changed",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Core/class-ad-serving.php",
+      "purpose": "An ad started or stopped serving (live, paused, unpublished, deleted, used_up, start, end; Pro campaign_{status}, campaign_start, campaign_end). Fired once per ad and reason per request by Ad_Serving::changed(), after clean_post_cache() and the wbam_ads last_changed move; the page-cache purge runs once at shutdown"
+    },
+    {
+      "name": "wbam_ad_status",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Core/class-ad-status.php",
+      "purpose": "An ad's state (live, scheduled, ended, not_showing, off, draft, pending) and one reason, shared by All Ads, the editor, the WB Ad block and empty-shortcode hints. Pro adds campaign reasons."
+    },
+    {
+      "name": "wbam_ad_status_prime",
       "type": "action",
       "args": 1,
+      "where": "includes/Core/class-ad-status.php",
+      "purpose": "Batch-load data a wbam_ad_status callback reads, once per list page (Pro primes campaigns)"
+    },
+    {
+      "name": "wbam_ad_tag_taxonomy_args",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-plugin.php:462",
+      "purpose": "Filter the ad tag taxonomy arguments. Lets a site relabel the taxonomy, widen its capabilities, or turn on hierarchy without forking the plugin."
+    },
+    {
+      "name": "wbam_ad_types_without_placements",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/functions-ad-formats.php:319",
+      "purpose": "Filter which ad type IDs are never served through a placement (e.g. a video ad played in-stream by the host plugin instead of painted into a header/sidebar slot)."
+    },
+    {
+      "name": "wbam_ad_types_without_sizing",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-admin.php:1869",
+      "purpose": "Filter which ad type IDs skip the fixed width/height sizing metabox."
+    },
+    {
+      "name": "wbam_admin_menu_section_map",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Admin/class-admin.php:952",
+      "purpose": "Filter the slug -> section-key map for a menu. $parent_slug says which menu."
+    },
+    {
+      "name": "wbam_admin_menu_sections",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Admin/class-admin.php:962",
+      "purpose": "Filter the ordered section-key -> label list for a menu. Controls both section order and labels (an empty label renders no header row)."
+    },
+    {
+      "name": "wbam_admin_status_variant",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Admin/class-ux.php:263",
+      "purpose": "Filter the badge variant chosen for a status."
+    },
+    {
+      "name": "wbam_ads_eligible_for_placement",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Modules/Placements/class-placement-engine.php",
+      "purpose": "Pre-draw eligibility for a placement; drop ads here so the next eligible ad fills the slot"
+    },
+    {
+      "name": "wbam_ads_for_placement",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Modules/Placements/class-placement-engine.php",
+      "purpose": "Filter the candidate ad list for a placement"
+    },
+    {
+      "name": "wbam_advertiser_placements",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-settings-helper.php:327",
+      "purpose": "Filter the placements sellable to advertisers."
+    },
+    {
+      "name": "wbam_allow_keyless_track",
+      "type": "filter",
+      "args": 2,
       "where": "includes/Frontend/class-frontend.php",
-      "purpose": "Fired after email capture form submission"
+      "purpose": "3.2.x only: let the public REST track routes accept a call without the ad's view key (headless clients)"
     },
     {
-      "name": "wbam_email_form_before",
-      "type": "action",
-      "args": 0,
-      "where": "templates/email-form*",
-      "purpose": "Email form template hook (before form)"
-    },
-    {
-      "name": "wbam_email_form_after",
-      "type": "action",
-      "args": 0,
-      "where": "templates/email-form*",
-      "purpose": "Email form template hook (after form)"
-    },
-    {
-      "name": "wbam_email_form_before_fields",
-      "type": "action",
-      "args": 0,
-      "where": "templates/email-form*",
-      "purpose": "Email form fields hook (before)"
-    },
-    {
-      "name": "wbam_email_form_after_fields",
-      "type": "action",
-      "args": 0,
-      "where": "templates/email-form*",
-      "purpose": "Email form fields hook (after)"
-    },
-    {
-      "name": "wbam_email_form_after_email",
-      "type": "action",
-      "args": 0,
-      "where": "templates/email-form*",
-      "purpose": "After email field"
-    },
-    {
-      "name": "wbam_email_form_after_name",
-      "type": "action",
-      "args": 0,
-      "where": "templates/email-form*",
-      "purpose": "After name field"
-    },
-    {
-      "name": "wbam_email_form_submission_before",
-      "type": "action",
+      "name": "wbam_amp_state",
+      "type": "filter",
       "args": 1,
       "where": "includes/Frontend/class-frontend.php",
-      "purpose": "Pre-process email form submission"
+      "purpose": "AMP state of the request: 'amp' adds amp-analytics counting, 'unknown' serves house ads only"
     },
     {
-      "name": "wbam_email_form_submission_after",
-      "type": "action",
-      "args": 2,
+      "name": "wbam_analytics_allowed",
+      "type": "filter",
+      "args": 3,
       "where": "includes/Frontend/class-frontend.php",
-      "purpose": "Post-process email form submission"
+      "purpose": "Whether a counted event gets an analytics row; Pro holds the analytics toggle, logged-in setting and consent. Billing ignores it"
     },
     {
-      "name": "wbam_link_clicked",
-      "type": "action",
-      "args": 2,
-      "where": "includes/API/class-links-api.php:602",
-      "purpose": "Fired after link click is tracked via REST"
+      "name": "wbam_analytics_raw_retention_days",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-analytics-rollup.php",
+      "purpose": "Days raw analytics events are kept before roll-up (default 90)"
     },
     {
-      "name": "wbam_link_click_tracked",
-      "type": "action",
-      "args": 2,
-      "where": "includes/Modules/Links/",
-      "purpose": "Fired after link click is tracked via AJAX"
+      "name": "wbam_analytics_row",
+      "type": "filter",
+      "args": 4,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "The analytics row before insert; Pro adds campaign, hashed IP, country, browser and page URL"
     },
     {
-      "name": "wbam_link_created",
-      "type": "action",
+      "name": "wbam_asset_suffix",
+      "type": "filter",
       "args": 2,
-      "where": "includes/Modules/Links/class-link-manager.php",
-      "purpose": "Fired after link is created"
-    },
-    {
-      "name": "wbam_link_updated",
-      "type": "action",
-      "args": 2,
-      "where": "includes/Modules/Links/class-link-manager.php",
-      "purpose": "Fired after link is updated"
-    },
-    {
-      "name": "wbam_link_deleted",
-      "type": "action",
-      "args": 2,
-      "where": "includes/Modules/Links/class-link-manager.php",
-      "purpose": "Fired after link is deleted"
+      "where": "includes/functions-ad-formats.php:65",
+      "purpose": "Filter the minification suffix an asset URL resolves to. Exists so the test suite can drive the SCRIPT_DEBUG-on (source file) path without defining the SCRIPT_DEBUG constant globally, which would leak into every other test in the run."
     },
     {
       "name": "wbam_before_link_delete",
       "type": "action",
-      "args": 1,
+      "args": 2,
       "where": "includes/Modules/Links/class-link-manager.php",
       "purpose": "Fired before link deletion"
     },
@@ -935,417 +1054,95 @@
       "purpose": "Fired before redirect to destination URL"
     },
     {
-      "name": "wbam_inactive_link_accessed",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Links/class-link-cloaker.php",
-      "purpose": "Fired when inactive/expired link is accessed"
-    },
-    {
-      "name": "wbam_link_not_found",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Links/class-link-cloaker.php",
-      "purpose": "Fired when link slug 404s"
-    },
-    {
-      "name": "wbam_link_form_before",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-links-admin.php",
-      "purpose": "Link form template (before)"
-    },
-    {
-      "name": "wbam_link_form_after",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-links-admin.php",
-      "purpose": "Link form template (after)"
-    },
-    {
-      "name": "wbam_link_form_fields_before",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Links/class-links-admin.php",
-      "purpose": "Link form fields (before)"
-    },
-    {
-      "name": "wbam_link_form_fields_after",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Links/class-links-admin.php",
-      "purpose": "Link form fields (after)"
-    },
-    {
-      "name": "wbam_link_form_after_fields",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Links/class-links-admin.php",
-      "purpose": "Link form fields completed"
-    },
-    {
-      "name": "wbam_link_save_before",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Links/class-link-manager.php",
-      "purpose": "Pre-save link"
-    },
-    {
-      "name": "wbam_link_save_after",
-      "type": "action",
-      "args": 2,
-      "where": "includes/Modules/Links/class-link-manager.php",
-      "purpose": "Post-save link"
-    },
-    {
-      "name": "wbam_link_category_form_before",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-links-admin.php",
-      "purpose": "Link category form (before)"
-    },
-    {
-      "name": "wbam_link_category_form_after",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-links-admin.php",
-      "purpose": "Link category form (after)"
-    },
-    {
-      "name": "wbam_link_category_form_fields_before",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Links/class-links-admin.php",
-      "purpose": "Link category form fields (before)"
-    },
-    {
-      "name": "wbam_link_category_form_fields_after",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Links/class-links-admin.php",
-      "purpose": "Link category form fields (after)"
-    },
-    {
-      "name": "wbam_link_category_save_before",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Links/class-links-admin.php",
-      "purpose": "Pre-save link category"
-    },
-    {
-      "name": "wbam_link_category_save_after",
-      "type": "action",
-      "args": 2,
-      "where": "includes/Modules/Links/class-links-admin.php",
-      "purpose": "Post-save link category"
-    },
-    {
-      "name": "wbam_links_module_init",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-links-module.php",
-      "purpose": "Links module initialized"
-    },
-    {
-      "name": "wbam_partnership_form_before",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-partnership-form.php",
-      "purpose": "Partnership form template (before)"
-    },
-    {
-      "name": "wbam_partnership_form_after",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-partnership-form.php",
-      "purpose": "Partnership form template (after)"
-    },
-    {
-      "name": "wbam_partnership_form_before_fields",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-partnership-form.php",
-      "purpose": "Partnership form fields (before)"
-    },
-    {
-      "name": "wbam_partnership_form_after_fields",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-partnership-form.php",
-      "purpose": "Partnership form fields (after)"
-    },
-    {
-      "name": "wbam_partnership_form_after_name_email",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-partnership-form.php",
-      "purpose": "After name+email fields"
-    },
-    {
-      "name": "wbam_partnership_form_after_website",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-partnership-form.php",
-      "purpose": "After website field"
-    },
-    {
-      "name": "wbam_partnership_form_after_type",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-partnership-form.php",
-      "purpose": "After partnership-type field"
-    },
-    {
-      "name": "wbam_partnership_form_after_anchor",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-partnership-form.php",
-      "purpose": "After anchor-text field"
-    },
-    {
-      "name": "wbam_partnership_form_after_budget",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-partnership-form.php",
-      "purpose": "After budget field"
-    },
-    {
-      "name": "wbam_partnership_form_after_message",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Modules/Links/class-partnership-form.php",
-      "purpose": "After message field"
-    },
-    {
-      "name": "wbam_partnership_form_submission_before",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Links/class-partnership-form.php",
-      "purpose": "Pre-submit partnership form"
-    },
-    {
-      "name": "wbam_partnership_form_submission_after",
-      "type": "action",
-      "args": 2,
-      "where": "includes/Modules/Links/class-partnership-form.php",
-      "purpose": "Post-submit partnership form"
-    },
-    {
-      "name": "wbam_partnership_created",
-      "type": "action",
-      "args": 2,
-      "where": "includes/Modules/Links/class-partnership-manager.php",
-      "purpose": "Fired after partnership created"
-    },
-    {
-      "name": "wbam_partnership_updated",
-      "type": "action",
-      "args": 2,
-      "where": "includes/Modules/Links/class-partnership-manager.php",
-      "purpose": "Fired after partnership updated"
-    },
-    {
-      "name": "wbam_partnership_deleted",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Links/class-partnership-manager.php",
-      "purpose": "Fired after partnership deleted"
-    },
-    {
       "name": "wbam_before_partnership_delete",
       "type": "action",
-      "args": 1,
+      "args": 2,
       "where": "includes/Modules/Links/class-partnership-manager.php",
       "purpose": "Fired before partnership deletion"
     },
     {
-      "name": "wbam_partnership_accepted",
-      "type": "action",
-      "args": 2,
-      "where": "includes/Modules/Links/class-partnership-manager.php",
-      "purpose": "Fired when partnership accepted"
-    },
-    {
-      "name": "wbam_partnership_rejected",
-      "type": "action",
-      "args": 2,
-      "where": "includes/Modules/Links/class-partnership-manager.php",
-      "purpose": "Fired when partnership rejected"
-    },
-    {
-      "name": "wbam_partnership_email_sent",
-      "type": "action",
-      "args": 2,
-      "where": "includes/Modules/Links/class-partnership-emails.php",
-      "purpose": "Fired after partnership email sent"
-    },
-    {
-      "name": "wbam_placements_init",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Placements/class-placement-engine.php",
-      "purpose": "Placement engine initialized"
-    },
-    {
-      "name": "wbam_register_placements",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Placements/class-placement-engine.php",
-      "purpose": "Extension point — register custom placements"
-    },
-    {
-      "name": "wbam_register_ad_types",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Modules/Placements/class-placement-engine.php",
-      "purpose": "Extension point — register custom ad types"
-    },
-    {
-      "name": "wbam_rest_event_tracked",
-      "type": "action",
+      "name": "wbam_billable_event_cap",
+      "type": "filter",
       "args": 3,
-      "where": "includes/API/class-ads-api.php:524",
-      "purpose": "Fired after REST tracking event recorded"
-    },
-    {
-      "name": "wbam_setup_wizard_ready_before",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Admin/class-setup-wizard.php",
-      "purpose": "Setup wizard render (before)"
-    },
-    {
-      "name": "wbam_setup_wizard_ready_after",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Admin/class-setup-wizard.php",
-      "purpose": "Setup wizard render (after)"
-    },
-    {
-      "name": "wbam_setup_wizard_ready_after_steps",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Admin/class-setup-wizard.php",
-      "purpose": "Setup wizard after steps panel"
-    },
-    {
-      "name": "wbam_setup_wizard_sample_before",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Admin/class-setup-wizard.php",
-      "purpose": "Setup wizard sample step (before)"
-    },
-    {
-      "name": "wbam_setup_wizard_sample_after",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Admin/class-setup-wizard.php",
-      "purpose": "Setup wizard sample step (after) — KEY EXTENSION POINT for PRO"
-    },
-    {
-      "name": "wbam_setup_wizard_sample_form_before",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Admin/class-setup-wizard.php",
-      "purpose": "Setup wizard sample form (before)"
-    },
-    {
-      "name": "wbam_setup_wizard_sample_form_after",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Admin/class-setup-wizard.php",
-      "purpose": "Setup wizard sample form (after)"
-    },
-    {
-      "name": "wbam_setup_wizard_sample_save_before",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Admin/class-setup-wizard.php",
-      "purpose": "Setup wizard sample save (before)"
-    },
-    {
-      "name": "wbam_setup_wizard_sample_save_after",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Admin/class-setup-wizard.php",
-      "purpose": "Setup wizard sample save (after) — used by PRO save_pro_options"
-    },
-    {
-      "name": "wbam_setup_wizard_sample_ad_created",
-      "type": "action",
-      "args": 1,
-      "where": "includes/Admin/class-setup-wizard.php",
-      "purpose": "Sample ad created during setup"
-    },
-    {
-      "name": "wbam_setup_wizard_complete",
-      "type": "action",
-      "args": 0,
-      "where": "includes/Admin/class-setup-wizard.php",
-      "purpose": "Setup wizard completed"
-    },
-    {
-      "name": "wbam_ad_data_before_save",
-      "type": "filter",
-      "args": 2,
-      "where": "includes/Admin/class-admin.php",
-      "purpose": "Filter ad meta before save"
-    },
-    {
-      "name": "wbam_ad_display_rules",
-      "type": "filter",
-      "args": 2,
       "where": "includes/Frontend/class-frontend.php",
-      "purpose": "Filter ad display rules"
+      "purpose": "Billable impressions/clicks per visitor per ad per hour (default 10 / 2); more are recorded invalid and never billed"
     },
     {
-      "name": "wbam_ad_formats",
+      "name": "wbam_bot_patterns",
       "type": "filter",
       "args": 1,
-      "where": "includes/functions-ad-formats.php",
-      "purpose": "Filter the registered ad-format catalog"
+      "where": "includes/Core/class-privacy-helper.php",
+      "purpose": "User-agent fragments treated as bots: not counted in Free reports, not counted or billed in Pro (Privacy_Helper::is_bot, one list for both)"
     },
     {
-      "name": "wbam_ad_output",
-      "type": "filter",
-      "args": 3,
-      "where": "includes/Modules/Placements/class-placement-engine.php",
-      "purpose": "Filter rendered ad HTML — KEY EXTENSION POINT for PRO impression tracking"
-    },
-    {
-      "name": "wbam_ads_for_placement",
+      "name": "wbam_classifieds_label",
       "type": "filter",
       "args": 2,
-      "where": "includes/Modules/Placements/class-placement-engine.php",
-      "purpose": "Filter the candidate ad list for a placement"
+      "where": "includes/Admin/class-help-docs.php",
+      "purpose": "The site's name for a classified item on Free screens (Help & Docs); Pro returns the owner's classifieds label. Default 'Classified'/'Classifieds' (card 10343726476)"
+    },
+    {
+      "name": "wbam_cloudflare_ip_ranges",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-privacy-helper.php",
+      "purpose": "Cloudflare edge ranges trusted for CF-Connecting-IP (bundled list)"
     },
     {
       "name": "wbam_code_ad_content",
       "type": "filter",
-      "args": 2,
+      "args": 3,
       "where": "includes/Modules/AdTypes/class-code-ad.php",
       "purpose": "Filter raw HTML/JS code-ad content"
     },
     {
       "name": "wbam_code_ad_sandbox_attrs",
       "type": "filter",
-      "args": 1,
+      "args": 2,
       "where": "includes/Modules/AdTypes/class-code-ad.php",
       "purpose": "Filter iframe sandbox attributes for code ads"
     },
     {
       "name": "wbam_code_ad_use_sandbox",
       "type": "filter",
-      "args": 2,
+      "args": 3,
       "where": "includes/Modules/AdTypes/class-code-ad.php",
       "purpose": "Whether to render code ad in sandboxed iframe"
     },
     {
-      "name": "wbam_currency_symbol",
+      "name": "wbam_count_ad_event",
+      "type": "filter",
+      "args": 4,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "Whether an impression/click counts at all (analytics, billing, Share of Voice, A/B); false for admins, Pro adds the ad's own advertiser"
+    },
+    {
+      "name": "wbam_count_visitor_views",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Modules/Targeting/class-frequency-manager.php",
+      "purpose": "Whether visitor views of an ad are counted in the wbam_ad_views cookie (Pro advertiser/campaign caps)"
+    },
+    {
+      "name": "wbam_currency_code",
       "type": "filter",
       "args": 1,
-      "where": "includes/Modules/Links/",
-      "purpose": "Filter currency symbol for partnership budgets — KEY EXTENSION POINT for PRO multi-currency"
+      "where": "includes/Core/class-formatter.php",
+      "purpose": "The site currency code (default USD); Pro supplies its Credits currency"
+    },
+    {
+      "name": "wbam_currency_symbol",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Core/class-formatter.php",
+      "purpose": "Change the symbol for a currency code; the symbol otherwise follows the code (Free and Pro)"
+    },
+    {
+      "name": "wbam_demo_data_cleared",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Admin/class-demo-data-cleaner.php",
+      "purpose": "Fired after demo data wipe"
     },
     {
       "name": "wbam_detected_device",
@@ -1355,65 +1152,135 @@
       "purpose": "Filter device-type detection result"
     },
     {
+      "name": "wbam_email_capture_cookie_days",
+      "type": "filter",
+      "purpose": "Days a dismissed email sign-up ad stays hidden, per ad (card 10343726590, replaces the removed Dismiss Duration field; args: $days, $ad_id; default = the ad's stored value).",
+      "args": 2,
+      "where": "includes/Modules/AdTypes/class-email-capture-ad.php:114"
+    },
+    {
       "name": "wbam_email_capture_success_message",
       "type": "filter",
-      "args": 1,
+      "args": 3,
       "where": "includes/Frontend/class-frontend.php",
       "purpose": "Filter the success message shown after email capture"
     },
     {
+      "name": "wbam_email_captured",
+      "type": "action",
+      "args": 3,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "Fired after email capture form submission"
+    },
+    {
+      "name": "wbam_email_form_after",
+      "type": "action",
+      "args": 2,
+      "where": "templates/email-form*",
+      "purpose": "Email form template hook (after form)"
+    },
+    {
+      "name": "wbam_email_form_after_email",
+      "type": "action",
+      "args": 2,
+      "where": "templates/email-form*",
+      "purpose": "After email field"
+    },
+    {
+      "name": "wbam_email_form_after_fields",
+      "type": "action",
+      "args": 2,
+      "where": "templates/email-form*",
+      "purpose": "Email form fields hook (after)"
+    },
+    {
+      "name": "wbam_email_form_after_name",
+      "type": "action",
+      "args": 2,
+      "where": "templates/email-form*",
+      "purpose": "After name field"
+    },
+    {
+      "name": "wbam_email_form_before",
+      "type": "action",
+      "args": 2,
+      "where": "templates/email-form*",
+      "purpose": "Email form template hook (before form)"
+    },
+    {
+      "name": "wbam_email_form_before_fields",
+      "type": "action",
+      "args": 2,
+      "where": "templates/email-form*",
+      "purpose": "Email form fields hook (before)"
+    },
+    {
       "name": "wbam_email_form_button_text",
       "type": "filter",
-      "args": 1,
+      "args": 3,
       "where": "templates/email-form*",
       "purpose": "Filter submit button text"
     },
     {
       "name": "wbam_email_form_classes",
       "type": "filter",
-      "args": 1,
+      "args": 3,
       "where": "templates/email-form*",
       "purpose": "Filter form CSS classes"
     },
     {
       "name": "wbam_email_form_data",
       "type": "filter",
-      "args": 1,
+      "args": 2,
       "where": "includes/Frontend/class-frontend.php",
       "purpose": "Filter sanitized email form data"
     },
     {
       "name": "wbam_email_form_placeholders",
       "type": "filter",
-      "args": 1,
+      "args": 2,
       "where": "templates/email-form*",
       "purpose": "Filter input placeholders"
     },
     {
       "name": "wbam_email_form_privacy_text",
       "type": "filter",
-      "args": 1,
+      "args": 3,
       "where": "templates/email-form*",
       "purpose": "Filter privacy notice"
     },
     {
       "name": "wbam_email_form_show_cookie_check",
       "type": "filter",
-      "args": 1,
+      "args": 2,
       "where": "templates/email-form*",
       "purpose": "Show cookie consent checkbox"
     },
     {
+      "name": "wbam_email_form_submission_after",
+      "type": "action",
+      "args": 3,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "Post-process email form submission"
+    },
+    {
+      "name": "wbam_email_form_submission_before",
+      "type": "action",
+      "args": 4,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "Pre-process email form submission"
+    },
+    {
       "name": "wbam_email_form_success_message",
       "type": "filter",
-      "args": 1,
+      "args": 3,
       "where": "templates/email-form*",
       "purpose": "Filter success message"
     },
     {
       "name": "wbam_email_form_validation",
       "type": "filter",
-      "args": 2,
+      "args": 5,
       "where": "includes/Frontend/class-frontend.php",
       "purpose": "Filter validation result"
     },
@@ -1425,9 +1292,23 @@
       "purpose": "Toggle setup wizard on/off"
     },
     {
-      "name": "wbam_enforce_page_cap",
+      "name": "wbam_enabled_placements",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-settings-helper.php:253",
+      "purpose": "Filter the placements usable on this site."
+    },
+    {
+      "name": "wbam_enforce_format_matching",
       "type": "filter",
       "args": 2,
+      "where": "includes/Core/class-settings-helper.php",
+      "purpose": "Whether a placement must fit the ad's resolved size before it can be saved/rendered there (owner decision 13, card 10343726460); default is Settings_Helper::format_matching_enabled()"
+    },
+    {
+      "name": "wbam_enforce_page_cap",
+      "type": "filter",
+      "args": 3,
       "where": "includes/Modules/Placements/class-placement-engine.php",
       "purpose": "Enforce per-page ad cap"
     },
@@ -1439,6 +1320,13 @@
       "purpose": "Tolerance for placement-format fitness check"
     },
     {
+      "name": "wbam_geo_db_dir",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-settings.php",
+      "purpose": "Folder for the uploaded MaxMind database; return a path outside the web root to choose it yourself."
+    },
+    {
       "name": "wbam_get_placements",
       "type": "filter",
       "args": 1,
@@ -1448,16 +1336,177 @@
     {
       "name": "wbam_has_consent",
       "type": "filter",
-      "args": 1,
+      "args": 2,
       "where": "includes/Core/class-privacy-helper.php",
       "purpose": "Filter whether user has analytics consent"
     },
     {
-      "name": "wbam_link_category_save_data",
+      "name": "wbam_inactive_link_accessed",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-link-cloaker.php",
+      "purpose": "Fired when inactive/expired link is accessed"
+    },
+    {
+      "name": "wbam_init",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Core/class-plugin.php:95",
+      "purpose": "Plugin initialization complete — extension point for Pro/themes"
+    },
+    {
+      "name": "wbam_is_admin_screen",
       "type": "filter",
       "args": 2,
+      "where": "includes/Admin/class-admin.php:806",
+      "purpose": "Filter whether the shared admin token palette should load here. Lets an extension opt a custom screen into the WB Ad Manager admin styling foundation."
+    },
+    {
+      "name": "wbam_is_known_placement",
+      "type": "filter",
+      "args": 4,
+      "where": "includes/Frontend/class-frontend.php:467",
+      "purpose": "Whether the counting endpoint and the REST track routes accept an event for a placement the Placement Engine does not register. The slot key, the billable cap and the rate limits still apply. Pro answers true for clicks on video ads in MediaShield's in-video breaks (`mediashield_video`), whose impressions are claimed through wbam_claim_video_impression instead."
+    },
+    {
+      "name": "wbam_is_module_enabled",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Core/class-settings-helper.php:190",
+      "purpose": "Filter whether a single module is enabled. PRO reads this so a module switched off in FREE also removes the submenus PRO contributes to it."
+    },
+    {
+      "name": "wbam_legacy_settings_tab_map",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-admin.php:220",
+      "purpose": "Filter the old Pro Settings tab slug -> new section slug map. Most tabs keep their slug as the section slug; PRO adds the few that were renamed or merged (analytics -> privacy; modules/pages/rotation -> advertising)."
+    },
+    {
+      "name": "wbam_link_category_form_after",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/class-links-admin.php",
+      "purpose": "Link category form (after)"
+    },
+    {
+      "name": "wbam_link_category_form_before",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/class-links-admin.php",
+      "purpose": "Link category form (before)"
+    },
+    {
+      "name": "wbam_link_category_form_fields_after",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/class-links-admin.php",
+      "purpose": "Link category form fields (after)"
+    },
+    {
+      "name": "wbam_link_category_form_fields_before",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/class-links-admin.php",
+      "purpose": "Link category form fields (before)"
+    },
+    {
+      "name": "wbam_link_category_save_after",
+      "type": "action",
+      "args": 4,
+      "where": "includes/Modules/Links/class-links-admin.php",
+      "purpose": "Post-save link category"
+    },
+    {
+      "name": "wbam_link_category_save_before",
+      "type": "action",
+      "args": 3,
+      "where": "includes/Modules/Links/class-links-admin.php",
+      "purpose": "Pre-save link category"
+    },
+    {
+      "name": "wbam_link_category_save_data",
+      "type": "filter",
+      "args": 3,
       "where": "includes/Modules/Links/class-links-admin.php",
       "purpose": "Filter category save data"
+    },
+    {
+      "name": "wbam_link_click_tracked",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/",
+      "purpose": "Fired after link click is tracked via AJAX"
+    },
+    {
+      "name": "wbam_link_click_trends",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Modules/Links/class-link-manager.php:1006",
+      "purpose": "Filter the click-trends payload before it is returned."
+    },
+    {
+      "name": "wbam_link_clicked",
+      "type": "action",
+      "args": 2,
+      "where": "includes/API/class-links-api.php:602",
+      "purpose": "Fires after a partnership link click is recorded, with ($id, $link) on every path (redirect, AJAX, REST)."
+    },
+    {
+      "name": "wbam_link_created",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/class-link-manager.php",
+      "purpose": "Fired after link is created"
+    },
+    {
+      "name": "wbam_link_deleted",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-link-manager.php",
+      "purpose": "Fired after link is deleted"
+    },
+    {
+      "name": "wbam_link_form_after",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/class-links-admin.php",
+      "purpose": "Link form template (after)"
+    },
+    {
+      "name": "wbam_link_form_after_fields",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/class-links-admin.php",
+      "purpose": "Link form fields completed"
+    },
+    {
+      "name": "wbam_link_form_before",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/class-links-admin.php",
+      "purpose": "Link form template (before)"
+    },
+    {
+      "name": "wbam_link_form_fields_after",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/class-links-admin.php",
+      "purpose": "Link form fields (after)"
+    },
+    {
+      "name": "wbam_link_form_fields_before",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/class-links-admin.php",
+      "purpose": "Link form fields (before)"
+    },
+    {
+      "name": "wbam_link_not_found",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Modules/Links/class-link-cloaker.php",
+      "purpose": "Fired when link slug 404s"
     },
     {
       "name": "wbam_link_redirect_type",
@@ -1474,25 +1523,53 @@
       "purpose": "Filter destination URL before redirect"
     },
     {
+      "name": "wbam_link_save_after",
+      "type": "action",
+      "args": 4,
+      "where": "includes/Modules/Links/class-link-manager.php",
+      "purpose": "Post-save link"
+    },
+    {
+      "name": "wbam_link_save_before",
+      "type": "action",
+      "args": 3,
+      "where": "includes/Modules/Links/class-link-manager.php",
+      "purpose": "Pre-save link"
+    },
+    {
       "name": "wbam_link_save_data",
       "type": "filter",
-      "args": 2,
+      "args": 3,
       "where": "includes/Modules/Links/class-link-manager.php",
       "purpose": "Filter link save data"
     },
     {
       "name": "wbam_link_shortcode_attributes",
       "type": "filter",
-      "args": 2,
+      "args": 3,
       "where": "includes/Modules/Links/class-link-shortcodes.php",
       "purpose": "Filter [wbam_link] shortcode attrs"
     },
     {
+      "name": "wbam_link_shortcode_defaults",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Modules/Links/class-link-shortcodes.php:88",
+      "purpose": "Filter default attributes for the wbam_link shortcode."
+    },
+    {
       "name": "wbam_link_shortcode_output",
       "type": "filter",
-      "args": 3,
+      "args": 4,
       "where": "includes/Modules/Links/class-link-shortcodes.php",
       "purpose": "Filter [wbam_link] HTML output"
+    },
+    {
+      "name": "wbam_link_updated",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/class-link-manager.php",
+      "purpose": "Fired after link is updated"
     },
     {
       "name": "wbam_link_url_shortcode_output",
@@ -1500,6 +1577,20 @@
       "args": 3,
       "where": "includes/Modules/Links/class-link-shortcodes.php",
       "purpose": "Filter [wbam_link_url] output"
+    },
+    {
+      "name": "wbam_links_module_init",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-links-module.php",
+      "purpose": "Links module initialized"
+    },
+    {
+      "name": "wbam_links_shortcode_defaults",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Modules/Links/class-link-shortcodes.php:251",
+      "purpose": "Filter default attributes for the wbam_links shortcode."
     },
     {
       "name": "wbam_links_shortcode_output",
@@ -1523,6 +1614,27 @@
       "purpose": "Whether to load link-tracking JS"
     },
     {
+      "name": "wbam_module_defaults",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-settings-helper.php:156",
+      "purpose": "Filter the optional module list and their default states."
+    },
+    {
+      "name": "wbam_notice_suppressor_namespaces",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-notice-suppressor.php",
+      "purpose": "Namespace prefixes whose admin notices are kept on WB Ads screens; PRO adds WBAM_Pro\\ so its banner and notices are not stripped"
+    },
+    {
+      "name": "wbam_partnership_accepted",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-manager.php",
+      "purpose": "Fired when partnership accepted"
+    },
+    {
       "name": "wbam_partnership_accepted_notification_message",
       "type": "filter",
       "args": 2,
@@ -1532,9 +1644,23 @@
     {
       "name": "wbam_partnership_admin_notification_message",
       "type": "filter",
-      "args": 1,
+      "args": 2,
       "where": "includes/Modules/Links/class-partnership-emails.php",
       "purpose": "Filter admin notification email"
+    },
+    {
+      "name": "wbam_partnership_created",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-manager.php",
+      "purpose": "Fired after partnership created"
+    },
+    {
+      "name": "wbam_partnership_deleted",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-manager.php",
+      "purpose": "Fired after partnership deleted"
     },
     {
       "name": "wbam_partnership_email_headers",
@@ -1544,6 +1670,76 @@
       "purpose": "Filter email headers"
     },
     {
+      "name": "wbam_partnership_email_parts",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Modules/Links/class-partnership-emails.php",
+      "purpose": "Change a partnership email's parts (greeting, intro, details, reply, next step, button) before Free writes them as text or Pro lays them out"
+    },
+    {
+      "name": "wbam_partnership_email_sent",
+      "type": "action",
+      "args": 4,
+      "where": "includes/Modules/Links/class-partnership-emails.php",
+      "purpose": "Fired after partnership email sent"
+    },
+    {
+      "name": "wbam_partnership_form_after",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-form.php",
+      "purpose": "Partnership form template (after)"
+    },
+    {
+      "name": "wbam_partnership_form_after_anchor",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-form.php",
+      "purpose": "After anchor-text field"
+    },
+    {
+      "name": "wbam_partnership_form_after_budget",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-form.php",
+      "purpose": "After budget field"
+    },
+    {
+      "name": "wbam_partnership_form_after_fields",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-form.php",
+      "purpose": "Partnership form fields (after)"
+    },
+    {
+      "name": "wbam_partnership_form_after_message",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-form.php",
+      "purpose": "After message field"
+    },
+    {
+      "name": "wbam_partnership_form_after_name_email",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-form.php",
+      "purpose": "After name+email fields"
+    },
+    {
+      "name": "wbam_partnership_form_after_type",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-form.php",
+      "purpose": "After partnership-type field"
+    },
+    {
+      "name": "wbam_partnership_form_after_website",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-form.php",
+      "purpose": "After website field"
+    },
+    {
       "name": "wbam_partnership_form_attributes",
       "type": "filter",
       "args": 1,
@@ -1551,16 +1747,30 @@
       "purpose": "Filter form HTML attributes"
     },
     {
+      "name": "wbam_partnership_form_before",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-form.php",
+      "purpose": "Partnership form template (before)"
+    },
+    {
+      "name": "wbam_partnership_form_before_fields",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-form.php",
+      "purpose": "Partnership form fields (before)"
+    },
+    {
       "name": "wbam_partnership_form_button_class",
       "type": "filter",
-      "args": 1,
+      "args": 2,
       "where": "includes/Modules/Links/class-partnership-form.php",
       "purpose": "Filter submit button class"
     },
     {
       "name": "wbam_partnership_form_data",
       "type": "filter",
-      "args": 1,
+      "args": 2,
       "where": "includes/Modules/Links/class-partnership-form.php",
       "purpose": "Filter sanitized form data"
     },
@@ -1593,9 +1803,23 @@
       "purpose": "Filter form CSS deps"
     },
     {
+      "name": "wbam_partnership_form_submission_after",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/class-partnership-form.php",
+      "purpose": "Post-submit partnership form"
+    },
+    {
+      "name": "wbam_partnership_form_submission_before",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-form.php",
+      "purpose": "Pre-submit partnership form"
+    },
+    {
       "name": "wbam_partnership_form_success_message",
       "type": "filter",
-      "args": 1,
+      "args": 3,
       "where": "includes/Modules/Links/class-partnership-form.php",
       "purpose": "Filter success message"
     },
@@ -1609,16 +1833,30 @@
     {
       "name": "wbam_partnership_form_validation",
       "type": "filter",
-      "args": 2,
+      "args": 3,
       "where": "includes/Modules/Links/class-partnership-form.php",
       "purpose": "Filter form validation result"
     },
     {
       "name": "wbam_partnership_form_wrapper_class",
       "type": "filter",
-      "args": 1,
+      "args": 2,
       "where": "includes/Modules/Links/class-partnership-form.php",
       "purpose": "Filter wrapper class"
+    },
+    {
+      "name": "wbam_partnership_pre_send_email",
+      "type": "filter",
+      "args": 5,
+      "where": "includes/Modules/Links/class-partnership-emails.php",
+      "purpose": "Short-circuit a partnership email; the 5th arg carries its parts, which Pro lays out in its branded template with a button"
+    },
+    {
+      "name": "wbam_partnership_rejected",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Links/class-partnership-manager.php",
+      "purpose": "Fired when partnership rejected"
     },
     {
       "name": "wbam_partnership_rejected_notification_message",
@@ -1628,6 +1866,34 @@
       "purpose": "Filter rejected notification email"
     },
     {
+      "name": "wbam_partnership_updated",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Links/class-partnership-manager.php",
+      "purpose": "Fired after partnership updated"
+    },
+    {
+      "name": "wbam_pending_ad_row_actions",
+      "type": "filter",
+      "purpose": "Row actions for an ad waiting for review on All Ads (Pro adds Review in Submissions)",
+      "args": 2,
+      "where": "includes/Admin/class-admin.php:480"
+    },
+    {
+      "name": "wbam_placement_ad_count",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Modules/Placements/class-placement-engine.php",
+      "purpose": "Ads a rotating placement shows per load (default 1, 0 = all); paid first, house/sample fill"
+    },
+    {
+      "name": "wbam_placement_candidates",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Modules/Placements/class-placement-engine.php",
+      "purpose": "A placement's candidate ads before each is checked; batch-load what a wbam_should_display_ad callback needs (Pro loads campaigns here)"
+    },
+    {
       "name": "wbam_placement_format_map",
       "type": "filter",
       "args": 1,
@@ -1635,11 +1901,144 @@
       "purpose": "Filter placement→format compatibility map"
     },
     {
+      "name": "wbam_placement_is_placed",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/functions-ad-formats.php",
+      "purpose": "Whether a placement is placed on the site. Hooked placements place themselves; Widget and the owner's own placements count where a WB Ad widget is set to rotate them or the WB Ad Placement block is set to them (widget area, template, pattern, page or post)"
+    },
+    {
+      "name": "wbam_placement_matrix_cell",
+      "type": "action",
+      "args": 2,
+      "where": "includes/Admin/class-placement-settings.php:242",
+      "purpose": "Fires once per placement row in the matrix, after the built-in \"Active ads\" cell, when an active add-on has registered a callback here (see wbam_placement_matrix_head for the matching header cell). Echo one <td> matching the extra header column."
+    },
+    {
+      "name": "wbam_placement_matrix_head",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-placement-settings.php:163",
+      "purpose": "Fires inside the placement matrix's <thead> row, after the built-in columns, when an active add-on has registered a wbam_placement_matrix_cell callback. Echo one <th> per extra column added in the row below."
+    },
+    {
+      "name": "wbam_placement_matrix_intro",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-settings.php:1473",
+      "purpose": "Fires after the Placements intro copy, before the matrix table. PRO's rotation module hooks this to explain the \"Ads shown\" column it adds to the matrix (see Placement_Settings::render_table()'s `wbam_placement_matrix_head`/`wbam_placement_matrix_cell` hooks)."
+    },
+    {
       "name": "wbam_placement_render_mode",
       "type": "filter",
       "args": 2,
       "where": "includes/Modules/Placements/class-placement-engine.php",
       "purpose": "Filter render mode (single/rotation)"
+    },
+    {
+      "name": "wbam_placement_shapes",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-placement-format-map.php",
+      "purpose": "Override (or narrow) a shape's size list; wbam_placement_format_map wins outright if both are hooked"
+    },
+    {
+      "name": "wbam_placement_uses",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Modules/Placements/class-slot-placement.php",
+      "purpose": "What keeps each owner-named placement sold (placement id => one line per use). Free adds running ads; Pro adds active packages. A placement with any use cannot be removed"
+    },
+    {
+      "name": "wbam_placements_init",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Placements/class-placement-engine.php",
+      "purpose": "Placement engine initialized"
+    },
+    {
+      "name": "wbam_popup_repeat_days",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Modules/Placements/class-popup-placement.php",
+      "purpose": "Days before a visitor sees a popup ad again (default 1; an ad's stored popup_repeat_days seeds it)"
+    },
+    {
+      "name": "wbam_popup_skip_mobile_first_view",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Modules/Placements/class-popup-placement.php",
+      "purpose": "Hold a popup back on a phone's first page view (default false; an ad's stored popup_mobile_first_view seeds it)"
+    },
+    {
+      "name": "wbam_preload_frontend_assets",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Frontend/class-frontend.php:221",
+      "purpose": "Whether this request should preload the frontend ad CSS/JS in the head even though none of the built-in signals matched - e.g. a theme template that calls `do_shortcode('[wbam_ad id=\"1\"]')` outside post_content, where has_shortcode() cannot see it."
+    },
+    {
+      "name": "wbam_priority_hint",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Admin/class-admin.php",
+      "purpose": "The ad editor's priority hint; Pro explains that a paid ad's share comes from its campaign rotation"
+    },
+    {
+      "name": "wbam_purge_page_cache",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-ad-serving.php",
+      "purpose": "Whether a serving change purges the active page-cache plugin (WP Rocket, LiteSpeed, W3TC, WP Super Cache, WP Fastest Cache, SG Optimizer, Cloudflare, Hummingbird, Breeze, Nginx Helper, Cache Enabler, WP Engine). Default true"
+    },
+    {
+      "name": "wbam_register_ad_types",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Placements/class-placement-engine.php",
+      "purpose": "Extension point — register custom ad types"
+    },
+    {
+      "name": "wbam_register_placements",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Modules/Placements/class-placement-engine.php",
+      "purpose": "Extension point — register custom placements"
+    },
+    {
+      "name": "wbam_rest_event_tracked",
+      "type": "action",
+      "args": 3,
+      "where": "includes/Frontend/class-frontend.php",
+      "purpose": "Fired after REST tracking event recorded"
+    },
+    {
+      "name": "wbam_rotation_pick",
+      "type": "filter",
+      "args": 4,
+      "where": "includes/Modules/Placements/class-placement-engine.php",
+      "purpose": "Choose the winner from a same-tier pool; null keeps the priority-weighted draw"
+    },
+    {
+      "name": "wbam_sample_ad_link",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-setup-wizard.php",
+      "purpose": "Where the setup wizard's sample ads link; empty by default, Pro returns its published Advertise page"
+    },
+    {
+      "name": "wbam_sample_content_card_owned",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-demo-data-cleaner.php",
+      "purpose": "True when an add-on renders the Tools > Sample content card (Pro lists the setup wizard's samples and its one Remove clears both); Free's own card then prints nothing (owner decision, card 10344381767)"
+    },
+    {
+      "name": "wbam_save_ad_meta",
+      "type": "action",
+      "args": 1,
+      "where": "includes/API/class-ads-api.php:748",
+      "purpose": "Fired after REST ad meta save"
     },
     {
       "name": "wbam_send_partnership_accepted_notification",
@@ -1651,7 +2050,7 @@
     {
       "name": "wbam_send_partnership_admin_notification",
       "type": "filter",
-      "args": 1,
+      "args": 2,
       "where": "includes/Modules/Links/class-partnership-emails.php",
       "purpose": "Whether to send admin notification"
     },
@@ -1663,11 +2062,151 @@
       "purpose": "Whether to send rejected notification"
     },
     {
-      "name": "wbam_setup_wizard_sample_ads",
+      "name": "wbam_settings_ads_display_content",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-settings.php:1222",
+      "purpose": "Fires inside the Ads & Display section's one `<form>`, after FREE's own cards and before the single Save button (card 10343706274: one form, one Save per section) - PRO hooks its Ad Visibility by Role/Member Type card and (when the rotation module is active) its Ad Rotation card here. PRO's fields post through this same `options.php` submission because `wbam_pro_settings` is also registered under this page's `wbam_settings_group` (see Pro_Admin::register_settings()) - its own sanitizer runs unchanged, only the physical form is shared."
+    },
+    {
+      "name": "wbam_settings_links_content",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-settings.php:1249",
+      "purpose": "Fires inside the Links section's one `<form>`, after cloaking settings and before the single Save button (card 10343706274: one form, one Save per section)."
+    },
+    {
+      "name": "wbam_settings_location_content",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Admin/class-settings.php:1286",
+      "purpose": "Fires inside the Location section's one `<form>`, after visitor geolocation and before the single Save button (card 10343706274: one form, one Save per section). PRO's classified-maps card writes its own option (`wbam_pro_geolocation_settings`) directly - it cannot share this page's native `wbam_settings_group` Settings API processing the way `wbam_pro_settings` does elsewhere, so it is instead gated on the `$saving` flag this same submission already verified. save of this page's form."
+    },
+    {
+      "name": "wbam_settings_privacy_content",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-settings.php:1323",
+      "purpose": "Fires inside the Privacy & Data section's one `<form>`, after FREE's own cards and before the single Save button (card 10343706274: one form, one Save per section). PRO's analytics/GDPR card posts through this same `options.php` submission because `wbam_pro_settings` is also registered under this page's `wbam_settings_group`."
+    },
+    {
+      "name": "wbam_settings_section_aliases",
       "type": "filter",
       "args": 1,
+      "where": "includes/Admin/class-settings.php:989",
+      "purpose": "Filter the old section slug -> current section slug map. Old section slugs (pre-3.2.0 layout, or PRO's retired horizontal tabs) that now render somewhere else — merged into another section's body (License) or simply renamed (Ad Display, Geolocation, Advertising). Map those here so both the nav highlight and the body agree on which section is \"current\"."
+    },
+    {
+      "name": "wbam_settings_sections",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-settings.php:1118",
+      "purpose": "Filter the sidebar sections on the one Settings screen."
+    },
+    {
+      "name": "wbam_settings_tools_content",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-settings.php:1424",
+      "purpose": "Fires inside the Tools section."
+    },
+    {
+      "name": "wbam_setup_wizard_complete",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-setup-wizard.php",
+      "purpose": "Setup wizard completed: fired by the Ready step's Go to Ads Dashboard click (admin-post wbam_finish_setup), not by opening the step"
+    },
+    {
+      "name": "wbam_setup_wizard_next_steps",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-setup-wizard.php:748",
+      "purpose": "Filter the next steps shown on the ready screen."
+    },
+    {
+      "name": "wbam_setup_wizard_ready_after",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-setup-wizard.php",
+      "purpose": "Setup wizard render (after)"
+    },
+    {
+      "name": "wbam_setup_wizard_ready_after_steps",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-setup-wizard.php",
+      "purpose": "Setup wizard after steps panel"
+    },
+    {
+      "name": "wbam_setup_wizard_ready_before",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-setup-wizard.php",
+      "purpose": "Setup wizard render (before)"
+    },
+    {
+      "name": "wbam_setup_wizard_sample_ad_created",
+      "type": "action",
+      "args": 3,
+      "where": "includes/Admin/class-setup-wizard.php",
+      "purpose": "Sample ad created during setup"
+    },
+    {
+      "name": "wbam_setup_wizard_sample_ads",
+      "type": "filter",
+      "args": 2,
       "where": "includes/Admin/class-setup-wizard.php",
       "purpose": "Filter the sample ads list"
+    },
+    {
+      "name": "wbam_setup_wizard_sample_after",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-setup-wizard.php",
+      "purpose": "Setup wizard sample step (after) — KEY EXTENSION POINT for PRO"
+    },
+    {
+      "name": "wbam_setup_wizard_sample_before",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-setup-wizard.php",
+      "purpose": "Setup wizard sample step (before)"
+    },
+    {
+      "name": "wbam_setup_wizard_sample_form_after",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-setup-wizard.php",
+      "purpose": "Setup wizard sample form (after)"
+    },
+    {
+      "name": "wbam_setup_wizard_sample_form_before",
+      "type": "action",
+      "args": 0,
+      "where": "includes/Admin/class-setup-wizard.php",
+      "purpose": "Setup wizard sample form (before)"
+    },
+    {
+      "name": "wbam_setup_wizard_sample_options",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-setup-wizard.php:405",
+      "purpose": "Filter available sample ad options in setup wizard."
+    },
+    {
+      "name": "wbam_setup_wizard_sample_save_after",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Admin/class-setup-wizard.php",
+      "purpose": "Setup wizard sample save (after) — used by PRO save_pro_options"
+    },
+    {
+      "name": "wbam_setup_wizard_sample_save_before",
+      "type": "action",
+      "args": 1,
+      "where": "includes/Admin/class-setup-wizard.php",
+      "purpose": "Setup wizard sample save (before)"
     },
     {
       "name": "wbam_setup_wizard_steps",
@@ -1679,16 +2218,37 @@
     {
       "name": "wbam_should_display_ad",
       "type": "filter",
-      "args": 3,
+      "args": 2,
       "where": "includes/Modules/Placements/class-placement-engine.php",
       "purpose": "Final gate before ad displays — KEY EXTENSION POINT for PRO frequency cap, campaign pacing"
     },
     {
-      "name": "wbam_ad_cap_reached",
-      "type": "action",
+      "name": "wbam_show_ad_label",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Modules/Placements/class-placement-engine.php",
+      "purpose": "Whether an ad carries the disclosure label; off for Email Capture by default"
+    },
+    {
+      "name": "wbam_skip_content_injection",
+      "type": "filter",
       "args": 2,
-      "where": "includes/Modules/Targeting/class-frequency-manager.php",
-      "purpose": "Fired when an ad reaches its total impression cap and stops being eligible for delivery"
+      "where": "includes/Modules/Placements/class-content-placement.php, class-paragraph-placement.php",
+      "purpose": "Skip before/after-content and after-paragraph ads on the current page; PRO returns true on its application pages (dashboard, posting forms, listings browser)"
+    },
+    {
+      "name": "wbam_uninstall_data_items",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-settings.php",
+      "purpose": "Plain-language list shown under Delete Data on Uninstall; Pro adds its own data"
+    },
+    {
+      "name": "wbam_visitor_ip",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Core/class-privacy-helper.php",
+      "purpose": "The visitor IP for a proxy the plugin does not trust on its own (CF-Connecting-IP from Cloudflare ranges and X-Forwarded-For from private proxies are built in)"
     }
   ],
   "buddypress_integration": {
@@ -1820,14 +2380,36 @@
       }
     ]
   },
-  "cron": [],
+  "cron": [
+    {
+      "hook": "wbam_analytics_rollup",
+      "type": "single, self-rescheduling (Action Scheduler when loaded, WP-Cron otherwise)",
+      "callback": "WBAM\\Core\\Analytics_Rollup::run",
+      "where": "includes/Core/class-analytics-rollup.php",
+      "purpose": "Prune expired wbam_rate_limits rows, then roll raw analytics past retention into wbam_analytics_daily (roll-up idle while Pro is active)"
+    },
+    {
+      "hook": "wbam_geo_lookup",
+      "type": "single, armed when the first visitor joins the lookup queue (Action Scheduler when loaded, WP-Cron otherwise), re-armed only while the queue has visitors",
+      "callback": "WBAM\\Modules\\GeoTargeting\\Geo_Engine::run_lookup",
+      "where": "includes/Modules/GeoTargeting/class-geo-engine.php",
+      "purpose": "Look up the country of newly counted visitors off the counting request (short timeout, 20 s budget, stops after 3 failed lookups) and fill their waiting wbam_analytics rows"
+    },
+    {
+      "hook": "wbam_ad_serving_edge",
+      "type": "single, one per ad start or end date (and per Pro campaign start or end), set on save",
+      "callback": "WBAM\\Core\\Ad_Serving::on_edge",
+      "where": "includes/Core/class-ad-serving.php",
+      "purpose": "At the moment a date makes an ad start or stop serving, run Ad_Serving::changed() so the object cache and page cache drop the old pick"
+    }
+  ],
   "wp_cli": [],
   "storage_drivers": [],
   "security": {
     "uploads_gate": "n/a — plugin does not handle direct file uploads",
     "signing_entry_points": [],
     "always_sign_filter": null,
-    "rate_limit_middleware": "Per-IP transient (md5(IP)) — 60/min for /ads/track and /analytics/track, 30/min for /links/{id}/track",
+    "rate_limit_middleware": "Frontend::check_rate_limit() (atomic wbam_rate_limits upsert, Privacy_Helper::visitor_ip()): 120/min wbam_viewed, 60/min /ads/track and /analytics/track, 30/min /links/{id}/track",
     "nonce_actions": [
       "wbam_dismiss_notice",
       "wbam_frontend",
@@ -1853,7 +2435,7 @@
     "Setup-wizard hook wbam_setup_wizard_sample_save_after is the canonical PRO extension point for advertiser-flag option sync"
   ],
   "build_commands": {
-    "release": "grunt copy:dist (creates build/free/wb-ads-rotator-with-split-test/)",
+    "release": "npm run release (scripts/build-release.mjs) or bin/build-zips.sh; both read .distignore",
     "ci_local": "phpcs / phpstan / phpunit"
   },
   "generated": {
@@ -1902,14 +2484,14 @@
         "wbam_email_capture",
         "wbam_submit_partnership",
         "wbam_track_click",
-        "wbam_track_link_click"
+        "wbam_track_link_click",
+        "wbam_viewed"
       ],
       "admin_page_slugs": [
         "wbam-settings",
         "wbam-links",
         "wbam-link-categories",
         "wbam-partnerships",
-        "wbam-email-captures",
         "wbam-help",
         "wbam-upgrade"
       ],
@@ -1944,5 +2526,8 @@
         "cpt_map_meta_cap": false
       }
     }
-  }
+  },
+  "notes": [
+    "Settings clean-up (card 10343726590, 2026-09-26): removed 2 dead fields with no reader anywhere (_wbam_ad_data[after_posts]/[posts_repeat] and the whole Archive Settings metabox panel, which only showed for a placement id 'archive' that does not exist), and converted 2 rarely-changed fields to filters: container_class (wbam_ad_container_class) and the email-capture ad's cookie_days (wbam_email_capture_cookie_days). Every filter's default is the site's/ad's already-stored value, so upgraded sites and ads behave the same."
+  ]
 }

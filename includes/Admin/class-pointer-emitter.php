@@ -54,6 +54,15 @@ final class Pointer_Emitter {
 		wp_enqueue_script( 'wp-pointer' );
 		wp_enqueue_script( 'jquery' );
 
+		// Core's default pointer width (320px) is barely wider than the
+		// sidebar metaboxes these pointers target (Ad Sizing, Package
+		// Allowed Formats), so a couple of sentences of guidance wrap into
+		// a box tall enough to cover the fields underneath it. Widen it so
+		// the same copy needs fewer lines.
+		// A pointer over controls (`passthrough`) lets clicks reach them;
+		// only its own Close button takes clicks.
+		wp_add_inline_style( 'wp-pointer', '.wp-pointer{width:420px;max-width:90vw;}.wp-pointer.is-passthrough{pointer-events:none;}.wp-pointer.is-passthrough .wp-pointer-buttons{pointer-events:auto;}' );
+
 		$inline  = 'jQuery(function($){';
 		$inline .= 'var pointers = ' . wp_json_encode( $pointers ) . ';';
 		$inline .= 'var ajaxAction = ' . wp_json_encode( $ajax_action ) . ';';
@@ -68,12 +77,22 @@ final class Pointer_Emitter {
 		$inline .= 'if(!p){showNext(keys);return;}';
 		$inline .= 'var $t = $(p.target);';
 		$inline .= 'if(!$t.length){showNext(keys);return;}';
+		// A definition can set `minWidth` to stay closed on narrow screens, where it would sit on the controls.
+		$inline .= 'if(p.minWidth && window.innerWidth < p.minWidth){showNext(keys);return;}';
 		// .first() so a selector that matches several nodes opens one pointer,
 		// not one per node.
 		$inline .= '$t.first().pointer({';
-		$inline .= 'content: "<h3>" + p.title + "</h3><p>" + p.content + "</p>",';
+		// A title-only pointer (empty content) stays short enough for a page header band.
+		$inline .= 'content: "<h3>" + p.title + "</h3>" + (p.content ? "<p>" + p.content + "</p>" : ""),';
 		$inline .= 'position: { edge: p.edge || "top", align: p.align || "center" },';
-		$inline .= 'pointerClass: ' . wp_json_encode( 'wp-pointer ' . $pointer_class ) . ',';
+		// E2 fix: the 420px CSS default (set below for wide content-area
+		// targets like the Sizing section) overflows a narrow sidebar
+		// target sitting close to the viewport's right edge, clipping the
+		// pointer's own Close button off-screen. A definition can opt into
+		// a narrower box via `width`; wp-pointer.js applies `pointerWidth`
+		// as an inline style, which wins over the shared class rule below.
+		$inline .= 'pointerWidth: p.width || 420,';
+		$inline .= 'pointerClass: ' . wp_json_encode( 'wp-pointer ' . $pointer_class ) . ' + (p.passthrough ? " is-passthrough" : ""),';
 		$inline .= 'close: function(){';
 		$inline .= '$.post(ajaxUrl, { action: ajaxAction, pointer: slug, _ajax_nonce: nonce });';
 		$inline .= 'showNext(keys);';

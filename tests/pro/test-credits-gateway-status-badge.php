@@ -26,7 +26,6 @@ class Test_Credits_Gateway_Status_Badge extends Pro_Test_Case {
 	 */
 	private function status_for( object $gateway, array $settings ): array {
 		$method = new \ReflectionMethod( Credits_Settings::class, 'compute_gateway_status' );
-		$method->setAccessible( true );
 
 		return $method->invoke( new Credits_Settings(), $gateway, $settings );
 	}

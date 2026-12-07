@@ -84,8 +84,17 @@ class Plugin {
 	 * Initialize the plugin.
 	 */
 	public function init() {
-		// Check for database updates (for existing installations).
-		$this->maybe_update_database();
+		// Database updates for existing installs, run once under a lock (see
+		// maybe_update_database()). Not on plugins_loaded: too early. On
+		// wp_loaded too, not only admin_init: an auto-updated site runs the new
+		// code on visitor pages, REST and cron before any admin logs in, and
+		// those writes would hit the old schema (QA upgrade lab: "Table
+		// wp_wbam_revenue doesn't exist" from a cron run). wp_loaded fires
+		// before WP-Cron runs its events and before REST or a template is
+		// served; with the version current it is one option compare. Priority
+		// 5 so Free's tables exist before Pro's step (priority 10) runs.
+		add_action( 'admin_init', array( $this, 'maybe_update_database' ) );
+		add_action( 'wp_loaded', array( $this, 'maybe_update_database' ), 5 );
 
 		// Register post type on init hook (rewrite rules need this).
 		add_action( 'init', array( $this, 'register_post_type' ), 5 );
@@ -93,20 +102,54 @@ class Plugin {
 		$this->init_components();
 		$this->setup_hooks();
 
+		/**
+		 * Fires once the plugin's components and hooks are fully wired.
+		 * The safe point for add-ons (including Pro) to register their
+		 * own placements, ad types and integrations.
+		 *
+		 * @since 1.0.0
+		 */
 		do_action( 'wbam_init' );
 	}
 
 	/**
 	 * Check and run database updates if needed.
 	 *
-	 * This ensures existing installations get new tables
-	 * without requiring plugin deactivation/reactivation.
+	 * This ensures existing installations get new tables without requiring
+	 * plugin deactivation/reactivation, on the next wp-admin request.
+	 *
+	 * Hooked to admin_init only, and locked: two admin requests both loaded
+	 * before either finished upgrading would otherwise both run every
+	 * pending migration concurrently. The stored version is re-read directly
+	 * from the database once the lock is held, bypassing the options cache,
+	 * so a persistent object cache cannot serve a stale copy from before the
+	 * other request committed. Mirrors wb-ad-manager-pro's
+	 * Pro_Plugin::maybe_run_upgrades().
 	 */
-	private function maybe_update_database() {
+	public function maybe_update_database() {
 		$installer = Installer::get_instance();
 
-		if ( $installer->needs_update() ) {
-			$installer->install();
+		if ( ! $installer->needs_update() ) {
+			return;
+		}
+
+		global $wpdb;
+
+		$lock = substr( $wpdb->prefix . 'wbam_db_upgrade', 0, 64 );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		if ( '1' !== (string) $wpdb->get_var( $wpdb->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) ) {
+			return;
+		}
+
+		try {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- must bypass the options cache.
+			$stored = $wpdb->get_var( $wpdb->prepare( "SELECT option_value FROM {$wpdb->options} WHERE option_name = %s", Installer::DB_VERSION_OPTION ) );
+			if ( version_compare( $stored ? $stored : '0', Installer::DB_VERSION, '<' ) ) {
+				$installer->install();
+			}
+		} finally {
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+			$wpdb->get_var( $wpdb->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
 		}
 	}
 
@@ -118,6 +161,10 @@ class Plugin {
 		// the Placement_Engine boots so every surface that reads the
 		// wbam_get_placements registry sees the format metadata.
 		Placement_Format_Map::register();
+
+		// Tools > Export / Erase Personal Data. On every request, not only
+		// is_admin(): the data outlives any setting that hides its screens.
+		Privacy::register();
 
 		// Placements engine.
 		$this->placements = Placement_Engine::get_instance();
@@ -202,6 +249,12 @@ class Plugin {
 		$this->links = Links_Module::get_instance();
 		$this->links->init();
 
+		// Blocks - `wb-ads/ad` and `wb-ads/placement`, for block (FSE) theme
+		// Site Editor support. Always on (not is_admin()-gated): the block
+		// type must be registered on every request so its render.php runs
+		// on the front end too.
+		( new \WBAM\Modules\Blocks\Block_Registry() )->init();
+
 		// REST API — must load on both frontend and admin for rest_api_init to fire.
 		new API_Bootstrap();
 
@@ -216,8 +269,6 @@ class Plugin {
 	 */
 	private function setup_hooks() {
 		add_action( 'admin_init', array( $this, 'activation_redirect' ) );
-		add_action( 'admin_notices', array( $this, 'admin_notices' ) );
-		add_action( 'wp_ajax_wbam_dismiss_notice', array( $this, 'ajax_dismiss_notice' ) );
 
 		// Canonical registration for the shared toast/confirm toolkit
 		// (`wbam-toast`). Hooked at init@1 so the handle exists in the
@@ -231,21 +282,62 @@ class Plugin {
 		// MUST NOT re-register.
 		add_action( 'init', array( $this, 'register_shared_assets' ), 1 );
 
-		// Invalidate the per-placement ad-count cache (Settings screen,
-		// Task 7) on the same triggers Placement_Engine already uses to
-		// invalidate its own placement cache — see
-		// Placement_Engine::init(). Also covers untrashed_post: the
-		// count query excludes trashed ads, so restoring one re-enters
-		// it into the count and the cache must drop or the settings
-		// screen undercounts for up to the 5-minute TTL.
-		add_action( 'wbam_save_ad_meta', array( '\WBAM\Admin\Placement_Settings', 'clear_count_cache' ) );
-		add_action( 'delete_post', array( '\WBAM\Admin\Placement_Settings', 'clear_count_cache' ) );
-		add_action( 'trashed_post', array( '\WBAM\Admin\Placement_Settings', 'clear_count_cache' ) );
-		add_action( 'untrashed_post', array( '\WBAM\Admin\Placement_Settings', 'clear_count_cache' ) );
+		// Every build: our own CSS/JS carry the file time next to the release
+		// number, so a browser, page cache or CDN never pairs an old script
+		// with new PHP (betas, staging copies and the final all say 3.2.0).
+		add_filter( 'style_loader_src', array( __CLASS__, 'asset_version' ) );
+		add_filter( 'script_loader_src', array( __CLASS__, 'asset_version' ) );
+
+		Analytics_Rollup::register();
+		add_action( \WBAM\Modules\GeoTargeting\Geo_Engine::LOOKUP_HOOK, array( \WBAM\Modules\GeoTargeting\Geo_Engine::class, 'run_lookup' ) );
+		add_action( Installer::UTC_MIGRATION_HOOK, array( Installer::class, 'continue_utc_migration' ) );
+		Ad_Type_Meta::register();
+
+		// Page-cache support: a serving change clears the ad's caches and
+		// purges the active page-cache plugin (card 10579127365). The
+		// placement and count reads are keyed on core's posts token, so
+		// deleting, trashing or restoring an ad needs no hook of its own.
+		Ad_Serving::register();
+
+		// The owner's own placements: add, rename, remove.
+		add_action( 'admin_post_wbam_add_placement', array( '\WBAM\Admin\Placement_Settings', 'handle_add' ) );
+		add_action( 'admin_post_wbam_rename_placement', array( '\WBAM\Admin\Placement_Settings', 'handle_rename' ) );
+		add_action( 'admin_post_wbam_remove_placement', array( '\WBAM\Admin\Placement_Settings', 'handle_remove' ) );
 	}
 
 	/**
-	 * Register the shared toast/confirm toolkit (script + style).
+	 * Add the file's modification time to ?ver= on this plugin's and Pro's
+	 * own assets ("3.2.0-1765050000"). filemtime() is served from PHP's
+	 * stat cache, so this costs no disk read per request in practice.
+	 * shortcut: one stat per enqueued file; bake a hash manifest at build time if profiling ever shows it.
+	 *
+	 * @since 3.2.0
+	 * @param string $src Asset URL.
+	 * @return string
+	 */
+	public static function asset_version( $src ) {
+		$roots = array( WBAM_URL => WBAM_PATH );
+		if ( defined( 'WBAM_PRO_URL' ) && defined( 'WBAM_PRO_PATH' ) ) {
+			$roots[ WBAM_PRO_URL ] = WBAM_PRO_PATH;
+		}
+		$plain = (string) strtok( (string) $src, '?' );
+		foreach ( $roots as $url => $path ) {
+			if ( 0 === strpos( $plain, $url ) ) {
+				$file = $path . substr( $plain, strlen( $url ) );
+				if ( is_file( $file ) ) {
+					$query_string = wp_parse_url( (string) $src, PHP_URL_QUERY );
+					parse_str( is_string( $query_string ) ? $query_string : '', $query );
+					$release = isset( $query['ver'] ) && is_string( $query['ver'] ) ? $query['ver'] : '';
+					return add_query_arg( 'ver', ( '' !== $release ? $release . '-' : '' ) . filemtime( $file ), $src );
+				}
+			}
+		}
+		return $src;
+	}
+
+	/**
+	 * Register the shared toast/confirm toolkit (script + style) and the
+	 * frontend design tokens.
 	 *
 	 * Single source of truth for the `wbam-toast` handle — both this plugin
 	 * and WB Ad Manager Pro depend on it. Mirrors the guard pattern in
@@ -257,48 +349,61 @@ class Plugin {
 	 * @since 3.0.0
 	 */
 	public function register_shared_assets(): void {
-		$suffix = defined( 'SCRIPT_DEBUG' ) && SCRIPT_DEBUG ? '' : '.min';
-
 		if ( ! wp_script_is( 'wbam-toast', 'registered' ) ) {
 			wp_register_script(
 				'wbam-toast',
-				WBAM_URL . 'assets/js/toast' . $suffix . '.js',
+				wbam_asset_url( 'js/toast.js' ),
+				array( 'wp-i18n' ),
+				WBAM_VERSION,
+				true
+			);
+			wp_set_script_translations( 'wbam-toast', 'wb-ads-rotator-with-split-test', WBAM_PATH . 'languages' );
+		}
+
+		// Ad format matching (Ad_Formats::detect_by_dimensions() for the
+		// browser): the ad editor and Pro's portal both size-check with it.
+		if ( ! wp_script_is( 'wbam-format-match', 'registered' ) ) {
+			wp_register_script(
+				'wbam-format-match',
+				wbam_asset_url( 'js/format-match.js' ),
 				array(),
 				WBAM_VERSION,
 				true
 			);
 		}
 
-		if ( ! wp_style_is( 'wbam-toast', 'registered' ) ) {
+		// The frontend palette: frontend.css (ads) and Pro's portal both
+		// build on it, and frontend.css only loads where an ad renders.
+		if ( ! wp_style_is( 'wbam-frontend-tokens', 'registered' ) ) {
 			wp_register_style(
-				'wbam-toast',
-				WBAM_URL . 'assets/css/toast' . $suffix . '.css',
+				'wbam-frontend-tokens',
+				wbam_asset_url( 'css/frontend-tokens.css' ),
 				array(),
 				WBAM_VERSION
 			);
 		}
-	}
 
-	/**
-	 * AJAX handler for dismissing admin notices permanently.
-	 */
-	public function ajax_dismiss_notice() {
-		check_ajax_referer( 'wbam_dismiss_notice', 'nonce' );
-
-		// The notices this dismisses only render on the wbam-ad screen, so the
-		// audience is people who can edit ads. Match that.
-		if ( ! current_user_can( 'edit_posts' ) ) {
-			wp_send_json_error();
+		// Shared components (buttons, badge, notice, empty state, card,
+		// headings, table, pagination, forms): defined once here; Pro's
+		// screen stylesheets only lay them out. Icons come from lucide.css.
+		if ( ! wp_style_is( 'wbam-components', 'registered' ) ) {
+			wp_register_style(
+				'wbam-components',
+				wbam_asset_url( 'css/components.css' ),
+				// Admin screens read the admin palette, the front end the theme's.
+				array( is_admin() ? 'wbam-admin-tokens' : 'wbam-frontend-tokens', 'wbam-lucide' ),
+				WBAM_VERSION
+			);
 		}
 
-		$type    = isset( $_POST['type'] ) ? sanitize_key( $_POST['type'] ) : '';
-		$allowed = array( 'bp', 'jetonomy' );
-		if ( ! in_array( $type, $allowed, true ) ) {
-			wp_send_json_error();
+		if ( ! wp_style_is( 'wbam-toast', 'registered' ) ) {
+			wp_register_style(
+				'wbam-toast',
+				wbam_asset_url( 'css/toast.css' ),
+				array(),
+				WBAM_VERSION
+			);
 		}
-
-		update_user_meta( get_current_user_id(), 'wbam_dismiss_' . $type . '_notice', 1 );
-		wp_send_json_success();
 	}
 
 	/**
@@ -308,10 +413,11 @@ class Plugin {
 		$labels = array(
 			'name'               => _x( 'Ads', 'Post Type General Name', 'wb-ads-rotator-with-split-test' ),
 			'singular_name'      => _x( 'Ad', 'Post Type Singular Name', 'wb-ads-rotator-with-split-test' ),
-			'menu_name'          => __( 'WB Ad Manager', 'wb-ads-rotator-with-split-test' ),
+			// Short so the pending-count badge stays on the label's line in the 160px menu.
+			'menu_name'          => __( 'Ad Manager', 'wb-ads-rotator-with-split-test' ),
 			'all_items'          => __( 'All Ads', 'wb-ads-rotator-with-split-test' ),
 			'add_new_item'       => __( 'Add New Ad', 'wb-ads-rotator-with-split-test' ),
-			'add_new'            => __( 'Add New', 'wb-ads-rotator-with-split-test' ),
+			'add_new'            => __( 'Add New Ad', 'wb-ads-rotator-with-split-test' ),
 			'new_item'           => __( 'New Ad', 'wb-ads-rotator-with-split-test' ),
 			'edit_item'          => __( 'Edit Ad', 'wb-ads-rotator-with-split-test' ),
 			'update_item'        => __( 'Update Ad', 'wb-ads-rotator-with-split-test' ),
@@ -434,6 +540,13 @@ class Plugin {
 	 * Activation redirect.
 	 */
 	public function activation_redirect() {
+		// Only on a normal admin page load: a redirect and exit inside WP-CLI,
+		// AJAX or the network admin ends that process silently (a scripted
+		// install of Pro right after Free did nothing). The flag stays set, so
+		// the owner still lands on setup at their next admin visit.
+		if ( ( defined( 'WP_CLI' ) && WP_CLI ) || wp_doing_ajax() || is_network_admin() ) {
+			return;
+		}
 		if ( get_transient( '_wbam_activation_redirect' ) ) {
 			delete_transient( '_wbam_activation_redirect' );
 			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- No form data processed, just checking activation type.
@@ -449,58 +562,6 @@ class Plugin {
 				exit;
 			}
 		}
-	}
-
-	/**
-	 * Admin notices.
-	 */
-	public function admin_notices() {
-		$screen = get_current_screen();
-		if ( ! $screen || 'wbam-ad' !== $screen->post_type ) {
-			return;
-		}
-
-		// The ad list only. `post_type` is also true on every submenu page
-		// registered under the CPT, which is how these integration notices
-		// ended up stacked above the Settings form on all of its tabs - a
-		// screen the admin opened to configure something, being told about
-		// two plugins they have not installed. They are still worth showing,
-		// so they stay on the list screen where the admin is browsing rather
-		// than filling in a form.
-		if ( 'edit-wbam-ad' !== $screen->id ) {
-			return;
-		}
-
-		$user_id = get_current_user_id();
-
-		if ( ! class_exists( 'BuddyPress' ) && ! get_user_meta( $user_id, 'wbam_dismiss_bp_notice', true ) ) {
-			echo '<div class="notice notice-info is-dismissible" data-wbam-dismiss="bp"><p>';
-			esc_html_e( 'BuddyPress is not active. BuddyPress activity placements are disabled.', 'wb-ads-rotator-with-split-test' );
-			echo '</p></div>';
-		}
-
-		if ( ! \WBAM\Modules\Jetonomy\Jetonomy_Module::is_jetonomy_active() && ! get_user_meta( $user_id, 'wbam_dismiss_jetonomy_notice', true ) ) {
-			echo '<div class="notice notice-info is-dismissible" data-wbam-dismiss="jetonomy"><p>';
-			printf(
-				/* translators: 1: opening link to Jetonomy store page, 2: closing link tag */
-				esc_html__( 'Jetonomy support is ready. Install %1$sJetonomy%2$s to unlock seven new placement positions (sidebar, topic, and reply injection points).', 'wb-ads-rotator-with-split-test' ),
-				'<a href="https://store.wbcomdesigns.com/jetonomy/" target="_blank" rel="noopener noreferrer">',
-				'</a>'
-			);
-			echo '</p></div>';
-		}
-
-		// Inline JS to persist dismissals via AJAX.
-		?>
-		<script>
-		jQuery(function($){
-			$('[data-wbam-dismiss]').on('click', '.notice-dismiss', function(){
-				var type = $(this).closest('[data-wbam-dismiss]').data('wbam-dismiss');
-				$.post(ajaxurl, { action: 'wbam_dismiss_notice', type: type, nonce: '<?php echo esc_js( wp_create_nonce( 'wbam_dismiss_notice' ) ); ?>' });
-			});
-		});
-		</script>
-		<?php
 	}
 
 	/**

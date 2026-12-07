@@ -23,6 +23,8 @@ if ( ! class_exists( 'WP_List_Table' ) ) {
  */
 class Links_List_Table extends \WP_List_Table {
 
+	use \WBAM\Admin\Trait_Single_Row_Toggle;
+
 	/**
 	 * Table classes, with the shared admin-family class.
 	 *
@@ -73,7 +75,7 @@ class Links_List_Table extends \WP_List_Table {
 			'cb'              => '<input type="checkbox" aria-label="' . esc_attr__( 'Select all links', 'wb-ads-rotator-with-split-test' ) . '">',
 			'name'            => __( 'Name', 'wb-ads-rotator-with-split-test' ),
 			'destination_url' => __( 'Destination', 'wb-ads-rotator-with-split-test' ),
-			'cloaked_url'     => __( 'Cloaked URL', 'wb-ads-rotator-with-split-test' ),
+			'cloaked_url'     => __( 'Short URL', 'wb-ads-rotator-with-split-test' ),
 			'link_type'       => __( 'Type', 'wb-ads-rotator-with-split-test' ),
 			'click_count'     => __( 'Clicks', 'wb-ads-rotator-with-split-test' ),
 			'status'          => __( 'Status', 'wb-ads-rotator-with-split-test' ),
@@ -180,7 +182,7 @@ class Links_List_Table extends \WP_List_Table {
 		?>
 		<div class="alignleft actions">
 			<select name="link_type" aria-label="<?php esc_attr_e( 'Filter by link type', 'wb-ads-rotator-with-split-test' ); ?>">
-				<option value=""><?php esc_html_e( 'All Types', 'wb-ads-rotator-with-split-test' ); ?></option>
+				<option value=""><?php esc_html_e( 'All types', 'wb-ads-rotator-with-split-test' ); ?></option>
 				<?php foreach ( Link::get_link_types() as $value => $label ) : ?>
 					<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $link_type, $value ); ?>>
 						<?php echo esc_html( $label ); ?>
@@ -189,7 +191,7 @@ class Links_List_Table extends \WP_List_Table {
 			</select>
 
 			<select name="category_id" aria-label="<?php esc_attr_e( 'Filter by category', 'wb-ads-rotator-with-split-test' ); ?>">
-				<option value=""><?php esc_html_e( 'All Categories', 'wb-ads-rotator-with-split-test' ); ?></option>
+				<option value=""><?php esc_html_e( 'All categories', 'wb-ads-rotator-with-split-test' ); ?></option>
 				<?php
 				$categories = $this->link_manager->get_categories();
 				foreach ( $categories as $cat ) :
@@ -209,7 +211,7 @@ class Links_List_Table extends \WP_List_Table {
 	 * Prepare items for display.
 	 */
 	public function prepare_items() {
-		$per_page = 20;
+		$per_page = $this->get_items_per_page( 'wbam_links_per_page', 20 );
 		$columns  = $this->get_columns();
 		$hidden   = array();
 		$sortable = $this->get_sortable_columns();
@@ -256,7 +258,7 @@ class Links_List_Table extends \WP_List_Table {
 			array(
 				'total_items' => $total_items,
 				'per_page'    => $per_page,
-				'total_pages' => ceil( $total_items / $per_page ),
+				'total_pages' => (int) ceil( $total_items / $per_page ),
 			)
 		);
 	}
@@ -319,7 +321,7 @@ class Links_List_Table extends \WP_List_Table {
 		return sprintf(
 			'<input type="checkbox" name="link[]" value="%s" aria-label="%s">',
 			esc_attr( $item->id ),
-			/* translators: %s: link name. */
+			/* translators: %s: name of the item being selected */
 			esc_attr( sprintf( __( 'Select %s', 'wb-ads-rotator-with-split-test' ), $item->name ) )
 		);
 	}
@@ -357,7 +359,7 @@ class Links_List_Table extends \WP_List_Table {
 				'<a href="#" class="wbam-copy-row" data-copy="%s" data-done="%s">%s</a>',
 				esc_attr( $shortcode ),
 				esc_attr__( 'Copied!', 'wb-ads-rotator-with-split-test' ),
-				esc_html__( 'Copy Shortcode', 'wb-ads-rotator-with-split-test' )
+				esc_html__( 'Copy shortcode', 'wb-ads-rotator-with-split-test' )
 			),
 			'delete'         => sprintf(
 				'<a href="%s" data-wbam-confirm="%s" data-wbam-confirm-tone="danger" class="delete">%s</a>',
@@ -384,26 +386,24 @@ class Links_List_Table extends \WP_List_Table {
 	public function column_destination_url( $item ) {
 		$url = $item->destination_url;
 
-		// Truncate long URLs.
-		$display_url = strlen( $url ) > 50 ? substr( $url, 0, 50 ) . '...' : $url;
-
+		// One line, cut with an ellipsis by CSS; the full URL is in the title.
 		return sprintf(
-			'<a href="%s" target="_blank" title="%s">%s</a>',
+			'<a class="wbam-truncate" href="%s" target="_blank" rel="noopener" title="%s">%s</a>',
 			esc_url( $url ),
 			esc_attr( $url ),
-			esc_html( $display_url )
+			esc_html( $url )
 		);
 	}
 
 	/**
-	 * Cloaked URL column.
+	 * Short URL column.
 	 *
 	 * @param Link $item Current link item.
 	 * @return string
 	 */
 	public function column_cloaked_url( $item ) {
 		if ( ! $item->cloaking_enabled || empty( $item->slug ) ) {
-			return '<span class="wbam-icon-wrap" title="' . esc_attr__( 'Cloaking disabled', 'wb-ads-rotator-with-split-test' ) . '">' . wbam_icon( 'x', array( 'size' => 'sm' ) ) . '</span>';
+			return '<span class="wbam-icon-wrap" title="' . esc_attr__( 'Short URL off', 'wb-ads-rotator-with-split-test' ) . '">' . wbam_icon( 'x', array( 'size' => 'sm' ) ) . '</span>';
 		}
 
 		$cloaked_url = $item->get_url();
@@ -456,9 +456,8 @@ class Links_List_Table extends \WP_List_Table {
 	 */
 	public function column_status( $item ) {
 		$statuses = Link::get_statuses();
-		$label    = isset( $statuses[ $item->status ] ) ? $statuses[ $item->status ] : $item->status;
-
-		$class = 'wbam-status wbam-status-' . $item->status;
+		$status   = $item->status;
+		$label    = isset( $statuses[ $status ] ) ? $statuses[ $status ] : $status;
 
 		// Check if expired. strtotime() returns false on bad input — only flag
 		// as expired when we successfully parsed a past timestamp, so malformed
@@ -466,12 +465,12 @@ class Links_List_Table extends \WP_List_Table {
 		if ( 'active' === $item->status && $item->expires_at ) {
 			$expires_ts = strtotime( $item->expires_at );
 			if ( false !== $expires_ts && $expires_ts < time() ) {
-				$class = 'wbam-status wbam-status-expired';
-				$label = __( 'Expired', 'wb-ads-rotator-with-split-test' );
+				$status = 'expired';
+				$label  = __( 'Expired', 'wb-ads-rotator-with-split-test' );
 			}
 		}
 
-		return sprintf( '<span class="%s">%s</span>', esc_attr( $class ), esc_html( $label ) );
+		return \WBAM\Admin\UX::status_badge( $status, $label );
 	}
 
 	/**
@@ -481,18 +480,9 @@ class Links_List_Table extends \WP_List_Table {
 	 * @return string
 	 */
 	public function column_created_at( $item ) {
-		$created_ts = strtotime( (string) $item->created_at );
-		if ( false === $created_ts ) {
-			// Unparseable DB value — show the raw string instead of rendering
-			// "55 years ago" from a strtotime(false) → 0 fallback.
-			return esc_html( (string) $item->created_at );
-		}
+		$date = wbam_list_date( $item->created_at );
 
-		return sprintf(
-			'<span title="%s">%s</span>',
-			esc_attr( $item->created_at ),
-			esc_html( human_time_diff( $created_ts, time() ) . ' ' . __( 'ago', 'wb-ads-rotator-with-split-test' ) )
-		);
+		return '' === $date ? '&mdash;' : $date;
 	}
 
 	/**

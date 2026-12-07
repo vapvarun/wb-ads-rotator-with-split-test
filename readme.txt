@@ -1,10 +1,10 @@
 === Wbcom Designs - WB Ad Manager ===
 Contributors: vapvarun, wbcomdesigns
 Tags: ads, ad manager, ad rotation, split test, adsense
-Requires at least: 5.8
+Requires at least: 6.9
 Tested up to: 7.1
-Requires PHP: 7.4
-Stable tag: 3.1.2
+Requires PHP: 8.1
+Stable tag: 3.2.0
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -21,23 +21,23 @@ WB Ad Manager places ads on your WordPress site and decides who sees them. Creat
 * **16+ Placements** - Header, Footer, Content, Paragraph, Sticky, Popup, Comments, Archive, Shortcode, Widget, BuddyPress, bbPress, Jetonomy
 * **Google AdSense** - Native AdSense support with automatic script management and Auto Ads
 * **Email Capture** - Inline newsletter/subscribe form with customizable colours and optional name field; captured leads are viewable and exportable to CSV from the admin (with per-row delete for GDPR erasure), plus a `wbam_email_captured` hook for forwarding to Mailchimp / ConvertKit / webhooks
-* **Link Management & Cloaked URLs** - Turn long, messy URLs like `amazon.com/gp/product/B07XYZ?ref=affiliate_123` into clean, branded links on your own domain (e.g. `yoursite.com/go/book`). Every click is tracked, and you can group links into categories, set expiration dates for time-limited offers, and add SEO-correct `rel=nofollow` / `rel=sponsored` attributes. Use the cloaked URL directly in your content or drop `[wbam_link id="123"]Anchor text[/wbam_link]` in any post.
+* **Link Management & Short Links** - Turn long, messy URLs like `amazon.com/gp/product/B07XYZ?ref=affiliate_123` into clean, branded links on your own domain (e.g. `yoursite.com/go/book`). Every click is tracked, and you can group links into categories, set expiration dates for time-limited offers, and add SEO-correct `rel=nofollow` / `rel=sponsored` attributes. Use the short URL directly in your content or drop `[wbam_link id="123"]Anchor text[/wbam_link]` in any post.
 * **Link Partnerships** - Shortcode-driven inquiry form (paid link / exchange / sponsored post) with accept / reject admin workflow and auto emails
 * **BuddyPress Integration** - Activity stream + 4 directory positions (members + groups)
 * **bbPress Integration** - 7 positions (forums, topics, between replies with configurable frequency)
 * **Jetonomy Integration** - 7 positions: sidebar (top / after About / bottom), after topic body, before/between/after replies (requires [Jetonomy](https://store.wbcomdesigns.com/jetonomy/) v1.3.0+)
-* **Geo-Targeting** - Target ads by country using IP geolocation (ip-api.com, ipinfo.io, ipapi.co)
+* **Geo-Targeting** - Target ads by country, using a MaxMind database file on your own server or the ipinfo.io API with your own key (off until you turn it on)
 * **Device Targeting** - Desktop, tablet, or mobile specific ads
 * **Scheduling** - Start/end dates, day-of-week, and time-of-day targeting
-* **Frequency Control** - Limit ad impressions per session (cookie-based)
+* **Frequency Control** - Limit how often one visitor sees an ad per day (cookie-based, resets at midnight site time)
 * **Setup Wizard** - Easy first-time configuration with sample ads + one-click demo-data cleanup
 * **REST API** - Endpoints for ads, analytics, links, partnerships, and email captures
-* **Privacy & GDPR** - IP anonymization, consent-gated AdSense, opt-in delete on uninstall
+* **Privacy & GDPR** - Visitor IP addresses are only ever stored as a one-way hash, consent-gated AdSense, opt-in delete on uninstall
 
 **Ad Types:**
 
 1. **Image Ad** - Banner images with link, alt text, and target options
-2. **Rich Content** - WYSIWYG editor for HTML content
+2. **Rich Content** - HTML and text content with links, images and formatting
 3. **HTML/JS Code** - Paste ad network code (custom scripts)
 4. **Google AdSense** - Native integration with auto script management
 5. **Email Capture** - Inline newsletter subscribe form as an ad type
@@ -48,7 +48,8 @@ WB Ad Manager places ads on your WordPress site and decides who sees them. Creat
 * Footer (wp_footer)
 * Before/After Post Content
 * After Paragraph X (with repeat option)
-* Archive Pages (between posts)
+* Before/After Archive Pages (above or below the post list)
+* Between Posts on blog, archive and search pages (after every N posts, up to 3 per page)
 * Sticky/Floating Ads (corners, bars)
 * Popup/Modal Ads (time delay, scroll, exit intent)
 * Comment Areas
@@ -131,12 +132,22 @@ Let advertisers sign up, submit ads, track performance, and manage billing thems
 
 **Community and Developer Extras:**
 
-* Enhanced BuddyPress integration: seller profiles in the member directory, activity stream for listings, following/favorites system
+* Enhanced BuddyPress integration: seller profiles in the member directory, following/favorites system
 * Admin audit logs of every ad, credit, and campaign action
 * Ad review queue with approval workflow
 * Priority support from Wbcom Designs
 
 [Learn more about WB Ad Manager Pro](https://wbcomdesigns.com/downloads/wb-ad-manager-pro/)
+
+== External services ==
+
+The plugin works without any outside service. It contacts one only when you set up a feature that needs it:
+
+* **ipinfo.io** (geolocation, only when you choose the "HTTPS API" provider in Settings > Location). To match country rules, the visitor's IP address is sent to ipinfo.io over HTTPS with your own API key, at most once per IP address per day (the result is cached for 24 hours). [Terms](https://ipinfo.io/terms-of-service), [Privacy policy](https://ipinfo.io/privacy-policy).
+* **ip-api.com** (geolocation, legacy: only on sites upgraded from before 3.2.0 that already used it and have not switched). The visitor's IP address is sent to ip-api.com over plain HTTP, because its free tier offers no HTTPS; the settings screen recommends switching to MaxMind or ipinfo.io. [Terms and privacy](https://ip-api.com/docs/legal).
+* **ipapi.co** (geolocation, legacy: only on sites upgraded from before 3.2.0 that already used it). The visitor's IP address is sent to ipapi.co over HTTPS. [Terms](https://ipapi.co/terms/), [Privacy policy](https://ipapi.co/privacy/).
+* **MaxMind GeoLite2** (geolocation, when you choose the local database). No request is made: you download the .mmdb file from your own MaxMind account and upload it here, and lookups read that file on your server. [GeoLite2 license](https://www.maxmind.com/en/geolite2/eula), [Privacy policy](https://www.maxmind.com/en/privacy-policy).
+* **Google AdSense** (only when you publish an AdSense ad or turn on Auto Ads). Visitors' browsers load `pagead2.googlesyndication.com/pagead/js/adsbygoogle.js` and Google serves the ads; with "Require Consent for AdSense" on, the script waits for the visitor's consent. [Google Terms of Service](https://policies.google.com/terms), [Privacy policy](https://policies.google.com/privacy).
 
 == Installation ==
 
@@ -172,7 +183,7 @@ Yes, you can set start/end dates, specific days of the week, and time-of-day ran
 
 = What geo-targeting providers are supported? =
 
-The plugin supports ip-api.com (free), ipinfo.io (free tier), and ipapi.co for IP geolocation.
+Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent anywhere), or the ipinfo.io API with your own key. Geolocation is off until you turn it on. Sites upgraded from before 3.2.0 keep the provider they already used (ip-api.com or ipapi.co) until they switch; the settings screen recommends switching.
 
 == Screenshots ==
 
@@ -192,6 +203,30 @@ The plugin supports ip-api.com (free), ipinfo.io (free tier), and ipapi.co for I
 * [WB Gamification](https://wbcomdesigns.com/downloads/wordpress-gamification-plugin/) - points, badges and leaderboards for your members.
 
 == Changelog ==
+
+= 3.2.0 - December 2026 =
+
+Ads are counted once they are seen, every screen reads the same numbers, and paid clicks and views are protected from inflation.
+
+* New      - An impression counts when at least half of the ad is on screen for one second, once per page view, and a click counts once per ad per page view. A hidden ad, such as a sidebar the theme hides on phones, is never counted.
+* New      - Image ads accept high-resolution creatives at exactly 2x or 3x an accepted size, and show them at the normal size so they stay sharp on high-density screens.
+* New      - When an ad starts or stops serving, the page cache of common caching plugins and hosts is cleared, so visitors see the change. Return false from the `wbam_purge_page_cache` filter to keep your cache's own expiry.
+* Improve  - All Ads, Ad Analytics and the advertiser screens read impressions and clicks from one place, so the same ad shows the same numbers everywhere.
+* Improve  - Daily totals keep the placement, so placement reports cover older days too. Days counted before this update show as "Before 3.2.0 (placement not recorded)".
+* Improve  - A visitor's country is looked up in the background, so showing, counting or redirecting never waits on the location provider. Until it is known, the ad's "show to unknown locations" rule applies.
+* Improve  - Link Cloaking is now called Short links on every screen, in the help and in the docs. Existing links, prefixes and settings are unchanged.
+* Improve  - Short link click totals and the link reports always agree, whichever way the click was recorded.
+* Improve  - Campaign reports load faster on large sites thanks to a new analytics index.
+* Improve  - If a second copy of the plugin is installed in another folder, only one loads, so the site never fails on the duplicate.
+* Fix      - Views and clicks over the per-visitor hourly limit are left out of every report, the same as billing.
+* Fix      - Report date ranges, the audit log and short link stats follow the site's time zone.
+* Fix      - The update that moves stored dates to UTC converts each row once, and resumes after the plugin is deactivated and activated again.
+* Fix      - Activating the plugin from WP-CLI or a script no longer stops the next command, such as installing Pro straight after.
+* Security - The hourly limit on billable views and clicks no longer resets when a visitor changes their browser details, so paid ads cannot be inflated by a script.
+* Dev      - REST POST /wbam/v1/ads/track and /analytics/track now require the ad's view key (k, its data-wbam-k attribute); add_filter( 'wbam_allow_keyless_track', '__return_true' ) re-allows keyless calls for headless clients in 3.2.x.
+* Dev      - New filter `wbam_is_known_placement` lets an add-on accept clicks from its own placement, and new action `wbam_ad_serving_changed` fires whenever an ad starts or stops serving.
+* Dev      - `wbam_link_clicked` passes the link on every path, and the hooks reference lists argument types for every hook.
+* Compat   - Aligned with WB Ad Manager Pro 3.2.0. Install both updates together, then purge your page cache so ad views count.
 
 = 3.1.2 - November 2026 =
 
@@ -286,7 +321,6 @@ Frontend dark mode that follows your active theme, plus RTL support.
 
 = 2.7.0 =
 * Improvement: Updated translation strings
-* Compatibility: Tested up to WordPress 6.9
 
 = 2.6.0 =
 * New: Complete rewrite of upgrade page with comprehensive Free vs Pro comparison

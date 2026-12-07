@@ -1,0 +1,25 @@
+{
+	"$schema": "https://schemas.wp.org/trunk/block.json",
+	"apiVersion": 3,
+	"name": "wb-ads/placement",
+	"title": "WB Ad Placement",
+	"category": "wb-ads",
+	"icon": "layout",
+	"description": "Show the ad that a placement's rotation and targeting pick on each page load.",
+	"keywords": [ "ad", "placement", "wbam" ],
+	"textdomain": "wb-ads-rotator-with-split-test",
+	"attributes": {
+		"placementId": {
+			"type": "string",
+			"default": ""
+		}
+	},
+	"supports": {
+		"html": false,
+		"align": [ "wide", "full" ],
+		"spacing": {
+			"margin": true
+		}
+	},
+	"render": "file:./render.php"
+}

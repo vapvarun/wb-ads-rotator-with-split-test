@@ -24,12 +24,48 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Notice_Suppressor {
 
 	/**
+	 * Whether a reminder notice has printed on this request.
+	 *
+	 * @var bool
+	 */
+	private static $advisory_shown = false;
+
+	/**
+	 * One reminder at a time (card 10578839097): each site-state reminder
+	 * (next step, setup, purge cache, location provider, sales blockers,
+	 * featured price) asks for the slot before printing; the next one shows
+	 * once the first is acted on. Action results and errors never ask.
+	 *
+	 * @since 3.2.0
+	 * @return bool True when the caller may print its reminder.
+	 */
+	public static function claim_advisory_slot() {
+		if ( self::$advisory_shown ) {
+			return false;
+		}
+		self::$advisory_shown = true;
+		return true;
+	}
+
+	/**
+	 * Free the slot. Runs as each admin_notices pass starts; tests that
+	 * call a notice directly call it too.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public static function reset_advisory_slot() {
+		self::$advisory_shown = false;
+	}
+
+	/**
 	 * Register hooks.
 	 *
 	 * @return void
 	 */
 	public function init() {
 		add_action( 'in_admin_header', array( $this, 'suppress_foreign_notices' ), 1 );
+		add_action( 'admin_notices', array( __CLASS__, 'reset_advisory_slot' ), PHP_INT_MIN );
 	}
 
 	/**
@@ -69,8 +105,20 @@ class Notice_Suppressor {
 			return false;
 		}
 
-		// The wbam-ad CPT edit list, add-new, and single-post edit screens.
-		if ( 'wbam-ad' === $screen->post_type ) {
+		// The wbam-ad and wbam-classified CPT edit list, add-new, and
+		// single-post edit screens. Pro's Classifieds CPT sits under its own
+		// top-level menu, not the wbam-ad one, so it needs its own check —
+		// without it, the classified category/location taxonomy screens (and
+		// the CPT list/edit screens) fell through to the generic `?page=`
+		// fallback below, which only catches admin.php subpages, not
+		// edit.php/edit-tags.php screens.
+		if ( in_array( $screen->post_type, array( 'wbam-ad', 'wbam-classified' ), true ) ) {
+			return true;
+		}
+
+		// Classified category/location taxonomy screens (edit-tags.php),
+		// where post_type is empty but taxonomy is set.
+		if ( ! empty( $screen->taxonomy ) && in_array( $screen->taxonomy, array( 'wbam-classified-cat', 'wbam-classified-loc' ), true ) ) {
 			return true;
 		}
 
@@ -135,6 +183,30 @@ class Notice_Suppressor {
 	}
 
 	/**
+	 * Whether a class / static callback name belongs to this plugin family.
+	 *
+	 * @param string $name Class or "Class::method" name.
+	 * @return bool
+	 */
+	private function is_own_namespace( $name ) {
+		/**
+		 * Filter the namespaces whose admin notices are kept on WB Ads screens.
+		 * Companion plugins add their own so their notices are not stripped as
+		 * third-party.
+		 *
+		 * @since 3.2.0
+		 *
+		 * @param string[] $namespaces Namespace prefixes, with trailing backslash.
+		 */
+		foreach ( (array) apply_filters( 'wbam_notice_suppressor_namespaces', array( 'WBAM\\' ) ) as $prefix ) {
+			if ( '' !== $prefix && 0 === strpos( $name, $prefix ) ) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	/**
 	 * Does the given callback belong to WB Ad Manager?
 	 *
 	 * @param mixed $cb_callable A WP hook callable: string, array, or Closure.
@@ -144,12 +216,12 @@ class Notice_Suppressor {
 		// [ $object, 'method' ] or [ 'ClassName', 'method' ].
 		if ( is_array( $cb_callable ) && isset( $cb_callable[0] ) ) {
 			$class = is_object( $cb_callable[0] ) ? get_class( $cb_callable[0] ) : (string) $cb_callable[0];
-			return 0 === strpos( $class, 'WBAM\\' );
+			return $this->is_own_namespace( $class );
 		}
 
 		// Plain function name or static "Class::method".
 		if ( is_string( $cb_callable ) ) {
-			if ( 0 === strpos( $cb_callable, 'WBAM\\' ) ) {
+			if ( $this->is_own_namespace( $cb_callable ) ) {
 				return true;
 			}
 			if ( 0 === strpos( $cb_callable, 'wbam_' ) ) {

@@ -73,14 +73,12 @@ class Test_Ad_Type_Panels extends WP_UnitTestCase {
 
 	public function test_default_placementsless_types_include_video(): void {
 		$reflection = new \ReflectionMethod( '\WBAM\Admin\Admin', 'ad_types_without_placements' );
-		$reflection->setAccessible( true );
 
 		$this->assertContains( 'video', $reflection->invoke( null ) );
 	}
 
 	public function test_default_no_sizing_types_include_video(): void {
 		$reflection = new \ReflectionMethod( '\WBAM\Admin\Admin', 'ad_types_without_sizing' );
-		$reflection->setAccessible( true );
 
 		$this->assertContains( 'video', $reflection->invoke( null ) );
 	}
@@ -95,7 +93,6 @@ class Test_Ad_Type_Panels extends WP_UnitTestCase {
 		);
 
 		$reflection = new \ReflectionMethod( '\WBAM\Admin\Admin', 'ad_types_without_placements' );
-		$reflection->setAccessible( true );
 
 		$this->assertContains( 'custom_type', $reflection->invoke( null ) );
 	}

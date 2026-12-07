@@ -58,20 +58,11 @@ class Footer_Placement implements Placement_Interface {
 			return;
 		}
 
-		$engine = Placement_Engine::get_instance();
-		$ads    = $engine->get_ads_for_placement( $this->get_id() );
-
-		if ( empty( $ads ) ) {
-			return;
-		}
-
 		$this->displayed = true;
 
-		echo '<div class="wbam-placement wbam-placement-footer">';
-		foreach ( $ads as $ad_id ) {
-			// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Ad types escape their own output. Code ads require unfiltered_html capability.
-			echo $engine->render_ad( $ad_id, array( 'placement' => $this->get_id() ) );
-		}
-		echo '</div>';
+		// Shared slot renderer: same markup as every other placement, and no
+		// empty wrapper when every ad drops out at render time.
+		// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Ad types escape their own output. Code ads require unfiltered_html capability.
+		echo Placement_Engine::get_instance()->render_placement( $this->get_id() );
 	}
 }

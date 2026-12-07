@@ -28,7 +28,6 @@ class Test_Analytics_Ad_Filter_Bounded extends Pro_Test_Case {
 
 		$dashboard = new Analytics_Dashboard();
 		$method    = new \ReflectionMethod( Analytics_Dashboard::class, 'get_ads_list' );
-		$method->setAccessible( true );
 
 		$list = $method->invoke( $dashboard );
 		unset( $_GET['ad_id'] );

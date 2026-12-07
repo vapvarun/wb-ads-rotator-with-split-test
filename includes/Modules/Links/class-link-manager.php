@@ -14,6 +14,7 @@ namespace WBAM\Modules\Links;
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+use WBAM\Core\Privacy_Helper;
 use WBAM\Core\Singleton;
 
 /**
@@ -75,9 +76,6 @@ class Link_Manager {
 			'slug'             => '',
 			'link_type'        => 'affiliate',
 			'cloaking_enabled' => 1,
-			'nofollow'         => 1,
-			'sponsored'        => 0,
-			'new_tab'          => 1,
 			'category_id'      => 0,
 			'description'      => '',
 			'parameters'       => '',
@@ -93,7 +91,9 @@ class Link_Manager {
 			'created_by'       => get_current_user_id(),
 		);
 
-		$data = wp_parse_args( $data, $defaults );
+		// rel / target flags not given start from the link type (internal = follow, same tab).
+		$defaults = array_merge( $defaults, Link::default_flags( isset( $data['link_type'] ) ? $data['link_type'] : $defaults['link_type'] ) );
+		$data     = wp_parse_args( $data, $defaults );
 
 		// Generate slug if empty.
 		if ( empty( $data['slug'] ) && ! empty( $data['name'] ) ) {
@@ -128,8 +128,10 @@ class Link_Manager {
 				'commission_rate'  => $data['commission_rate'],
 				'total_revenue'    => $data['total_revenue'],
 				'created_by'       => $data['created_by'],
+				'created_at'       => current_time( 'mysql', true ),
+				'updated_at'       => current_time( 'mysql', true ),
 			),
-			array( '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%d', '%s', '%s', '%f', '%s', '%s', '%s', '%f', '%f', '%d' )
+			array( '%s', '%s', '%s', '%s', '%d', '%d', '%d', '%d', '%d', '%s', '%s', '%d', '%s', '%s', '%f', '%s', '%s', '%s', '%f', '%f', '%d', '%s', '%s' )
 		);
 
 		if ( false === $result ) {
@@ -143,6 +145,13 @@ class Link_Manager {
 			$this->update_category_count( $data['category_id'] );
 		}
 
+		/**
+		 * Fires after a new partnership link is inserted.
+		 *
+		 * @since 2.0.0
+		 * @param int   $link_id ID of the newly created link.
+		 * @param array $data    Link data that was saved.
+		 */
 		do_action( 'wbam_link_created', $link_id, $data );
 
 		return $link_id;
@@ -380,6 +389,10 @@ class Link_Manager {
 			return true;
 		}
 
+		// Set here, in UTC: the column no longer uses the server clock (docs/standards/dates.md).
+		$update_data['updated_at'] = current_time( 'mysql', true );
+		$update_format[]           = '%s';
+
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching
 		$result = $wpdb->update(
 			$this->table,
@@ -399,6 +412,13 @@ class Link_Manager {
 			}
 		}
 
+		/**
+		 * Fires after a partnership link is updated.
+		 *
+		 * @since 2.0.0
+		 * @param int   $id   Link ID.
+		 * @param array $data Updated link data.
+		 */
 		do_action( 'wbam_link_updated', $id, $data );
 
 		return false !== $result;
@@ -418,6 +438,14 @@ class Link_Manager {
 			return false;
 		}
 
+		/**
+		 * Fires before a partnership link is deleted, while the link and its
+		 * click records still exist.
+		 *
+		 * @since 2.0.0
+		 * @param int  $id   Link ID about to be deleted.
+		 * @param Link $link Link object about to be deleted.
+		 */
 		do_action( 'wbam_before_link_delete', $id, $link );
 
 		// Delete click records.
@@ -441,6 +469,12 @@ class Link_Manager {
 			$this->update_category_count( $link->category_id );
 		}
 
+		/**
+		 * Fires after a partnership link and its click records are deleted.
+		 *
+		 * @since 2.0.0
+		 * @param int $id ID of the deleted link.
+		 */
 		do_action( 'wbam_link_deleted', $id );
 
 		return false !== $result;
@@ -449,11 +483,25 @@ class Link_Manager {
 	/**
 	 * Increment click count for a link.
 	 *
-	 * @param int $id Link ID.
+	 * The one place a click is recorded, for the redirect, the AJAX call
+	 * and the REST track endpoint alike: bumps click_count, writes the
+	 * click row and fires wbam_link_clicked.
+	 *
+	 * @param int         $id       Link ID.
+	 * @param Link|null   $link     The link, when the caller already loaded it.
+	 * @param string|null $referrer Referring page; null reads the request's Referer header.
 	 * @return bool
 	 */
-	public function increment_clicks( $id ) {
+	public function increment_clicks( $id, $link = null, $referrer = null ) {
 		global $wpdb;
+
+		// Link-preview fetchers, crawlers and HEAD probes follow the redirect
+		// but are not a person clicking, so they count for nothing. The
+		// visitor still gets redirected by the caller.
+		$method = isset( $_SERVER['REQUEST_METHOD'] ) ? strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) ) : 'GET';
+		if ( 'HEAD' === $method || Privacy_Helper::is_bot() ) {
+			return true;
+		}
 
 		// Update click count on link. $this->table from $wpdb->prefix (ctor).
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
@@ -469,11 +517,26 @@ class Link_Manager {
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$wpdb->insert(
 			$this->clicks_table,
-			array( 'link_id' => $id ),
-			array( '%d' )
+			array(
+				'link_id'      => $id,
+				'visitor_hash' => Privacy_Helper::get_visitor_hash(),
+				'referrer'     => substr( esc_url_raw( null !== $referrer ? (string) $referrer : ( isset( $_SERVER['HTTP_REFERER'] ) ? wp_unslash( $_SERVER['HTTP_REFERER'] ) : '' ) ), 0, 255 ),
+				'clicked_at'   => current_time( 'mysql', true ),
+			),
+			array( '%d', '%s', '%s', '%s' )
 		);
 
-		do_action( 'wbam_link_clicked', $id );
+		/**
+		 * Fires after a partnership link click is recorded, on every path that
+		 * records one (the redirect, the click-tracking AJAX call and the REST
+		 * track endpoint).
+		 *
+		 * @since 2.7.0
+		 * @since 3.2.0 Every call site passes $link.
+		 * @param int  $id   Link ID.
+		 * @param Link $link The clicked link.
+		 */
+		do_action( 'wbam_link_clicked', $id, $link ?? $this->get( $id ) );
 
 		return false !== $result;
 	}
@@ -667,8 +730,9 @@ class Link_Manager {
 				'slug'        => $data['slug'],
 				'description' => sanitize_textarea_field( $data['description'] ),
 				'parent_id'   => (int) $data['parent_id'],
+				'created_at'  => current_time( 'mysql', true ),
 			),
-			array( '%s', '%s', '%s', '%d' )
+			array( '%s', '%s', '%s', '%d', '%s' )
 		);
 
 		return false !== $result ? $wpdb->insert_id : false;
@@ -877,16 +941,10 @@ class Link_Manager {
 		$where  = 'link_id = %d';
 		$values = array( $link_id );
 
-		switch ( $period ) {
-			case 'today':
-				$where .= ' AND DATE(clicked_at) = CURDATE()';
-				break;
-			case 'week':
-				$where .= ' AND clicked_at >= DATE_SUB(NOW(), INTERVAL 7 DAY)';
-				break;
-			case 'month':
-				$where .= ' AND clicked_at >= DATE_SUB(NOW(), INTERVAL 30 DAY)';
-				break;
+		$start = in_array( $period, array( 'today', 'week', 'month' ), true ) ? wbam_period_start( $period ) : null;
+		if ( null !== $start ) {
+			$where   .= ' AND clicked_at >= %s';
+			$values[] = $start['utc'];
 		}
 
 		// $this->clicks_table from $wpdb->prefix (ctor); $where built from
@@ -918,33 +976,31 @@ class Link_Manager {
 	public function get_click_trends( $days = 30, $start_date = null ) {
 		global $wpdb;
 
-		$days     = max( 1, absint( $days ) );
-		$start_ts = $start_date ? strtotime( $start_date ) : strtotime( "-{$days} days" );
-		$end      = time();
-
-		// strtotime() returns false on parse failure; fall back to the days window.
-		$start = ( false === $start_ts ) ? ( $end - ( $days * DAY_IN_SECONDS ) ) : $start_ts;
+		// Days are the site's calendar days, the same days the query below
+		// groups clicks into (wbam_sql_site_date), from the start day to today.
+		$day_keys = wbam_site_day_range( $start_date, max( 1, absint( $days ) ) );
 
 		$labels = array();
 		$data   = array();
-		for ( $date = $start; $date <= $end; $date += DAY_IN_SECONDS ) {
-			$labels[] = gmdate( 'M j', $date );
+		foreach ( $day_keys as $key ) {
+			$labels[] = wbam_format_day( $key, 'M j' );
 			$data[]   = 0;
 		}
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
 		$table_exists = $wpdb->get_var( $wpdb->prepare( 'SHOW TABLES LIKE %s', $this->clicks_table ) );
 
-		if ( $table_exists ) {
+		if ( $table_exists && $day_keys ) {
+			$day_sql = wbam_sql_site_date( 'clicked_at' ); // Static SQL fragment (int offset).
 			$results = $wpdb->get_results(
 				$wpdb->prepare(
-					"SELECT DATE(clicked_at) as date, COUNT(*) as clicks
+					"SELECT {$day_sql} as date, COUNT(*) as clicks
 					 FROM {$this->clicks_table}
 					 WHERE clicked_at >= %s AND clicked_at <= %s
-					 GROUP BY DATE(clicked_at)
+					 GROUP BY {$day_sql}
 					 ORDER BY date ASC",
-					gmdate( 'Y-m-d', $start ),
-					gmdate( 'Y-m-d', $end ) . ' 23:59:59'
+					wbam_site_to_utc( reset( $day_keys ) ),
+					wbam_site_to_utc( end( $day_keys ), true )
 				)
 			);
 
@@ -954,8 +1010,7 @@ class Link_Manager {
 					$by_date[ $row->date ] = (int) $row->clicks;
 				}
 				$data = array();
-				for ( $date = $start; $date <= $end; $date += DAY_IN_SECONDS ) {
-					$key    = gmdate( 'Y-m-d', $date );
+				foreach ( $day_keys as $key ) {
 					$data[] = isset( $by_date[ $key ] ) ? $by_date[ $key ] : 0;
 				}
 			}
@@ -989,6 +1044,60 @@ class Link_Manager {
 		return array(
 			'labels' => array_values( array_map( 'strval', $filtered['labels'] ) ),
 			'data'   => array_values( array_map( 'intval', $filtered['data'] ) ),
+		);
+	}
+
+	/**
+	 * Clicks in a range of site days: per day, the total, and the links with
+	 * the most clicks in that range. Every figure counts the same click rows,
+	 * so a report's total, chart and top-links table always agree (the
+	 * all-time click_count column is not used).
+	 *
+	 * @since 3.2.0
+	 * @param string $start_date Site-calendar Y-m-d.
+	 * @param string $end_date   Site-calendar Y-m-d.
+	 * @param int    $limit      Top links to return (capped at 100).
+	 * @return array{by_date:array<string,array{clicks:int}>,total:int,top:array<int,object>}
+	 */
+	public function get_click_report( $start_date, $end_date, $limit = 10 ) {
+		global $wpdb;
+
+		list( $start, $end ) = wbam_site_day_utc_bounds( $start_date, $end_date );
+		$day_sql             = wbam_sql_site_date( 'clicked_at' ); // Static SQL fragment (int offset).
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table names from $wpdb->prefix (see constructor), values bound.
+		$days = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT {$day_sql} AS day, COUNT(*) AS clicks FROM {$this->clicks_table} WHERE clicked_at BETWEEN %s AND %s GROUP BY {$day_sql}",
+				$start,
+				$end
+			)
+		);
+		// Range scan on KEY clicked_at, grouped first; only the top rows join links.
+		$top = $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT l.id, l.name, l.slug, l.link_type, t.clicks
+				FROM ( SELECT link_id, COUNT(*) AS clicks FROM {$this->clicks_table} WHERE clicked_at BETWEEN %s AND %s GROUP BY link_id ORDER BY clicks DESC LIMIT %d ) t
+				INNER JOIN {$this->table} l ON l.id = t.link_id
+				ORDER BY t.clicks DESC",
+				$start,
+				$end,
+				max( 1, min( 100, (int) $limit ) )
+			)
+		);
+		// phpcs:enable
+
+		$by_date = array();
+		$total   = 0;
+		foreach ( (array) $days as $row ) {
+			$by_date[ $row->day ] = array( 'clicks' => (int) $row->clicks );
+			$total               += (int) $row->clicks;
+		}
+
+		return array(
+			'by_date' => $by_date,
+			'total'   => $total,
+			'top'     => is_array( $top ) ? $top : array(),
 		);
 	}
 

@@ -9,11 +9,13 @@
  *
  * The parts, mirroring Learnomy:
  *   .wbam-page-header            page chrome: icon + title + subtitle + actions
+ *   .wbam-card                   a plain white surface (12px radius) for any block
  *   .wbam-settings-card          a titled white box for a group of settings
  *   .wbam-admin-table(-wrap)     a list table that scrolls on narrow screens
  *   .wbam-admin-btn              buttons (+ --primary / --danger / --ghost / --sm)
  *   .wbam-status-badge           status pill (+ --success / --danger / --warn / …)
  *   .wbam-empty-state            the empty / no-results panel
+ *   .wbam-list-toolbar           views (left) + search (right) on one row
  *
  * Use these instead of a bare <h1>, a raw WP `.button`, or an ad-hoc table.
  *
@@ -32,6 +34,16 @@
 	margin:          0 0 var(--wbam-space-5);
 	padding-bottom:  var(--wbam-space-4);
 	border-bottom:   1px solid var(--wbam-border);
+}
+
+/* A flex box shrinks beside WordPress's floated Screen Options tab (list
+   screens only), so the header and its divider stopped ~150px short of the
+   table. Clear only inside #wpbody-content: WordPress floats that box, so the
+   clear sees the Screen Options float alone. A header printed before
+   #wpbody (the All Ads screen) would otherwise clear the admin menu and push
+   the list below it. */
+#wpbody-content .wbam-page-header {
+	clear: both;
 }
 
 .wbam-page-header__left {
@@ -64,7 +76,207 @@
 	gap:         var(--wbam-space-2);
 }
 
+/* Action-screen pattern: breadcrumb/back lives in the header, not a bare
+   link at the bottom of the page. */
+.wbam-page-header__back {
+	display:         inline-flex;
+	align-items:     center;
+	gap:             var(--wbam-space-1);
+	margin-bottom:   var(--wbam-space-1);
+	font-size:       var(--wbam-font-size-sm);
+	color:           var(--wbam-text-muted);
+	text-decoration: none;
+}
+
+.wbam-page-header__back:hover {
+	color: var(--wbam-accent);
+}
+
+.wbam-page-header__back [data-lucide] {
+	width:  14px;
+	height: 14px;
+}
+
+/*
+ * All Ads, Add New Ad, Edit Ad, Ad Tags, Categories and Locations are plain
+ * WordPress list-table/term screens - WordPress core prints its own `<h1>`
+ * (+ "Add New" button on the Ads list) before Admin::render_core_screen_header()
+ * / Pro_Admin::render_classified_taxonomy_header()'s `.wbam-page-header` gets
+ * a chance to run. Hiding the native pair here, scoped to exactly these five
+ * screens by admin body class, is the other half of those hooks - the list
+ * table and add-term form underneath are completely untouched.
+ */
+body.edit-php.post-type-wbam-ad .wp-heading-inline,
+body.edit-php.post-type-wbam-ad .page-title-action,
+body.edit-php.post-type-wbam-ad hr.wp-header-end,
+body.post-new-php.post-type-wbam-ad .wp-heading-inline,
+body.post-new-php.post-type-wbam-ad hr.wp-header-end,
+body.post-php.post-type-wbam-ad .wp-heading-inline,
+body.post-php.post-type-wbam-ad .page-title-action,
+body.post-php.post-type-wbam-ad hr.wp-header-end,
+body.edit-tags-php.taxonomy-wbam_ad_tag .wp-heading-inline,
+body.edit-tags-php.taxonomy-wbam_ad_tag hr.wp-header-end,
+body.edit-tags-php.taxonomy-wbam-classified-cat .wp-heading-inline,
+body.edit-tags-php.taxonomy-wbam-classified-cat hr.wp-header-end,
+body.edit-tags-php.taxonomy-wbam-classified-loc .wp-heading-inline,
+body.edit-tags-php.taxonomy-wbam-classified-loc hr.wp-header-end {
+	display: none;
+}
+
+/*
+ * With the native h1 hidden, the screen's .wrap (and its first dismissible
+ * notice, which is position:relative) rises into the row of the floated
+ * Screen Options button and paints over it. Start the .wrap below it.
+ */
+body.edit-php.post-type-wbam-ad #wpbody-content > .wrap,
+body.post-new-php.post-type-wbam-ad #wpbody-content > .wrap,
+body.post-php.post-type-wbam-ad #wpbody-content > .wrap,
+body.edit-tags-php.taxonomy-wbam_ad_tag #wpbody-content > .wrap,
+body.edit-tags-php.taxonomy-wbam-classified-cat #wpbody-content > .wrap,
+body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
+	clear: both;
+}
+
+/*
+ * List toolbar: views on the left, search on the right, one row - for the
+ * hand-rolled list screens that don't go through WP_List_Table's own
+ * views()/search_box() nav (which already floats these correctly inside
+ * .tablenav). Wrap the same `<ul class="subsubsub">` + `<form class="search-box">`
+ * pair these screens already print in this instead of letting them fall
+ * onto separate lines.
+ */
+.wbam-list-toolbar {
+	display:         flex;
+	flex-wrap:       wrap;
+	align-items:     center;
+	justify-content: space-between;
+	gap:             var(--wbam-space-3);
+	margin-block-end: var(--wbam-space-3);
+	/* Block-level by default, but stated explicitly: a hand-rolled toolbar
+	   like this one (Inquiries, Partnerships, Classified Reports) has no
+	   table below it to inherit a width from, unlike the WP_List_Table
+	   screens whose search box sits inside the table's own .tablenav and
+	   naturally matches the table's right edge. */
+	width: 100%;
+}
+
+.wbam-list-toolbar .subsubsub {
+	margin:  0;
+	float:   none;
+}
+
+.wbam-list-toolbar .search-box {
+	display:     flex;
+	align-items: center;
+	gap:         var(--wbam-space-1);
+	margin:      0;
+	/* Belt-and-braces flush-right: holds even if flex-wrap ever puts this on
+	   its own line, where justify-content has nothing left to distribute
+	   against (card 10339876480 item 10 - ended short of the other lists'
+	   right edge). */
+	margin-inline-start: auto;
+	float:       none;
+	white-space: nowrap;
+}
+
+/* ── Action screen: summary + action bar ────────────────────────────────── */
+
+/*
+ * The pattern every single-purpose form (reject, decline, request changes,
+ * adjust balance, add/edit) shares: the form sits in a .wbam-card capped to
+ * --wbam-form-max, a summary of what's affected sits at the top, and an
+ * action bar with the primary/destructive submit plus a Cancel link sits at
+ * the bottom.
+ */
+.wbam-action-summary {
+	margin-bottom: var(--wbam-space-5);
+	padding:       var(--wbam-space-4);
+	background:    var(--wbam-surface);
+	border:        1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-md);
+}
+
+.wbam-action-summary__title {
+	margin:      0;
+	font-weight: var(--wbam-weight-semibold);
+	color:       var(--wbam-text);
+}
+
+.wbam-action-summary__meta {
+	display:     flex;
+	align-items: center;
+	gap:         var(--wbam-space-2);
+	margin:      var(--wbam-space-1) 0 0;
+	font-size:   var(--wbam-font-size-sm);
+	color:       var(--wbam-text-muted);
+}
+
+.wbam-action-summary__title + .wbam-action-summary__list {
+	margin-top: var(--wbam-space-2);
+}
+
+.wbam-action-summary__list {
+	margin:  0;
+	list-style: disc;
+	padding-inline-start: var(--wbam-space-5);
+	color:   var(--wbam-text);
+}
+
+.wbam-action-summary__list li {
+	margin-bottom: var(--wbam-space-1);
+}
+
+.wbam-action-summary__more {
+	margin:    var(--wbam-space-1) 0 0;
+	font-size: var(--wbam-font-size-sm);
+	color:     var(--wbam-text-muted);
+}
+
+.wbam-action-bar {
+	display:         flex;
+	align-items:     center;
+	gap:             var(--wbam-space-3);
+	margin-top:      var(--wbam-space-5);
+	padding-top:     var(--wbam-space-5);
+	border-top:      1px solid var(--wbam-border);
+}
+
+.wbam-action-bar__cancel {
+	font-size:       var(--wbam-font-size-sm);
+	color:           var(--wbam-text-muted);
+	text-decoration: none;
+}
+
+.wbam-action-bar__cancel:hover {
+	color:           var(--wbam-text);
+	text-decoration: underline;
+}
+
 /* ── Card ────────────────────────────────────────────────────────────────── */
+
+/*
+ * The one card every surface uses: settings groups, detail panels, sidebar
+ * boxes, stat tiles, and the "action screen" pattern (a single-purpose
+ * form — reject, decline, adjust balance, add/edit) all wear this class.
+ * `.wbam-settings-card` (titled, with a head/body split) and
+ * `.wbam-card--form` (capped to --wbam-form-max, for a single-purpose form)
+ * build on top of it.
+ */
+
+.wbam-card--form {
+	max-width: var(--wbam-form-max);
+}
+
+/* Destructive, rarely-used settings (Privacy & Data > Delete Data on
+   Uninstall) get a warning accent and sit last in the section (PV1),
+   instead of blending in as an ordinary card. */
+.wbam-card--danger {
+	border-color: var(--wbam-danger);
+}
+
+.wbam-card--danger h2 {
+	color: var(--wbam-danger-hover);
+}
 
 .wbam-settings-card {
 	margin-bottom: var(--wbam-space-5);
@@ -86,8 +298,6 @@
 	font-size:      var(--wbam-font-size-sm);
 	font-weight:    var(--wbam-weight-semibold);
 	color:          var(--wbam-text);
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
 }
 
 .wbam-settings-card__desc {
@@ -121,17 +331,17 @@
 .wbam-admin-table td {
 	padding:       var(--wbam-space-3) var(--wbam-space-4);
 	text-align:    start;
-	vertical-align: middle;
+	/* Top, as WordPress list tables: a cell with a second line (a status
+	   note, row actions) must not push its neighbours off the first line. */
+	vertical-align: top;
 	border-bottom: 1px solid var(--wbam-border-subtle);
 }
 
 .wbam-admin-table thead th {
 	background:     var(--wbam-surface);
 	font-weight:    var(--wbam-weight-semibold);
-	color:          var(--wbam-text-muted);
-	text-transform: uppercase;
-	font-size:      var(--wbam-font-size-xs);
-	letter-spacing: 0.03em;
+	color:          var(--wbam-text);
+	font-size:      var(--wbam-font-size-sm);
 	white-space:    nowrap;
 }
 
@@ -161,10 +371,73 @@
 
 /* WordPress sizes and pads the checkbox column itself; family padding pushes
    the checkbox out of alignment with the row. */
+/* Money and counts read right-aligned, header included, as one rule for
+   every admin list (owner, card 10578521932). WordPress gives each cell a
+   column-{key} class; add a list's numeric key here. All Ads is WordPress's
+   own post list (no .wbam-admin-table), so it is named by its body class. */
+.edit-php.post-type-wbam-ad .wp-list-table .column-impressions,
+.edit-php.post-type-wbam-ad .wp-list-table .column-clicks,
+.wbam-admin-table .column-amount,
+.wbam-admin-table .column-ads_count,
+.wbam-admin-table .column-balance,
+.wbam-admin-table .column-budget,
+.wbam-admin-table .column-click_count,
+.wbam-admin-table .column-clicks,
+.wbam-admin-table .column-impressions,
+.wbam-admin-table .column-inquiries,
+.wbam-admin-table .column-price,
+.wbam-admin-table .column-spent,
+.wbam-admin-table .column-total_spent,
+.wbam-admin-table .column-variants,
+.wbam-admin-table .column-views {
+	text-align: end;
+	font-variant-numeric: tabular-nums;
+}
+
+/* A full-width row notice under a list row (the member pages' row notice):
+   it belongs to the row above, so it takes that row's stripe and no divider. */
+.wbam-admin-table > tbody > tr.wbam-row-notice-row > td {
+	padding-top: 0;
+}
+
+.wbam-admin-table > tbody > tr:has(+ tr.wbam-row-notice-row) > * {
+	border-bottom: 0;
+}
+
+.wbam-admin-table.striped > tbody > tr:nth-child(odd) + tr.wbam-row-notice-row {
+	background-color: var(--wbam-surface);
+}
+
+.wbam-admin-table.striped > tbody > tr:nth-child(even) + tr.wbam-row-notice-row {
+	background-color: transparent;
+}
+
+.wbam-admin-table > tbody > tr.wbam-row-notice-row .wbam-row-notice + .wbam-row-notice {
+	margin-top: var(--wbam-space-2);
+}
+
+/* Sortable headers lay out as flex in WordPress; push their label to the end. */
+.edit-php.post-type-wbam-ad .wp-list-table th.column-impressions a,
+.edit-php.post-type-wbam-ad .wp-list-table th.column-clicks a,
+.wbam-admin-table th.column-amount a,
+.wbam-admin-table th.column-ads_count a,
+.wbam-admin-table th.column-balance a,
+.wbam-admin-table th.column-budget a,
+.wbam-admin-table th.column-click_count a,
+.wbam-admin-table th.column-clicks a,
+.wbam-admin-table th.column-impressions a,
+.wbam-admin-table th.column-inquiries a,
+.wbam-admin-table th.column-price a,
+.wbam-admin-table th.column-spent a,
+.wbam-admin-table th.column-total_spent a,
+.wbam-admin-table th.column-variants a,
+.wbam-admin-table th.column-views a {
+	justify-content: flex-end;
+}
+
 .wbam-admin-table .check-column {
 	padding:    11px 0 0 3px;
 	width:      2.2em;
-	vertical-align: top;
 }
 
 /* Tighter horizontal padding on WP-generated tables only. The family's
@@ -178,6 +451,45 @@
 .wp-list-table.wbam-admin-table th,
 .wp-list-table.wbam-admin-table td {
 	padding-inline: var(--wbam-space-3);
+}
+
+/* Rows hold a hidden row-actions line under the title; WordPress's own
+   8px block padding keeps a one-line row compact (card 10578792825 B11). */
+.wp-list-table.wbam-admin-table td {
+	padding-block: var(--wbam-space-2);
+}
+
+/* At 782px and below WordPress puts the "Show more details" toggle in the
+   primary cell's end; keep its 50px clear so text never runs under it. */
+@media screen and (max-width: 782px) {
+	.wp-list-table.wbam-admin-table td.column-primary {
+		padding-inline-end: 50px;
+	}
+
+	/* The other columns fold behind the toggle, so the primary column takes
+	   the row. A desktop width (Advertisers 25%, Classifieds 27%) left it
+	   135px at 390 and broke names mid-word (card 10578792825 B18). */
+	.wp-list-table.wbam-admin-table {
+		table-layout: auto;
+	}
+
+	.wp-list-table.wbam-admin-table th.column-primary,
+	.wp-list-table.wbam-admin-table td.column-primary {
+		width: auto;
+	}
+}
+
+/* A column method that prints its own row actions gets WordPress's toggle
+   from row_actions() and again from handle_row_actions(); show one. */
+.wp-list-table.wbam-admin-table .toggle-row ~ .toggle-row {
+	display: none;
+}
+
+/* A row action never splits across two lines ("Mark as / spam"), on our
+   own tables and on All Ads (the core posts table). */
+.wp-list-table.wbam-admin-table .row-actions > span,
+.post-type-wbam-ad .wp-list-table .row-actions > span {
+	white-space: nowrap;
 }
 
 /* Sortable headers put their label inside an <a>, and core zeroes the cell's
@@ -204,10 +516,8 @@
 .wbam-admin-table tfoot th {
 	background:     var(--wbam-surface);
 	font-weight:    var(--wbam-weight-semibold);
-	color:          var(--wbam-text-muted);
-	text-transform: uppercase;
-	font-size:      var(--wbam-font-size-xs);
-	letter-spacing: 0.03em;
+	color:          var(--wbam-text);
+	font-size:      var(--wbam-font-size-sm);
 	white-space:    nowrap;
 	border-top:     1px solid var(--wbam-border-subtle);
 }
@@ -262,7 +572,7 @@
 	color:          var(--wbam-text);
 	background:     var(--wbam-bg);
 	border:         1px solid var(--wbam-border-strong);
-	border-radius:  var(--wbam-r-sm);
+	border-radius:  var(--wbam-r-md);
 	cursor:         pointer;
 	text-decoration: none;
 	transition:     background var(--wbam-transition), border-color var(--wbam-transition);
@@ -270,6 +580,17 @@
 
 .wbam-admin-btn:hover {
 	background: var(--wbam-surface);
+}
+
+/*
+ * Inside a WB Ad Manager admin screen, a plain WP `.button` sits next to our
+ * own `.wbam-admin-btn` (bulk-action bars, action-screen Cancel links, etc.)
+ * — give it the same 8px so mixed pages don't show two button shapes.
+ */
+.wbam-admin .button,
+.wbam-admin .button-primary,
+.wbam-admin .button-secondary {
+	border-radius: var(--wbam-r-md);
 }
 
 .wbam-admin-btn--primary {
@@ -303,70 +624,91 @@
 	padding: 0 var(--wbam-space-3);
 }
 
+/* ── Tabs ────────────────────────────────────────────────────────────────── */
+
+/*
+ * The one tab row every multi-view admin screen uses (Help & Docs, Slot
+ * Inventory's Overview/Impression Audit) — plain `.wbam-tabs` for URL
+ * navigation between full sub-pages. Always scrolls horizontally instead
+ * of wrapping to a ragged second row - see UX::tabs(). A same-page value
+ * picker is a card grid instead (.wbam-adtype-tabs in admin.css).
+ */
+.wbam-tabs {
+	display:               flex;
+	flex-wrap:              nowrap;
+	align-items:            center;
+	gap:                    var(--wbam-space-1);
+	overflow-x:             auto;
+	-webkit-overflow-scrolling: touch;
+	border-bottom:          1px solid var(--wbam-border);
+	margin-block-end:       var(--wbam-space-5);
+}
+
+.wbam-tabs__link {
+	display:         inline-flex;
+	flex:            none;
+	align-items:     center;
+	gap:             var(--wbam-space-2);
+	padding:         var(--wbam-space-3) var(--wbam-space-4);
+	margin-block-end: -1px;
+	font-size:       var(--wbam-font-size-sm);
+	font-weight:     var(--wbam-weight-medium);
+	color:           var(--wbam-text-muted);
+	white-space:     nowrap;
+	text-decoration: none;
+	border-bottom:   2px solid transparent;
+	transition:      color var(--wbam-transition), border-color var(--wbam-transition);
+}
+
+.wbam-tabs__link:hover {
+	color: var(--wbam-text);
+}
+
+.wbam-tabs__link.is-active {
+	color:         var(--wbam-accent);
+	font-weight:   var(--wbam-weight-semibold);
+	border-bottom-color: var(--wbam-accent);
+}
+
 /* ── Status badge ────────────────────────────────────────────────────────── */
 
-.wbam-status-badge {
-	display:        inline-flex;
-	align-items:    center;
-	padding:        2px var(--wbam-space-2);
-	font-size:      var(--wbam-font-size-xs);
-	font-weight:    var(--wbam-weight-medium);
-	line-height:    1.5;
-	border-radius:  var(--wbam-r-sm);
-	white-space:    nowrap;
-}
+/* --warn is the historical name; --warning is the plan's canonical tone
+   name (Admin::UX status map). Kept as aliases of each other so nothing
+   that already rendered --warn goes unstyled while call sites migrate. */
 
-.wbam-status-badge--success {
-	color:      var(--wbam-success);
-	background: var(--wbam-success-bg, rgba(0, 163, 42, 0.12));
-}
-
-.wbam-status-badge--danger {
-	color:      var(--wbam-danger-text);
-	background: var(--wbam-danger-bg);
-}
-
-.wbam-status-badge--warn {
-	color:      var(--wbam-warning-text);
-	background: var(--wbam-warning-bg);
-}
-
-.wbam-status-badge--info {
-	color:      var(--wbam-info-text, #1d4e73);
-	background: var(--wbam-info-bg, #e7f2fa);
-}
-
-.wbam-status-badge--muted {
+/* The one reason under an ad's status (All Ads, editor). */
+.wbam-status-reason {
+	display:    block;
+	margin-block-start: var(--wbam-space-1);
+	font-size:  var(--wbam-font-size-xs);
+	line-height: 1.4;
 	color:      var(--wbam-text-muted);
-	background: var(--wbam-surface-alt);
+	white-space: normal;
 }
 
 /* ── Amount (ledger / money columns) ─────────────────────────────────────── */
 
 .wbam-amount-positive {
-	color:       var(--wbam-success);
+	/* -text shades: the base status colours fail AA as small text. */
+	color:       var(--wbam-success-text);
 	font-weight: var(--wbam-weight-medium);
 }
 
 .wbam-amount-negative {
-	color:       var(--wbam-danger);
+	color:       var(--wbam-danger-text);
 	font-weight: var(--wbam-weight-medium);
 }
 
 /* ── Empty state ─────────────────────────────────────────────────────────── */
 
-.wbam-empty-state {
-	display:         flex;
-	flex-direction:  column;
-	align-items:     center;
-	justify-content: center;
-	gap:             var(--wbam-space-2);
-	padding:         var(--wbam-space-12) var(--wbam-space-6);
-	text-align:      center;
-	background:      var(--wbam-surface);
-	border:          1px dashed var(--wbam-border-strong);
-	border-radius:   var(--wbam-r-lg);
-	color:           var(--wbam-text-muted);
+.wbam-empty-state__icon {
+	display:     inline-flex;
+	color:       var(--wbam-text-subtle);
+}
+
+.wbam-empty-state__icon [data-lucide] {
+	width:  40px;
+	height: 40px;
 }
 
 .wbam-empty-state__title {
@@ -374,6 +716,39 @@
 	font-size:   var(--wbam-font-size-lg);
 	font-weight: var(--wbam-weight-semibold);
 	color:       var(--wbam-text);
+}
+
+/* A standalone empty state (a whole screen with nothing on it) reads as a
+   centred card, not a full-width band. */
+
+/* Rendered inside a WP_List_Table placeholder row (both plugins' list
+   tables), where the outer margin above would push it off-centre inside
+   the row's own padding. */
+.wp-list-table .no-items .wbam-empty-state {
+	margin: var(--wbam-space-4) auto;
+}
+
+/* WP_List_Table always prints the column headers twice - once as <thead>,
+   once as <tfoot> - which reads as a second copy of the header, and only
+   some of our screens showed it (card 10578792825 B17). Our own list tables
+   never show the repeat; a stock WordPress screen hides it only when empty.
+   Descendant (not child) combinator: still only ever matches the empty
+   state (a real row can't carry .no-items), and holds regardless of any
+   extra wrapper WP core or a subclass puts between <tbody> and the row. */
+.wp-list-table:has(tr.no-items) tfoot,
+.wbam-admin-table.wp-list-table tfoot {
+	display: none;
+}
+
+/* One-line value in a list cell (an email, a host, a payment ref): it ends
+   in an ellipsis with the full value in its title attribute, never breaks
+   mid-word (card 10578792825 B10, B18). */
+.wbam-truncate {
+	display: block;
+	max-width: 100%;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 /* ── Settings screens: each <h2> + form-table reads as a labelled card ────── */
@@ -391,18 +766,23 @@
 	border-bottom: 1px solid var(--wbam-border);
 }
 
-.wbam-settings-page form h2 {
+/* .wbam-settings-heading: the same label for a card that is not inside a
+   form (Tools & License). */
+.wbam-settings-page form h2,
+.wbam-settings-page .wbam-settings-heading {
 	margin:      var(--wbam-space-6) 0 var(--wbam-space-2);
 	font-size:   var(--wbam-font-size-md);
 	font-weight: var(--wbam-weight-semibold);
 	color:       var(--wbam-text);
 }
 
-.wbam-settings-page form h2:first-of-type {
+.wbam-settings-page form h2:first-of-type,
+.wbam-settings-page .wbam-settings-content > :first-child .wbam-settings-heading:first-child {
 	margin-top: var(--wbam-space-2);
 }
 
-.wbam-settings-page form h2 + p.description {
+.wbam-settings-page form h2 + p.description,
+.wbam-settings-page .wbam-settings-heading + p.description {
 	margin: 0 0 var(--wbam-space-3);
 	color:  var(--wbam-text-muted);
 }
@@ -424,6 +804,22 @@
 .wbam-settings-page .form-table tr:last-child th,
 .wbam-settings-page .form-table tr:last-child td {
 	border-bottom: 0;
+}
+
+/* A section whose content is NOT a bare form-table (a matrix, a custom
+   component, the Site Mode card, the Shortcodes reference) still needs an
+   explicit `.wbam-card` wrapper for its own card surface - nothing else
+   cards it. But when a `.wbam-card` wraps a section that IS a form-table
+   (every settings tab folded onto this one screen, card 10343706274),
+   the auto-card rule above nests a second border/shadow inside the first.
+   Neutralize the form-table's own card styling in that one case only -
+   the outer `.wbam-card` already provides it. */
+.wbam-settings-page .wbam-card .form-table {
+	margin:        0;
+	background:    none;
+	border:        0;
+	border-radius: 0;
+	box-shadow:    none;
 }
 
 @media screen and (max-width: 640px) {
@@ -449,6 +845,43 @@
 	.wbam-settings-page .form-table tr:last-child {
 		border-bottom: 0;
 	}
+
+	.wbam-action-bar {
+		flex-direction: column;
+		align-items:    stretch;
+	}
+
+	.wbam-action-bar .wbam-admin-btn {
+		justify-content: center;
+	}
+
+	.wbam-action-bar__cancel {
+		text-align: center;
+	}
+
+	/* The section switcher is the one select on a phone; "Jump to a card"
+	   under it read as the same control. */
+	.wbam-page-jump {
+		display: none;
+	}
+
+	/* Checkbox and radio rows get a 40px tap area (not toggle switches,
+	   which size themselves, nor labels around text fields). */
+	.wbam-settings-page .form-table td > label:not([class*="toggle"]):has(> input[type="checkbox"], > input[type="radio"]),
+	.wbam-settings-page .form-table td fieldset label:not([class*="toggle"]):has(> input[type="checkbox"], > input[type="radio"]),
+	.wbam-settings-page .wbam-card fieldset label:not([class*="toggle"]):has(> input[type="checkbox"], > input[type="radio"]) {
+		display:     inline-flex;
+		align-items: center;
+		gap:         var(--wbam-space-2);
+		min-height:  40px;
+	}
+
+	.wbam-settings-page .form-table td > label:not([class*="toggle"]) > input:is([type="checkbox"], [type="radio"]),
+	.wbam-settings-page .form-table td fieldset label:not([class*="toggle"]) > input:is([type="checkbox"], [type="radio"]),
+	.wbam-settings-page .wbam-card fieldset label:not([class*="toggle"]) > input:is([type="checkbox"], [type="radio"]) {
+		flex-shrink: 0;
+		margin:      0;
+	}
 }
 
 /* Demo_Data_Cleaner::render_clear_button() — the form sits inline next to
@@ -464,4 +897,357 @@
 .wbam-demo-count {
 	opacity: 0.7;
 	margin-inline-start: var(--wbam-space-1);
+}
+
+/* ============================================================
+   Settings screen: left sidebar nav (UX::settings_nav()) + content.
+   One `wbam-settings` page for both plugins, sections registered
+   through the `wbam_settings_sections` filter. See WBAM\Admin\Settings.
+
+   Owner correction (3.2.0): the rail is a surface like `.wbam-card` —
+   same background/border/radius/shadow tokens — not a bare list next to
+   a styled content card. Sticky on scroll, one Lucide icon per item,
+   grouped under small uppercase headings, accent-tinted active state
+   with an inline-start bar. `<select>` swap point matches WP core's own
+   admin-menu collapse breakpoint (782px) so the rail and wp-admin fold
+   at the same width.
+   ============================================================ */
+.wbam-settings-layout {
+	display:               grid;
+	/* minmax(0, 1fr), not 1fr: a bare 1fr track grows to its content's
+	   min-content width, so one wide row (e.g. License's button row) pushed
+	   the whole screen past a 390px viewport. */
+	grid-template-columns: 240px minmax(0, 1fr);
+	gap:                   var(--wbam-space-6);
+	/* No `align-items: start` here. A grid item does not stretch to the row
+	   height when its own alignment is "start", so the QA-reported "rail
+	   doesn't stay put when you scroll" bug: the <nav> column shrank to its
+	   own ~400px of content instead of matching the (often 6000px+) content
+	   column, leaving position:sticky on .wbam-settings-nav__list nothing to
+	   travel within - it unstuck the instant that 400px scrolled by. Default
+	   (stretch) gives the nav column the full row height as its containing
+	   block; the sticky child still only ever occupies its own content
+	   height (nothing else in .wbam-settings-nav has a border/background),
+	   so visually nothing else about the rail changes. */
+}
+
+.wbam-settings-nav__form {
+	display:     none;
+	align-items: center;
+	gap:         var(--wbam-space-2);
+	margin:      0 0 var(--wbam-space-4);
+}
+
+.wbam-settings-nav__select {
+	width: 100%;
+}
+
+/* Visible (no-JS-required) fallback; admin-settings-nav.js hides it and
+   auto-submits the form on change once JS is confirmed running. */
+.wbam-settings-nav__go {
+	flex-shrink: 0;
+}
+
+.wbam-settings-nav__form.wbam-js-enhanced .wbam-settings-nav__go {
+	display: none;
+}
+
+.wbam-settings-nav {
+	display: block;
+}
+
+.wbam-settings-nav__list {
+	position:      sticky;
+	/* Clears the fixed wp-admin bar (32px desktop) plus a little breathing
+	   room, so the rail never renders under it while scrolled. */
+	top:           calc(var(--wp-admin--admin-bar--height, 32px) + var(--wbam-space-4));
+	padding:       var(--wbam-space-3);
+	background:    var(--wbam-bg);
+	border:        1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-lg);
+	box-shadow:    var(--wbam-shadow-sm);
+	max-height:    calc(100vh - var(--wp-admin--admin-bar--height, 32px) - var(--wbam-space-8));
+	overflow-y:    auto;
+}
+
+.wbam-settings-nav__group {
+	margin:        var(--wbam-space-4) 0 var(--wbam-space-1);
+	padding:       0 var(--wbam-space-3);
+	font-size:     var(--wbam-font-size-xs);
+	font-weight:   var(--wbam-weight-semibold);
+	color:         var(--wbam-text-subtle);
+}
+
+.wbam-settings-nav__group:first-child {
+	margin-top: 0;
+}
+
+.wbam-settings-nav__group-list {
+	display:    flex;
+	flex-direction: column;
+	gap:        2px;
+	margin:     0;
+	padding:    0;
+	list-style: none;
+}
+
+/* wp-admin gives every li a 6px bottom margin; the flex gap already spaces the rail. */
+.wbam-settings-nav__group-list > li {
+	margin: 0;
+}
+
+.wbam-settings-nav__link {
+	box-sizing:      border-box;
+	display:         flex;
+	align-items:     center;
+	gap:             var(--wbam-space-2);
+	min-height:      40px;
+	padding:         var(--wbam-space-2) var(--wbam-space-3);
+	border-radius:   var(--wbam-r-md);
+	color:           var(--wbam-text);
+	text-decoration: none;
+	border-inline-start: 3px solid transparent;
+	transition:      background var(--wbam-transition), color var(--wbam-transition), border-color var(--wbam-transition);
+}
+
+.wbam-settings-nav__link .wbam-icon {
+	color: var(--wbam-text-muted);
+}
+
+.wbam-settings-nav__link:hover {
+	background: var(--wbam-surface);
+}
+
+.wbam-settings-nav__link:focus-visible {
+	outline:        2px solid var(--wbam-accent);
+	outline-offset: 2px;
+}
+
+.wbam-settings-nav__link.is-active {
+	background:          var(--wbam-accent-light);
+	border-inline-start-color: var(--wbam-accent);
+	color:               var(--wbam-accent);
+	font-weight:         var(--wbam-weight-semibold);
+}
+
+.wbam-settings-nav__link.is-active .wbam-icon {
+	color: var(--wbam-accent);
+}
+
+.wbam-settings-content .wbam-card:last-child {
+	margin-bottom: 0;
+}
+
+/* One level of cards on every section: the form is not a second panel
+   around them (card 10578521932). */
+.wbam-settings-content .wbam-settings-form {
+	padding:       0;
+	background:    none;
+	border:        0;
+	border-radius: 0;
+}
+
+/* "On this page" jump row (UX::page_jump_nav()) — General, Ads & Display,
+   Classifieds, any section with 4+ cards. Small on purpose: a plain
+   wrapping row of links, not another nav surface competing with the rail. */
+.wbam-page-jump {
+	margin: 0 0 var(--wbam-space-4);
+}
+
+.wbam-page-jump__list {
+	display:    flex;
+	flex-wrap:  wrap;
+	gap:        var(--wbam-space-1) var(--wbam-space-3);
+	margin:     0;
+	padding:    0;
+	list-style: none;
+	font-size:  var(--wbam-font-size-sm);
+}
+
+.wbam-page-jump__link {
+	color:           var(--wbam-accent);
+	text-decoration: none;
+}
+
+.wbam-page-jump__link:hover,
+.wbam-page-jump__link:focus-visible {
+	text-decoration: underline;
+}
+
+.wbam-page-jump__select {
+	display: none;
+	width:   100%;
+}
+
+/* No-JS baseline is the link list at every width; JS confirms it can run
+   the select instead (same reasoning as the sidebar rail's mobile swap,
+   see UX::page_jump_nav()'s docblock for why this can't be a GET form). */
+@media screen and (max-width: 782px) {
+	.wbam-page-jump.wbam-js-enhanced .wbam-page-jump__list {
+		display: none;
+	}
+
+	.wbam-page-jump.wbam-js-enhanced .wbam-page-jump__select {
+		display: block;
+	}
+}
+
+/* Geo Targeting section: provider picker + its per-provider field rows
+   (admin-settings-nav.js toggles wbam-geo-is-hidden; every row stays in
+   the DOM either way so the form keeps posting stored values). */
+.wbam-geo-provider-picker {
+	display:        flex;
+	flex-direction: column;
+	gap:            var(--wbam-space-2);
+	margin:         0;
+	padding:        0;
+	border:         0;
+}
+
+.wbam-geo-provider-option {
+	display:     flex;
+	flex-wrap:   wrap;
+	align-items: baseline;
+	gap:         var(--wbam-space-2);
+	cursor:      pointer;
+}
+
+.wbam-geo-provider-option .description {
+	margin: 0;
+}
+
+/* Scoped like the 640px stacking rule (.wbam-settings-page .form-table tr
+   { display: block }), which otherwise outranks the bare class on phones. */
+.wbam-settings-page .form-table .wbam-geo-is-hidden,
+.wbam-geo-is-hidden {
+	display: none;
+}
+
+/* Matches WP core's own admin-menu collapse breakpoint, so the settings
+   rail folds to a <select> (optgroups for the group headings) at the same
+   width wp-admin already folds its own left menu. */
+@media screen and (max-width: 782px) {
+	.wbam-settings-layout {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.wbam-settings-nav__form {
+		display: flex;
+	}
+
+	.wbam-settings-nav__list {
+		display: none;
+	}
+}
+
+/* ── Form fields ──────────────────────────────────────────────────────────
+   Plain WP-core text inputs/selects/textareas on a `.wbam-admin` screen
+   (Adjust Balance, Campaign, Package, filter forms, …) inherited core's own
+   radius instead of the 8px control radius every wbam-specific field and
+   button already uses (report filters, action-bar buttons). One rule, not
+   a per-screen override. */
+.wbam-admin input[type="text"],
+.wbam-admin input[type="number"],
+.wbam-admin input[type="email"],
+.wbam-admin input[type="url"],
+.wbam-admin input[type="tel"],
+.wbam-admin input[type="search"],
+.wbam-admin input[type="date"],
+.wbam-admin input[type="datetime-local"],
+.wbam-admin select,
+.wbam-admin textarea {
+	border-radius: var(--wbam-r-md);
+}
+
+/* ── Stat card and chart panel (Pro admin screens: inventory, links) ─────── */
+
+.wbam-chart-container {
+	background: var(--wbam-bg);
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-lg);
+	box-shadow: var(--wbam-shadow-sm);
+	padding: var(--wbam-space-5);
+	margin-bottom: var(--wbam-space-5);
+	/* Chart.js sizes a responsive canvas against its offset parent. */
+	position: relative;
+}
+
+.wbam-stat-card {
+	background: var(--wbam-bg);
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-lg);
+	box-shadow: var(--wbam-shadow-sm);
+	padding: var(--wbam-space-4);
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+/* A row of stat cards (Placement inventory, Link Health, Link Analytics).
+   Label sentence case, as the member metric card (card 10578521932). */
+.wbam-stat-row {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+	gap: var(--wbam-space-3);
+	margin-bottom: var(--wbam-space-5);
+}
+
+.wbam-stat-card__label {
+	font-size: var(--wbam-font-size-sm);
+	font-weight: 500;
+	color: var(--wbam-text-muted);
+}
+
+.wbam-stat-card__value {
+	font-size: 28px;
+	font-weight: 600;
+	color: var(--wbam-text);
+	line-height: 1.1;
+	font-variant-numeric: tabular-nums;
+}
+
+.wbam-stat-card__hint {
+	font-size: var(--wbam-font-size-xs);
+	color: var(--wbam-text-muted);
+}
+
+/* Counts as bars: readable with one item or seven (a one-slice donut
+   drew a cut-off ring). */
+.wbam-bar-list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wbam-space-3);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wbam-bar-list li {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: var(--wbam-space-1) var(--wbam-space-3);
+	margin: 0;
+}
+
+.wbam-bar-list__value {
+	font-variant-numeric: tabular-nums;
+	text-align: end;
+}
+
+.wbam-bar-list progress {
+	grid-column: 1 / -1;
+	width: 100%;
+	height: 8px;
+	accent-color: var(--wbam-accent);
+}
+
+/* Code ad editor: CodeMirror replaces the textarea and has no border of its
+   own, so the box had no visible edge (matrix A13). */
+.wbam-field-input .CodeMirror {
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-md);
+}
+
+.wbam-field-input .CodeMirror-focused {
+	border-color: var(--wbam-border-strong);
 }

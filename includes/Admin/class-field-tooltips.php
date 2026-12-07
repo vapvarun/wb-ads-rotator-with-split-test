@@ -70,14 +70,14 @@ class Field_Tooltips {
 
 		wp_enqueue_style(
 			self::HANDLE,
-			WBAM_URL . 'assets/css/admin-tooltips.min.css',
-			array( 'dashicons' ),
+			wbam_asset_url( 'css/admin-tooltips.css' ),
+			array( 'dashicons', 'wbam-admin-tokens' ),
 			WBAM_VERSION
 		);
 
 		wp_enqueue_script(
 			self::HANDLE,
-			WBAM_URL . 'assets/js/admin-tooltips.min.js',
+			wbam_asset_url( 'js/admin-tooltips.js' ),
 			array(),
 			WBAM_VERSION,
 			true
@@ -93,9 +93,9 @@ class Field_Tooltips {
 	 */
 	public static function copy() {
 		return array(
-			'session_limit' => __( 'Caps how many times one visitor sees this ad per browser session. 0 or empty means unlimited. Pairs with Pro advertiser-level caps if installed.', 'wb-ads-rotator-with-split-test' ),
+			'session_limit' => __( 'Caps how many times one visitor sees this ad per day. The count resets at midnight, site time, and is kept in a browser cookie, so a visitor who clears cookies or switches browsers starts again. 0 or empty means unlimited.', 'wb-ads-rotator-with-split-test' ),
 			'priority'      => __( 'Weighted rotation: an ad with priority 10 appears twice as often as one with priority 5. Default 5 is neutral.', 'wb-ads-rotator-with-split-test' ),
-			'sizing_mode'   => __( 'Responsive fits any slot and suits AdSense auto or fluid HTML. Fixed size matches only placements that accept your exact width and height.', 'wb-ads-rotator-with-split-test' ),
+			'sizing_mode'   => __( 'Responsive fits any placement and suits AdSense auto or fluid HTML. Fixed size matches only placements that accept your exact width and height.', 'wb-ads-rotator-with-split-test' ),
 			'custom_dims'   => __( 'Width and height in pixels are matched against each placement exactly. Only placements that accept these dimensions will render this ad.', 'wb-ads-rotator-with-split-test' ),
 		);
 	}

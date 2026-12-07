@@ -32,7 +32,7 @@ class Sticky_Placement implements Placement_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'Sticky/Floating', 'wb-ads-rotator-with-split-test' );
+		return __( 'Sticky', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**
@@ -95,14 +95,14 @@ class Sticky_Placement implements Placement_Interface {
 
 		foreach ( $ads as $ad_id ) {
 			$data     = get_post_meta( $ad_id, '_wbam_ad_data', true );
-			$position = isset( $data['sticky_position'] ) ? $data['sticky_position'] : 'bottom-right';
+			$position = $this->save_options( $ad_id, (array) $data )['sticky_position'];
 
-			$output = $engine->render_ad( $ad_id );
+			$output = $engine->render_ad( $ad_id, array( 'placement' => $this->get_id() ) );
 
 			if ( ! empty( $output ) ) {
 				printf(
-					'<div class="wbam-sticky-ad wbam-sticky-%s" data-ad-id="%d">
-						<button class="wbam-sticky-close" aria-label="%s">&times;</button>
+					'<div class="wbam-placement wbam-placement-sticky wbam-sticky-ad wbam-sticky-%s" data-ad-id="%d">
+						<button type="button" class="wbam-sticky-close" aria-label="%s">&times;</button>
 						%s
 					</div>',
 					esc_attr( $position ),
@@ -124,10 +124,10 @@ class Sticky_Placement implements Placement_Interface {
 		$position = isset( $data['sticky_position'] ) ? $data['sticky_position'] : 'bottom-right';
 
 		$positions = array(
-			'bottom-right' => __( 'Bottom Right', 'wb-ads-rotator-with-split-test' ),
-			'bottom-left'  => __( 'Bottom Left', 'wb-ads-rotator-with-split-test' ),
-			'bottom-bar'   => __( 'Bottom Bar (Full Width)', 'wb-ads-rotator-with-split-test' ),
-			'top-bar'      => __( 'Top Bar (Full Width)', 'wb-ads-rotator-with-split-test' ),
+			'bottom-right' => __( 'Bottom right', 'wb-ads-rotator-with-split-test' ),
+			'bottom-left'  => __( 'Bottom left', 'wb-ads-rotator-with-split-test' ),
+			'bottom-bar'   => __( 'Bottom bar (full width)', 'wb-ads-rotator-with-split-test' ),
+			'top-bar'      => __( 'Top bar (full width)', 'wb-ads-rotator-with-split-test' ),
 		);
 		?>
 		<div class="wbam-placement-extra">

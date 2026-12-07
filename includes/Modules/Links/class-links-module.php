@@ -76,45 +76,55 @@ class Links_Module {
 	 * Initialize the module.
 	 */
 	public function init() {
-		// Initialize manager (available everywhere).
+		// Links already published keep working whatever the Link Manager
+		// switch says: cloaked /go/ redirects, the link shortcodes and click
+		// counting. Turning it off used to unload all of this, so every
+		// existing cloaked link fell through to the homepage (card
+		// 10344382999, owner decision 7a).
 		$this->manager = Link_Manager::get_instance();
 
-		// Initialize cloaker for frontend redirects.
 		$this->cloaker = Link_Cloaker::get_instance();
 		$this->cloaker->init();
 
-		// Initialize shortcodes.
 		$this->shortcodes = Link_Shortcodes::get_instance();
 		$this->shortcodes->init();
 
-		// Initialize partnership form (frontend shortcode).
+		if ( ! is_admin() ) {
+			add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_frontend_scripts' ) );
+		}
+		add_action( 'wp_ajax_wbam_track_link_click', array( $this, 'ajax_track_click' ) );
+		add_action( 'wp_ajax_nopriv_wbam_track_link_click', array( $this, 'ajax_track_click' ) );
+
+		// Off hides the feature itself: the admin screens, Settings > Links,
+		// new partnership inquiries and Pro's link tools. A published
+		// partnership form prints nothing rather than its raw shortcode.
+		if ( ! \WBAM\Core\Settings_Helper::is_module_enabled( 'links' ) ) {
+			add_shortcode( 'wbam_partnership_inquiry', '__return_empty_string' );
+			return;
+		}
+
 		$this->partnership_form = Partnership_Form::get_instance();
 		$this->partnership_form->init();
 
-		// Initialize partnership email notifications.
 		$this->partnership_emails = Partnership_Emails::get_instance();
 		$this->partnership_emails->init();
 
-		// Initialize admin.
 		if ( is_admin() ) {
 			$this->admin = Links_Admin::get_instance();
 			$this->admin->init();
 
-			// Initialize partnership admin.
 			$this->partnership_admin = Partnership_Admin::get_instance();
 			$this->partnership_admin->init();
 		}
 
-		// Frontend scripts for click tracking.
-		if ( ! is_admin() ) {
-			add_action( 'wp_enqueue_scripts', array( $this, 'enqueue_frontend_scripts' ) );
-		}
-
-		// AJAX handlers for click tracking.
-		add_action( 'wp_ajax_wbam_track_link_click', array( $this, 'ajax_track_click' ) );
-		add_action( 'wp_ajax_nopriv_wbam_track_link_click', array( $this, 'ajax_track_click' ) );
-
-		// Allow PRO extensions.
+		/**
+		 * Fires after the Links module has wired its own hooks, so an
+		 * extension (Pro's Links_Pro_Module) can add its own AJAX handlers
+		 * and filters on top.
+		 *
+		 * @since 2.0.0
+		 * @param Links_Module $module This module instance.
+		 */
 		do_action( 'wbam_links_module_init', $this );
 	}
 
@@ -122,14 +132,19 @@ class Links_Module {
 	 * Enqueue frontend scripts for click tracking.
 	 */
 	public function enqueue_frontend_scripts() {
-		// Only load if we have links to track.
+		/**
+		 * Filter whether the frontend click-tracking script is enqueued.
+		 *
+		 * @since 2.0.0
+		 * @param bool $load Whether to enqueue the tracking script. Default true.
+		 */
 		if ( ! apply_filters( 'wbam_load_link_tracking_js', true ) ) {
 			return;
 		}
 
 		wp_enqueue_script(
 			'wbam-links-frontend',
-			WBAM_URL . 'assets/js/links-frontend.js',
+			wbam_asset_url( 'js/links-frontend.js' ),
 			array(),
 			WBAM_VERSION,
 			true
@@ -166,11 +181,25 @@ class Links_Module {
 			wp_send_json_error( array( 'message' => __( 'Invalid link ID.', 'wb-ads-rotator-with-split-test' ) ), 400 );
 		}
 
-		// Track the click.
-		$this->manager->increment_clicks( $link_id );
+		// Only a live link counts: a made-up or retired id must not add click rows.
+		$link = $this->manager->get( $link_id );
+		if ( ! $link || ! $link->is_active() ) {
+			wp_send_json_error( array( 'message' => __( 'Invalid link ID.', 'wb-ads-rotator-with-split-test' ) ), 404 );
+		}
 
-		// Allow PRO to add detailed tracking.
-		do_action( 'wbam_link_click_tracked', $link_id, $_POST );
+		// Track the click.
+		$this->manager->increment_clicks( $link_id, $link );
+
+		/**
+		 * Fires after a link click AJAX request has incremented the click
+		 * count, so an extension (Pro's Link_Tracker) can record richer
+		 * per-click data (referrer, geo, device) from the same request.
+		 *
+		 * @since 2.0.0
+		 * @param int   $link_id Link ID that was clicked.
+		 * @param array $_post   Raw, unsanitized $_POST data from the AJAX request.
+		 */
+		do_action( 'wbam_link_click_tracked', $link_id, $_POST ); // phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.MissingUnslash -- raw request passed through for listeners to sanitize per their own needs; this handler itself does not read $_POST.
 
 		wp_send_json_success();
 	}

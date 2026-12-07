@@ -33,6 +33,41 @@ class Geo_Engine {
 	const CACHE_EXPIRATION = DAY_IN_SECONDS;
 
 	/**
+	 * Background lookup of a counted visitor's country (lookup_later()).
+	 *
+	 * @since 3.2.0
+	 */
+	const LOOKUP_HOOK = 'wbam_geo_lookup';
+
+	/**
+	 * Analytics rows waiting for one visitor's country, at most this many.
+	 *
+	 * @since 3.2.0
+	 */
+	const LOOKUP_MAX_ROWS = 50;
+
+	/**
+	 * Transient holding the visitors waiting for a lookup (keyed hashes).
+	 *
+	 * @since 3.2.0
+	 */
+	const QUEUE_KEY = 'wbam_geo_queue';
+
+	/**
+	 * Most visitors waiting at once; later ones keep no country.
+	 *
+	 * @since 3.2.0
+	 */
+	const QUEUE_MAX = 500;
+
+	/**
+	 * Seconds one lookup run may spend before re-arming itself.
+	 *
+	 * @since 3.2.0
+	 */
+	const LOOKUP_BUDGET = 20;
+
+	/**
 	 * Current location data.
 	 *
 	 * @var array|null
@@ -42,18 +77,28 @@ class Geo_Engine {
 	/**
 	 * Available providers.
 	 *
+	 * `ip-api` and `ipapi-co` are legacy-only (owner decision 8, 3.2.0):
+	 * still queryable so a pre-3.2.0 site's existing choice keeps working,
+	 * but no longer offered on the settings screen. `maxmind` reads a local
+	 * file - nothing leaves the site.
+	 *
 	 * @var array
 	 */
 	private $providers = array(
-		'ip-api'   => array(
-			'name'         => 'ip-api.com',
+		'maxmind'  => array(
+			'name'         => 'MaxMind (local database)',
 			'requires_key' => false,
-			'limit'        => '45 requests/minute',
+			'limit'        => 'unlimited, local file',
 		),
 		'ipinfo'   => array(
 			'name'         => 'ipinfo.io',
 			'requires_key' => true,
 			'limit'        => '50K requests/month',
+		),
+		'ip-api'   => array(
+			'name'         => 'ip-api.com',
+			'requires_key' => false,
+			'limit'        => '45 requests/minute',
 		),
 		'ipapi-co' => array(
 			'name'         => 'ipapi.co',
@@ -74,9 +119,20 @@ class Geo_Engine {
 	/**
 	 * Get visitor location.
 	 *
-	 * @return array
+	 * @since 3.2.0 IP-based lookup is gated behind `geo_enabled` (owner
+	 *              decision 8) - off by default, no visitor IP is resolved
+	 *              or sent anywhere until the owner opts in. The BuddyPress
+	 *              profile path is unaffected: that's the visitor's own
+	 *              profile data, already on this site, nothing sent to a
+	 *              third party either way.
+	 * @since 3.2.0 $remote: false answers from the cache only and returns
+	 *              null when the visitor's IP is not cached yet (the ad
+	 *              counting request, which must never wait on a provider).
+	 *              A local MaxMind file still answers: it is not a network call.
+	 * @param bool $remote Ask an HTTP provider when the IP is not cached.
+	 * @return array|null Null only when $remote is false and the IP is not cached.
 	 */
-	public function get_visitor_location() {
+	public function get_visitor_location( $remote = true ) {
 		if ( null !== $this->current_location ) {
 			return $this->current_location;
 		}
@@ -90,12 +146,38 @@ class Geo_Engine {
 			}
 		}
 
-		// Fall back to IP geolocation with provider fallback.
-		$ip       = $this->get_visitor_ip();
-		$location = $this->get_location_by_ip( $ip );
+		if ( ! Settings_Helper::is_enabled( 'geo_enabled' ) ) {
+			$this->current_location = $this->empty_location();
+			return $this->current_location;
+		}
+
+		// Geolocation is on - look up the visitor's IP with the chosen provider.
+		$ip       = \WBAM\Core\Privacy_Helper::visitor_ip();
+		$location = $this->get_location_by_ip( $ip, $remote );
+		if ( null === $location ) {
+			return null;
+		}
 
 		$this->current_location = $location;
 		return $this->current_location;
+	}
+
+	/**
+	 * Empty/unknown location shape - fail-open result used whenever
+	 * geolocation is off, unconfigured, or a lookup fails.
+	 *
+	 * @since 3.2.0
+	 * @return array
+	 */
+	private function empty_location() {
+		return array(
+			'country'      => '',
+			'country_code' => '',
+			'region'       => '',
+			'city'         => '',
+			'source'       => 'ip',
+			'provider'     => '',
+		);
 	}
 
 	/**
@@ -141,55 +223,29 @@ class Geo_Engine {
 	}
 
 	/**
-	 * Get visitor IP address.
+	 * Get location for an IP using whichever single provider the owner
+	 * chose.
 	 *
-	 * @return string
+	 * @since 3.2.0 No more cross-provider fallback. When an owner picks
+	 *              MaxMind ("nothing leaves your site") or ipinfo.io ("my
+	 *              own key"), silently trying a different, unconsented
+	 *              third-party service behind their back on failure would
+	 *              defeat the point of asking. A failed lookup fails open
+	 *              to unknown instead - see empty_location().
+	 * @param string $ip     IP address.
+	 * @param bool   $remote Ask the provider on a cache miss.
+	 * @return array|null Null on a cache miss when $remote is false.
 	 */
-	private function get_visitor_ip() {
-		$ip_keys = array(
-			'HTTP_CF_CONNECTING_IP', // Cloudflare.
-			'HTTP_X_FORWARDED_FOR',
-			'HTTP_X_FORWARDED',
-			'HTTP_X_CLUSTER_CLIENT_IP',
-			'HTTP_FORWARDED_FOR',
-			'HTTP_FORWARDED',
-			'REMOTE_ADDR',
-		);
-
-		foreach ( $ip_keys as $key ) {
-			if ( ! empty( $_SERVER[ $key ] ) ) {
-				$ip = sanitize_text_field( wp_unslash( $_SERVER[ $key ] ) );
-				// Handle comma-separated IPs.
-				if ( strpos( $ip, ',' ) !== false ) {
-					$ip = trim( explode( ',', $ip )[0] );
-				}
-				if ( filter_var( $ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE ) ) {
-					return $ip;
-				}
-			}
-		}
-
-		return isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
-	}
-
-	/**
-	 * Get location by IP with provider fallback.
-	 *
-	 * @param string $ip IP address.
-	 * @return array
-	 */
-	private function get_location_by_ip( $ip ) {
-		$default = array(
-			'country'      => '',
-			'country_code' => '',
-			'region'       => '',
-			'city'         => '',
-			'source'       => 'ip',
-			'provider'     => '',
-		);
+	private function get_location_by_ip( $ip, $remote = true ) {
+		$default = $this->empty_location();
 
 		if ( empty( $ip ) || in_array( $ip, array( '127.0.0.1', '::1' ), true ) ) {
 			return $default;
+		}
+
+		$primary = Settings_Helper::get( 'geo_primary_provider', '' );
+		if ( empty( $primary ) ) {
+			return $default; // Enabled, but no provider chosen yet.
 		}
 
 		// Check cache.
@@ -200,26 +256,22 @@ class Geo_Engine {
 			return $cached;
 		}
 
-		// Get provider order from settings.
-		$primary        = Settings_Helper::get( 'geo_primary_provider', 'ip-api' );
-		$provider_order = $this->get_provider_order( $primary );
-		$settings       = Settings_Helper::get();
-
-		$location = null;
-
-		// Try each provider in order.
-		foreach ( $provider_order as $provider ) {
-			$location = $this->query_provider( $provider, $ip, $settings );
-
-			if ( ! empty( $location['country_code'] ) ) {
-				$location['provider'] = $provider;
-				break;
-			}
+		// A local MaxMind file answers inside the request; an HTTP provider
+		// never does when the caller asked for the cache only.
+		if ( ! $remote && 'maxmind' !== $primary ) {
+			return null;
 		}
 
-		if ( empty( $location ) || empty( $location['country_code'] ) ) {
+		$location = $this->query_provider( $primary, $ip, Settings_Helper::get() );
+
+		if ( empty( $location['country_code'] ) ) {
+			// Remember the miss for an hour: a bad key or an unknown IP used
+			// to cost one provider call on every page view.
+			set_transient( $cache_key, $default, HOUR_IN_SECONDS );
 			return $default;
 		}
+
+		$location['provider'] = $primary;
 
 		// Cache the result.
 		set_transient( $cache_key, $location, self::CACHE_EXPIRATION );
@@ -228,48 +280,118 @@ class Geo_Engine {
 	}
 
 	/**
-	 * Get provider order with primary first.
+	 * Why the chosen provider can't look anything up, or '' when it can.
+	 * One check for the settings save, the ad editor's warning and the
+	 * lookup itself (card 10344381767): a broken setup used to save as
+	 * 'Settings saved.' while country rules matched no one.
 	 *
-	 * @param string $primary Primary provider.
-	 * @return array
+	 * @param array<string, mixed>|null $settings Settings (defaults to the stored ones).
+	 * @return string Sentence for the owner, or ''.
 	 */
-	private function get_provider_order( $primary ) {
-		$all = array_keys( $this->providers );
+	public static function provider_problem( $settings = null ) {
+		$settings = is_array( $settings ) ? $settings : Settings_Helper::get();
 
-		// Move primary to front.
-		$order = array( $primary );
-		foreach ( $all as $provider ) {
-			if ( $provider !== $primary ) {
-				$order[] = $provider;
-			}
+		switch ( $settings['geo_primary_provider'] ?? '' ) {
+			case 'maxmind':
+				$path = (string) ( $settings['geo_maxmind_db_path'] ?? '' );
+				if ( '' === $path ) {
+					return __( 'Add the path to your MaxMind GeoLite2 database file.', 'wb-ads-rotator-with-split-test' );
+				}
+				if ( ! is_readable( $path ) ) {
+					/* translators: %s: file path the owner entered */
+					return sprintf( __( 'The MaxMind database file can\'t be read: %s', 'wb-ads-rotator-with-split-test' ), $path );
+				}
+				return '';
+
+			case 'ipinfo':
+				return '' === (string) ( $settings['geo_ipinfo_key'] ?? '' )
+					? __( 'Add your ipinfo.io API key.', 'wb-ads-rotator-with-split-test' )
+					: '';
+
+			case '':
+				return __( 'Choose a location provider.', 'wb-ads-rotator-with-split-test' );
 		}
 
-		return $order;
+		return '';
 	}
 
 	/**
 	 * Query a specific provider.
 	 *
-	 * @param string $provider Provider ID.
-	 * @param string $ip       IP address.
-	 * @param array  $settings Plugin settings.
-	 * @return array|null
+	 * @param string               $provider Provider ID.
+	 * @param string               $ip       IP address.
+	 * @param array<string, mixed> $settings Plugin settings.
+	 * @return array<string, mixed>|null
 	 */
 	private function query_provider( $provider, $ip, $settings ) {
+		if ( '' !== self::provider_problem( $settings ) ) {
+			return array(); // Not set up: no file to read, no call without a key.
+		}
+
 		switch ( $provider ) {
-			case 'ip-api':
-				return $this->query_ip_api( $ip );
+			case 'maxmind':
+				$db_path = isset( $settings['geo_maxmind_db_path'] ) ? $settings['geo_maxmind_db_path'] : '';
+				return $this->query_maxmind( $ip, $db_path );
 
 			case 'ipinfo':
 				$api_key = isset( $settings['geo_ipinfo_key'] ) ? $settings['geo_ipinfo_key'] : '';
 				return $this->query_ipinfo( $ip, $api_key );
 
-			case 'ipapi-co':
+			case 'ip-api': // Legacy - pre-3.2.0 installs only, see $this->providers.
+				return $this->query_ip_api( $ip );
+
+			case 'ipapi-co': // Legacy - pre-3.2.0 installs only.
 				return $this->query_ipapi_co( $ip );
 
 			default:
 				return null;
 		}
+	}
+
+	/**
+	 * Query a local MaxMind GeoLite2/GeoIP2 database. No network call - the
+	 * owner-supplied `.mmdb` file never leaves the server, and neither does
+	 * the visitor's IP.
+	 *
+	 * Fails open (empty array) on any missing/unreadable/corrupt database
+	 * rather than letting a bad file fatal the page — geolocation is a
+	 * targeting nicety, never a render blocker.
+	 *
+	 * @since 3.2.0
+	 * @param string $ip      IP address.
+	 * @param string $db_path Absolute path to the .mmdb file.
+	 * @return array
+	 */
+	private function query_maxmind( $ip, $db_path ) {
+		if ( empty( $db_path ) || ! is_readable( $db_path ) ) {
+			return array();
+		}
+
+		if ( ! class_exists( '\MaxMind\Db\Reader', false ) ) {
+			require_once WBAM_PATH . 'libs/maxmind-db-reader/load.php';
+		}
+
+		try {
+			$reader = new \MaxMind\Db\Reader( $db_path );
+			$record = $reader->get( $ip );
+			$reader->close();
+		} catch ( \Throwable $e ) {
+			return array();
+		}
+
+		if ( empty( $record['country']['iso_code'] ) ) {
+			return array();
+		}
+
+		$country_code = strtoupper( $record['country']['iso_code'] );
+
+		return array(
+			'country'      => $record['country']['names']['en'] ?? $this->get_country_name( $country_code ),
+			'country_code' => $country_code,
+			'region'       => $record['subdivisions'][0]['names']['en'] ?? '',
+			'city'         => $record['city']['names']['en'] ?? '',
+			'source'       => 'ip',
+		);
 	}
 
 	/**
@@ -282,7 +404,7 @@ class Geo_Engine {
 		$response = wp_remote_get(
 			"http://ip-api.com/json/{$ip}?fields=status,country,countryCode,regionName,city",
 			array(
-				'timeout' => 5,
+				'timeout' => 3,
 				'headers' => array( 'Accept' => 'application/json' ),
 			)
 		);
@@ -324,7 +446,7 @@ class Geo_Engine {
 		$response = wp_remote_get(
 			$url,
 			array(
-				'timeout' => 5,
+				'timeout' => 3,
 				'headers' => array( 'Accept' => 'application/json' ),
 			)
 		);
@@ -364,7 +486,7 @@ class Geo_Engine {
 		$response = wp_remote_get(
 			"https://ipapi.co/{$ip}/json/",
 			array(
-				'timeout' => 5,
+				'timeout' => 3,
 				'headers' => array(
 					'Accept'     => 'application/json',
 					'User-Agent' => 'Mozilla/5.0',
@@ -416,7 +538,14 @@ class Geo_Engine {
 			return true;
 		}
 
-		$location = $this->get_visitor_location();
+		// A page never waits on a geolocation provider: a visitor whose IP is
+		// not cached yet is looked up in the background and counts as unknown
+		// location (the ad's show_unknown rule) until the answer is cached.
+		$location = $this->get_visitor_location( false );
+		if ( null === $location ) {
+			$this->lookup_later( \WBAM\Core\Privacy_Helper::visitor_ip() );
+			$location = $this->empty_location();
+		}
 
 		if ( empty( $location['country_code'] ) && empty( $location['country'] ) ) {
 			// Unknown location - check default behavior.
@@ -667,13 +796,146 @@ class Geo_Engine {
 	}
 
 	/**
+	 * Find an IP's country in the background and write it onto analytics
+	 * rows counted before it was known. The counting request only reads
+	 * the cache (get_visitor_location( false )); it queues the lookup here
+	 * and answers at once, whether or not the provider is reachable.
+	 *
+	 * One queue and one job for the site, not one job per visitor: a burst
+	 * of new visitors must not grow the cron option. Each visitor's IP and
+	 * waiting rows sit in a short-lived cache entry named by a keyed hash;
+	 * the job deletes it. The IP never goes into job arguments.
+	 *
+	 * shortcut: the queue is one transient, so two requests appending at the
+	 * same moment can drop one visitor (their rows keep no country); move to
+	 * a table-backed queue if exact country coverage under bursts matters.
+	 *
+	 * @since 3.2.0
+	 * @param string $ip     Visitor IP.
+	 * @param int    $row_id wbam_analytics row ID waiting for the country, or 0
+	 *                       to only cache the country for the visitor's next views
+	 *                       (geo targeting on a page view).
+	 * @return void
+	 */
+	public function lookup_later( $ip, $row_id = 0 ) {
+		$row_id = absint( $row_id );
+		if ( '' === (string) $ip ) {
+			return;
+		}
+
+		$token   = substr( wp_hash( 'wbam_geo|' . $ip ), 0, 32 );
+		$key     = self::CACHE_PREFIX . 'q_' . $token;
+		$pending = get_transient( $key );
+
+		if ( is_array( $pending ) ) {
+			if ( $row_id && count( $pending['rows'] ) < self::LOOKUP_MAX_ROWS ) {
+				$pending['rows'][] = $row_id;
+				set_transient( $key, $pending, HOUR_IN_SECONDS );
+			}
+			return;
+		}
+
+		$queue = get_transient( self::QUEUE_KEY );
+		$queue = is_array( $queue ) ? $queue : array();
+		if ( count( $queue ) >= self::QUEUE_MAX ) {
+			return; // Full: this visitor's rows keep no country.
+		}
+
+		set_transient(
+			$key,
+			array(
+				'ip'   => (string) $ip,
+				'rows' => $row_id ? array( $row_id ) : array(),
+			),
+			HOUR_IN_SECONDS
+		);
+		$queue[] = $token;
+		set_transient( self::QUEUE_KEY, $queue, HOUR_IN_SECONDS );
+
+		if ( 1 === count( $queue ) ) {
+			self::schedule_lookup();
+		}
+	}
+
+	/**
+	 * Arm the one lookup job: Action Scheduler when present, else WP-Cron.
+	 *
+	 * @return void
+	 */
+	private static function schedule_lookup() {
+		if ( function_exists( 'as_enqueue_async_action' ) && function_exists( 'as_has_scheduled_action' ) ) {
+			if ( ! as_has_scheduled_action( self::LOOKUP_HOOK, array(), 'wbam' ) ) {
+				as_enqueue_async_action( self::LOOKUP_HOOK, array(), 'wbam' );
+			}
+		} elseif ( ! wp_next_scheduled( self::LOOKUP_HOOK ) ) {
+			wp_schedule_single_event( time(), self::LOOKUP_HOOK );
+		}
+	}
+
+	/**
+	 * Job for lookup_later(): for each queued visitor, ask the provider
+	 * (short timeout), cache the answer for their next views and fill their
+	 * waiting rows. Stops after LOOKUP_BUDGET seconds and re-arms itself
+	 * for the rest; gives up on the batch after three failed lookups in a
+	 * row, so an unreachable provider costs seconds, not one timeout per
+	 * visitor.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public static function run_lookup() {
+		global $wpdb;
+
+		$queue = get_transient( self::QUEUE_KEY );
+		delete_transient( self::QUEUE_KEY );
+		$queue  = is_array( $queue ) ? $queue : array();
+		$engine = self::get_instance();
+		$until  = microtime( true ) + self::LOOKUP_BUDGET;
+		$failed = 0;
+
+		while ( $queue && microtime( true ) < $until && $failed < 3 ) {
+			$key     = self::CACHE_PREFIX . 'q_' . preg_replace( '/[^a-f0-9]/', '', (string) array_shift( $queue ) );
+			$pending = get_transient( $key );
+			delete_transient( $key );
+			if ( ! is_array( $pending ) || empty( $pending['ip'] ) ) {
+				continue;
+			}
+
+			$country = (string) ( $engine->get_location_by_ip( (string) $pending['ip'] )['country_code'] ?? '' );
+			$failed  = '' === $country ? $failed + 1 : 0;
+			$ids     = array_values( array_filter( array_map( 'absint', (array) ( $pending['rows'] ?? array() ) ) ) );
+			if ( ! $ids ) {
+				continue; // A page view's lookup: the answer is now cached, no rows wait.
+			}
+
+			// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQL.NotPrepared -- this plugin's own table; IDs absint()ed and bound via prepare().
+			$wpdb->query(
+				$wpdb->prepare(
+					"UPDATE {$wpdb->prefix}wbam_analytics SET country = %s WHERE country IS NULL AND id IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')',
+					array_merge( array( $country ), $ids )
+				)
+			);
+			// phpcs:enable
+		}
+
+		// Out of time: the rest waits for the next run. Provider failing:
+		// the rest is dropped (rows keep no country); the next new visitor
+		// starts a fresh queue.
+		if ( $queue && $failed < 3 ) {
+			$current = get_transient( self::QUEUE_KEY );
+			set_transient( self::QUEUE_KEY, array_merge( $queue, is_array( $current ) ? $current : array() ), HOUR_IN_SECONDS );
+			self::schedule_lookup();
+		}
+	}
+
+	/**
 	 * Clear geo cache for an IP.
 	 *
 	 * @param string $ip IP address.
 	 */
 	public function clear_cache( $ip = '' ) {
 		if ( empty( $ip ) ) {
-			$ip = $this->get_visitor_ip();
+			$ip = \WBAM\Core\Privacy_Helper::visitor_ip();
 		}
 
 		$cache_key = self::CACHE_PREFIX . md5( $ip );

@@ -8,15 +8,17 @@
  *
  * @wordpress-plugin
  * Plugin Name:       Wbcom Designs - WB Ad Manager
- * Plugin URI:        https://wordpress.org/plugins/wb-ads-rotator-with-split-test/
+ * Plugin URI:        https://wbcomdesigns.com/downloads/wb-ad-manager-pro/
  * Description:       Comprehensive ad management for WordPress with ad rotation, split testing, multiple placements, Google AdSense, BuddyPress and bbPress integration.
- * Version:           3.1.2
+ * Version:           3.2.0
  * Author:            Wbcom Designs
  * Author URI:        https://wbcomdesigns.com
  * License:           GPL-2.0+
  * License URI:       http://www.gnu.org/licenses/gpl-2.0.txt
  * Text Domain:       wb-ads-rotator-with-split-test
  * Domain Path:       /languages
+ * Requires at least: 6.9
+ * Requires PHP:      8.1
  */
 
 // Prevent direct access.
@@ -30,10 +32,29 @@ if ( defined( 'WB_ADS_ROTATOR_WITH_SPLIT_TEST_LOADED' ) ) {
 }
 define( 'WB_ADS_ROTATOR_WITH_SPLIT_TEST_LOADED', __FILE__ ); // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedConstantFound -- Wbcom one-copy guard, named after the WordPress.org slug.
 
+// Stop before loading anything on a site below the supported floor, with a
+// notice instead of a fatal. Kept to syntax any PHP can parse.
+if ( version_compare( PHP_VERSION, '8.1', '<' ) || version_compare( get_bloginfo( 'version' ), '6.9', '<' ) ) {
+	add_action(
+		'admin_notices',
+		function () {
+			echo '<div class="notice notice-error"><p>' . esc_html(
+				sprintf(
+					/* translators: 1: required PHP version, 2: required WordPress version */
+					__( 'WB Ad Manager needs PHP %1$s and WordPress %2$s or newer, so it is not running. Ask your host to update PHP, or update WordPress.', 'wb-ads-rotator-with-split-test' ),
+					'8.1',
+					'6.9'
+				)
+			) . '</p></div>';
+		}
+	);
+	return;
+}
+
 /**
  * Plugin constants.
  */
-define( 'WBAM_VERSION', '3.1.2' );
+define( 'WBAM_VERSION', '3.2.0' );
 define( 'WBAM_FILE', __FILE__ );
 define( 'WBAM_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WBAM_URL', plugin_dir_url( __FILE__ ) );
@@ -45,6 +66,7 @@ require_once WBAM_PATH . 'includes/Core/trait-singleton.php';
 // Global helper functions for format matching. Load early so hooks
 // fired during plugins_loaded (pro plugin, mu-plugins) can call them.
 require_once WBAM_PATH . 'includes/functions-ad-formats.php';
+require_once WBAM_PATH . 'includes/functions-dates.php';
 
 /**
  * Autoloader for plugin classes.
@@ -102,11 +124,16 @@ if ( ! function_exists( 'wbam_activate' ) ) {
 			add_option( 'wbam_settings', array() );
 		}
 
-		// Run installer to create database tables.
+		// Run installer to create database tables. A fresh install gets the
+		// current schema immediately (nothing to lose, cheap on an empty
+		// database); an existing site being reactivated defers its migrations
+		// to the next admin_init instead of running table-altering DDL inside
+		// this activation request (see Installer::install()).
 		require_once WBAM_PATH . 'includes/Core/trait-singleton.php';
 		require_once WBAM_PATH . 'includes/Core/class-installer.php';
 		$installer = WBAM\Core\Installer::get_instance();
-		$installer->install();
+		$installer->install( false );
+		WBAM\Core\Installer::resume_utc_migration();
 
 		set_transient( '_wbam_activation_redirect', true, 30 );
 	}
@@ -119,6 +146,12 @@ if ( ! function_exists( 'wbam_deactivate' ) ) {
 	 */
 	function wbam_deactivate() {
 		flush_rewrite_rules();
+		wp_clear_scheduled_hook( 'wbam_analytics_rollup' );
+		wp_unschedule_hook( 'wbam_geo_lookup' );
+		if ( function_exists( 'as_unschedule_all_actions' ) ) {
+			as_unschedule_all_actions( 'wbam_analytics_rollup' );
+			as_unschedule_all_actions( 'wbam_geo_lookup' );
+		}
 	}
 }
 register_deactivation_hook( __FILE__, 'wbam_deactivate' );
@@ -154,7 +187,8 @@ if ( ! function_exists( 'wbam_display_ad' ) ) {
 	 * @return string
 	 */
 	function wbam_display_ad( $ad_id, $options = array() ) {
-		return wbam()->placements()->render_ad( $ad_id, $options );
+		// The caller named the ad, so it always shows (see Placement_Engine::render_ad()).
+		return wbam()->placements()->render_ad( $ad_id, array_merge( array( 'explicit' => true ), (array) $options ) );
 	}
 }
 

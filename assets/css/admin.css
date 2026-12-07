@@ -38,6 +38,9 @@
 
 .wbam-adtype-tabs {
 	position: relative;
+	margin: 0;
+	padding: 0;
+	border: 0;
 }
 
 .wbam-adtype-radio {
@@ -46,105 +49,105 @@
 	pointer-events: none;
 }
 
-.wbam-adtype-nav {
-	display: flex;
-	border-bottom: 1px solid var(--wbam-border-strong);
-	margin-bottom: 0;
+/* Owner decision: the ad type is picked from a grid of icon cards, not
+   pills - it is a one-time choice of what the ad is. The selected card
+   uses the same selection style as the Sizing and Placement cards. The
+   grid is sized by the picker's own box, not the viewport (at 1280 the
+   main column is ~750px): 3 x 2 by default, 2 x 3 in a narrow box, one
+   row of 6 only when the box truly has room. */
+.wbam-adtype-tabs {
+	container-type: inline-size;
+}
+
+.wbam-adtype-tabs__group {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: var(--wbam-space-2);
+}
+
+@container (max-width: 420px) {
+	.wbam-adtype-tabs__group {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@container (min-width: 900px) {
+	.wbam-adtype-tabs__group {
+		grid-template-columns: repeat(6, minmax(0, 1fr));
+	}
 }
 
 .wbam-adtype-tab {
 	display: flex;
+	flex-direction: column;
 	align-items: center;
-	gap: 8px;
-	padding: 12px 20px;
-	color: var(--wbam-text-muted);
-	font-size: 14px;
-	font-weight: 500;
-	cursor: pointer;
-	border: 1px solid transparent;
-	border-bottom: none;
-	margin-bottom: -1px;
+	justify-content: center;
+	gap: var(--wbam-space-1);
+	min-height: 72px;
+	padding: var(--wbam-space-3) var(--wbam-space-2);
 	background: var(--wbam-surface);
-	text-decoration: none;
-	transition: all 0.15s ease;
-}
-
-.wbam-adtype-tab:hover {
-	color: var(--wbam-accent);
-	background: var(--wbam-bg);
-}
-
-.wbam-adtype-tab:focus {
-	box-shadow: none;
-	outline: none;
-}
-
-.wbam-adtype-tab:focus-visible {
-	outline: 2px solid var(--wbam-accent, #2271b1);
-	outline-offset: 2px;
-}
-
-.wbam-adtype-tab-active,
-.wbam-adtype-tab-active:hover {
-	background: var(--wbam-bg);
+	border: 1px solid var(--wbam-border-subtle);
+	border-radius: var(--wbam-r-md);
 	color: var(--wbam-text);
-	border-color: var(--wbam-border-strong);
-	border-bottom-color: var(--wbam-bg);
-}
-
-.wbam-adtype-tab-active .dashicons {
-	color: var(--wbam-accent);
+	font-weight: 500;
+	line-height: 1.3;
+	text-align: center;
+	cursor: pointer;
+	transition: border-color 0.15s ease, background 0.15s ease;
 }
 
 .wbam-adtype-tab .dashicons {
+	width: 24px;
+	height: 24px;
+	font-size: 24px;
+	color: var(--wbam-text-muted);
+}
+
+.wbam-adtype-tab:hover {
+	background: var(--wbam-bg);
+	border-color: var(--wbam-accent);
+}
+
+.wbam-adtype-tab.is-active {
+	background: var(--wbam-accent-light);
+	border-color: var(--wbam-accent);
+	box-shadow: inset 0 0 0 1px var(--wbam-accent);
+}
+
+.wbam-adtype-tab.is-active .dashicons {
+	color: var(--wbam-accent);
+}
+
+.wbam-adtype-tab:focus-within {
+	outline: 2px solid var(--wbam-accent);
+	outline-offset: 2px;
+}
+
+.wbam-tabs__link .dashicons {
 	font-size: var(--wbam-font-size-xl);
 	width: 20px;
 	height: 20px;
 }
 
+.wbam-tabs__link.is-active .dashicons {
+	color: var(--wbam-accent);
+}
+
 .wbam-adtype-content {
 	display: none;
-	padding: 20px;
+	margin-top: var(--wbam-space-4);
+	padding: var(--wbam-space-5);
 	background: var(--wbam-bg);
 	border: 1px solid var(--wbam-border-strong);
-	border-top: none;
+	border-radius: var(--wbam-r-md);
 }
 
 .wbam-adtype-desc {
 	margin: 0 0 20px;
 	padding: 12px 15px;
 	background: var(--wbam-accent-light);
-	border-left: 4px solid var(--wbam-accent);
 	color: var(--wbam-text);
 	font-size: var(--wbam-font-size-sm);
-}
-
-@media screen and (max-width: 600px) {
-	.wbam-adtype-nav {
-		flex-direction: column;
-		border-bottom: none;
-	}
-
-	.wbam-adtype-tab {
-		border: 1px solid var(--wbam-border-strong);
-		margin-bottom: -1px;
-		background: var(--wbam-surface);
-	}
-
-	.wbam-adtype-tab-active,
-	.wbam-adtype-tab-active:hover {
-		background: var(--wbam-accent);
-		color: var(--wbam-bg);
-		border-color: var(--wbam-accent);
-	}
-
-	.wbam-adtype-tab-active .dashicons {
-		color: var(--wbam-bg);
-	}
-
-	.wbam-adtype-content {
-		border-top: 1px solid var(--wbam-border-strong);
-	}
 }
 
 /* ==========================================================================
@@ -175,7 +178,7 @@
 	max-width: 500px;
 	padding: 8px 12px;
 	border: 1px solid var(--wbam-text-subtle);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 	font-size: 14px;
 	line-height: 1.5;
 }
@@ -203,7 +206,7 @@
 	margin-top: 10px;
 	background: var(--wbam-surface);
 	border: 1px dashed var(--wbam-border-strong);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 	padding: 15px;
 	text-align: center;
 	min-height: 100px;
@@ -220,7 +223,7 @@
 	max-width: 100%;
 	max-height: 200px;
 	height: auto;
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 }
 
 .wbam-field input[type="text"]:focus,
@@ -238,13 +241,8 @@
 .wbam-field input[type="number"]:focus-visible,
 .wbam-field select:focus-visible,
 .wbam-field textarea:focus-visible {
-	outline: 2px solid var(--wbam-accent, #2271b1);
+	outline: 2px solid var(--wbam-accent);
 	outline-offset: 2px;
-}
-
-.wbam-field textarea {
-	min-height: 150px;
-	font-family: Consolas, Monaco, monospace;
 }
 
 .wbam-field input[type="number"] {
@@ -266,7 +264,7 @@
 .wbam-image-preview {
 	background: var(--wbam-surface);
 	border: 1px dashed var(--wbam-border-strong);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 	padding: 20px;
 	text-align: center;
 	min-height: 150px;
@@ -279,7 +277,7 @@
 	max-width: 100%;
 	max-height: 200px;
 	height: auto;
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 }
 
 .wbam-image-preview .dashicons {
@@ -312,7 +310,7 @@
 	margin: 0 0 var(--wbam-space-4);
 	padding: var(--wbam-space-3) var(--wbam-space-4);
 	background: var(--wbam-surface);
-	border-left: 4px solid var(--wbam-accent);
+	border: 1px solid var(--wbam-border);
 	color: var(--wbam-text-muted);
 	font-size: var(--wbam-font-size-sm);
 }
@@ -333,8 +331,6 @@
 	margin: 0 0 15px;
 	font-size: 14px;
 	color: var(--wbam-text);
-	text-transform: uppercase;
-	letter-spacing: 0.5px;
 }
 
 .wbam-placement-options {
@@ -350,7 +346,7 @@
 	padding: 12px 15px;
 	background: var(--wbam-surface);
 	border: 1px solid var(--wbam-border-subtle);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 	cursor: pointer;
 	transition: all 0.15s ease;
 }
@@ -360,13 +356,53 @@
 	border-color: var(--wbam-accent);
 }
 
+/* E3: a checked card must look selected the same way a checked Sizing card
+   does (.wbam-sizing-option.is-active) — one selection style across both
+   metaboxes, not the bare title-color change this used to be the only cue
+   for. */
+.wbam-placement-option:has(input:checked) {
+	background: var(--wbam-accent-light);
+	border-color: var(--wbam-accent);
+	box-shadow: inset 0 0 0 1px var(--wbam-accent);
+}
+
 .wbam-placement-option input[type="checkbox"] {
 	margin: 2px 0 0;
 	flex-shrink: 0;
 }
 
-.wbam-placement-option input[type="checkbox"]:checked + .wbam-option-title {
+.wbam-placement-option input[type="checkbox"]:checked + .wbam-option-body .wbam-option-title {
 	color: var(--wbam-accent);
+}
+
+/* Owner decision (card 10343726460): a placement the ad's resolved size
+   doesn't fit is greyed out and can't be ticked — same treatment as the
+   portal wizard's .wbam-disabled slot card. */
+.wbam-placement-option--disabled {
+	cursor: not-allowed;
+}
+
+/* Dim the checkbox and title only: the reason below them stays readable
+   (card 10344382789). */
+.wbam-placement-option--disabled input[type="checkbox"],
+.wbam-placement-option--disabled .wbam-option-body > :not(.wbam-placement-reason) {
+	opacity: 0.55;
+}
+
+.wbam-placement-reason {
+	margin-block-start: var(--wbam-space-1);
+	font-size: var(--wbam-font-size-xs);
+	line-height: 1.4;
+	color: var(--wbam-text-muted);
+}
+
+.wbam-placement-option--disabled:hover {
+	background: var(--wbam-surface);
+	border-color: var(--wbam-border-subtle);
+}
+
+.wbam-placement-option--disabled input[type="checkbox"] {
+	cursor: not-allowed;
 }
 
 .wbam-option-body {
@@ -392,16 +428,32 @@
 	line-height: 1.4;
 }
 
+/* Always-visible note on the pixel size (or shape) a placement accepts —
+   same information the portal wizard's .wbam-placement-size states on
+   every slot card, so the admin editor and the advertiser wizard never
+   disagree about what a slot needs. */
+.wbam-option-size {
+	display: block;
+	font-size: var(--wbam-font-size-xs);
+	color: var(--wbam-text-muted);
+	font-style: italic;
+	line-height: 1.4;
+}
+
 /* ==========================================================================
    Extra Settings
    ========================================================================== */
 
+/* E4 fix: this panel holds normal per-placement config (Popup/Modal,
+   Comments, Paragraph, Activity Stream settings) — nothing here is a
+   warning, so it must not borrow the warning colour. Neutral panel,
+   matching .wbam-sizing-fixed-fields' treatment elsewhere on this screen. */
 .wbam-extra-settings {
 	margin-top: 20px;
 	padding: 20px;
-	background: var(--wbam-warning-bg);
-	border: 1px solid var(--wbam-warning);
-	border-radius: 4px;
+	background: var(--wbam-bg);
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-md);
 }
 
 .wbam-extra-settings h4 {
@@ -422,6 +474,36 @@
 	font-weight: normal;
 }
 
+.wbam-placement-extra {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: var(--wbam-space-2) var(--wbam-space-4);
+	margin-block-end: var(--wbam-space-3);
+}
+
+.wbam-placement-extra:last-child {
+	margin-block-end: 0;
+}
+
+.wbam-placement-extra[hidden] {
+	display: none;
+}
+
+.wbam-placement-extra .description {
+	flex-basis: 100%;
+}
+
+.wbam-usage-row {
+	display: flex;
+	gap: var(--wbam-space-2);
+}
+
+.wbam-usage-row input {
+	flex: 1;
+	min-width: 0;
+}
+
 /* ==========================================================================
    Status Metabox
    ========================================================================== */
@@ -438,7 +520,7 @@
 	padding: 10px 15px;
 	background: var(--wbam-surface);
 	border: 2px solid var(--wbam-border-subtle);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 	cursor: pointer;
 	transition: all 0.15s ease;
 	flex: 1;
@@ -454,12 +536,12 @@
 }
 
 .wbam-status-option input[type="radio"]:checked ~ .wbam-status-enabled {
-	color: var(--wbam-success);
+	color: var(--wbam-success-text);
 	font-weight: 600;
 }
 
 .wbam-status-option input[type="radio"]:checked ~ .wbam-status-disabled {
-	color: var(--wbam-danger);
+	color: var(--wbam-danger-text);
 	font-weight: 600;
 }
 
@@ -497,7 +579,7 @@
 	width: 100%;
 	padding: 6px 10px;
 	border: 1px solid var(--wbam-text-subtle);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 	font-size: var(--wbam-font-size-sm);
 }
 
@@ -508,7 +590,7 @@
 }
 
 .wbam-session-limit-field input[type="number"]:focus-visible {
-	outline: 2px solid var(--wbam-accent, #2271b1);
+	outline: 2px solid var(--wbam-accent);
 	outline-offset: 2px;
 }
 
@@ -523,22 +605,11 @@
    Admin Columns
    ========================================================================== */
 
-.wbam-status-badge {
-	display: inline-block;
-	padding: 4px 10px;
-	border-radius: 3px;
-	font-size: var(--wbam-font-size-xs);
-	font-weight: 500;
-}
-
-.wbam-status-badge.wbam-enabled {
-	background: var(--wbam-success-bg);
-	color: var(--wbam-success-text);
-}
-
-.wbam-status-badge.wbam-disabled {
-	background: var(--wbam-danger-bg);
-	color: var(--wbam-danger-text);
+/* The Ads list status column renders the shared .wbam-status-badge
+   component (UX::status_badge(), components.css). 10rem keeps the longest
+   status word ("Waiting for review") on one line (card 10579104206). */
+.post-type-wbam-ad .wp-list-table .column-status {
+	width: 10rem;
 }
 
 /* ==========================================================================
@@ -560,7 +631,7 @@
 
 .wbam-code-editor-wrapper {
 	border: 1px solid var(--wbam-border-subtle);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 	overflow: hidden;
 }
 
@@ -569,7 +640,10 @@
 	border: none;
 }
 
+/* Only code boxes are monospace and tall; a plain text box (an Email
+   Capture description) reads as text (matrix A22). */
 .wbam-field textarea.code {
+	min-height: 150px;
 	font-family: Consolas, Monaco, monospace;
 	font-size: var(--wbam-font-size-sm);
 	line-height: 1.6;
@@ -586,7 +660,7 @@
 
 .wbam-wp-editor-wrapper .wp-editor-container {
 	border: 1px solid var(--wbam-border-subtle);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 }
 
 /* ==========================================================================
@@ -618,10 +692,6 @@
    Settings Page
    ========================================================================== */
 
-.wbam-settings-wrap {
-	max-width: 1200px;
-}
-
 .wbam-settings-wrap h1 {
 	display: flex;
 	align-items: center;
@@ -646,7 +716,7 @@
 	min-width: 0;
 	background: var(--wbam-bg);
 	border: 1px solid var(--wbam-border-strong);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-lg);
 	padding: 20px 25px;
 }
 
@@ -682,12 +752,15 @@
 	top: 50px;
 }
 
+/* Outer surface matches the shared .wbam-card (admin-family.css); only
+   the sidebar's own inner spacing/heading rules stay here. */
 .wbam-sidebar-box {
 	background: var(--wbam-bg);
-	border: 1px solid var(--wbam-border-strong);
-	border-radius: 4px;
-	padding: 15px 20px;
-	margin-bottom: 20px;
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-lg);
+	box-shadow: var(--wbam-shadow-sm);
+	padding: var(--wbam-space-5);
+	margin-bottom: var(--wbam-space-5);
 }
 
 .wbam-sidebar-box h3 {
@@ -727,7 +800,7 @@
 	display: block;
 	padding: 8px 12px;
 	background: var(--wbam-surface);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 	font-size: var(--wbam-font-size-xs);
 	margin-bottom: 5px;
 }
@@ -783,18 +856,20 @@
 	border-bottom: 1px solid var(--wbam-border-strong);
 }
 
-/* Slot takes the remaining space; the three gate/count columns are narrow
-   and centred so they don't sprawl across the now-full-width table. */
-.wbam-placement-matrix thead th:nth-child(2),
-.wbam-placement-matrix thead th:nth-child(3),
-.wbam-placement-matrix thead th:nth-child(4) {
-	width: 14ch;
+/* Slot takes the remaining space; every gate/count column after it (Pro
+   adds "Ads shown" through wbam_placement_matrix_head) is narrow and
+   centred so the slot name and description keep room to read. */
+.wbam-placement-matrix thead th:nth-child(n+2) {
+	width: 8ch;
 	text-align: center;
 }
 
-.wbam-placement-matrix tbody td:nth-child(2),
-.wbam-placement-matrix tbody td:nth-child(3),
-.wbam-placement-matrix tbody td:nth-child(4) {
+/* "Advertisers" is the longest header; keep it on one line. */
+.wbam-placement-matrix thead th:nth-child(3) {
+	width: 11ch;
+}
+
+.wbam-placement-matrix tbody td:nth-child(n+2) {
 	text-align: center;
 }
 
@@ -802,8 +877,6 @@
 	background: var(--wbam-surface);
 	font-size: var(--wbam-font-size-xs);
 	font-weight: var(--wbam-weight-semibold);
-	text-transform: uppercase;
-	letter-spacing: 0.04em;
 	color: var(--wbam-text-muted);
 }
 
@@ -877,6 +950,7 @@
 
 	.wbam-placement-matrix__group th {
 		display: block;
+		box-sizing: border-box;
 		width: 100%;
 		padding: var(--wbam-space-2) var(--wbam-space-3);
 		margin-block-start: var(--wbam-space-4);
@@ -892,7 +966,7 @@
 		margin-block-end: var(--wbam-space-3);
 		padding: var(--wbam-space-3);
 		border: 1px solid var(--wbam-border);
-		border-radius: 4px;
+		border-radius: var(--wbam-r-lg);
 		background: var(--wbam-bg);
 	}
 
@@ -933,6 +1007,145 @@
 	.wbam-placement-matrix tbody td:nth-child(4) {
 		width: 100%;
 		text-align: start;
+	}
+}
+
+/* Between Posts position fields on its matrix row. */
+.wbam-placement-position {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wbam-space-2) var(--wbam-space-4);
+	margin-block-start: var(--wbam-space-2);
+}
+
+.wbam-placement-position__field {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wbam-space-2);
+}
+
+.wbam-placement-position__field input[type="number"] {
+	inline-size: 4.5em;
+}
+
+.wbam-placement-position__field input,
+.wbam-placement-position__field select {
+	min-height: 40px;
+}
+
+/* The owner's own placements (card 10371281720): Rename / Remove tools on
+   their matrix rows and the "Add a placement" fields under the matrix. The
+   fields belong to forms printed outside the settings form (form="..."). */
+.wbam-own-placement {
+	margin-block-start: var(--wbam-space-2);
+}
+
+.wbam-own-placement summary {
+	display: inline-flex;
+	align-items: center;
+	min-height: 40px;
+	cursor: pointer;
+	color: var(--wbam-accent);
+	font-size: var(--wbam-font-size-sm);
+}
+
+.wbam-own-placement__body {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wbam-space-2);
+	padding-block-start: var(--wbam-space-2);
+}
+
+.wbam-own-placement__field,
+.wbam-own-placements__form {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-end;
+	gap: var(--wbam-space-2) var(--wbam-space-3);
+}
+
+.wbam-own-placement__field label {
+	flex-basis: 100%;
+	font-weight: var(--wbam-weight-semibold);
+}
+
+.wbam-own-placements__field {
+	display: flex;
+	flex-direction: column;
+	gap: var(--wbam-space-1);
+}
+
+.wbam-own-placements__field label {
+	font-weight: var(--wbam-weight-semibold);
+}
+
+.wbam-own-placement input[type="text"],
+.wbam-own-placements input[type="text"],
+.wbam-own-placements select,
+.wbam-own-placement .button,
+.wbam-own-placements .button {
+	min-height: 40px;
+}
+
+.wbam-own-placement .button,
+.wbam-own-placements .button {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wbam-space-1);
+}
+
+.wbam-own-placement__remove.button {
+	align-self: flex-start;
+	color: var(--wbam-danger-text);
+	border-color: var(--wbam-danger);
+}
+
+.wbam-own-placement__remove.button:hover,
+.wbam-own-placement__remove.button:focus {
+	color: var(--wbam-danger-hover);
+	border-color: var(--wbam-danger-hover);
+	background: var(--wbam-danger-bg);
+}
+
+.wbam-own-placement__in-use {
+	margin: 0;
+	color: var(--wbam-warning-text);
+	font-size: var(--wbam-font-size-sm);
+}
+
+.wbam-own-placement__uses {
+	margin: 0;
+	padding-inline-start: var(--wbam-space-4);
+	list-style: disc;
+	font-size: var(--wbam-font-size-sm);
+}
+
+.wbam-own-placements {
+	margin-block-start: var(--wbam-space-6);
+	padding-block-start: var(--wbam-space-4);
+	border-block-start: 1px solid var(--wbam-border);
+}
+
+.wbam-own-placements h3 {
+	margin-block: 0 var(--wbam-space-1);
+}
+
+/* Phone: name, size and button stack full width. */
+@media screen and (max-width: 600px) {
+	.wbam-own-placement__field,
+	.wbam-own-placements__form {
+		flex-direction: column;
+		align-items: stretch;
+	}
+
+	.wbam-own-placements__field input[type="text"],
+	.wbam-own-placements__field select,
+	.wbam-own-placement__field input[type="text"],
+	.wbam-own-placement .button,
+	.wbam-own-placements .button {
+		width: 100%;
+		max-width: none;
+		justify-content: center;
 	}
 }
 
@@ -983,7 +1196,7 @@
 	padding: 12px 16px;
 	background: var(--wbam-surface);
 	border: 1px solid var(--wbam-border);
-	border-radius: 6px;
+	border-radius: var(--wbam-r-md);
 	cursor: pointer;
 	transition: all 0.15s ease;
 }
@@ -1089,7 +1302,7 @@
 	width: 100%;
 	padding: 6px 10px;
 	border: 1px solid var(--wbam-text-subtle);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 	font-size: var(--wbam-font-size-sm);
 }
 
@@ -1100,7 +1313,7 @@
 }
 
 .wbam-schedule-field input[type="date"]:focus-visible {
-	outline: 2px solid var(--wbam-accent, #2271b1);
+	outline: 2px solid var(--wbam-accent);
 	outline-offset: 2px;
 }
 
@@ -1123,7 +1336,7 @@
 	padding: 6px 10px;
 	background: var(--wbam-surface);
 	border: 1px solid var(--wbam-border-subtle);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 	font-size: var(--wbam-font-size-xs);
 	cursor: pointer;
 	transition: all 0.15s ease;
@@ -1153,7 +1366,7 @@
 .wbam-time-range input[type="time"] {
 	padding: 6px 10px;
 	border: 1px solid var(--wbam-text-subtle);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 	font-size: var(--wbam-font-size-sm);
 }
 
@@ -1164,7 +1377,7 @@
 }
 
 .wbam-time-range input[type="time"]:focus-visible {
-	outline: 2px solid var(--wbam-accent, #2271b1);
+	outline: 2px solid var(--wbam-accent);
 	outline-offset: 2px;
 }
 
@@ -1212,7 +1425,7 @@
 	padding: 15px 20px;
 	background: var(--wbam-surface);
 	border: 2px solid var(--wbam-border);
-	border-radius: 8px;
+	border-radius: var(--wbam-r-md);
 	cursor: pointer;
 	transition: all 0.15s ease;
 	min-width: 90px;
@@ -1266,6 +1479,7 @@
 	}
 
 	.wbam-device-option {
+		box-sizing: border-box;
 		flex-direction: row;
 		min-width: 100%;
 		padding: 12px 15px;
@@ -1305,7 +1519,7 @@
 	padding: 20px;
 	background: var(--wbam-surface);
 	border: 1px solid var(--wbam-border);
-	border-radius: 6px;
+	border-radius: var(--wbam-r-md);
 }
 
 .wbam-geo-row {
@@ -1328,34 +1542,19 @@
 }
 
 /* ==========================================================================
-   Ad Status metabox — Sizing section
+   Sizing metabox
    Two-choice responsive/fixed picker with live compatibility readout.
+
+   E5 fix (card 10343765758): this used to be a sub-section inside one very
+   tall "Ad Status" box, so it faked its own panel with a heading + a
+   border-top divider. Now it IS the "Sizing" metabox - WordPress's own
+   postbox title and border already do that job, so the divider and the
+   duplicate "Sizing" heading are gone; .wbam-sizing-section__hint is just
+   the one description line under the postbox title.
    ========================================================================== */
 
-.wbam-sizing-section {
-	margin-top: 18px;
-	padding-top: 15px;
-	border-top: 1px solid var(--wbam-border);
-}
-
-.wbam-sizing-section__head {
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 8px;
-	margin-bottom: 10px;
-}
-
-.wbam-sizing-section__title {
-	margin: 0;
-	font-size: var(--wbam-font-size-sm);
-	font-weight: 600;
-	color: var(--wbam-text);
-}
-
 .wbam-sizing-section__hint {
-	font-size: 11px;
-	color: var(--wbam-text-muted);
+	margin: 0 0 10px;
 }
 
 .wbam-sizing-choice {
@@ -1371,7 +1570,7 @@
 	padding: 10px 12px 10px 34px;
 	background: var(--wbam-surface);
 	border: 1px solid var(--wbam-border-subtle);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-md);
 	cursor: pointer;
 	transition: border-color 0.15s ease, background 0.15s ease;
 }
@@ -1413,12 +1612,14 @@
 	line-height: 1.4;
 }
 
+/* E5 fix: this was a grey box faking a sub-panel inside the old combined
+   "Ad Status" box. Sizing is its own metabox now, so a top border is
+   enough to separate it from the mode picker above - no second nested box
+   style. */
 .wbam-sizing-fixed-fields {
-	padding: 12px;
-	background: var(--wbam-bg);
-	border: 1px solid var(--wbam-border);
-	border-radius: 4px;
+	padding-top: 12px;
 	margin-bottom: 12px;
+	border-top: 1px solid var(--wbam-border);
 }
 
 .wbam-sizing-fixed-fields[hidden] {
@@ -1435,7 +1636,7 @@
 	font-weight: 600;
 	font-size: var(--wbam-font-size-xs);
 	color: var(--wbam-text);
-	margin-right: 8px;
+	margin-inline-end: 8px;
 }
 
 .wbam-sizing-custom-dims {
@@ -1452,8 +1653,16 @@
 	display: none;
 }
 
+/* Label (and its tip) on one row, W x H px together on the next, so the
+   height never wraps alone in the narrow sidebar (matrix A15). */
+.wbam-sizing-custom-dims > .wbam-inline-label {
+	flex: 1 0 calc(100% - 40px);
+}
+
 .wbam-sizing-custom-dims .small-text {
 	width: 70px;
+	flex: 0 1 70px;
+	min-width: 0;
 }
 
 .wbam-sizing-x {
@@ -1466,14 +1675,16 @@
 	font-size: 11px;
 }
 
+/* E5 fix: this was a second nested box style (grey/blue panel) inside the
+   old combined "Ad Status" box. Sizing is its own metabox now, so the live
+   summary is a plain row - a top border separates it from the fields
+   above, same divider language as .wbam-sizing-fixed-fields, no box. */
 .wbam-sizing-compat {
 	display: flex;
 	align-items: flex-start;
 	gap: 6px;
-	padding: 10px 12px;
-	background: var(--wbam-accent-light);
-	border: 1px solid var(--wbam-accent-border, #c5dff7);
-	border-radius: 4px;
+	padding-top: 10px;
+	border-top: 1px solid var(--wbam-border);
 	font-size: var(--wbam-font-size-xs);
 	line-height: 1.5;
 }
@@ -1497,8 +1708,8 @@
 	margin: 6px 0 0;
 	padding: 8px 10px;
 	background: var(--wbam-accent-light);
-	border: 1px solid var(--wbam-accent-border, #c5dff7);
-	border-radius: 4px;
+	border: 1px solid var(--wbam-accent-border);
+	border-radius: var(--wbam-r-md);
 	font-size: var(--wbam-font-size-xs);
 	color: var(--wbam-text);
 	line-height: 1.4;
@@ -1512,54 +1723,130 @@
 	margin: 24px 0 0;
 }
 
-.wbam-empty-state {
-	box-sizing: border-box;
-	max-width: 560px;
-	margin: 24px auto;
-	padding: 40px 32px;
-	text-align: center;
-	background: linear-gradient( 180deg, var(--wbam-bg) 0%, var(--wbam-surface) 100% );
-	border: 1px dashed var(--wbam-border-strong);
-	border-radius: 8px;
-	box-shadow: 0 1px 2px rgba( 0, 0, 0, 0.04 );
+/* Carries .notice only so core moves it below the heading; drop the notice chrome. */
+.notice.wbam-empty-state-wrap {
+	padding: 0;
+	border: 0;
+	background: none;
+	box-shadow: none;
 }
 
-.wbam-empty-state__icon.dashicons {
-	width: 48px;
-	height: 48px;
-	font-size: 48px;
-	line-height: 1;
-	color: var(--wbam-accent);
-	margin: 0 auto 16px;
-	display: inline-block;
+/* No ads at all: the callout stands alone, without the empty list chrome.
+   Body classes from List_Empty_States::ads_empty_state_body_class(). */
+.wbam-ads-list-empty .wrap .subsubsub,
+.wbam-ads-list-empty .wrap .search-box,
+.wbam-ads-list-empty .wrap .tablenav,
+.wbam-ads-list-empty .wrap #posts-filter {
+	display: none;
 }
 
-.wbam-empty-state__title {
-	margin: 0 0 10px;
-	font-size: var(--wbam-font-size-xl);
-	font-weight: 600;
-	color: var(--wbam-text);
-	line-height: 1.3;
+/* A search with no results: keep the search and tabs, drop core's "Not found" row. */
+.wbam-ads-list-no-results .wrap .wp-list-table .no-items {
+	display: none;
 }
 
-.wbam-empty-state__body {
-	margin: 0 auto 22px;
-	max-width: 420px;
-	font-size: 14px;
-	line-height: 1.55;
+/* .wbam-empty-state itself (container, icon, title, message, actions, width
+   and centering, including the WP_List_Table placeholder-row variant) is the
+   shared component: admin-family.css, rendered via UX::empty_state(). */
+
+/* Searchable checkbox picker (admin.js enhances select.wbam-select2). */
+.wbam-picker__source {
+	display: none !important;
+}
+
+.wbam-picker {
+	max-width: 480px;
+}
+
+.wbam-picker__search {
+	width: 100%;
+	margin-bottom: 6px;
+	border-radius: var(--wbam-r-md);
+}
+
+.wbam-picker__list {
+	max-height: 220px;
+	overflow-y: auto;
+	padding: 4px;
+	border: 1px solid var(--wbam-border-subtle);
+	border-radius: var(--wbam-r-lg);
+	background: var(--wbam-bg);
+}
+
+.wbam-picker__item {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 32px;
+	padding: 2px 8px;
+	border-radius: var(--wbam-r-md);
+	cursor: pointer;
+}
+
+.wbam-picker__item:hover {
+	background: var(--wbam-surface-alt);
+}
+
+.wbam-picker__item input {
+	margin: 0;
+}
+
+.wbam-picker__empty {
+	margin: 6px 0 0;
 	color: var(--wbam-text-muted);
 }
 
-.wbam-empty-state__cta.button.button-hero {
-	min-height: auto;
-	padding: 8px 22px;
-	font-size: 14px;
-	font-weight: 600;
-	line-height: 1.4;
+/* Ad edit screen, stacked (WordPress stacks its two columns at 850px):
+   Publish first, then Ad Settings and Placements, then the other side
+   boxes, so the owner does not scroll past Status, Sizing and Schedule to
+   reach the ad itself. Only the ad edit screen. */
+@media screen and (max-width: 850px) {
+	body.post-type-wbam-ad #post-body {
+		display: flex;
+		flex-direction: column;
+	}
+
+	body.post-type-wbam-ad #postbox-container-1,
+	body.post-type-wbam-ad #side-sortables {
+		display: contents;
+	}
+
+	body.post-type-wbam-ad #submitdiv {
+		order: 1;
+	}
+
+	body.post-type-wbam-ad #postbox-container-2 {
+		order: 2;
+	}
+
+	body.post-type-wbam-ad #side-sortables > .postbox:not(#submitdiv) {
+		order: 3;
+	}
 }
 
-/* Inline variant: rendered inside a WP_List_Table placeholder row,
-   so lose the outer margin that would push it off-center. */
-.wp-list-table .no-items .wbam-empty-state {
-	margin: 16px auto;
+/* Email Capture colours: label above each swatch, hex beside it (A22). */
+.wbam-color-fields {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wbam-space-4);
+}
+
+.wbam-color-field label {
+	display: block;
+	margin-block-end: var(--wbam-space-1);
+}
+
+.wbam-color-field__control {
+	display: inline-flex;
+	align-items: center;
+	gap: var(--wbam-space-2);
+}
+
+.wbam-color-field__control input[type="color"] {
+	width: 40px;
+	height: 40px;
+	padding: 2px;
+	border: 1px solid var(--wbam-border);
+	border-radius: var(--wbam-r-md);
+	cursor: pointer;
 }

@@ -32,7 +32,7 @@ class Image_Ad implements Ad_Type_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'Image Ad', 'wb-ads-rotator-with-split-test' );
+		return __( 'Image ad', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**
@@ -108,10 +108,19 @@ class Image_Ad implements Ad_Type_Interface {
 		$html = '<div class="' . esc_attr( implode( ' ', $classes ) ) . '" data-ad-id="' . esc_attr( $ad_id ) . '" data-placement="' . esc_attr( $placement ) . '">';
 
 		if ( ! empty( $link_url ) ) {
-			$html .= '<a href="' . esc_url( $link_url ) . '" target="' . esc_attr( $target ) . '" rel="noopener noreferrer">';
+			$html .= '<a href="' . esc_url( $link_url ) . '" target="' . esc_attr( $target ) . '" rel="' . esc_attr( \WBAM\Modules\Placements\Placement_Engine::get_instance()->get_ad_link_rel( $ad_id, $link_url ) ) . '">';
 		}
 
-		$html .= '<img src="' . esc_url( $image_url ) . '" alt="' . esc_attr( $alt_text ) . '" />';
+		// Known dimensions reserve the slot's space before the image loads
+		// (no layout shift); CSS keeps it fluid with height:auto. A named
+		// format's own size wins, so a 2x/3x export renders in its 1x box.
+		$dims = \WBAM\Core\Ad_Formats::get_resolved_dimensions( $ad_id );
+		if ( ! $dims['width'] || ! $dims['height'] ) {
+			$dims = \WBAM\Core\Ad_Formats::get_ad_dimensions( $ad_id );
+		}
+		$size = $dims['width'] > 0 && $dims['height'] > 0 ? sprintf( ' width="%d" height="%d"', $dims['width'], $dims['height'] ) : '';
+
+		$html .= '<img src="' . esc_url( $image_url ) . '" alt="' . esc_attr( $alt_text ) . '"' . $size . ' />';
 
 		if ( ! empty( $link_url ) ) {
 			$html .= '</a>';
@@ -131,8 +140,13 @@ class Image_Ad implements Ad_Type_Interface {
 	public function render_metabox( $ad_id, $data ) {
 		$image_url = isset( $data['image_url'] ) ? $data['image_url'] : '';
 		$link_url  = isset( $data['link_url'] ) ? $data['link_url'] : '';
-		$alt_text  = isset( $data['alt_text'] ) ? $data['alt_text'] : '';
-		$target    = isset( $data['target'] ) ? $data['target'] : '_blank';
+		// Sample ads were seeded with '#', which the URL field rejects, so the
+		// ad could not be saved until the owner found the field. Show it empty.
+		if ( '#' === $link_url ) {
+			$link_url = '';
+		}
+		$alt_text = isset( $data['alt_text'] ) ? $data['alt_text'] : '';
+		$target   = isset( $data['target'] ) ? $data['target'] : '_blank';
 		?>
 		<div class="wbam-field">
 			<label for="wbam_image_url"><?php esc_html_e( 'Image URL', 'wb-ads-rotator-with-split-test' ); ?></label>
@@ -157,18 +171,18 @@ class Image_Ad implements Ad_Type_Interface {
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_alt_text"><?php esc_html_e( 'Alt Text', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_alt_text"><?php esc_html_e( 'Alt text', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<input type="text" id="wbam_alt_text" name="wbam_data[alt_text]" value="<?php echo esc_attr( $alt_text ); ?>" class="regular-text" />
 			</div>
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_target"><?php esc_html_e( 'Link Target', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_target"><?php esc_html_e( 'Link target', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<select id="wbam_target" name="wbam_data[target]">
-					<option value="_blank" <?php selected( $target, '_blank' ); ?>><?php esc_html_e( 'New Tab', 'wb-ads-rotator-with-split-test' ); ?></option>
-					<option value="_self" <?php selected( $target, '_self' ); ?>><?php esc_html_e( 'Same Tab', 'wb-ads-rotator-with-split-test' ); ?></option>
+					<option value="_blank" <?php selected( $target, '_blank' ); ?>><?php esc_html_e( 'New tab', 'wb-ads-rotator-with-split-test' ); ?></option>
+					<option value="_self" <?php selected( $target, '_self' ); ?>><?php esc_html_e( 'Same tab', 'wb-ads-rotator-with-split-test' ); ?></option>
 				</select>
 			</div>
 		</div>

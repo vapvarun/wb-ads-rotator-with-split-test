@@ -2,7 +2,8 @@
 /**
  * Analytics REST API
  *
- * Handles REST API routes for analytics data from the wbam_analytics table.
+ * Handles REST API routes for analytics data. Every read goes through
+ * Analytics_Rollup, which merges the raw events and the daily totals.
  *
  * @package WB_Ad_Manager
  * @since   2.8.0
@@ -121,26 +122,10 @@ class Analytics_API {
 			'/analytics/track',
 			array(
 				'methods'             => \WP_REST_Server::CREATABLE,
-				'callback'            => array( $this, 'track_event' ),
+				// public: rate-limited tracking endpoint (Frontend::rest_track(): per-IP limit, slot key required).
+				'callback'            => array( \WBAM\Frontend\Frontend::get_instance(), 'rest_track' ),
 				'permission_callback' => '__return_true',
-				'args'                => array(
-					'ad_id'      => array(
-						'type'              => 'integer',
-						'required'          => true,
-						'sanitize_callback' => 'absint',
-					),
-					'event_type' => array(
-						'type'              => 'string',
-						'required'          => true,
-						'enum'              => array( 'impression', 'click' ),
-						'sanitize_callback' => 'sanitize_text_field',
-					),
-					'placement'  => array(
-						'type'              => 'string',
-						'default'           => '',
-						'sanitize_callback' => 'sanitize_text_field',
-					),
-				),
+				'args'                => \WBAM\Frontend\Frontend::rest_track_args(),
 			)
 		);
 	}
@@ -170,92 +155,11 @@ class Analytics_API {
 	 * @return \WP_REST_Response
 	 */
 	public function get_overview( $request ) {
-		global $wpdb;
-		$table = $wpdb->prefix . 'wbam_analytics';
-
-		$where  = array( '1=1' );
-		$values = array();
-
-		if ( ! empty( $request['start_date'] ) ) {
-			$where[]  = 'created_at >= %s';
-			$values[] = sanitize_text_field( $request['start_date'] ) . ' 00:00:00';
-		}
-
-		if ( ! empty( $request['end_date'] ) ) {
-			$where[]  = 'created_at <= %s';
-			$values[] = sanitize_text_field( $request['end_date'] ) . ' 23:59:59';
-		}
-
-		$where_sql = implode( ' AND ', $where );
-		$limit     = absint( $request['limit'] );
-
-		if ( ! empty( $values ) ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-			$impressions = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-					"SELECT COUNT(*) FROM {$table} WHERE {$where_sql} AND event_type = 'impression'",
-					$values
-				)
-			);
-
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-			$clicks = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-					"SELECT COUNT(*) FROM {$table} WHERE {$where_sql} AND event_type = 'click'",
-					$values
-				)
-			);
-		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-			$impressions = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE event_type = 'impression'" );
-
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-			$clicks = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE event_type = 'click'" );
-		}
-
-		$ctr = $impressions > 0 ? round( ( $clicks / $impressions ) * 100, 2 ) : 0;
-
-		// Top ads by impressions.
-		$top_ads_values   = $values;
-		$top_ads_values[] = $limit;
-
-		if ( ! empty( $values ) ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-			$top_ads_raw = $wpdb->get_results(
-				$wpdb->prepare(
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-					"SELECT ad_id, COUNT(*) as impressions FROM {$table} WHERE {$where_sql} AND event_type = 'impression' GROUP BY ad_id ORDER BY impressions DESC LIMIT %d",
-					$top_ads_values
-				)
-			);
-		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-			$top_ads_raw = $wpdb->get_results(
-				$wpdb->prepare(
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-					"SELECT ad_id, COUNT(*) as impressions FROM {$table} WHERE event_type = 'impression' GROUP BY ad_id ORDER BY impressions DESC LIMIT %d",
-					array( $limit )
-				)
-			);
-		}
-
-		$top_ads = array();
-		foreach ( $top_ads_raw as $row ) {
-			$top_ads[] = array(
-				'ad_id'       => (int) $row->ad_id,
-				'title'       => get_the_title( (int) $row->ad_id ),
-				'impressions' => (int) $row->impressions,
-			);
-		}
-
 		return rest_ensure_response(
-			array(
-				'impressions' => $impressions,
-				'clicks'      => $clicks,
-				'ctr'         => $ctr,
-				'top_ads'     => $top_ads,
+			\WBAM\Core\Analytics_Rollup::overview(
+				sanitize_text_field( (string) $request['start_date'] ),
+				sanitize_text_field( (string) $request['end_date'] ),
+				absint( $request['limit'] )
 			)
 		);
 	}
@@ -278,89 +182,13 @@ class Analytics_API {
 			);
 		}
 
-		global $wpdb;
-		$table = $wpdb->prefix . 'wbam_analytics';
-
-		$where  = array( 'ad_id = %d' );
-		$values = array( $ad_id );
-
-		if ( ! empty( $request['start_date'] ) ) {
-			$where[]  = 'created_at >= %s';
-			$values[] = sanitize_text_field( $request['start_date'] ) . ' 00:00:00';
-		}
-
-		if ( ! empty( $request['end_date'] ) ) {
-			$where[]  = 'created_at <= %s';
-			$values[] = sanitize_text_field( $request['end_date'] ) . ' 23:59:59';
-		}
-
-		$where_sql = implode( ' AND ', $where );
-
-		$imp_values = array_merge( $values );
-		$clk_values = array_merge( $values );
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-		$impressions = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-				"SELECT COUNT(*) FROM {$table} WHERE {$where_sql} AND event_type = 'impression'",
-				$imp_values
-			)
-		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-		$clicks = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-				"SELECT COUNT(*) FROM {$table} WHERE {$where_sql} AND event_type = 'click'",
-				$clk_values
-			)
-		);
-
-		$ctr = $impressions > 0 ? round( ( $clicks / $impressions ) * 100, 2 ) : 0;
-
-		// Breakdown by placement.
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-		$by_placement = $wpdb->get_results(
-			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-				"SELECT placement, event_type, COUNT(*) as count FROM {$table} WHERE {$where_sql} GROUP BY placement, event_type",
-				$values
-			)
-		);
-
-		$placements = array();
-		foreach ( $by_placement as $row ) {
-			$key = ! empty( $row->placement ) ? $row->placement : 'unknown';
-			if ( ! isset( $placements[ $key ] ) ) {
-				$placements[ $key ] = array(
-					'placement'   => $key,
-					'impressions' => 0,
-					'clicks'      => 0,
-				);
-			}
-			if ( 'impression' === $row->event_type ) {
-				$placements[ $key ]['impressions'] = (int) $row->count;
-			} elseif ( 'click' === $row->event_type ) {
-				$placements[ $key ]['clicks'] = (int) $row->count;
-			}
-		}
-
-		// Calculate per-placement CTR.
-		foreach ( $placements as &$p ) {
-			$p['ctr'] = $p['impressions'] > 0 ? round( ( $p['clicks'] / $p['impressions'] ) * 100, 2 ) : 0;
-		}
-		unset( $p );
+		$stats = \WBAM\Core\Analytics_Rollup::ad_stats( $ad_id, sanitize_text_field( (string) $request['start_date'] ), sanitize_text_field( (string) $request['end_date'] ) );
 
 		return rest_ensure_response(
 			array(
-				'ad_id'        => $ad_id,
-				'title'        => $post->post_title,
-				'impressions'  => $impressions,
-				'clicks'       => $clicks,
-				'ctr'          => $ctr,
-				'by_placement' => array_values( $placements ),
-			)
+				'ad_id' => $ad_id,
+				'title' => $post->post_title,
+			) + $stats
 		);
 	}
 
@@ -371,149 +199,27 @@ class Analytics_API {
 	 * @return \WP_REST_Response
 	 */
 	public function get_daily_stats( $request ) {
-		global $wpdb;
-		$table = $wpdb->prefix . 'wbam_analytics';
-
-		$start_date = sanitize_text_field( $request['start_date'] );
-		$end_date   = sanitize_text_field( $request['end_date'] );
-		$ad_id      = absint( $request['ad_id'] );
-
-		$where  = array( 'created_at >= %s', 'created_at <= %s' );
-		$values = array( $start_date . ' 00:00:00', $end_date . ' 23:59:59' );
-
-		if ( $ad_id > 0 ) {
-			$where[]  = 'ad_id = %d';
-			$values[] = $ad_id;
-		}
-
-		$where_sql = implode( ' AND ', $where );
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-		$rows = $wpdb->get_results(
-			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-				"SELECT DATE(created_at) as day, event_type, COUNT(*) as count FROM {$table} WHERE {$where_sql} GROUP BY day, event_type ORDER BY day ASC",
-				$values
-			)
-		);
+		$start_date = (string) $request['start_date'];
+		$end_date   = (string) $request['end_date'];
+		$ad_id      = (int) $request['ad_id'];
 
 		$daily = array();
-		foreach ( $rows as $row ) {
-			$day = $row->day;
-			if ( ! isset( $daily[ $day ] ) ) {
-				$daily[ $day ] = array(
-					'date'        => $day,
-					'impressions' => 0,
-					'clicks'      => 0,
-					'ctr'         => 0,
-				);
-			}
-			if ( 'impression' === $row->event_type ) {
-				$daily[ $day ]['impressions'] = (int) $row->count;
-			} elseif ( 'click' === $row->event_type ) {
-				$daily[ $day ]['clicks'] = (int) $row->count;
-			}
+		foreach ( \WBAM\Core\Analytics_Rollup::series( $start_date, $end_date, $ad_id > 0 ? array( 'ad_ids' => array( $ad_id ) ) : array() ) as $day => $row ) {
+			$daily[] = array(
+				'date'        => $day,
+				'impressions' => $row['impressions'],
+				'clicks'      => $row['clicks'],
+				'ctr'         => \WBAM\Core\Analytics_Rollup::ctr( $row['impressions'], $row['clicks'] ),
+			);
 		}
-
-		// Calculate daily CTR.
-		foreach ( $daily as &$d ) {
-			$d['ctr'] = $d['impressions'] > 0 ? round( ( $d['clicks'] / $d['impressions'] ) * 100, 2 ) : 0;
-		}
-		unset( $d );
 
 		return rest_ensure_response(
 			array(
 				'start_date' => $start_date,
 				'end_date'   => $end_date,
-				'ad_id'      => ! empty( $ad_id ) ? $ad_id : null,
-				'daily'      => array_values( $daily ),
+				'ad_id'      => $ad_id > 0 ? $ad_id : null,
+				'daily'      => $daily,
 			)
 		);
-	}
-
-	/**
-	 * POST /analytics/track — Track event (public).
-	 *
-	 * Alternative path to /ads/track for clarity in analytics contexts.
-	 *
-	 * @param \WP_REST_Request $request Request object.
-	 * @return \WP_REST_Response|\WP_Error
-	 */
-	public function track_event( $request ) {
-		$ad_id      = absint( $request['ad_id'] );
-		$event_type = sanitize_text_field( $request['event_type'] );
-		$placement  = sanitize_text_field( $request['placement'] );
-
-		// IP-based rate limiting: max 60 events per minute per IP.
-		$ip = $this->get_client_ip();
-		if ( ! $this->check_rate_limit( 'rest_analytics_' . md5( $ip ), 60, 60 ) ) {
-			return new \WP_Error(
-				'rate_limited',
-				__( 'Too many requests. Please try again later.', 'wb-ads-rotator-with-split-test' ),
-				array( 'status' => 429 )
-			);
-		}
-
-		$post = get_post( $ad_id );
-		if ( ! $post || 'wbam-ad' !== $post->post_type ) {
-			return new \WP_Error(
-				'ad_not_found',
-				__( 'Ad not found.', 'wb-ads-rotator-with-split-test' ),
-				array( 'status' => 404 )
-			);
-		}
-
-		$frontend = \WBAM\Frontend\Frontend::get_instance();
-		$frontend->record_analytics( $ad_id, $event_type, $placement );
-
-		do_action( 'wbam_rest_event_tracked', $ad_id, $event_type, $placement );
-
-		return rest_ensure_response( array( 'tracked' => true ) );
-	}
-
-	/**
-	 * Check rate limit using transients.
-	 *
-	 * @param string $key    Unique rate limit key.
-	 * @param int    $limit  Maximum number of requests allowed.
-	 * @param int    $window Time window in seconds.
-	 * @return bool True if under limit, false if limit exceeded.
-	 */
-	private function check_rate_limit( $key, $limit, $window ) {
-		$transient_key = 'wbam_rl_' . md5( $key );
-		$current       = (int) get_transient( $transient_key );
-
-		if ( $current >= $limit ) {
-			return false;
-		}
-
-		if ( 0 === $current ) {
-			set_transient( $transient_key, 1, $window );
-		} else {
-			set_transient( $transient_key, $current + 1, $window );
-		}
-
-		return true;
-	}
-
-	/**
-	 * Get the client IP address.
-	 *
-	 * @return string
-	 */
-	private function get_client_ip() {
-		$ip = '';
-
-		if ( ! empty( $_SERVER['HTTP_CLIENT_IP'] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER['HTTP_CLIENT_IP'] ) );
-		} elseif ( ! empty( $_SERVER['HTTP_X_FORWARDED_FOR'] ) ) {
-			$ip    = sanitize_text_field( wp_unslash( $_SERVER['HTTP_X_FORWARDED_FOR'] ) );
-			$parts = explode( ',', $ip );
-			$ip    = trim( $parts[0] );
-		} elseif ( ! empty( $_SERVER['REMOTE_ADDR'] ) ) {
-			$ip = sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) );
-		}
-
-		return $ip;
 	}
 }

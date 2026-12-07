@@ -12,6 +12,7 @@ namespace WBAM\Admin;
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+use WBAM\Core\Settings_Helper;
 use WBAM\Core\Singleton;
 use WBAM\Modules\GeoTargeting\Geo_Engine;
 
@@ -36,7 +37,7 @@ class Display_Options {
 	public function add_metaboxes() {
 		add_meta_box(
 			'wbam-display-rules',
-			__( 'Display Rules', 'wb-ads-rotator-with-split-test' ),
+			__( 'Display rules', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_display_rules' ),
 			'wbam-ad',
 			'normal',
@@ -54,7 +55,7 @@ class Display_Options {
 
 		add_meta_box(
 			'wbam-visitor-conditions',
-			__( 'Visitor Conditions', 'wb-ads-rotator-with-split-test' ),
+			__( 'Visitor conditions', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_visitor_conditions' ),
 			'wbam-ad',
 			'normal',
@@ -63,7 +64,7 @@ class Display_Options {
 
 		add_meta_box(
 			'wbam-geo-targeting',
-			__( 'Geo Targeting', 'wb-ads-rotator-with-split-test' ),
+			__( 'Geo targeting', 'wb-ads-rotator-with-split-test' ),
 			array( $this, 'render_geo_targeting' ),
 			'wbam-ad',
 			'normal',
@@ -81,14 +82,17 @@ class Display_Options {
 		$rules      = is_array( $rules ) ? $rules : array();
 		$display_on = isset( $rules['display_on'] ) ? $rules['display_on'] : 'all';
 
+		// Category/tag/post IDs are numeric; normalise to int on read so a
+		// strict in_array() below matches regardless of whether they were
+		// saved as ints or (older/legacy) strings — see sanitize_display_rules().
 		$post_types     = isset( $rules['post_types'] ) ? $rules['post_types'] : array();
-		$categories     = isset( $rules['categories'] ) ? $rules['categories'] : array();
-		$tags           = isset( $rules['tags'] ) ? $rules['tags'] : array();
+		$categories     = isset( $rules['categories'] ) ? array_map( 'absint', $rules['categories'] ) : array();
+		$tags           = isset( $rules['tags'] ) ? array_map( 'absint', $rules['tags'] ) : array();
 		$page_types     = isset( $rules['page_types'] ) ? $rules['page_types'] : array();
-		$specific_posts = isset( $rules['posts'] ) ? array_map( 'intval', $rules['posts'] ) : array();
-		$exclude_posts  = isset( $rules['exclude_posts'] ) ? $rules['exclude_posts'] : array();
-		$exclude_cats   = isset( $rules['exclude_categories'] ) ? $rules['exclude_categories'] : array();
-		$exclude_tags   = isset( $rules['exclude_tags'] ) ? $rules['exclude_tags'] : array();
+		$specific_posts = isset( $rules['posts'] ) ? array_map( 'absint', $rules['posts'] ) : array();
+		$exclude_posts  = isset( $rules['exclude_posts'] ) ? array_map( 'absint', $rules['exclude_posts'] ) : array();
+		$exclude_cats   = isset( $rules['exclude_categories'] ) ? array_map( 'absint', $rules['exclude_categories'] ) : array();
+		$exclude_tags   = isset( $rules['exclude_tags'] ) ? array_map( 'absint', $rules['exclude_tags'] ) : array();
 		$exclude_pages  = isset( $rules['exclude_page_types'] ) ? $rules['exclude_page_types'] : array();
 		?>
 		<div class="wbam-display-rules">
@@ -110,21 +114,39 @@ class Display_Options {
 
 			<div class="wbam-rule-section wbam-conditional-section" data-show-when="specific">
 				<label class="wbam-section-label"><?php esc_html_e( 'Target by:', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<p class="description"><?php esc_html_e( 'The ad shows where ANY of these match. Pick at least one, or it shows nowhere.', 'wb-ads-rotator-with-split-test' ); ?></p>
 
 				<?php // Specific Pages - Most specific targeting first. ?>
 				<div class="wbam-rule-row">
-					<label for="wbam_rules_posts"><?php esc_html_e( 'Selected Pages', 'wb-ads-rotator-with-split-test' ); ?></label>
-					<select id="wbam_rules_posts" name="wbam_display_rules[posts][]" multiple class="wbam-select2" data-placeholder="<?php esc_attr_e( 'Choose individual pages...', 'wb-ads-rotator-with-split-test' ); ?>">
+					<label for="wbam_rules_posts"><?php esc_html_e( 'Selected pages', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<select id="wbam_rules_posts" name="wbam_display_rules[posts][]" multiple class="wbam-select2" data-rest="wp/v2/pages" data-placeholder="<?php esc_attr_e( 'Search pages...', 'wb-ads-rotator-with-split-test' ); ?>">
 						<?php
-						$all_pages = get_pages(
+						// The first 50 pages plus whatever is already selected; the
+						// picker searches the rest over REST, so 2000+ pages stay cheap.
+						$first_pages = get_pages(
 							array(
 								'sort_column' => 'post_title',
 								'sort_order'  => 'ASC',
 								'post_status' => 'publish',
+								'number'      => 50,
 							)
 						);
-						// get_pages() returns false on DB error; default to empty list.
-						$all_pages = is_array( $all_pages ) ? $all_pages : array();
+						// Any status: get_pages() defaults to published, which dropped a
+						// saved private or draft page from the select, so the next save
+						// removed it from the rules.
+						$selected_pages = $specific_posts
+							? get_pages(
+								array(
+									'include'     => array_map( 'absint', $specific_posts ),
+									'post_status' => array( 'publish', 'private', 'draft', 'pending', 'future' ),
+								)
+							)
+							: array();
+						$all_pages      = array();
+						// get_pages() returns false on DB error.
+						foreach ( array_merge( is_array( $selected_pages ) ? $selected_pages : array(), is_array( $first_pages ) ? $first_pages : array() ) as $page_item ) {
+							$all_pages[ $page_item->ID ] = $page_item;
+						}
 						foreach ( $all_pages as $page_item ) :
 							?>
 							<option value="<?php echo esc_attr( $page_item->ID ); ?>" <?php selected( in_array( $page_item->ID, $specific_posts, true ) ); ?>>
@@ -137,14 +159,14 @@ class Display_Options {
 
 				<?php // Special Page Types - Front page, blog, archives, etc. ?>
 				<div class="wbam-rule-row">
-					<label><?php esc_html_e( 'Special Templates', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<label><?php esc_html_e( 'Special templates', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<div class="wbam-checkbox-list">
 						<?php
 						$available_page_types = array(
-							'front_page' => __( 'Front Page', 'wb-ads-rotator-with-split-test' ),
-							'blog'       => __( 'Blog Page', 'wb-ads-rotator-with-split-test' ),
+							'front_page' => __( 'Front page', 'wb-ads-rotator-with-split-test' ),
+							'blog'       => __( 'Blog page', 'wb-ads-rotator-with-split-test' ),
 							'archive'    => __( 'Archives', 'wb-ads-rotator-with-split-test' ),
-							'search'     => __( 'Search Results', 'wb-ads-rotator-with-split-test' ),
+							'search'     => __( 'Search results', 'wb-ads-rotator-with-split-test' ),
 							'404'        => __( '404 Page', 'wb-ads-rotator-with-split-test' ),
 						);
 						foreach ( $available_page_types as $key => $label ) :
@@ -159,7 +181,7 @@ class Display_Options {
 
 				<?php // Content Types. ?>
 				<div class="wbam-rule-row">
-					<label><?php esc_html_e( 'Content Types', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<label><?php esc_html_e( 'Content types', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<div class="wbam-checkbox-list">
 						<?php
 						$available_types = get_post_types( array( 'public' => true ), 'objects' );
@@ -180,11 +202,9 @@ class Display_Options {
 				<?php // Categories. ?>
 				<div class="wbam-rule-row">
 					<label for="wbam_rules_categories"><?php esc_html_e( 'Categories', 'wb-ads-rotator-with-split-test' ); ?></label>
-					<select id="wbam_rules_categories" name="wbam_display_rules[categories][]" multiple class="wbam-select2" data-placeholder="<?php esc_attr_e( 'Select categories...', 'wb-ads-rotator-with-split-test' ); ?>">
+					<select id="wbam_rules_categories" name="wbam_display_rules[categories][]" multiple class="wbam-select2" data-rest="wp/v2/categories" data-placeholder="<?php esc_attr_e( 'Select categories...', 'wb-ads-rotator-with-split-test' ); ?>">
 						<?php
-						$all_categories = get_categories( array( 'hide_empty' => false ) );
-						// get_categories() returns WP_Error if taxonomy missing.
-						$all_categories = is_array( $all_categories ) ? $all_categories : array();
+						$all_categories = self::term_choices( 'category', array_merge( $categories, $exclude_cats ) );
 						foreach ( $all_categories as $cat ) :
 							?>
 							<option value="<?php echo esc_attr( $cat->term_id ); ?>" <?php selected( in_array( $cat->term_id, $categories, true ) ); ?>>
@@ -197,11 +217,9 @@ class Display_Options {
 				<?php // Tags. ?>
 				<div class="wbam-rule-row">
 					<label for="wbam_rules_tags"><?php esc_html_e( 'Tags', 'wb-ads-rotator-with-split-test' ); ?></label>
-					<select id="wbam_rules_tags" name="wbam_display_rules[tags][]" multiple class="wbam-select2" data-placeholder="<?php esc_attr_e( 'Select tags...', 'wb-ads-rotator-with-split-test' ); ?>">
+					<select id="wbam_rules_tags" name="wbam_display_rules[tags][]" multiple class="wbam-select2" data-rest="wp/v2/tags" data-placeholder="<?php esc_attr_e( 'Select tags...', 'wb-ads-rotator-with-split-test' ); ?>">
 						<?php
-						$all_tags = get_tags( array( 'hide_empty' => false ) );
-						// get_tags() returns WP_Error if taxonomy missing.
-						$all_tags = is_array( $all_tags ) ? $all_tags : array();
+						$all_tags = self::term_choices( 'post_tag', array_merge( $tags, $exclude_tags ) );
 						foreach ( $all_tags as $tag ) :
 							?>
 							<option value="<?php echo esc_attr( $tag->term_id ); ?>" <?php selected( in_array( $tag->term_id, $tags, true ) ); ?>>
@@ -216,7 +234,7 @@ class Display_Options {
 				<label class="wbam-section-label"><?php esc_html_e( 'Exclude from:', 'wb-ads-rotator-with-split-test' ); ?></label>
 
 				<div class="wbam-rule-row">
-					<label><?php esc_html_e( 'Special Templates', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<label><?php esc_html_e( 'Special templates', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<div class="wbam-checkbox-list">
 						<?php foreach ( $available_page_types as $key => $label ) : ?>
 							<label>
@@ -229,7 +247,7 @@ class Display_Options {
 
 				<div class="wbam-rule-row">
 					<label for="wbam_rules_exclude_categories"><?php esc_html_e( 'Categories', 'wb-ads-rotator-with-split-test' ); ?></label>
-					<select id="wbam_rules_exclude_categories" name="wbam_display_rules[exclude_categories][]" multiple class="wbam-select2" data-placeholder="<?php esc_attr_e( 'Select categories to exclude...', 'wb-ads-rotator-with-split-test' ); ?>">
+					<select id="wbam_rules_exclude_categories" name="wbam_display_rules[exclude_categories][]" multiple class="wbam-select2" data-rest="wp/v2/categories" data-placeholder="<?php esc_attr_e( 'Select categories to exclude...', 'wb-ads-rotator-with-split-test' ); ?>">
 						<?php foreach ( $all_categories as $cat ) : ?>
 							<option value="<?php echo esc_attr( $cat->term_id ); ?>" <?php selected( in_array( $cat->term_id, $exclude_cats, true ) ); ?>>
 								<?php echo esc_html( $cat->name ); ?>
@@ -240,7 +258,7 @@ class Display_Options {
 
 				<div class="wbam-rule-row">
 					<label for="wbam_rules_exclude_tags"><?php esc_html_e( 'Tags', 'wb-ads-rotator-with-split-test' ); ?></label>
-					<select id="wbam_rules_exclude_tags" name="wbam_display_rules[exclude_tags][]" multiple class="wbam-select2" data-placeholder="<?php esc_attr_e( 'Select tags to exclude...', 'wb-ads-rotator-with-split-test' ); ?>">
+					<select id="wbam_rules_exclude_tags" name="wbam_display_rules[exclude_tags][]" multiple class="wbam-select2" data-rest="wp/v2/tags" data-placeholder="<?php esc_attr_e( 'Select tags to exclude...', 'wb-ads-rotator-with-split-test' ); ?>">
 						<?php foreach ( $all_tags as $tag ) : ?>
 							<option value="<?php echo esc_attr( $tag->term_id ); ?>" <?php selected( in_array( $tag->term_id, $exclude_tags, true ) ); ?>>
 								<?php echo esc_html( $tag->name ); ?>
@@ -254,26 +272,74 @@ class Display_Options {
 	}
 
 	/**
+	 * Terms for a rules picker: the 50 most used plus every saved one. The
+	 * picker searches the rest over REST, so a site with thousands of tags
+	 * does not print them all into the edit screen.
+	 *
+	 * @param string $taxonomy Taxonomy.
+	 * @param int[]  $selected Saved term IDs.
+	 * @return \WP_Term[]
+	 */
+	private static function term_choices( $taxonomy, array $selected ) {
+		$terms = array();
+		$sets  = array(
+			array(
+				'number'  => 50,
+				'orderby' => 'count',
+				'order'   => 'DESC',
+			),
+		);
+		if ( $selected ) {
+			$sets[] = array( 'include' => array_values( array_unique( $selected ) ) );
+		}
+
+		foreach ( $sets as $args ) {
+			$found = get_terms(
+				array_merge(
+					array(
+						'taxonomy'   => $taxonomy,
+						'hide_empty' => false,
+					),
+					$args
+				)
+			);
+			// get_terms() returns WP_Error if the taxonomy is missing.
+			foreach ( is_array( $found ) ? $found : array() as $term ) {
+				$terms[ $term->term_id ] = $term;
+			}
+		}
+
+		uasort(
+			$terms,
+			static function ( $a, $b ) {
+				return strcasecmp( $a->name, $b->name );
+			}
+		);
+
+		return array_values( $terms );
+	}
+
+	/**
 	 * Render schedule metabox.
 	 *
 	 * @param \WP_Post $post Post.
 	 */
 	public function render_schedule( $post ) {
-		$schedule   = get_post_meta( $post->ID, '_wbam_schedule', true );
-		$schedule   = is_array( $schedule ) ? $schedule : array();
-		$start_date = isset( $schedule['start_date'] ) ? $schedule['start_date'] : '';
-		$end_date   = isset( $schedule['end_date'] ) ? $schedule['end_date'] : '';
+		$schedule = get_post_meta( $post->ID, '_wbam_schedule', true );
+		$schedule = is_array( $schedule ) ? $schedule : array();
 
-		// Also check standalone date meta (used by PRO advertiser dashboard).
-		$standalone_start = get_post_meta( $post->ID, '_wbam_start_date', true );
-		$standalone_end   = get_post_meta( $post->ID, '_wbam_end_date', true );
-
-		// Use standalone dates if schedule dates are empty.
-		if ( empty( $start_date ) && ! empty( $standalone_start ) ) {
-			$start_date = $standalone_start;
+		// Dates live in _wbam_start_date / _wbam_end_date, the keys the PRO
+		// advertiser dashboard writes and Targeting_Engine::check_schedule()
+		// reads first. Dates inside _wbam_schedule are the pre-3.2.0 store,
+		// shown only when the standalone key is empty - the same precedence
+		// the delivery check uses, so this box never shows a stale date.
+		$start_date = (string) get_post_meta( $post->ID, '_wbam_start_date', true );
+		$end_date   = (string) get_post_meta( $post->ID, '_wbam_end_date', true );
+		if ( '' === $start_date && ! empty( $schedule['start_date'] ) ) {
+			$start_date = $schedule['start_date'];
 		}
-		if ( empty( $end_date ) && ! empty( $standalone_end ) ) {
-			$end_date = $standalone_end;
+		if ( '' === $end_date && ! empty( $schedule['end_date'] ) ) {
+			$end_date = $schedule['end_date'];
 		}
 
 		$days       = isset( $schedule['days'] ) ? (array) $schedule['days'] : array();
@@ -298,17 +364,17 @@ class Display_Options {
 		?>
 		<div class="wbam-schedule">
 			<div class="wbam-schedule-field">
-				<label for="wbam_start_date"><?php esc_html_e( 'Start Date', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label for="wbam_start_date"><?php esc_html_e( 'Start date', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<input type="date" id="wbam_start_date" name="wbam_schedule[start_date]" value="<?php echo esc_attr( $start_date ); ?>" />
 				<p class="description"><?php esc_html_e( 'Leave empty to start immediately.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 			<div class="wbam-schedule-field">
-				<label for="wbam_end_date"><?php esc_html_e( 'End Date', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label for="wbam_end_date"><?php esc_html_e( 'End date', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<input type="date" id="wbam_end_date" name="wbam_schedule[end_date]" value="<?php echo esc_attr( $end_date ); ?>" />
 				<p class="description"><?php esc_html_e( 'Leave empty to run indefinitely.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 			<div class="wbam-schedule-field">
-				<label><?php esc_html_e( 'Days of Week', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label><?php esc_html_e( 'Days of week', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<div class="wbam-days-selector">
 					<?php foreach ( $weekdays as $day_key => $day_label ) : ?>
 						<label class="wbam-day-checkbox">
@@ -320,7 +386,7 @@ class Display_Options {
 				<p class="description"><?php esc_html_e( 'Leave all unchecked to show every day.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 			<div class="wbam-schedule-field">
-				<label><?php esc_html_e( 'Time of Day', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label><?php esc_html_e( 'Time of day', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<div class="wbam-time-range">
 					<input type="time" name="wbam_schedule[time_start]" value="<?php echo esc_attr( $time_start ); ?>" aria-label="<?php esc_attr_e( 'Start time', 'wb-ads-rotator-with-split-test' ); ?>" />
 					<span><?php esc_html_e( 'to', 'wb-ads-rotator-with-split-test' ); ?></span>
@@ -329,7 +395,7 @@ class Display_Options {
 				<p class="description"><?php esc_html_e( 'Leave empty to show all day. Uses site timezone.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 			<div class="wbam-schedule-field">
-				<label for="wbam_impression_cap"><?php esc_html_e( 'Total Impressions', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label for="wbam_impression_cap"><?php esc_html_e( 'Total views', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<input type="number" id="wbam_impression_cap" name="wbam_impression_cap" min="0" step="1" value="<?php echo esc_attr( $impression_cap > 0 ? (string) $impression_cap : '' ); ?>" placeholder="<?php esc_attr_e( 'Unlimited', 'wb-ads-rotator-with-split-test' ); ?>" />
 				<p class="description">
 					<?php esc_html_e( 'Stop showing this ad once it has been displayed this many times in total, across every visitor and placement. Leave empty for unlimited.', 'wb-ads-rotator-with-split-test' ); ?>
@@ -374,7 +440,7 @@ class Display_Options {
 		<div class="wbam-visitor-conditions">
 			<div class="wbam-condition-row">
 				<label class="wbam-section-label"><?php esc_html_e( 'Devices', 'wb-ads-rotator-with-split-test' ); ?></label>
-				<p class="description"><?php esc_html_e( 'Show on selected devices. Leave all unchecked to show on all devices.', 'wb-ads-rotator-with-split-test' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Show on selected devices. Leave all unchecked to show on all devices. With a page cache, turn on your cache plugin\'s separate mobile cache, or one saved copy goes to every device.', 'wb-ads-rotator-with-split-test' ); ?></p>
 				<div class="wbam-device-options">
 					<label class="wbam-device-option">
 						<input type="checkbox" name="wbam_visitor_conditions[devices][]" value="desktop" <?php checked( in_array( 'desktop', $devices, true ) ); ?> />
@@ -395,7 +461,7 @@ class Display_Options {
 			</div>
 
 			<div class="wbam-condition-row">
-				<label class="wbam-section-label"><?php esc_html_e( 'User Status', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label class="wbam-section-label"><?php esc_html_e( 'User status', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<div class="wbam-radio-group wbam-inline">
 					<label>
 						<input type="radio" name="wbam_visitor_conditions[user_status]" value="" <?php checked( $user_status, '' ); ?> />
@@ -413,11 +479,17 @@ class Display_Options {
 			</div>
 
 			<div class="wbam-condition-row">
-				<label class="wbam-section-label"><?php esc_html_e( 'User Roles', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<label class="wbam-section-label"><?php esc_html_e( 'User roles', 'wb-ads-rotator-with-split-test' ); ?></label>
 				<p class="description"><?php esc_html_e( 'Limit to specific roles. Leave all unchecked to show to all roles.', 'wb-ads-rotator-with-split-test' ); ?></p>
 				<div class="wbam-checkbox-list wbam-inline">
 					<?php
-					$available_roles = wp_roles()->get_names();
+					// translate_user_role() is what core's own Users list and
+					// the Pro role-picker (Pro_Admin::render_role_chip_grid())
+					// both use - wp_roles()->get_names() alone returns the
+					// name exactly as add_role() registered it, in whatever
+					// language the plugin that added the role was written
+					// in, not this site's admin language.
+					$available_roles = array_map( 'translate_user_role', wp_roles()->get_names() );
 
 					// A4 fix: two role SLUGS can register the same display
 					// NAME - e.g. a companion plugin's own role labeled
@@ -491,8 +563,30 @@ class Display_Options {
 
 		$geo_engine = Geo_Engine::get_instance();
 		$countries  = $geo_engine->get_countries_list();
+
+		// Owner decision 8: geolocation is off by default and needs a
+		// provider chosen before any country lookup runs. This ad's rules
+		// below are saved either way (never silently discarded) but won't
+		// take effect - or block/hide the ad - until both are true, so say
+		// so plainly instead of leaving the toggle looking broken.
+		$geo_active  = Settings_Helper::is_enabled( 'geo_enabled' ) && '' !== Settings_Helper::get( 'geo_primary_provider', '' );
+		$geo_problem = $geo_active ? \WBAM\Modules\GeoTargeting\Geo_Engine::provider_problem() : '';
 		?>
 		<div class="wbam-geo-targeting">
+			<?php if ( '' !== $geo_problem ) : ?>
+				<div class="notice notice-warning inline">
+					<p>
+						<?php
+						printf(
+							/* translators: 1: what the location provider still needs, 2: link to the settings */
+							esc_html__( 'Location lookups are not working: %1$s Rules below have no effect until this is fixed. %2$s', 'wb-ads-rotator-with-split-test' ),
+							esc_html( $geo_problem ),
+							'<a href="' . esc_url( \WBAM\Core\Admin_Links::settings( 'location' ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Fix it in Settings', 'wb-ads-rotator-with-split-test' ) . '</a>'
+						);
+						?>
+					</p>
+				</div>
+			<?php endif; ?>
 			<div class="wbam-geo-toggle">
 				<label class="wbam-toggle-label">
 					<input type="checkbox" name="wbam_geo_targeting[enabled]" value="1" <?php checked( $enabled ); ?> class="wbam-geo-enable" />
@@ -501,8 +595,25 @@ class Display_Options {
 			</div>
 
 			<div class="wbam-geo-options" <?php echo ! $enabled ? 'style="display:none;"' : ''; ?>>
+				<?php
+				// Only where the owner sets location rules for this ad: an ad
+				// without them never needs it (card 10578437019).
+				if ( ! $geo_active ) :
+					?>
+				<div class="notice notice-warning inline">
+					<p>
+						<?php
+						printf(
+							/* translators: %s: link to the Geo Targeting settings. */
+							esc_html__( 'Geolocation is off site-wide, so any rules below have no effect yet. %s', 'wb-ads-rotator-with-split-test' ),
+							'<a href="' . esc_url( \WBAM\Core\Admin_Links::settings( 'location' ) ) . '" target="_blank" rel="noopener noreferrer">' . esc_html__( 'Turn it on in Settings', 'wb-ads-rotator-with-split-test' ) . '</a>'
+						);
+						?>
+					</p>
+				</div>
+			<?php endif; ?>
 				<div class="wbam-geo-row">
-					<label class="wbam-section-label"><?php esc_html_e( 'Targeting Mode', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<label class="wbam-section-label"><?php esc_html_e( 'Targeting mode', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<div class="wbam-geo-mode-selector" style="margin-bottom: 12px;">
 						<label style="display: inline-block; margin-right: 20px; cursor: pointer;">
 							<input type="radio" name="wbam_geo_targeting[mode]" value="include" <?php checked( $mode, 'include' ); ?> class="wbam-geo-mode-radio" />
@@ -516,7 +627,7 @@ class Display_Options {
 				</div>
 
 				<div class="wbam-geo-row">
-					<label class="wbam-section-label wbam-geo-countries-label" for="wbam_geo_countries">
+					<label class="wbam-section-label wbam-geo-countries-label" for="wbam_geo_countries" data-include="<?php esc_attr_e( 'Countries to show in', 'wb-ads-rotator-with-split-test' ); ?>" data-exclude="<?php esc_attr_e( 'Countries to exclude', 'wb-ads-rotator-with-split-test' ); ?>">
 						<?php
 						if ( 'exclude' === $mode ) {
 							esc_html_e( 'Countries to exclude', 'wb-ads-rotator-with-split-test' );
@@ -525,7 +636,7 @@ class Display_Options {
 						}
 						?>
 					</label>
-					<p class="description wbam-geo-countries-desc">
+					<p class="description wbam-geo-countries-desc" data-include="<?php esc_attr_e( 'The ad will only be shown to visitors in these countries. Leave empty to show in all countries.', 'wb-ads-rotator-with-split-test' ); ?>" data-exclude="<?php esc_attr_e( 'The ad will be hidden from visitors in these countries.', 'wb-ads-rotator-with-split-test' ); ?>">
 						<?php
 						if ( 'exclude' === $mode ) {
 							esc_html_e( 'The ad will be hidden from visitors in these countries.', 'wb-ads-rotator-with-split-test' );
@@ -553,24 +664,6 @@ class Display_Options {
 			</div>
 		</div>
 
-		<script>
-		jQuery(document).ready(function($) {
-			// Update label and description when mode changes.
-			$('.wbam-geo-mode-radio').on('change', function() {
-				var mode = $(this).val();
-				var $label = $('.wbam-geo-countries-label');
-				var $desc = $('.wbam-geo-countries-desc');
-
-				if (mode === 'exclude') {
-					$label.text('<?php echo esc_js( __( 'Countries to exclude', 'wb-ads-rotator-with-split-test' ) ); ?>');
-					$desc.text('<?php echo esc_js( __( 'The ad will be hidden from visitors in these countries.', 'wb-ads-rotator-with-split-test' ) ); ?>');
-				} else {
-					$label.text('<?php echo esc_js( __( 'Countries to show in', 'wb-ads-rotator-with-split-test' ) ); ?>');
-					$desc.text('<?php echo esc_js( __( 'The ad will only be shown to visitors in these countries. Leave empty to show in all countries.', 'wb-ads-rotator-with-split-test' ) ); ?>');
-				}
-			});
-		});
-		</script>
 		<?php
 	}
 
@@ -601,15 +694,19 @@ class Display_Options {
 		// Save display rules.
 		if ( isset( $_POST['wbam_display_rules'] ) ) {
 			$rules = $this->sanitize_display_rules( wp_unslash( $_POST['wbam_display_rules'] ) ); // phpcs:ignore
-			update_post_meta( $post_id, '_wbam_display_rules', $rules );
+			update_post_meta( $post_id, '_wbam_display_rules', wp_slash( $rules ) );
 		}
 
 		// Save schedule.
 		if ( isset( $_POST['wbam_schedule'] ) ) {
 			$schedule = $this->sanitize_schedule( wp_unslash( $_POST['wbam_schedule'] ) ); // phpcs:ignore
-			update_post_meta( $post_id, '_wbam_schedule', $schedule );
 
-			// Also sync to standalone date meta keys (used by PRO advertiser dashboard).
+			// Days and hours stay in _wbam_schedule; the dates have one store,
+			// the standalone keys below (see render_schedule()).
+			$schedule_rules = $schedule;
+			unset( $schedule_rules['start_date'], $schedule_rules['end_date'] );
+			update_post_meta( $post_id, '_wbam_schedule', $schedule_rules );
+
 			if ( ! empty( $schedule['start_date'] ) ) {
 				update_post_meta( $post_id, '_wbam_start_date', $schedule['start_date'] );
 			} else {
@@ -650,12 +747,12 @@ class Display_Options {
 		// Save visitor conditions.
 		if ( isset( $_POST['wbam_visitor_conditions'] ) ) {
 			$conditions = $this->sanitize_visitor_conditions( wp_unslash( $_POST['wbam_visitor_conditions'] ) ); // phpcs:ignore
-			update_post_meta( $post_id, '_wbam_visitor_conditions', $conditions );
+			update_post_meta( $post_id, '_wbam_visitor_conditions', wp_slash( $conditions ) );
 		}
 
 		// Save geo targeting.
 		$geo_rules = $this->sanitize_geo_targeting( isset( $_POST['wbam_geo_targeting'] ) ? wp_unslash( $_POST['wbam_geo_targeting'] ) : array() ); // phpcs:ignore
-		update_post_meta( $post_id, '_wbam_geo_targeting', $geo_rules );
+		update_post_meta( $post_id, '_wbam_geo_targeting', wp_slash( $geo_rules ) );
 	}
 
 	/**
@@ -683,9 +780,18 @@ class Display_Options {
 			'exclude_page_types',
 		);
 
+		// Category/tag/post ID fields must be stored as ints — the render
+		// side compares them with a strict in_array() against term_id/post
+		// ID ints. Storing them as strings (sanitize_text_field) made every
+		// previously-saved choice show unticked on reload, and a second save
+		// silently dropped them (BC#10339874175 item 3).
+		$id_fields = array( 'categories', 'tags', 'posts', 'exclude_categories', 'exclude_tags', 'exclude_posts' );
+
 		foreach ( $array_fields as $field ) {
 			if ( ! empty( $input[ $field ] ) && is_array( $input[ $field ] ) ) {
-				$sanitized[ $field ] = array_map( 'sanitize_text_field', $input[ $field ] );
+				$sanitized[ $field ] = in_array( $field, $id_fields, true )
+					? array_map( 'absint', $input[ $field ] )
+					: array_map( 'sanitize_text_field', $input[ $field ] );
 			}
 		}
 

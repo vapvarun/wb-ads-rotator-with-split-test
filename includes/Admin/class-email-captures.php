@@ -27,11 +27,41 @@ class Email_Captures {
 
 	/**
 	 * Hook into admin.
+	 *
+	 * @since 3.2.0 Rendered inline on the Settings screen's Tools section for
+	 *              one release; moved to its own submenu (owner decision,
+	 *              card 10343706274) — Tools is demo-data/maintenance
+	 *              utilities, not a list-with-search-and-bulk-actions screen,
+	 *              and Email Captures is advertiser-lead data, so it now
+	 *              sits under Advertisers (see `wbam_admin_menu_section_map`
+	 *              in Pro; falls into the unlabelled catch-all on a
+	 *              FREE-only site).
 	 */
 	public function init() {
-		add_action( 'admin_menu', array( $this, 'register_menu' ) );
+		add_action( 'admin_menu', array( $this, 'add_menu' ) );
 		add_action( 'admin_post_wbam_export_email_captures', array( $this, 'handle_export' ) );
 		add_action( 'admin_post_wbam_delete_email_capture', array( $this, 'handle_delete' ) );
+		add_action( 'admin_init', array( $this, 'handle_bulk_delete' ) );
+		Screen_Options::register( 'wbam-email-captures', 'wbam_email_captures_per_page', self::PER_PAGE );
+	}
+
+	/**
+	 * Register the Email Captures submenu page.
+	 *
+	 * @since 3.2.0
+	 * @return void
+	 */
+	public function add_menu() {
+		add_submenu_page(
+			'edit.php?post_type=wbam-ad',
+			__( 'Email Captures', 'wb-ads-rotator-with-split-test' ),
+			__( 'Email Captures', 'wb-ads-rotator-with-split-test' ),
+			'manage_options',
+			'wbam-email-captures',
+			array( $this, 'render_page' ),
+			// Kept under All Ads / Add New by Admin::reorder_submenu_into_sections().
+			2
+		);
 	}
 
 	/**
@@ -45,167 +75,171 @@ class Email_Captures {
 	}
 
 	/**
-	 * Register the submenu page under the WB Ad Manager menu.
+	 * WHERE clause and values for the list, its total and the export.
+	 *
+	 * @param array<string, mixed> $args search (email or name), ad_id.
+	 * @return array{0: string, 1: array<int, int|string>}
 	 */
-	public function register_menu() {
-		add_submenu_page(
-			'edit.php?post_type=wbam-ad',
-			__( 'Email Captures', 'wb-ads-rotator-with-split-test' ),
-			__( 'Email Captures', 'wb-ads-rotator-with-split-test' ),
-			'manage_options',
-			'wbam-email-captures',
-			array( $this, 'render_page' )
-		);
+	private function where( array $args ) {
+		global $wpdb;
+
+		$where  = array( '1=1' );
+		$values = array();
+
+		if ( ! empty( $args['search'] ) ) {
+			$like     = '%' . $wpdb->esc_like( (string) $args['search'] ) . '%';
+			$where[]  = '( email LIKE %s OR name LIKE %s )';
+			$values[] = $like;
+			$values[] = $like;
+		}
+		if ( ! empty( $args['ad_id'] ) ) {
+			$where[]  = 'ad_id = %d';
+			$values[] = absint( $args['ad_id'] );
+		}
+
+		return array( implode( ' AND ', $where ), $values );
 	}
 
 	/**
-	 * Total number of captures.
+	 * Number of captures matching the filters.
 	 *
+	 * @param array<string, mixed> $args See where().
 	 * @return int
 	 */
-	public function count() {
+	public function count( array $args = array() ) {
 		global $wpdb;
 		$table = $this->table();
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name from $wpdb->prefix.
-		return (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table}" );
+
+		list( $where, $values ) = $this->where( $args );
+		$sql                    = "SELECT COUNT(*) FROM {$table} WHERE {$where}";
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name from $wpdb->prefix; values bound via prepare().
+		return (int) $wpdb->get_var( $values ? $wpdb->prepare( $sql, $values ) : $sql );
 	}
 
 	/**
-	 * A page of captures, newest first.
+	 * A page of captures, newest first unless sorted.
 	 *
-	 * @param int $page     1-based page number.
-	 * @param int $per_page Rows per page.
+	 * @param int   $page     1-based page number.
+	 * @param int   $per_page Rows per page.
+	 * @param array<string, mixed> $args See where(), plus orderby (email|created_at) and order.
 	 * @return array<int, object>
 	 */
-	public function get_page( $page = 1, $per_page = self::PER_PAGE ) {
+	public function get_page( $page = 1, $per_page = self::PER_PAGE, array $args = array() ) {
 		global $wpdb;
 		$table    = $this->table();
 		$page     = max( 1, (int) $page );
-		$per_page = max( 1, min( 200, (int) $per_page ) );
+		$per_page = max( 1, min( 500, (int) $per_page ) );
 		$offset   = ( $page - 1 ) * $per_page;
 
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name from $wpdb->prefix (identifier, not a value; no user input reaches it); LIMIT/OFFSET are prepared below.
+		list( $where, $values ) = $this->where( $args );
+
+		$orderby = isset( $args['orderby'] ) && 'email' === $args['orderby'] ? 'email' : 'id';
+		$order   = isset( $args['order'] ) && 'asc' === strtolower( (string) $args['order'] ) ? 'ASC' : 'DESC';
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter,WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- Custom table name from $wpdb->prefix; allow-listed order; values bound via prepare() as one merged array the sniff cannot count.
 		$rows = $wpdb->get_results(
 			$wpdb->prepare(
 				"SELECT id, ad_id, email, name, ip_address, created_at
 				 FROM {$table}
-				 ORDER BY created_at DESC, id DESC
+				 WHERE {$where}
+				 ORDER BY {$orderby} {$order}
 				 LIMIT %d OFFSET %d",
-				$per_page,
-				$offset
+				array_merge( $values, array( $per_page, $offset ) )
 			)
 		);
-		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		// phpcs:enable
 
 		return is_array( $rows ) ? $rows : array();
 	}
 
 	/**
-	 * Render the admin page.
+	 * Ads that have captures, for the list's ad filter.
+	 *
+	 * @return array<int, string> Ad ID => title.
+	 */
+	public function captured_ads() {
+		global $wpdb;
+		$table = $this->table();
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table name from $wpdb->prefix; one row per ad.
+		$ids = array_map( 'intval', (array) $wpdb->get_col( "SELECT DISTINCT ad_id FROM {$table} WHERE ad_id > 0 LIMIT 200" ) );
+		_prime_post_caches( $ids, false, false );
+
+		$ads = array();
+		foreach ( $ids as $id ) {
+			$ads[ $id ] = get_the_title( $id );
+		}
+		asort( $ads );
+
+		return $ads;
+	}
+
+	/**
+	 * The list and export filters from the request.
+	 *
+	 * @return array{search: string, ad_id: int, orderby: string, order: string}
+	 */
+	public static function request_args() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- read-only list filters; export and delete verify their own nonces.
+		return array(
+			'search'  => isset( $_GET['s'] ) ? trim( sanitize_text_field( wp_unslash( $_GET['s'] ) ) ) : '',
+			'ad_id'   => isset( $_GET['capture_ad'] ) ? absint( $_GET['capture_ad'] ) : 0,
+			'orderby' => isset( $_GET['orderby'] ) ? sanitize_key( wp_unslash( $_GET['orderby'] ) ) : '',
+			'order'   => isset( $_GET['order'] ) ? sanitize_key( wp_unslash( $_GET['order'] ) ) : '',
+		);
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+	}
+
+	/**
+	 * Render the Email Captures list screen: its own `.wrap`/page header,
+	 * search box, and bulk-action list table.
+	 *
+	 * @since 3.2.0 Was embedded inline on the Settings screen's Tools
+	 *              section; moved to its own submenu — see init()'s docblock.
+	 * @return void
 	 */
 	public function render_page() {
 		if ( ! current_user_can( 'manage_options' ) ) {
-			wp_die( esc_html__( 'You do not have permission to view this page.', 'wb-ads-rotator-with-split-test' ) );
+			return;
 		}
 
-		$total       = $this->count();
-		$per_page    = self::PER_PAGE;
-		$total_pages = max( 1, (int) ceil( $total / $per_page ) );
-		$page        = isset( $_GET['paged'] ) ? max( 1, min( $total_pages, absint( $_GET['paged'] ) ) ) : 1; // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only pagination.
-		$rows        = $this->get_page( $page, $per_page );
-
-		$export_url = wp_nonce_url(
-			admin_url( 'admin-post.php?action=wbam_export_email_captures' ),
-			'wbam_export_email_captures'
-		);
+		$table = new Email_Captures_List_Table( $this );
+		$table->prepare_items();
+		$total = $this->count();
 		?>
-		<div class="wrap wbam-admin wbam-email-captures">
+		<div class="wrap wbam-admin">
 			<?php
-			// Every other screen in the plugin renders its heading through
-			// UX::page_header(). This one hand-rolled a wp-heading-inline, so it
-			// was the one screen with WordPress's default heading treatment
-			// sitting next to siblings using the branded one.
 			\WBAM\Admin\UX::page_header(
 				array(
-					'title'   => __( 'Email Captures', 'wb-ads-rotator-with-split-test' ),
-					'desc'    => sprintf(
-						/* translators: %s: number of captured emails */
-						esc_html( _n( '%s captured email address.', '%s captured email addresses.', $total, 'wb-ads-rotator-with-split-test' ) ),
-						esc_html( number_format_i18n( $total ) )
-					),
-					'actions' => $total > 0
-						? '<a href="' . esc_url( $export_url ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Export CSV', 'wb-ads-rotator-with-split-test' ) . '</a>'
-						: '',
+					'title' => __( 'Email Captures', 'wb-ads-rotator-with-split-test' ),
+					'desc'  => __( 'Email addresses visitors left through your Email Capture ads.', 'wb-ads-rotator-with-split-test' ),
 				)
 			);
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only notice after the delete redirect.
+			$deleted = isset( $_GET['deleted'] ) ? absint( $_GET['deleted'] ) : 0;
+			if ( $deleted ) {
+				/* translators: %s: number of deleted captures */
+				echo '<div class="notice notice-success is-dismissible"><p>' . esc_html( sprintf( _n( '%s capture deleted.', '%s captures deleted.', $deleted, 'wb-ads-rotator-with-split-test' ), number_format_i18n( $deleted ) ) ) . '</p></div>';
+			}
 			?>
-
-			<?php if ( empty( $rows ) ) : ?>
-				<div class="notice notice-info inline"><p><?php esc_html_e( 'No email captures yet. Submissions from the Email Capture ad type appear here.', 'wb-ads-rotator-with-split-test' ); ?></p></div>
-			<?php else : ?>
-				<table class="wp-list-table widefat fixed striped">
-					<thead>
-						<tr>
-							<th scope="col"><?php esc_html_e( 'Email', 'wb-ads-rotator-with-split-test' ); ?></th>
-							<th scope="col"><?php esc_html_e( 'Name', 'wb-ads-rotator-with-split-test' ); ?></th>
-							<th scope="col"><?php esc_html_e( 'Ad', 'wb-ads-rotator-with-split-test' ); ?></th>
-							<th scope="col"><?php esc_html_e( 'IP', 'wb-ads-rotator-with-split-test' ); ?></th>
-							<th scope="col"><?php esc_html_e( 'Date', 'wb-ads-rotator-with-split-test' ); ?></th>
-							<th scope="col"><?php esc_html_e( 'Action', 'wb-ads-rotator-with-split-test' ); ?></th>
-						</tr>
-					</thead>
-					<tbody>
-						<?php foreach ( $rows as $row ) : ?>
-							<?php
-							$ad_title   = $row->ad_id ? get_the_title( (int) $row->ad_id ) : '';
-							$delete_url = wp_nonce_url(
-								admin_url( 'admin-post.php?action=wbam_delete_email_capture&id=' . (int) $row->id . '&paged=' . $page ),
-								'wbam_delete_email_capture_' . (int) $row->id
-							);
-							?>
-							<tr>
-								<td><?php echo esc_html( $row->email ); ?></td>
-								<td><?php echo esc_html( $row->name ); ?></td>
-								<td><?php echo $ad_title ? esc_html( $ad_title ) : esc_html( '#' . (int) $row->ad_id ); ?></td>
-								<td><?php echo esc_html( $row->ip_address ); ?></td>
-								<td><?php echo esc_html( $row->created_at ); ?></td>
-								<td>
-									<a href="<?php echo esc_url( $delete_url ); ?>" class="submitdelete" data-wbam-confirm="<?php echo esc_attr__( 'Delete this capture? This cannot be undone.', 'wb-ads-rotator-with-split-test' ); ?>" data-wbam-confirm-tone="danger">
-										<?php esc_html_e( 'Delete', 'wb-ads-rotator-with-split-test' ); ?>
-									</a>
-								</td>
-							</tr>
-						<?php endforeach; ?>
-					</tbody>
-				</table>
-
-				<?php if ( $total_pages > 1 ) : ?>
-					<div class="tablenav bottom">
-						<div class="tablenav-pages">
-							<?php
-							echo wp_kses_post(
-								paginate_links(
-									array(
-										'base'      => add_query_arg( 'paged', '%#%' ),
-										'format'    => '',
-										'current'   => $page,
-										'total'     => $total_pages,
-										'prev_text' => __( '&laquo; Previous', 'wb-ads-rotator-with-split-test' ),
-										'next_text' => __( 'Next &raquo;', 'wb-ads-rotator-with-split-test' ),
-									)
-								)
-							);
-							?>
-						</div>
-					</div>
-				<?php endif; ?>
-			<?php endif; ?>
+			<form method="get">
+				<input type="hidden" name="post_type" value="wbam-ad">
+				<input type="hidden" name="page" value="wbam-email-captures">
+				<?php
+				if ( $total > 0 ) {
+					$table->search_box( __( 'Search captures', 'wb-ads-rotator-with-split-test' ), 'wbam-captures' );
+				}
+				$table->display();
+				?>
+			</form>
 		</div>
 		<?php
 	}
 
 	/**
-	 * admin-post: stream all captures as a CSV download.
+	 * admin-post: stream the filtered captures as a CSV download, 500 rows
+	 * at a time.
 	 */
 	public function handle_export() {
 		if ( ! current_user_can( 'manage_options' ) ) {
@@ -213,38 +247,85 @@ class Email_Captures {
 		}
 		check_admin_referer( 'wbam_export_email_captures' );
 
-		global $wpdb;
-		$table = $this->table();
-
-		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Custom table name from $wpdb->prefix, not user input; full export for the site owner.
-		$rows = $wpdb->get_results( "SELECT ad_id, email, name, ip_address, created_at FROM {$table} ORDER BY created_at DESC, id DESC" );
-		// phpcs:enable
-
 		nocache_headers();
 		header( 'Content-Type: text/csv; charset=utf-8' );
 		header( 'Content-Disposition: attachment; filename="wbam-email-captures-' . gmdate( 'Y-m-d' ) . '.csv"' );
 
-		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.PHP.NoSilencedErrors.Discouraged
+		// phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fopen
 		$out = fopen( 'php://output', 'w' );
-		fputcsv( $out, array( 'Email', 'Name', 'Ad', 'Ad ID', 'IP', 'Date' ) );
+		if ( false === $out ) {
+			exit;
+		}
+		$this->stream_csv( $out, self::request_args() );
+		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closing php://output.
+		exit;
+	}
 
-		if ( is_array( $rows ) ) {
+	/**
+	 * Write the filtered captures to a CSV handle, 500 rows at a time.
+	 *
+	 * @param resource             $handle Writable handle.
+	 * @param array<string, mixed> $args   See get_page().
+	 * @return void
+	 */
+	public function stream_csv( $handle, array $args ) {
+		$date_format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
+		wbam_fputcsv( $handle, array( 'Email', 'Name', 'Ad', 'Ad ID', 'Visitor hash', 'Date' ) ); // IPs are stored only as a one-way hash.
+
+		$page = 1;
+		do {
+			$rows = $this->get_page( $page, 500, $args );
+			_prime_post_caches( array_filter( array_map( 'intval', wp_list_pluck( $rows, 'ad_id' ) ) ), false, false );
 			foreach ( $rows as $row ) {
-				fputcsv(
-					$out,
+				wbam_fputcsv(
+					$handle,
 					array(
 						$row->email,
 						$row->name,
 						$row->ad_id ? get_the_title( (int) $row->ad_id ) : '',
 						(int) $row->ad_id,
 						$row->ip_address,
-						$row->created_at,
+						wbam_format_datetime( $row->created_at, $date_format ),
 					)
 				);
 			}
+			++$page;
+			$fetched = count( $rows );
+		} while ( 500 === $fetched );
+	}
+
+	/**
+	 * Delete bulk-selected captures from the list (GDPR erasure), then
+	 * return to it. Hooked on admin_init: the list form is a GET form, as on
+	 * every WordPress list.
+	 *
+	 * @return void
+	 */
+	public function handle_bulk_delete() {
+		// phpcs:disable WordPress.Security.NonceVerification.Recommended -- gatekeeper; the nonce is checked below.
+		if ( ! isset( $_GET['page'], $_GET['capture_ids'] ) || 'wbam-email-captures' !== $_GET['page'] ) {
+			return;
+		}
+		$action = isset( $_GET['action'] ) && '-1' !== $_GET['action'] ? sanitize_key( wp_unslash( $_GET['action'] ) ) : ( isset( $_GET['action2'] ) ? sanitize_key( wp_unslash( $_GET['action2'] ) ) : '' );
+		// phpcs:enable WordPress.Security.NonceVerification.Recommended
+		if ( 'delete_captures' !== $action ) {
+			return;
+		}
+		if ( ! current_user_can( 'manage_options' ) ) {
+			wp_die( esc_html__( 'You do not have permission to delete captures.', 'wb-ads-rotator-with-split-test' ) );
+		}
+		check_admin_referer( 'bulk-captures' );
+
+		$ids     = array_filter( array_map( 'absint', (array) wp_unslash( $_GET['capture_ids'] ) ) );
+		$deleted = 0;
+		if ( $ids ) {
+			global $wpdb;
+			$table = $this->table();
+			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQL.NotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Custom table; IDs bound via prepare().
+			$deleted = (int) $wpdb->query( $wpdb->prepare( "DELETE FROM {$table} WHERE id IN (" . implode( ',', array_fill( 0, count( $ids ), '%d' ) ) . ')', $ids ) );
 		}
 
-		fclose( $out ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- Closing php://output.
+		wp_safe_redirect( \WBAM\Core\Admin_Links::email_captures( array( 'deleted' => $deleted ) ) );
 		exit;
 	}
 
@@ -267,14 +348,11 @@ class Email_Captures {
 
 		$paged = isset( $_GET['paged'] ) ? absint( $_GET['paged'] ) : 1;
 		wp_safe_redirect(
-			add_query_arg(
+			\WBAM\Core\Admin_Links::email_captures(
 				array(
-					'post_type' => 'wbam-ad',
-					'page'      => 'wbam-email-captures',
-					'paged'     => $paged,
-					'deleted'   => 1,
-				),
-				admin_url( 'edit.php' )
+					'paged'   => $paged,
+					'deleted' => 1,
+				)
 			)
 		);
 		exit;

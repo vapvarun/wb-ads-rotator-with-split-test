@@ -49,4 +49,38 @@ class Test_Submissions_Status_Counts extends Pro_Test_Case {
 		$this->assertSame( array_sum( $parts ), (int) $counts['all'], "The 'all' key is the total; summing it with its parts is what doubled the UI." );
 		$this->assertSame( 3, (int) $counts['all'] );
 	}
+
+	public function test_empty_waiting_view_says_so_and_links_to_all(): void {
+		global $wpdb;
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		set_current_screen( 'wbam-ad_page_wbam-submissions' );
+		$render = static function () {
+			$table = new \WBAM_Pro\Admin\Ad_Submissions_List_Table();
+			ob_start();
+			$table->no_items();
+			return (string) ob_get_clean();
+		};
+		// Nothing at all: the first-run empty state.
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}wbam_ad_submissions" ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
+		$this->assertStringContainsString( 'No ad submissions yet', $render() );
+
+		// Reviewed submissions, none waiting: the default Waiting view says
+		// the queue is empty and links to All (card 10578521932).
+		$user = (int) self::factory()->user->create();
+		$adv  = \WBAM_Pro\Modules\Advertisers\Advertiser_Manager::get_instance()->get_or_create( $user );
+		$wpdb->insert(
+			$wpdb->prefix . 'wbam_ad_submissions',
+			array(
+				'advertiser_id' => (int) $adv->id,
+				'ad_id'         => (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad' ) ),
+				'status'        => 'approved',
+				'submitted_at'  => current_time( 'mysql' ),
+			)
+		);
+		$html = $render();
+		$this->assertStringContainsString( 'Nothing waiting for review', $html );
+		$this->assertStringContainsString( 'status=all', $html );
+		$this->assertStringNotContainsString( 'No ad submissions yet', $html );
+		set_current_screen( 'front' );
+	}
 }

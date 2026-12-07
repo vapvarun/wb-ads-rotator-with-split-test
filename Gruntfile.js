@@ -18,7 +18,8 @@ module.exports = function( grunt ) {
 		clean: {
 			build: [
 				'assets/css/*.min.css',
-				'assets/js/*.min.js'
+				'assets/js/*.min.js',
+				'blocks/*.min.js'
 			]
 		},
 
@@ -54,34 +55,30 @@ module.exports = function( grunt ) {
 					dest: 'assets/js',
 					ext: '.min.js'
 				} ]
+			},
+			// The block editor script is a plain file with no build pipeline
+			// (see includes/Modules/Blocks/class-block-registry.php) but is
+			// still routed through wbam_asset_url(), so it needs the same
+			// SCRIPT_DEBUG-off .min sibling as everything under assets/js.
+			blocks: {
+				files: [ {
+					expand: true,
+					cwd: 'blocks',
+					src: [ '*.js', '!*.min.js' ],
+					dest: 'blocks',
+					ext: '.min.js'
+				} ]
 			}
 		},
 
-		// Generate POT file.
-		makepot: {
-			target: {
-				options: {
-					domainPath: '/languages',
-					exclude: [
-						'node_modules/.*',
-						'vendor/.*',
-						'dist/.*',
-						'tests/.*'
-					],
-					mainFile: 'wb-ads-rotator-with-split-test.php',
-					potFilename: 'wb-ads-rotator-with-split-test.pot',
-					potHeaders: {
-						poedit: true,
-						'x-poedit-keywordslist': true,
-						'Report-Msgid-Bugs-To': 'https://wbcomdesigns.com/support/',
-						'Last-Translator': 'Wbcom Designs <developer@wbcomdesigns.com>',
-						'Language-Team': 'Wbcom Designs <developer@wbcomdesigns.com>'
-					},
-					type: 'wp-plugin',
-					updateTimestamp: true
-				}
-			}
-		},
+		// No makepot task. wp i18n make-pot is the ONLY .pot generator -
+		// grunt-wp-i18n scanned PHP only and would silently drop every
+		// block-editor string. Regenerate the .pot and commit it before a release.
+
+		// No copy/compress dist task on purpose. The release zip is built by
+		// bin/build-release.sh (git archive of the committed tree, minus
+		// .distignore) or bin/build-zips.sh, both reading .distignore - the one
+		// list of what ships.
 
 		// Watch for changes.
 		watch: {
@@ -91,15 +88,18 @@ module.exports = function( grunt ) {
 			},
 			js: {
 				files: [ 'assets/js/*.js', '!assets/js/*.min.js' ],
-				tasks: [ 'uglify' ]
+				tasks: [ 'uglify:target' ]
+			},
+			blocks: {
+				files: [ 'blocks/*.js', '!blocks/*.min.js' ],
+				tasks: [ 'uglify:blocks' ]
 			}
 		}
 	} );
 
 	// Register tasks.
 	grunt.registerTask( 'minify', [ 'cssmin', 'uglify' ] );
-	grunt.registerTask( 'i18n', [ 'makepot' ] );
-	grunt.registerTask( 'build', [ 'clean:build', 'minify', 'makepot' ] );
+	grunt.registerTask( 'build', [ 'clean:build', 'minify' ] );
 	grunt.registerTask( 'default', [ 'build' ] );
 
 	// Release zip: bin/build-release.sh (WordPress.org folder standard).

@@ -25,7 +25,10 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Formatter {
 
 	/**
-	 * Default currency symbols.
+	 * Symbol for each currency the site can pick. The symbol always follows
+	 * the currency code (owner decision 2026-10-03); a site that wants
+	 * another uses the wbam_currency_symbol filter. Codes not listed show
+	 * as the code itself ("CHF 10.00").
 	 *
 	 * @var array
 	 */
@@ -33,12 +36,41 @@ class Formatter {
 		'USD' => '$',
 		'EUR' => '€',
 		'GBP' => '£',
-		'INR' => '₹',
-		'AUD' => 'A$',
 		'CAD' => 'C$',
+		'AUD' => 'A$',
+		'NZD' => 'NZ$',
 		'JPY' => '¥',
+		'CHF' => 'CHF ',
+		'INR' => '₹',
 		'CNY' => '¥',
+		'SGD' => 'S$',
+		'HKD' => 'HK$',
+		'SEK' => 'kr ',
+		'NOK' => 'kr ',
+		'DKK' => 'kr ',
+		'MXN' => 'MX$',
+		'BRL' => 'R$',
+		'PLN' => 'zł ',
+		'CZK' => 'Kč ',
+		'ZAR' => 'R ',
 	);
+
+	/**
+	 * The site's currency code. USD unless an add-on (Pro's Credits
+	 * setting) says otherwise through the wbam_currency_code filter.
+	 *
+	 * @since 3.2.0
+	 * @return string Upper-case ISO 4217 code.
+	 */
+	public static function site_currency() {
+		/**
+		 * Filter the site's currency code.
+		 *
+		 * @since 3.2.0
+		 * @param string $currency ISO 4217 code.
+		 */
+		return strtoupper( (string) apply_filters( 'wbam_currency_code', 'USD' ) );
+	}
 
 	/**
 	 * Format currency amount.
@@ -57,12 +89,11 @@ class Formatter {
 	/**
 	 * Get currency symbol.
 	 *
-	 * Uses filter hook so PRO plugin can override with settings.
-	 *
-	 * @param string $currency Currency code.
+	 * @param string $currency Currency code; the site currency when empty.
 	 * @return string Currency symbol.
 	 */
-	public static function get_currency_symbol( $currency = 'USD' ) {
+	public static function get_currency_symbol( $currency = '' ) {
+		$currency       = '' === $currency ? self::site_currency() : strtoupper( $currency );
 		$default_symbol = isset( self::$currency_symbols[ $currency ] )
 			? self::$currency_symbols[ $currency ]
 			: $currency . ' ';
@@ -114,7 +145,7 @@ class Formatter {
 	/**
 	 * Format a date.
 	 *
-	 * @param string|int $date   Date string or timestamp.
+	 * @param string|int $date   A site-calendar 'Y-m-d', a stored UTC moment, or a Unix timestamp.
 	 * @param string     $format Date format (default: WordPress date format).
 	 * @return string Formatted date.
 	 */
@@ -123,18 +154,18 @@ class Formatter {
 			$format = get_option( 'date_format' );
 		}
 
-		$timestamp = is_numeric( $date ) ? (int) $date : strtotime( (string) $date );
-		if ( false === $timestamp ) {
-			return '';
+		if ( is_numeric( $date ) ) {
+			return wbam_format_datetime( gmdate( 'Y-m-d H:i:s', (int) $date ), $format );
 		}
 
-		return date_i18n( $format, $timestamp );
+		// A bare 'Y-m-d' is a site-calendar day; anything longer is a stored UTC moment.
+		return 10 === strlen( trim( (string) $date ) ) ? wbam_format_day( $date, $format ) : wbam_format_datetime( $date, $format );
 	}
 
 	/**
 	 * Format a datetime.
 	 *
-	 * @param string|int $datetime DateTime string or timestamp.
+	 * @param string|int $datetime A stored UTC moment or a Unix timestamp.
 	 * @param string     $format   DateTime format (default: WordPress datetime format).
 	 * @return string Formatted datetime.
 	 */
@@ -143,12 +174,7 @@ class Formatter {
 			$format = get_option( 'date_format' ) . ' ' . get_option( 'time_format' );
 		}
 
-		$timestamp = is_numeric( $datetime ) ? (int) $datetime : strtotime( (string) $datetime );
-		if ( false === $timestamp ) {
-			return '';
-		}
-
-		return date_i18n( $format, $timestamp );
+		return wbam_format_datetime( is_numeric( $datetime ) ? gmdate( 'Y-m-d H:i:s', (int) $datetime ) : $datetime, $format );
 	}
 
 	/**

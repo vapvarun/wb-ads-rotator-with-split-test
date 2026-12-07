@@ -193,23 +193,30 @@ class First_Install_Pointers {
 			'sizing_section'  => array(
 				'target'  => '.wbam-sizing-section',
 				'title'   => esc_html__( 'Pick how this ad is sized', 'wb-ads-rotator-with-split-test' ),
-				'content' => esc_html__( 'Responsive ads fill any slot. Fixed-size ads only render where the size matches. The system auto-filters placements below based on your choice.', 'wb-ads-rotator-with-split-test' ),
+				'content' => esc_html__( 'Responsive ads fill any placement. Fixed-size ads only render where the size matches. The system auto-filters placements below based on your choice.', 'wb-ads-rotator-with-split-test' ),
 				'edge'    => 'top',
 				'align'   => 'left',
 			),
 			'priority_slider' => array(
-				'target'  => '#wbam_priority',
+				'target'  => '#wbam-ad-status .wbam-priority-field',
 				'title'   => esc_html__( 'Priority controls your win share', 'wb-ads-rotator-with-split-test' ),
-				'content' => esc_html__( 'When multiple ads compete for the same slot, higher priority wins a bigger share. Default is 5. Live hint below shows the exact win percentage in a three-way tie.', 'wb-ads-rotator-with-split-test' ),
-				'edge'    => 'top',
-				'align'   => 'left',
+				'content' => esc_html__( 'When multiple ads compete for the same placement, higher priority wins a bigger share. Default is 5. Live hint below shows the exact win percentage in a three-way tie.', 'wb-ads-rotator-with-split-test' ),
+				// The slider sits in the narrow sidebar: opening above or
+				// below it covered the On/Off options or Max Views (matrix
+				// A18). 'right' opens the box to the left of the priority
+				// row, over the wide main column, so no sidebar field is hidden.
+				'width'   => 260,
+				'edge'    => 'right',
+				'align'   => 'middle',
 			),
 			'placement_cards' => array(
-				'target'  => '.wbam-placement-options',
-				'title'   => esc_html__( 'Where your ad can render', 'wb-ads-rotator-with-split-test' ),
-				'content' => esc_html__( 'These are the placement slots this ad qualifies for. Pick one or more. The rotation engine will decide which slot fires on each page load.', 'wb-ads-rotator-with-split-test' ),
-				'edge'    => 'top',
-				'align'   => 'left',
+				'target'      => '.wbam-placement-options',
+				'title'       => esc_html__( 'Where your ad can render', 'wb-ads-rotator-with-split-test' ),
+				'content'     => esc_html__( 'Tick every place this ad should show. It shows in each one you tick, sharing the spot with any other ad there.', 'wb-ads-rotator-with-split-test' ),
+				'edge'        => 'top',
+				'align'       => 'left',
+				// It opens over the checkboxes it describes; they stay clickable.
+				'passthrough' => true,
 			),
 		);
 	}

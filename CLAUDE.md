@@ -8,7 +8,7 @@
 **Plugin Name:** WB Ads Rotator with Split Test (FREE)
 **Slug:** `wb-ads-rotator-with-split-test`
 **Main File:** `wb-ads-rotator-with-split-test.php`
-**Current Stable:** `3.1.2` (free + Pro share one version number and release together)
+**Current Stable:** `3.1.2`, with `3.2.0` in development (free + Pro share one version number and release together)
 **Type:** WordPress Plugin (Free — paired with `wb-ad-manager-pro`)
 
 Ad rotation + A/B split-test plugin. Renamed from the legacy `buddypress-ads-rotator` plugin. **The old directory layout (`admin/`, `public/`, `buddypress-ads-rotator.php`) no longer exists** — everything is now under `includes/` with PSR-like class organization.
@@ -79,7 +79,7 @@ Push gates:
 1. Pick bugs from **Bugs** column — filter by `[Free]` prefix for this plugin
 2. Validate fix locally + Playwright screenshot
 3. Add comment with fix details to card
-4. Push changes to git (`2.8.1` dev branch)
+4. Push changes to git (current dev branch, e.g. `3.2.0`)
 5. Move card to **Ready for Testing**
 
 ---
@@ -115,8 +115,7 @@ wb-ads-rotator-with-split-test/
 | Branch | Purpose |
 |--------|---------|
 | `main` | Stable, latest release |
-| `2.8.1` | Current dev branch (latest) |
-| `2.8.0`, `2.7.0`, `2.6.1`, `2.5.0` | Historical release branches |
+| `3.2.0` | Current dev branch; free and Pro use the same branch name |
 
 ---
 
@@ -126,10 +125,10 @@ wb-ads-rotator-with-split-test/
 
 ### Quick Reference
 - **Text domain:** `wb-ads-rotator-with-split-test`
-- **CSS prefix:** `.wbarst-` (BEM-lite)
-- **JS namespace:** `wbARST` / `window.wbARST`
-- **REST namespace:** `wb-ads/v1`
-- **DB prefix:** `wbarst_` / option prefix `wb_ads_rotator_`
+- **CSS prefix:** `.wbam-` (BEM-lite)
+- **JS globals:** `wbam*` objects via `wp_localize_script` (e.g. `wbamPartnership`, `wbamFormatData`)
+- **REST namespace:** `wbam/v1`
+- **DB prefix:** `wbam_` (DB version `1.9.0`) / main option `wbam_settings`, other options `wbam_*`
 - **Escaping:** `esc_html()`, `esc_attr()`, `esc_url()`, `wp_kses_post()` on ALL output
 - **Sanitization:** `sanitize_text_field( wp_unslash( $_REQUEST['...'] ) )` — never raw `$_REQUEST`
 - **Capability checks:** `current_user_can()` required on every AJAX/REST handler
@@ -156,6 +155,13 @@ Pro (`wb-ad-manager-pro`) adds: classifieds, advertiser portal, **credits/wallet
 
 ---
 
+## Journeys first: QA and developer self-check (owner, 6 Dec 2026)
+
+- QA and developer self-checks start at `docs/qa/JOURNEYS.md` (the same file in Free and Pro), not at the card. Cards are checked inside the journey they belong to.
+- Ready for Testing needs the card's named journey re-walked as its persona from a brand-new $0 account, in every pricing type the change touches (one-time, per click, per 1,000 views), in the browser at 1440 and 390. Seeded accounts with money never replace that walk.
+- Every bounce or escape adds, in the same fix, a step tagged `card:<id>` in its journey file and a row in `audit/escapes.json`.
+- `composer qa:journey-book` (`bin/check-journey-book.php`, the same file in both repos) keeps the book, the journey files, the coverage matrix, CORE_PATHS.md, escapes.json and the Free/Pro pair in step. It runs in the pre-push gate, CI and Pro's `bin/release-gate.sh`; never bypass it.
+
 ## Verify-Per-Item Rule
 
 Every plan item touching frontend/CSS/templates MUST be browser-verified before marked done:
@@ -170,7 +176,13 @@ Code quality checks (WPCS/PHPStan/PHPUnit) passing ≠ feature done.
 
 ## Release Workflow
 
-Use `/wp-plugin-release` when ready to ship. Build output goes to `build/` (gitignored; `distignore` controls what ships).
+Use `/wp-plugin-release` when ready to ship. Build output goes to `dist/` (gitignored; `.distignore` controls what ships).
+
+**`bash bin/build-release.sh`** (`npm run dist`) is the one release command, the Wbcom standard build for WordPress.org plugins. It zips the committed tree (`git archive HEAD`) minus `.distignore` into `dist/wb-ads-rotator-with-split-test-<version>.zip`, so the zip always equals the repo, and enforces the WordPress.org folder lock (zip folder = the `wb-ads-rotator-with-split-test` slug, checked again in CI by `.github/workflows/wporg-folder-lock.yml`), no plain-text PHP, and no dev files.
+
+Because it ships only what is committed, regenerate and commit the generated files first: `npx grunt minify` (`.min.css`/`.min.js`, including `blocks/`), `npx rtlcss` for any stylesheet with an `-rtl.css` sibling, and `wp i18n make-pot . languages/wb-ads-rotator-with-split-test.pot` (the ONLY .pot generator: PHP + JS + `block.json`). The hooks gate (`bash bin/check-hooks-documented.sh`) runs in the pre-push gate and `bin/local-ci.sh`.
+
+**Functionality catalog.** Every admin screen, REST route, shortcode, block, widget, AJAX/admin-post handler, cron job, post type, taxonomy, placement, ad type and email belongs to a feature row in `docs/qa/FUNCTIONALITY_CATALOG.md` (Pro: its own copy). Add or remove the row in the same change that adds or removes the surface. `wp --exec='define("WP_ADMIN", true);' eval-file bin/qa-catalog-check.php` (on a site with Free + Pro active) must print "Every surface is in a catalog" before a release. Independent audits follow `docs/qa/AUDIT_PROTOCOL.md`.
 
 **Release discipline** (from global memory):
 - `distignore` is plugin-root-relative
@@ -198,7 +210,7 @@ composer journeys            # run all (needs reachable $LOCAL_CI_SITE_URL)
 
 When a bug is fixed, add a journey for it under the appropriate sub-directory. The journey IS the regression test. See `audit/journeys/README.md` and `audit/journeys/.template.md`.
 
-**Note:** This plugin's local-CI gate is `composer verify-no-test` (driven by `bin/git-hooks/pre-push`), NOT the skill's default `composer ci:no-journeys`. The skill's default `bin/local-ci.sh` was intentionally NOT installed because the existing `verify-no-test` chain (lint + phpstan + arch-checks + plugincheck + verify-flow) is more comprehensive than the skill's template. Journeys are wired as a separate composer script and can be invoked manually.
+**Note:** The pre-push gate is `composer verify-no-test` (driven by `bin/git-hooks/pre-push`). `bin/local-ci.sh` (same shape as Pro's) runs every local check in one go: PHP lint, WPCS, PHPStan, PHPUnit when `WP_TESTS_DIR` is set, hooks, journey book, time standard, arch checks, manifest and journeys. `bin/build-release.sh` builds the release zip. Release-gate and security-sweep triage lives in `audit/security/<version>.md`.
 
 ## Recent changes
 

@@ -30,6 +30,16 @@ class Placement_Engine {
 	use Singleton;
 
 	/**
+	 * Delivery tiers. A slot goes to the highest tier that has an eligible,
+	 * renderable ad; lower tiers only fill slots nothing above can serve.
+	 * Pro marks advertiser and campaign ads as paid. Filter
+	 * `wbam_ad_delivery_tier` to change an ad's tier.
+	 */
+	const TIER_SAMPLE = 0;
+	const TIER_HOUSE  = 10;
+	const TIER_PAID   = 20;
+
+	/**
 	 * Registered placements.
 	 *
 	 * @var array
@@ -55,6 +65,25 @@ class Placement_Engine {
 	private $rendered_ad_ids = array();
 
 	/**
+	 * Ads a placement may repeat this request, keyed by placement then ad ID.
+	 *
+	 * The page cap is for variety, never for leaving a paid slot empty: a
+	 * placement first picks an ad the page has not shown yet, and only when
+	 * every eligible ad already showed does it repeat one (QA + owner,
+	 * card 10469873408).
+	 *
+	 * @var array<string,array<int,bool>>
+	 */
+	private $repeat_allowed = array();
+
+	/**
+	 * True while a placement re-runs its draw allowing repeats.
+	 *
+	 * @var bool
+	 */
+	private $ignore_page_cap = false;
+
+	/**
 	 * Initialize.
 	 */
 	public function init() {
@@ -67,15 +96,18 @@ class Placement_Engine {
 			}
 		}
 
-		// Clear placement cache when ads are saved/updated/deleted.
+		// The placement reads are keyed on the posts and wbam_ads last_changed
+		// tokens, which core moves on every post, status and meta write; a
+		// save also moves ours for listeners that read it.
 		add_action( 'wbam_save_ad_meta', array( $this, 'clear_placement_cache' ) );
-		add_action( 'delete_post', array( $this, 'maybe_clear_cache_on_delete' ) );
-		add_action( 'trashed_post', array( $this, 'maybe_clear_cache_on_delete' ) );
-		// Restoring from trash must invalidate too, or the restored ad stays
-		// out of rotation for up to the 5-minute cache TTL. Mirrors the same
-		// hook on the ad-count cache (Plugin::init_hooks()).
-		add_action( 'untrashed_post', array( $this, 'maybe_clear_cache_on_delete' ) );
 
+		/**
+		 * Fires once the placement engine has registered its built-in ad
+		 * types and placements and is ready to serve ads.
+		 *
+		 * @since 3.2.0
+		 * @param Placement_Engine $engine The placement engine instance.
+		 */
 		do_action( 'wbam_placements_init', $this );
 	}
 
@@ -89,6 +121,14 @@ class Placement_Engine {
 		$this->register_ad_type( new AdSense_Ad() );
 		$this->register_ad_type( new Email_Capture_Ad() );
 
+		/**
+		 * Fires after the built-in ad types are registered. Call
+		 * `$engine->register_ad_type( new My_Ad_Type() )` here to add a
+		 * custom ad type; `My_Ad_Type` must implement `Ad_Type_Interface`.
+		 *
+		 * @since 3.2.0
+		 * @param Placement_Engine $engine The placement engine instance.
+		 */
 		do_action( 'wbam_register_ad_types', $this );
 	}
 
@@ -104,10 +144,27 @@ class Placement_Engine {
 		$this->register_placement( new Widget_Placement() );
 		$this->register_placement( new Before_Archive_Placement() );
 		$this->register_placement( new After_Archive_Placement() );
+		$this->register_placement( new Between_Posts_Placement() );
 		$this->register_placement( new Sticky_Placement() );
 		$this->register_placement( new Popup_Placement() );
 		$this->register_placement( new Comment_Placement() );
 
+		// The owner's own placements ("Top Sidebar"), stored in wbam_settings.
+		foreach ( Slot_Placement::stored() as $slug => $slot ) {
+			$this->register_placement( new Slot_Placement( $slug, $slot['name'], $slot['shape'] ) );
+		}
+
+		/**
+		 * Fires after the built-in placements are registered. Call
+		 * `$engine->register_placement( new My_Placement() )` here to add a
+		 * custom placement; `My_Placement` must implement
+		 * `Placement_Interface`. Placements registered after `init` (id est
+		 * after `wbam_placements_init` has fired) still register
+		 * immediately - see `register_placement()`.
+		 *
+		 * @since 3.2.0
+		 * @param Placement_Engine $engine The placement engine instance.
+		 */
 		do_action( 'wbam_register_placements', $this );
 	}
 
@@ -235,6 +292,41 @@ class Placement_Engine {
 	}
 
 	/**
+	 * A placement group's heading. Group ids are raw keys ('buddypress',
+	 * 'advanced'); owners see names ('BuddyPress', 'Overlay').
+	 *
+	 * @since 3.2.0
+	 * @param string $group Group id from Placement_Interface::get_group().
+	 * @return string
+	 */
+	public static function group_label( $group ) {
+		$labels = array(
+			'wordpress'  => __( 'WordPress', 'wb-ads-rotator-with-split-test' ),
+			'advanced'   => __( 'Overlay', 'wb-ads-rotator-with-split-test' ),
+			'content'    => __( 'Comments', 'wb-ads-rotator-with-split-test' ),
+			'buddypress' => __( 'BuddyPress', 'wb-ads-rotator-with-split-test' ),
+			'bbpress'    => __( 'bbPress', 'wb-ads-rotator-with-split-test' ),
+			'jetonomy'   => __( 'Jetonomy', 'wb-ads-rotator-with-split-test' ),
+		);
+		$key    = strtolower( (string) $group );
+
+		return $labels[ $key ] ?? ucfirst( (string) $group );
+	}
+
+	/**
+	 * A placement group's heading in sentence case ("WordPress placements"),
+	 * the one heading for the ad editor and the package form (card 10578792825).
+	 *
+	 * @since 3.2.0
+	 * @param string $group Group slug.
+	 * @return string
+	 */
+	public static function group_heading( $group ) {
+		/* translators: %s: placement group name, e.g. "WordPress" or "BuddyPress" */
+		return sprintf( __( '%s placements', 'wb-ads-rotator-with-split-test' ), self::group_label( $group ) );
+	}
+
+	/**
 	 * get_selectable_placements() grouped by Placement_Interface::get_group().
 	 *
 	 * @since 2.11.0
@@ -272,11 +364,13 @@ class Placement_Engine {
 			return array();
 		}
 
-		// Try to get cached ad IDs for this placement.
-		$cache_key = 'wbam_placement_ads_' . sanitize_key( $placement_id );
-		$ad_ids    = wp_cache_get( $cache_key, 'wbam' );
+		// Cached ad IDs for this placement. The key carries the posts token
+		// (core moves it on any post, status or meta write) and the wbam_ads
+		// token (moved on every serving change), so a stale list never serves.
+		$cache_key = 'placement_ads_' . sanitize_key( $placement_id ) . ':' . wp_cache_get_last_changed( 'posts' ) . ':' . wp_cache_get_last_changed( \WBAM\Core\Ad_Serving::GROUP );
+		$ad_ids    = wp_cache_get( $cache_key, \WBAM\Core\Ad_Serving::GROUP, false, $found );
 
-		if ( false === $ad_ids ) {
+		if ( ! $found ) {
 			// Use a more precise LIKE pattern for serialized data.
 			// Format: s:X:"placement_id"; where X is the string length.
 			$serialized_pattern = sprintf( 's:%d:"%s"', strlen( $placement_id ), $placement_id );
@@ -302,9 +396,23 @@ class Placement_Engine {
 
 			$ad_ids = get_posts( $args );
 
-			// Cache for 5 minutes. Invalidated on ad save via clear_placement_cache().
-			wp_cache_set( $cache_key, $ad_ids, 'wbam', 5 * MINUTE_IN_SECONDS );
+			// The TTL is only a backstop: the tokens in the key do the invalidation.
+			wp_cache_set( $cache_key, $ad_ids, \WBAM\Core\Ad_Serving::GROUP, HOUR_IN_SECONDS );
 		}
+
+		// One meta query for every candidate instead of one per ad below.
+		update_postmeta_cache( $ad_ids );
+
+		/**
+		 * Fires with a placement's candidate ads before each one is checked,
+		 * so an extension can batch-load what its `wbam_should_display_ad`
+		 * callback needs in one query instead of one per ad.
+		 *
+		 * @since 3.2.0
+		 * @param int[]  $ad_ids       Candidate ad IDs.
+		 * @param string $placement_id Placement ID.
+		 */
+		do_action( 'wbam_placement_candidates', $ad_ids, $placement_id );
 
 		// Filter through targeting engine and verify exact placement match.
 		$targeting = Targeting_Engine::get_instance();
@@ -312,17 +420,21 @@ class Placement_Engine {
 
 		// Phase D of the format-aware matching plan: drop ads whose
 		// declared format doesn't match this placement's accepted list.
-		// Feature-flagged via the `wbam_format_matching_enabled` option
+		// Feature-flagged via Ad Display > Placements > Format matching
 		// so sites opt in after they've had a chance to review the
 		// backfilled formats on their existing ads. Filterable for
 		// A/B testing and per-env control.
-		$enforce_format = (bool) apply_filters(
-			'wbam_enforce_format_matching',
-			(bool) get_option( 'wbam_format_matching_enabled', false ),
-			$placement_id
-		);
+		$enforce_format = \WBAM\Core\Settings_Helper::format_matching_enforced( $placement_id );
+
+		// The setup wizard's sample ads are a preview for the owner: people who
+		// can edit ads see them, visitors and members never do (card 10578437010).
+		$can_preview_samples = current_user_can( 'edit_posts' );
 
 		foreach ( $ad_ids as $ad_id ) {
+			if ( ! $can_preview_samples && get_post_meta( $ad_id, '_wbam_sample_ad', true ) ) {
+				continue;
+			}
+
 			// Some ad types are not served through placements at all - a video
 			// ad is played in-stream by the host plugin, never painted into a
 			// header or sidebar. The ad edit screen has said so since 2.11.1
@@ -350,67 +462,126 @@ class Placement_Engine {
 			}
 		}
 
-		// Sort filtered ads by priority (higher priority first).
+		/**
+		 * Filter the ads eligible for a placement, before a winner is picked.
+		 *
+		 * Eligibility rules that depend on the placement belong here, not on
+		 * `wbam_ads_for_placement`: dropping the winner after the draw blanks
+		 * the slot instead of letting the next eligible ad fill it.
+		 *
+		 * @since 3.2.0
+		 * @param int[]  $filtered     Ad IDs that passed targeting.
+		 * @param string $placement_id Placement ID.
+		 */
+		$filtered = array_values( (array) apply_filters( 'wbam_ads_eligible_for_placement', $filtered, $placement_id ) );
+
+		// Delivery tier first (paid, then house, then sample), then priority.
+		$tiers = array();
+		foreach ( $filtered as $ad_id ) {
+			$tiers[ $ad_id ] = $this->get_delivery_tier( $ad_id, $placement_id );
+		}
+
+		// An AMP page this plugin cannot detect cannot count views, so a paid
+		// ad would be delivered unbilled: serve house ads only there.
+		if ( 'unknown' === \WBAM\Frontend\Frontend::amp_state() ) {
+			$tiers    = array_filter(
+				$tiers,
+				static function ( $tier ) {
+					return $tier < self::TIER_PAID;
+				}
+			);
+			$filtered = array_keys( $tiers );
+		}
+
 		usort(
 			$filtered,
-			function ( $a, $b ) {
+			function ( $a, $b ) use ( $tiers ) {
+				if ( $tiers[ $a ] !== $tiers[ $b ] ) {
+					return $tiers[ $b ] - $tiers[ $a ];
+				}
+
+				// Default priority is 5 if not set. Higher priority first.
 				$priority_a = (int) get_post_meta( $a, '_wbam_priority', true );
 				$priority_b = (int) get_post_meta( $b, '_wbam_priority', true );
 
-				// Default priority is 5 if not set.
-				$priority_a = $priority_a ? $priority_a : 5;
-				$priority_b = $priority_b ? $priority_b : 5;
-
-				// Higher priority first (descending).
-				return $priority_b - $priority_a;
+				return ( $priority_b ? $priority_b : 5 ) - ( $priority_a ? $priority_a : 5 );
 			}
 		);
 
-		// Slot policy: fixed-inventory placements render AT MOST ONE ad
-		// per hook invocation. When multiple advertisers target the same
-		// slot, we pick a weighted-random winner rather than stacking
-		// every creative (which would give one advertiser visibility and
-		// the other a pixel below them — not what either of them paid
-		// for). Rotation honors the ad priority weight already set on
-		// each creative.
-		//
-		// Placements that legitimately render multiple ads per page
-		// (widget areas, between_replies with frequency counters) can
-		// opt out per-placement via the wbam_placement_render_mode filter
-		// returning 'stack' for their slug.
+		/**
+		 * Filter the render mode for a placement.
+		 *
+		 * Slot policy: a rotating placement shows `wbam_placement_ad_count`
+		 * ads per load (one by default), never every creative that targets
+		 * it. Placements that legitimately render every eligible ad can opt
+		 * out per-placement by returning 'stack' for their slug.
+		 *
+		 * @since 2.7.0
+		 * @param string $render_mode  'rotate' (default) or 'stack'.
+		 * @param string $placement_id Placement slug being rendered.
+		 */
 		$render_mode = apply_filters( 'wbam_placement_render_mode', 'rotate', $placement_id );
 
-		if ( 'rotate' === $render_mode && count( $filtered ) > 1 ) {
-			$frequency = Frequency_Manager::get_instance();
+		/**
+		 * Filter how many ads a rotating placement shows per page load.
+		 * Pro's "Max ads at once" column on the Placements matrix sets it.
+		 *
+		 * @since 3.2.0
+		 * @param int    $count        Ads to show; 0 shows every eligible ad.
+		 * @param string $placement_id Placement ID.
+		 */
+		$count = max( 0, (int) apply_filters( 'wbam_placement_ad_count', 1, $placement_id ) );
 
-			// Phase I.1 fill-fallback: keep the slot full when the
-			// weighted winner can't actually render right now (already
-			// shown elsewhere on this page via the per-creative cap,
-			// or filtered out by some other layer that returns empty).
-			// Drop the unrenderable winner from the pool and pick the
-			// next weighted winner. Continue until either an ad clears
-			// or the pool is exhausted (slot empty as last resort,
-			// same as before — but only after every option is tried).
-			$pool   = array_values( array_unique( array_map( 'intval', $filtered ) ) );
-			$winner = null;
+		if ( count( $filtered ) > 1 ) {
+			// Higher tiers take the places first; a lower tier only fills
+			// places nothing above can serve. Rotate draws up to $count
+			// winners, stack keeps every ad of the top tier that can serve.
+			$pools = array();
+			foreach ( $filtered as $ad_id ) {
+				$pools[ $tiers[ $ad_id ] ][] = (int) $ad_id;
+			}
+			krsort( $pools );
 
-			while ( ! empty( $pool ) ) {
-				$candidate = $frequency->get_weighted_random( $pool );
-				if ( null === $candidate ) {
-					break;
-				}
+			$winners = array();
+			foreach ( $pools as $tier => $pool ) {
+				$pool = array_values( array_unique( $pool ) );
 
-				if ( ! $this->ad_is_renderable( (int) $candidate ) ) {
-					$pool = array_values( array_diff( $pool, array( (int) $candidate ) ) );
+				if ( 'rotate' !== $render_mode ) {
+					$winners = array_values( array_filter( $pool, array( $this, 'ad_is_renderable' ) ) );
+					if ( $winners ) {
+						break;
+					}
 					continue;
 				}
 
-				$winner = (int) $candidate;
-				break;
+				$open = $count ? $count - count( $winners ) : -1;
+				while ( $pool && 0 !== $open ) {
+					$pick = $this->pick_winner( $pool, $placement_id, (int) $tier );
+					if ( null === $pick ) {
+						break;
+					}
+					$winners[] = $pick;
+					$pool      = array_values( array_diff( $pool, array( $pick ) ) );
+					--$open;
+				}
+				if ( 0 === $open ) {
+					break;
+				}
 			}
 
-			$filtered = null === $winner ? array() : array( $winner );
+			$filtered = $winners;
+
+			// Every eligible ad already showed on this page: repeat one
+			// rather than leave the slot empty.
+			if ( empty( $filtered ) && ! $this->ignore_page_cap ) {
+				$this->ignore_page_cap = true;
+				$filtered              = $this->get_ads_for_placement( $placement_id );
+				$this->ignore_page_cap = false;
+				return $this->allow_repeats( $placement_id, $filtered );
+			}
 		}
+
+		$filtered = $this->allow_repeats( $placement_id, $filtered );
 
 		/**
 		 * Filter the ads returned for a placement.
@@ -421,6 +592,202 @@ class Placement_Engine {
 		 * @param array  $ad_ids       Original array of ad IDs before targeting.
 		 */
 		return apply_filters( 'wbam_ads_for_placement', $filtered, $placement_id, $ad_ids );
+	}
+
+	/**
+	 * Mark the selected ads that already showed on this page as allowed to
+	 * repeat in this placement. Selection only keeps such an ad when the
+	 * placement has no unshown alternative (the single-candidate case or the
+	 * repeat fallback above), so this never trades variety for a repeat.
+	 *
+	 * @param string $placement_id Placement ID.
+	 * @param int[]  $ad_ids       Selected ad IDs.
+	 * @return int[] The same IDs.
+	 */
+	private function allow_repeats( $placement_id, $ad_ids ) {
+		foreach ( (array) $ad_ids as $ad_id ) {
+			if ( isset( $this->rendered_ad_ids[ (int) $ad_id ] ) ) {
+				$this->repeat_allowed[ (string) $placement_id ][ (int) $ad_id ] = true;
+			}
+		}
+		return $ad_ids;
+	}
+
+	/**
+	 * The real pixel size of a responsive ad whose size is known: a format
+	 * with fixed dimensions, the width and height stored when the image was
+	 * uploaded, or the uploaded image's own size. A responsive ad stores
+	 * the "responsive" format, which has no dimensions, so without this the
+	 * slot reserved the placement's tallest shape (QA bounce, card
+	 * 10469873337).
+	 *
+	 * @param int    $ad_id Ad ID.
+	 * @param string $type  Ad type.
+	 * @return array{width:int, height:int} Zeros when unknown.
+	 */
+	private function known_size( $ad_id, $type ) {
+		$dims = \WBAM\Core\Ad_Formats::get_resolved_dimensions( $ad_id );
+		if ( ! $dims['width'] || ! $dims['height'] ) {
+			$dims = \WBAM\Core\Ad_Formats::get_ad_dimensions( $ad_id );
+		}
+		if ( ( ! $dims['width'] || ! $dims['height'] ) && 'image' === $type ) {
+			$data     = (array) get_post_meta( $ad_id, '_wbam_ad_data', true );
+			$image_id = ! empty( $data['image_id'] ) ? (int) $data['image_id'] : ( ! empty( $data['image_url'] ) ? attachment_url_to_postid( (string) $data['image_url'] ) : 0 );
+			$meta     = $image_id ? wp_get_attachment_metadata( $image_id ) : array();
+			if ( ! empty( $meta['width'] ) && ! empty( $meta['height'] ) ) {
+				$dims = array(
+					'width'  => (int) $meta['width'],
+					'height' => (int) $meta['height'],
+				);
+			}
+		}
+		return $dims;
+	}
+
+	/**
+	 * Delivery tier of an ad in a placement.
+	 *
+	 * Plugin sample ads never outrank the owner's own ads; everything else
+	 * is a house ad until an extension (Pro) marks it paid.
+	 *
+	 * @since 3.2.0
+	 * @param int    $ad_id        Ad ID.
+	 * @param string $placement_id Placement ID.
+	 * @return int One of the TIER_* constants, or any int from the filter.
+	 */
+	public function get_delivery_tier( $ad_id, $placement_id ) {
+		$is_sample = get_post_meta( $ad_id, '_wbam_is_demo', true ) || get_post_meta( $ad_id, '_wbam_sample_ad', true );
+
+		/**
+		 * Filter an ad's delivery tier. Higher tiers win the slot first.
+		 *
+		 * @since 3.2.0
+		 * @param int    $tier         Placement_Engine::TIER_SAMPLE, TIER_HOUSE or TIER_PAID.
+		 * @param int    $ad_id        Ad ID.
+		 * @param string $placement_id Placement ID.
+		 */
+		return (int) apply_filters( 'wbam_ad_delivery_tier', $is_sample ? self::TIER_SAMPLE : self::TIER_HOUSE, $ad_id, $placement_id );
+	}
+
+	/**
+	 * The rel attribute for an ad's click-through link.
+	 *
+	 * An ad link is an advertisement, so it carries rel="sponsored" (Google
+	 * requires paid links to be qualified) on every surface: the live ad,
+	 * the editor preview and links inside a Code ad. The one exception is a
+	 * house or sample ad that points at this site itself: an internal link
+	 * is not a paid one.
+	 *
+	 * @since 3.2.0
+	 * @param int    $ad_id Ad ID.
+	 * @param string $url   The link's address. Since 3.2.0; empty treats the link as external.
+	 * @return string
+	 */
+	public function get_ad_link_rel( $ad_id, $url = '' ) {
+		$internal = '' !== (string) $url && self::is_internal_url( (string) $url );
+		$rel      = $internal && $this->get_delivery_tier( $ad_id, '' ) < self::TIER_PAID ? 'noopener' : 'sponsored noopener';
+
+		/**
+		 * Filter the rel attribute of an ad's click-through link. Return
+		 * 'noopener' to stop marking a link as sponsored.
+		 *
+		 * @since 3.2.0
+		 * @param string $rel   Space-separated rel tokens.
+		 * @param int    $ad_id Ad ID.
+		 * @param string $url   The link's address, or '' when unknown.
+		 */
+		return (string) apply_filters( 'wbam_ad_link_rel', $rel, $ad_id, (string) $url );
+	}
+
+	/**
+	 * Whether a URL points at this site (relative, or this site's host).
+	 *
+	 * @since 3.2.0
+	 * @param string $url URL.
+	 * @return bool
+	 */
+	public static function is_internal_url( $url ) {
+		$host = wp_parse_url( $url, PHP_URL_HOST );
+		if ( null === $host || false === $host || '' === $host ) {
+			return 0 !== strpos( ltrim( $url ), '//' ) && ! preg_match( '#^[a-z][a-z0-9+.-]*:#i', ltrim( $url ) );
+		}
+		return strtolower( (string) $host ) === strtolower( (string) wp_parse_url( home_url(), PHP_URL_HOST ) );
+	}
+
+	/**
+	 * Add rel="sponsored noopener" to the outbound links in an ad's own
+	 * markup (a Code ad) that do not already say sponsored or nofollow.
+	 *
+	 * @since 3.2.0
+	 * @param string $html  Ad markup.
+	 * @param int    $ad_id Ad ID.
+	 * @return string
+	 */
+	public function qualify_ad_links( $html, $ad_id ) {
+		if ( false === stripos( (string) $html, '<a' ) || ! class_exists( 'WP_HTML_Tag_Processor' ) ) {
+			return (string) $html;
+		}
+		$tags = new \WP_HTML_Tag_Processor( (string) $html );
+		while ( $tags->next_tag( array( 'tag_name' => 'a' ) ) ) {
+			$href = (string) $tags->get_attribute( 'href' );
+			if ( '' === $href ) {
+				continue;
+			}
+			$have = (array) preg_split( '/\s+/', strtolower( trim( (string) $tags->get_attribute( 'rel' ) ) ), -1, PREG_SPLIT_NO_EMPTY );
+			if ( array_intersect( $have, array( 'sponsored', 'nofollow' ) ) ) {
+				continue;
+			}
+			$want = (array) preg_split( '/\s+/', $this->get_ad_link_rel( $ad_id, $href ), -1, PREG_SPLIT_NO_EMPTY );
+			$rel  = array_values( array_unique( array_merge( $have, $want ) ) );
+			if ( $rel !== $have ) {
+				$tags->set_attribute( 'rel', implode( ' ', $rel ) );
+			}
+		}
+		return $tags->get_updated_html();
+	}
+
+	/**
+	 * Pick one renderable ad from a pool of same-tier ads.
+	 *
+	 * Fill-fallback: when the pick cannot render right now (already shown
+	 * elsewhere on this page, broken creative) it leaves the pool and the
+	 * next pick is tried, so the slot stays full while any option remains.
+	 *
+	 * @param int[]  $pool         Ad IDs of one tier.
+	 * @param string $placement_id Placement ID.
+	 * @param int    $tier         The pool's tier.
+	 * @return int|null
+	 */
+	private function pick_winner( array $pool, $placement_id, $tier ) {
+		$frequency = Frequency_Manager::get_instance();
+
+		while ( ! empty( $pool ) ) {
+			/**
+			 * Choose the winner from a pool of same-tier ads. Return an ID
+			 * from the pool, or null for the default priority-weighted draw.
+			 *
+			 * @since 3.2.0
+			 * @param int|null $pick         Chosen ad ID.
+			 * @param int[]    $pool         Candidate ad IDs.
+			 * @param string   $placement_id Placement ID.
+			 * @param int      $tier         The pool's delivery tier.
+			 */
+			$candidate = apply_filters( 'wbam_rotation_pick', null, $pool, $placement_id, $tier );
+			if ( ! in_array( (int) $candidate, $pool, true ) ) {
+				$candidate = $frequency->get_weighted_random( $pool );
+			}
+			if ( null === $candidate ) {
+				return null;
+			}
+
+			if ( $this->ad_is_renderable( (int) $candidate ) ) {
+				return (int) $candidate;
+			}
+
+			$pool = array_values( array_diff( $pool, array( (int) $candidate ) ) );
+		}
+
+		return null;
 	}
 
 	/**
@@ -438,25 +805,47 @@ class Placement_Engine {
 			return '';
 		}
 
+		// A setup-wizard sample is a preview for people who can edit ads.
+		// Every door renders through here (placements, the Ad block,
+		// [wbam_ad], [wbam_ads], widgets, A/B variants), so visitors and
+		// members never receive one, whichever way it was placed.
+		if ( get_post_meta( $ad_id, '_wbam_sample_ad', true ) && ! current_user_can( 'edit_posts' ) ) {
+			return '';
+		}
+
+		// Per-creative page cap: an ad renders at most once per request
+		// regardless of how many placements it targets. Prevents the
+		// "same ad 6 times on one page" experience when an advertiser
+		// enables every compatible placement on a single creative.
+		//
+		// Bypass by setting $options['allow_duplicate'] = true (reserved
+		// for surfaces that legitimately need the same ad twice, e.g.
+		// preview screens).
+		//
+		// $options['explicit'] = true marks a render the owner asked for by
+		// id ([wbam_ad id], [wbam_ads ids], the Ad block, a widget with an
+		// ad chosen, wbam_display_ad()). The cap only arbitrates between
+		// automatic placements, so an explicit render always shows; it is
+		// still recorded so automatic placements on the same page pick a
+		// different ad instead of repeating it (card 10469873408).
+		$explicit        = ! empty( $options['explicit'] );
+		$allow_duplicate = ! empty( $options['allow_duplicate'] ) || $explicit;
+
 		/**
-		 * Per-creative page cap: an ad renders at most once per request
-		 * regardless of how many placements it targets. Prevents the
-		 * "same ad 6 times on one page" experience when an advertiser
-		 * enables every compatible placement on a single creative.
-		 *
-		 * Bypass by setting $options['allow_duplicate'] = true (reserved
-		 * for surfaces that legitimately need the same ad twice, e.g.
-		 * preview screens).
-		 *
-		 * The cap is also filterable so site owners can opt out per
-		 * placement (e.g. sticky bar that must always show).
+		 * Filter whether the once-per-request page cap is enforced for an ad.
+		 * Lets a site owner opt out per placement (e.g. a sticky bar that must
+		 * always show, even if the same ad already rendered elsewhere).
 		 *
 		 * @since 2.8.0
+		 * @param bool  $enforce_cap Whether to enforce the cap. Defaults to
+		 *                           the inverse of $options['allow_duplicate'].
+		 * @param int   $ad_id       Ad ID being rendered.
+		 * @param array $options     Render options passed to render_ad().
 		 */
-		$allow_duplicate = ! empty( $options['allow_duplicate'] );
-		$enforce_cap     = apply_filters( 'wbam_enforce_page_cap', ! $allow_duplicate, $ad_id, $options );
+		$enforce_cap = apply_filters( 'wbam_enforce_page_cap', ! $allow_duplicate, $ad_id, $options );
 
-		if ( $enforce_cap && isset( $this->rendered_ad_ids[ $ad_id ] ) ) {
+		$placement_key = isset( $options['placement'] ) ? (string) $options['placement'] : '';
+		if ( $enforce_cap && isset( $this->rendered_ad_ids[ $ad_id ] ) && empty( $this->repeat_allowed[ $placement_key ][ $ad_id ] ) ) {
 			return '';
 		}
 
@@ -492,7 +881,7 @@ class Placement_Engine {
 		// Track only renders that actually produced output — an empty
 		// string (disabled handler, missing image URL) should not count
 		// as "shown" and block the ad from appearing elsewhere.
-		if ( $enforce_cap && '' !== $output ) {
+		if ( ( $enforce_cap || $explicit ) && '' !== $output ) {
 			$this->rendered_ad_ids[ $ad_id ] = true;
 		}
 
@@ -505,10 +894,69 @@ class Placement_Engine {
 		// No ad-type handler emits .wbam-ad itself, so this wrapper is
 		// the single source of that class.
 		if ( '' !== $output ) {
+			// Safety net (owner decision, card 10342761510): every render
+			// path funnels through here, so this is the one place that
+			// guarantees the frontend CSS/JS is on for an ad that
+			// enqueue_assets()'s cheap page-level prediction could not see
+			// coming (a widget, a template do_shortcode() call outside
+			// post_content, etc). No-op if it is already on.
+			if ( ! is_admin() ) {
+				\WBAM\Frontend\Frontend::get_instance()->enqueue_render_time_assets();
+			}
+
 			$is_responsive = '1' === (string) get_post_meta( $ad_id, '_wbam_is_responsive', true );
 			$classes       = 'wbam-ad wbam-ad-slot';
+			$sized_style   = '';
 			if ( $is_responsive ) {
 				$classes .= ' wbam-ad-slot--responsive';
+				// Responsive means "scale to the column". Only third-party
+				// markup (code, AdSense) has an unknown size and keeps the
+				// placement's reserve; an image, rich or video ad of known
+				// size reserves its own ratio, not the tallest shape the
+				// placement accepts (~110px bands around a banner, card
+				// 10578442434).
+				$type = (string) get_post_meta( $ad_id, '_wbam_ad_type', true );
+				$dims = in_array( $type, array( 'code', 'adsense' ), true )
+					? array(
+						'width'  => 0,
+						'height' => 0,
+					)
+					: $this->known_size( $ad_id, $type );
+				if ( $dims['width'] > 0 && $dims['height'] > 0 ) {
+					$classes    .= ' wbam-ad-slot--sized';
+					$sized_style = sprintf( ' style="--wbam-ad-ar:%1$d / %2$d;--wbam-ad-w:%1$dpx;--wbam-ad-h:%2$dpx"', $dims['width'], $dims['height'] );
+				}
+			} else {
+				// The creative reserves height by its own shape, not the
+				// slot's tallest accepted one (see frontend.css).
+				$shape = \WBAM\Core\Placement_Format_Map::shape_for_ad( $ad_id );
+				if ( '' !== $shape ) {
+					$classes .= ' wbam-ad-slot--shape-' . sanitize_html_class( $shape );
+				}
+				// Known pixel size: the creative reserves exactly its own
+				// aspect ratio at any column width (frontend.css).
+				$dims = \WBAM\Core\Ad_Formats::get_resolved_dimensions( $ad_id );
+				if ( $dims['width'] > 0 && $dims['height'] > 0 ) {
+					$classes    .= ' wbam-ad-slot--sized';
+					$sized_style = sprintf( ' style="--wbam-ad-ar:%1$d / %2$d;--wbam-ad-w:%1$dpx;--wbam-ad-h:%2$dpx"', $dims['width'], $dims['height'] );
+				}
+			}
+			/**
+			 * Filter the extra CSS class added to every rendered ad's
+			 * container wrapper.
+			 *
+			 * Plug and play (owner decision): no Settings
+			 * UI field any more. A site's already-stored `container_class`
+			 * is this filter's default, so nothing changes silently; a
+			 * developer who wants a class without a field to click uses
+			 * this filter instead.
+			 *
+			 * @since 3.2.0
+			 * @param string $container_class Extra class, or '' for none.
+			 */
+			$container_class = sanitize_html_class( (string) apply_filters( 'wbam_ad_container_class', \WBAM\Core\Settings_Helper::get( 'container_class', '' ) ) );
+			if ( '' !== $container_class ) {
+				$classes .= ' ' . $container_class;
 			}
 
 			// Ad-disclosure label. The `ad_label` / `ad_label_position` settings
@@ -516,10 +964,30 @@ class Placement_Engine {
 			// emitted the markup — so the disclosure a site owner configured
 			// never appeared. Render it here (the single wrapping point) when a
 			// non-empty label is set.
-			$label_text = trim( (string) \WBAM\Core\Settings_Helper::get( 'ad_label', '' ) );
+			// Default to a disclosure until the owner saves one; a label they
+			// clear on purpose is stored as '' and still wins.
+			$label_text = trim( (string) \WBAM\Core\Settings_Helper::get( 'ad_label', __( 'Advertisement', 'wb-ads-rotator-with-split-test' ) ) );
 			$label_pos  = 'below' === \WBAM\Core\Settings_Helper::get( 'ad_label_position', 'above' ) ? 'below' : 'above';
 			$label_html = '';
-			if ( '' !== $label_text ) {
+			/**
+			 * Whether this ad carries the disclosure label. The site's own
+			 * signup form is not an advertisement, so Email Capture ads go
+			 * without it unless this filter says otherwise.
+			 *
+			 * @since 3.2.0
+			 * @param bool   $show    Whether to print the label.
+			 * @param int    $ad_id   Ad ID.
+			 * @param string $ad_type Ad type ID.
+			 */
+			$show_label = (bool) apply_filters( 'wbam_show_ad_label', 'email_capture' !== $ad_type, $ad_id, $ad_type );
+
+			// A setup-wizard sample is shown only to people who can edit ads;
+			// say so on the ad itself (card 10578437010).
+			if ( get_post_meta( $ad_id, '_wbam_sample_ad', true ) && current_user_can( 'edit_posts' ) ) {
+				$show_label = true;
+				$label_text = __( 'Sample ad · only you can see this', 'wb-ads-rotator-with-split-test' );
+			}
+			if ( $show_label && '' !== $label_text ) {
 				$label_html = sprintf(
 					'<span class="wbam-ad-label wbam-ad-label-%1$s">%2$s</span>',
 					esc_attr( $label_pos ),
@@ -531,14 +999,29 @@ class Placement_Engine {
 				? $output . $label_html
 				: $label_html . $output;
 
+			// Counting: frontend.js (or amp-analytics on AMP) sends the slot
+			// key once the ad has been on screen. Nothing per request goes in
+			// the markup, so a cached page keeps counting.
+			$slot_key = \WBAM\Frontend\Frontend::slot_key( $ad_id, $placement );
+			$amp      = 'amp' === \WBAM\Frontend\Frontend::amp_state();
+			$dom_id   = $amp ? wp_unique_id( 'wbam-ad-' . $ad_id . '-' ) : '';
+
 			$output = sprintf(
 				'<div class="%1$s" data-ad-id="%2$d" data-responsive="%3$s"%4$s>%5$s</div>',
 				esc_attr( $classes ),
 				$ad_id,
 				$is_responsive ? '1' : '0',
-				$placement ? ' data-placement="' . esc_attr( $placement ) . '"' : '',
+				( $placement ? ' data-placement="' . esc_attr( $placement ) . '"' : '' ) . ' data-wbam-k="' . esc_attr( $slot_key ) . '"' . ( $dom_id ? ' id="' . esc_attr( $dom_id ) . '"' : '' ) . $sized_style,
 				$inner // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- ad rendered upstream by ad type handler; label escaped above.
 			);
+
+			if ( $amp ) {
+				$output .= \WBAM\Frontend\Frontend::amp_analytics( $dom_id, $ad_id, $placement ); // JSON from wp_json_encode() of code-built values.
+			}
+
+			if ( ! is_admin() ) {
+				\WBAM\Frontend\Frontend::note_counting( 'rendered' );
+			}
 		}
 
 		/**
@@ -553,43 +1036,185 @@ class Placement_Engine {
 	}
 
 	/**
-	 * Clear placement cache when an ad is saved.
+	 * Render every ad assigned to a placement, wrapped in the standard
+	 * `.wbam-placement` container.
 	 *
-	 * Clears cache for all placements the ad uses, ensuring fresh
-	 * query results after ad configuration changes.
+	 * Single source for "render a whole placement slot" — used by
+	 * Before/After Archive Placement (both the classic-theme hook and the
+	 * block-safe `render_block_core/query` filter) and the `wb-ads/placement`
+	 * block, so all three can't drift into different markup.
 	 *
-	 * @since 2.3.1
-	 *
-	 * @param int $ad_id Ad post ID.
+	 * @since 3.2.0
+	 * @param string $placement_id Placement ID.
+	 * @param string $tag          Wrapper element: 'div', or 'li' when the slot sits in a list.
+	 * @return string HTML, or '' if the placement has nothing to show.
 	 */
-	public function clear_placement_cache( $ad_id ) {
-		$placements = get_post_meta( $ad_id, '_wbam_placements', true );
+	public function render_placement( $placement_id, $tag = 'div' ) {
+		$ads = $this->get_ads_for_placement( $placement_id );
 
-		if ( ! empty( $placements ) && is_array( $placements ) ) {
-			foreach ( $placements as $placement_id ) {
-				$cache_key = 'wbam_placement_ads_' . sanitize_key( $placement_id );
-				wp_cache_delete( $cache_key, 'wbam' );
-			}
+		if ( empty( $ads ) ) {
+			return '';
 		}
 
-		// Also clear cache for all registered placements in case ad was removed from some.
-		foreach ( array_keys( $this->placements ) as $placement_id ) {
-			$cache_key = 'wbam_placement_ads_' . sanitize_key( $placement_id );
-			wp_cache_delete( $cache_key, 'wbam' );
+		// CSS class suffix uses hyphens (matches every existing placement's
+		// hand-written wrapper - e.g. `before_archive` -> `wbam-placement-before-archive`),
+		// while $placement_id itself (data attrs, get_ads_for_placement()) keeps underscores.
+		$css_suffix = sanitize_html_class( str_replace( '_', '-', $placement_id ) );
+
+		$inner = '';
+		foreach ( $ads as $ad_id ) {
+			$inner .= $this->render_ad( $ad_id, array( 'placement' => $placement_id ) );
 		}
+
+		// Every candidate can still drop out at render time (page cap,
+		// targeting, a broken creative). No ad, no wrapper: an empty
+		// padded box is a layout gap on the owner's page.
+		if ( '' === $inner ) {
+			return '';
+		}
+
+		$tag = 'li' === $tag ? 'li' : 'div';
+
+		return '<' . $tag . ' class="wbam-placement wbam-placement-' . esc_attr( $css_suffix ) . '">' . $inner . '</' . $tag . '>';
 	}
 
 	/**
-	 * Clear placement cache when an ad is deleted or trashed.
+	 * Inner HTML for an ad widget, shared by every ad widget (WB Ad Manager,
+	 * BuddyPress profile/activity/group, bbPress forum/topic) so they cannot
+	 * drift: an ad chosen in the widget is shown on its own; no ad chosen
+	 * rotates the placement the widget is set to, Widget by default or one of
+	 * the owner's own placements (card 10371281720).
+	 *
+	 * @since 3.2.0
+	 * @param int    $ad_id        Ad chosen in the widget, 0 for rotation.
+	 * @param string $placement_id Placement the widget rotates. Unknown ids fall back to 'widget'.
+	 * @return string HTML, or '' when nothing can show.
+	 */
+	public function render_widget_ad( $ad_id, $placement_id = 'widget' ) {
+		$ad_id        = absint( $ad_id );
+		$placement_id = $this->widget_placement_id( $placement_id );
+		if ( $ad_id ) {
+			$ad = $this->render_ad(
+				$ad_id,
+				array(
+					'placement' => $placement_id,
+					'explicit'  => true,
+				)
+			);
+			return '' === $ad ? '' : '<div class="wbam-placement wbam-placement-' . esc_attr( sanitize_html_class( str_replace( '_', '-', $placement_id ) ) ) . '">' . $ad . '</div>';
+		}
+		return $this->render_placement( $placement_id );
+	}
+
+	/**
+	 * The placement an ad widget rotates: 'widget', or one of the owner's
+	 * own placements while it exists. A removed one falls back to 'widget'.
+	 *
+	 * @since 3.2.0
+	 * @param mixed $placement_id Saved widget value.
+	 * @return string
+	 */
+	public function widget_placement_id( $placement_id ) {
+		$placement_id = sanitize_key( (string) $placement_id );
+
+		return Slot_Placement::is_slot_id( $placement_id ) && isset( $this->placements[ $placement_id ] ) ? $placement_id : 'widget';
+	}
+
+	/**
+	 * Whether a placement shows only where the owner puts it (a WB Ad widget
+	 * or the WB Ad Placement block): Widget and the owner's own placements.
+	 * Every other placement shows by itself through its theme hook.
+	 *
+	 * @since 3.2.0
+	 * @param string $placement_id Placement id.
+	 * @return bool
+	 */
+	public static function is_placed_by_owner( $placement_id ) {
+		return 'widget' === (string) $placement_id || Slot_Placement::is_slot_id( $placement_id );
+	}
+
+	/**
+	 * The "Rotate ads from" field every ad widget form shows: Widget plus the
+	 * owner's own placements, with a link to add one.
+	 *
+	 * @since 3.2.0
+	 * @param \WP_Widget           $widget   Widget whose form is drawn.
+	 * @param array<string, mixed> $instance Saved widget settings.
+	 * @return void
+	 */
+	public function widget_placement_field( \WP_Widget $widget, $instance ) {
+		$saved   = sanitize_key( (string) ( $instance['placement'] ?? 'widget' ) );
+		$current = $this->widget_placement_id( $saved );
+		$field   = $widget->get_field_id( 'placement' );
+		$choices = array_filter(
+			$this->placements,
+			static function ( $id ) {
+				return self::is_placed_by_owner( $id );
+			},
+			ARRAY_FILTER_USE_KEY
+		);
+		?>
+		<?php if ( count( $choices ) > 1 ) : ?>
+			<p>
+				<label for="<?php echo esc_attr( $field ); ?>"><?php esc_html_e( 'Rotate ads from', 'wb-ads-rotator-with-split-test' ); ?></label>
+				<select class="widefat" id="<?php echo esc_attr( $field ); ?>" name="<?php echo esc_attr( $widget->get_field_name( 'placement' ) ); ?>">
+					<?php foreach ( $choices as $id => $placement ) : ?>
+						<option value="<?php echo esc_attr( $id ); ?>" <?php selected( $current, $id ); ?>><?php echo esc_html( $placement->get_name() ); ?></option>
+					<?php endforeach; ?>
+				</select>
+			</p>
+		<?php else : ?>
+			<?php // Nothing to choose: say where it rotates from instead of a one-option list. ?>
+			<input type="hidden" name="<?php echo esc_attr( $widget->get_field_name( 'placement' ) ); ?>" value="<?php echo esc_attr( $current ); ?>">
+			<p class="description"><?php esc_html_e( 'Rotates the ads that have the Sidebar widget placement ticked.', 'wb-ads-rotator-with-split-test' ); ?></p>
+		<?php endif; ?>
+		<?php if ( $saved !== $current ) : ?>
+			<p class="description"><?php esc_html_e( 'The placement this widget used was removed, so it now rotates Widget.', 'wb-ads-rotator-with-split-test' ); ?></p>
+		<?php endif; ?>
+		<?php if ( current_user_can( 'manage_options' ) ) : ?>
+			<p class="description">
+				<?php esc_html_e( 'Selling two spots in one sidebar separately?', 'wb-ads-rotator-with-split-test' ); ?>
+				<a href="<?php echo esc_url( \WBAM\Admin\Placement_Settings::add_url() ); ?>"><?php esc_html_e( 'Add a placement', 'wb-ads-rotator-with-split-test' ); ?></a>
+			</p>
+		<?php endif; ?>
+		<?php
+	}
+
+	/**
+	 * Why an ad widget is empty, for editors only; visitors get ''.
+	 *
+	 * @since 3.2.0
+	 * @param int    $ad_id        Ad chosen in the widget, 0 for rotation.
+	 * @param string $placement_id Placement the widget rotates.
+	 * @return string
+	 */
+	public function widget_editor_hint( $ad_id, $placement_id = 'widget' ) {
+		$ad_id = absint( $ad_id );
+		if ( $ad_id ) {
+			return \WBAM\Core\Ad_Status::editor_hint( $ad_id );
+		}
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			return '';
+		}
+		$placement = $this->get_placement( $this->widget_placement_id( $placement_id ) );
+
+		return \WBAM\Core\Ad_Status::note(
+			/* translators: %s: placement name, e.g. Widget or Top Sidebar. */
+			sprintf( __( 'No live ad has the %s placement ticked.', 'wb-ads-rotator-with-split-test' ), $placement ? $placement->get_name() : __( 'Sidebar widget', 'wb-ads-rotator-with-split-test' ) )
+		);
+	}
+
+	/**
+	 * Drop every cached placement list: moves the wbam_ads token the keys
+	 * are built on. Kept as the public entry tests and add-ons call.
 	 *
 	 * @since 2.3.1
+	 * @since 3.2.0 One token move instead of a delete per placement.
 	 *
-	 * @param int $post_id Post ID.
+	 * @param int $ad_id Ad post ID (unused; every placement list goes).
 	 */
-	public function maybe_clear_cache_on_delete( $post_id ) {
-		if ( 'wbam-ad' === get_post_type( $post_id ) ) {
-			$this->clear_placement_cache( $post_id );
-		}
+	public function clear_placement_cache( $ad_id = 0 ) { // phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- action signature.
+		wp_cache_set_last_changed( \WBAM\Core\Ad_Serving::GROUP );
 	}
 
 	/**
@@ -613,12 +1238,17 @@ class Placement_Engine {
 			return false;
 		}
 
-		if ( isset( $this->rendered_ad_ids[ $ad_id ] ) ) {
+		if ( ! $this->ignore_page_cap && isset( $this->rendered_ad_ids[ $ad_id ] ) ) {
 			return false;
 		}
 
 		$enabled = get_post_meta( $ad_id, '_wbam_enabled', true );
 		if ( ! $enabled ) {
+			return false;
+		}
+
+		// A sample the viewer may not see gives up the slot (see render_ad()).
+		if ( get_post_meta( $ad_id, '_wbam_sample_ad', true ) && ! current_user_can( 'edit_posts' ) ) {
 			return false;
 		}
 

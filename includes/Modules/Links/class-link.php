@@ -279,6 +279,37 @@ class Link {
 	}
 
 	/**
+	 * Whether a link is paid and must carry rel="sponsored" (Google's rule
+	 * for affiliate and sponsored links), whatever its sponsored flag says.
+	 *
+	 * @param bool   $sponsored Owner's sponsored flag.
+	 * @param string $link_type Link type.
+	 * @return bool
+	 */
+	public static function is_paid( $sponsored, $link_type ) {
+		return (bool) $sponsored || in_array( (string) $link_type, array( 'affiliate', 'sponsored' ), true );
+	}
+
+	/**
+	 * Starting rel / target flags for a new link of this type. An internal
+	 * link points at your own site, so it is a normal followed link that
+	 * opens in the same tab; every other type starts nofollow, sponsored
+	 * and in a new tab. Explicit values always win (create() and the form).
+	 *
+	 * @param string $link_type Link type.
+	 * @return array{nofollow: int, sponsored: int, new_tab: int}
+	 */
+	public static function default_flags( $link_type ) {
+		$on = 'internal' === (string) $link_type ? 0 : 1;
+
+		return array(
+			'nofollow'  => $on,
+			'sponsored' => $on,
+			'new_tab'   => $on,
+		);
+	}
+
+	/**
 	 * Get HTML link attributes.
 	 *
 	 * @return array
@@ -289,8 +320,11 @@ class Link {
 		if ( $this->nofollow ) {
 			$rel[] = 'nofollow';
 		}
-		if ( $this->sponsored ) {
+		if ( self::is_paid( $this->sponsored, $this->link_type ) ) {
 			$rel[] = 'sponsored';
+		}
+		if ( $this->new_tab ) {
+			$rel[] = 'noopener';
 		}
 
 		$attrs = array(
@@ -378,12 +412,12 @@ class Link {
 	public static function get_link_types() {
 		return array(
 			'affiliate'      => __( 'Affiliate', 'wb-ads-rotator-with-split-test' ),
-			'guest_post'     => __( 'Guest Post', 'wb-ads-rotator-with-split-test' ),
+			'guest_post'     => __( 'Guest post', 'wb-ads-rotator-with-split-test' ),
 			'external'       => __( 'External', 'wb-ads-rotator-with-split-test' ),
 			'internal'       => __( 'Internal', 'wb-ads-rotator-with-split-test' ),
-			'paid_link'      => __( 'Paid Link', 'wb-ads-rotator-with-split-test' ),
-			'exchange'       => __( 'Link Exchange', 'wb-ads-rotator-with-split-test' ),
-			'sponsored_post' => __( 'Sponsored Post', 'wb-ads-rotator-with-split-test' ),
+			'paid_link'      => __( 'Paid link', 'wb-ads-rotator-with-split-test' ),
+			'exchange'       => __( 'Link exchange', 'wb-ads-rotator-with-split-test' ),
+			'sponsored_post' => __( 'Sponsored post', 'wb-ads-rotator-with-split-test' ),
 		);
 	}
 
@@ -420,9 +454,9 @@ class Link {
 	 */
 	public static function get_payment_types() {
 		return array(
-			'one_time'   => __( 'One Time', 'wb-ads-rotator-with-split-test' ),
+			'one_time'   => __( 'One time', 'wb-ads-rotator-with-split-test' ),
 			'recurring'  => __( 'Recurring', 'wb-ads-rotator-with-split-test' ),
-			'per_click'  => __( 'Per Click', 'wb-ads-rotator-with-split-test' ),
+			'per_click'  => __( 'Per click', 'wb-ads-rotator-with-split-test' ),
 			'commission' => __( 'Commission', 'wb-ads-rotator-with-split-test' ),
 		);
 	}

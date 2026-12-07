@@ -158,11 +158,11 @@ class Comment_Placement implements Placement_Interface {
 				continue;
 			}
 
-			$output = $engine->render_ad( $ad_id );
+			$output = $engine->render_ad( $ad_id, array( 'placement' => $this->get_id() ) );
 
 			if ( ! empty( $output ) ) {
 				// phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Ad types escape their own output. Code ads require unfiltered_html capability.
-				echo '<div class="wbam-comment-ad wbam-comment-' . esc_attr( $position ) . '">' . $output . '</div>';
+				echo '<div class="wbam-placement wbam-placement-comments wbam-comment-ad wbam-comment-' . esc_attr( $position ) . '">' . $output . '</div>';
 			}
 		}
 	}
@@ -203,10 +203,10 @@ class Comment_Placement implements Placement_Interface {
 				continue;
 			}
 
-			$ad_output = $engine->render_ad( $ad_id );
+			$ad_output = $engine->render_ad( $ad_id, array( 'placement' => $this->get_id() ) );
 
 			if ( ! empty( $ad_output ) ) {
-				$output .= '<div class="wbam-comment-ad wbam-comment-between">' . $ad_output . '</div>';
+				$output .= '<div class="wbam-placement wbam-placement-comments wbam-comment-ad wbam-comment-between">' . $ad_output . '</div>';
 			}
 		}
 
@@ -225,14 +225,14 @@ class Comment_Placement implements Placement_Interface {
 		$repeat      = isset( $data['comment_repeat'] ) ? $data['comment_repeat'] : false;
 
 		$positions = array(
-			'before_form'      => __( 'Before Comment Form', 'wb-ads-rotator-with-split-test' ),
-			'after_form'       => __( 'After Comment Form', 'wb-ads-rotator-with-split-test' ),
-			'between_comments' => __( 'Between Comments', 'wb-ads-rotator-with-split-test' ),
+			'before_form'      => __( 'Before the comment form', 'wb-ads-rotator-with-split-test' ),
+			'after_form'       => __( 'After the comment form', 'wb-ads-rotator-with-split-test' ),
+			'between_comments' => __( 'Between comments', 'wb-ads-rotator-with-split-test' ),
 		);
 		?>
 		<div class="wbam-placement-extra">
 			<label for="wbam_comment_position"><?php esc_html_e( 'Position', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<select id="wbam_comment_position" name="wbam_data[comment_position]" class="wbam-comment-position-select">
+			<select id="wbam_comment_position" name="wbam_data[comment_position]">
 				<?php foreach ( $positions as $key => $label ) : ?>
 					<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $position, $key ); ?>>
 						<?php echo esc_html( $label ); ?>
@@ -240,11 +240,11 @@ class Comment_Placement implements Placement_Interface {
 				<?php endforeach; ?>
 			</select>
 		</div>
-		<div class="wbam-placement-extra wbam-comment-between-options" <?php echo ( 'between_comments' !== $position ) ? 'style="display:none;"' : ''; ?>>
+		<div class="wbam-placement-extra" data-wbam-show-when="wbam_comment_position:between_comments"<?php echo ( 'between_comments' !== $position ) ? ' hidden' : ''; ?>>
 			<label for="wbam_comment_after"><?php esc_html_e( 'Show after every', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<input type="number" id="wbam_comment_after" name="wbam_data[comment_after]" value="<?php echo esc_attr( $after_count ); ?>" min="1" max="50" style="width:60px;" />
+			<input type="number" id="wbam_comment_after" class="small-text" name="wbam_data[comment_after]" value="<?php echo esc_attr( $after_count ); ?>" min="1" max="50" />
 			<?php esc_html_e( 'comments', 'wb-ads-rotator-with-split-test' ); ?>
-			<label style="margin-left:15px;">
+			<label>
 				<input type="checkbox" name="wbam_data[comment_repeat]" value="1" <?php checked( $repeat ); ?> />
 				<?php esc_html_e( 'Repeat', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>

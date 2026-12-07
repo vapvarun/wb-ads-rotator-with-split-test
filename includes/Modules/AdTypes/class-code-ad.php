@@ -32,7 +32,7 @@ class Code_Ad implements Ad_Type_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'HTML/JS Code', 'wb-ads-rotator-with-split-test' );
+		return __( 'HTML/JS code', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**
@@ -41,7 +41,7 @@ class Code_Ad implements Ad_Type_Interface {
 	 * @return string
 	 */
 	public function get_description() {
-		return __( 'Paste ad network code (AdSense, etc.).', 'wb-ads-rotator-with-split-test' );
+		return __( 'Paste HTML or a script from an ad network. For Google AdSense, use the AdSense type.', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**
@@ -81,6 +81,9 @@ class Code_Ad implements Ad_Type_Interface {
 		 * @param array  $options Rendering options.
 		 */
 		$code = apply_filters( 'wbam_code_ad_content', $code, $ad_id, $options );
+
+		// Links in the pasted code are ad links too: rel="sponsored" like every other ad.
+		$code = \WBAM\Modules\Placements\Placement_Engine::get_instance()->qualify_ad_links( $code, $ad_id );
 
 		$classes = array( 'wbam-ad', 'wbam-ad-code' );
 		if ( ! empty( $options['class'] ) ) {
@@ -124,6 +127,23 @@ class Code_Ad implements Ad_Type_Interface {
 	/**
 	 * Render code in a sandboxed iframe for security isolation.
 	 *
+	 * The code runs with scripts but WITHOUT allow-same-origin: a srcdoc
+	 * frame inherits the page's origin, so the two flags together let the
+	 * framed script reach into the page and remove its own sandbox. It gets
+	 * an opaque origin instead, and may open its click-through in a new tab
+	 * or, on a click, in the top window.
+	 *
+	 * Sandbox mode is the place for code the site owner does not fully
+	 * trust. Code that needs the page's origin (AdSense and most network
+	 * tags) runs with sandbox mode off, as direct output - and code with
+	 * scripts only reaches direct output when the user who saved it had
+	 * unfiltered_html: save() here and PRO's advertiser portal both run
+	 * wp_kses_post() on code from anyone else.
+	 *
+	 * Click tracking binds to the links in the ad container and never saw
+	 * links inside the frame, so a sandboxed ad's clicks are not counted -
+	 * unchanged by this.
+	 *
 	 * @since 1.2.0
 	 *
 	 * @param string $code  The ad code.
@@ -134,24 +154,28 @@ class Code_Ad implements Ad_Type_Interface {
 		// Generate unique ID for this iframe.
 		$iframe_id = 'wbam-sandbox-' . $ad_id . '-' . wp_rand( 1000, 9999 );
 
-		// Encode the code for safe embedding.
-		$encoded_code = rawurlencode( $code );
+		// The frame's origin is opaque, so the page cannot read its height;
+		// the frame reports it instead.
+		// Inline by necessity: it runs inside the frame's own document, which
+		// cannot load the page's enqueued scripts.
+		$resize = wp_get_inline_script_tag( '(function(){function r(){parent.postMessage({wbamSandboxHeight:document.body.scrollHeight},"*");}addEventListener("load",r);if(window.ResizeObserver){new ResizeObserver(r).observe(document.body);}})();' );
 
 		// Build srcdoc content with proper HTML structure.
-		$srcdoc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><style>body{margin:0;padding:0;overflow:hidden;}</style></head><body>' . $code . '</body></html>';
+		$srcdoc = '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body style="margin:0;padding:0;overflow:hidden;">' . $code . $resize . '</body></html>';
 
-		// Sandbox attributes allow scripts and same-origin for ad functionality.
-		$sandbox_attrs = 'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox';
+		$sandbox_attrs = 'allow-scripts allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation';
 
 		/**
 		 * Filter the sandbox attributes for code ad iframes.
+		 *
+		 * allow-same-origin is dropped whenever allow-scripts is present.
 		 *
 		 * @since 1.2.0
 		 *
 		 * @param string $sandbox_attrs The sandbox attribute values.
 		 * @param int    $ad_id         The ad post ID.
 		 */
-		$sandbox_attrs = apply_filters( 'wbam_code_ad_sandbox_attrs', $sandbox_attrs, $ad_id );
+		$sandbox_attrs = self::without_sandbox_escape( apply_filters( 'wbam_code_ad_sandbox_attrs', $sandbox_attrs, $ad_id ) );
 
 		$html  = '<iframe id="' . esc_attr( $iframe_id ) . '" ';
 		$html .= 'class="wbam-code-sandbox" ';
@@ -162,15 +186,41 @@ class Code_Ad implements Ad_Type_Interface {
 		$html .= 'loading="lazy">';
 		$html .= '</iframe>';
 
-		// Add auto-resize script.
-		$html .= '<script>';
-		$html .= '(function(){';
-		$html .= 'var f=document.getElementById("' . esc_js( $iframe_id ) . '");';
-		$html .= 'if(f){f.onload=function(){try{f.style.height=f.contentWindow.document.body.scrollHeight+"px";}catch(e){f.style.height="250px";}};}';
-		$html .= '})();';
-		$html .= '</script>';
+		// Size the frame from the height it reports - only its own messages.
+		// Inline, right after the frame, so the listener exists before the
+		// frame's first report (an enqueued footer script can arrive later),
+		// and it works where the ad HTML is inserted after the page loaded.
+		$html .= wp_get_inline_script_tag(
+			'(function(){'
+			. 'var f=document.getElementById("' . esc_js( $iframe_id ) . '");'
+			. 'if(f){addEventListener("message",function(e){if(e.source===f.contentWindow&&e.data&&e.data.wbamSandboxHeight>0){f.style.height=Math.ceil(e.data.wbamSandboxHeight)+"px";}});}'
+			. '})();'
+		);
 
 		return $html;
+	}
+
+	/**
+	 * Remove allow-same-origin from a sandbox token list that has
+	 * allow-scripts: with both, the framed script can remove its own sandbox.
+	 *
+	 * @since 3.2.0
+	 *
+	 * @param string $sandbox_attrs Space-separated sandbox tokens.
+	 * @return string
+	 */
+	public static function without_sandbox_escape( $sandbox_attrs ) {
+		$tokens = preg_split( '/\s+/', strtolower( trim( (string) $sandbox_attrs ) ), -1, PREG_SPLIT_NO_EMPTY );
+		if ( false === $tokens ) {
+			// A failed split leaves no tokens: the strictest sandbox.
+			return '';
+		}
+
+		if ( in_array( 'allow-scripts', $tokens, true ) ) {
+			$tokens = array_diff( $tokens, array( 'allow-same-origin' ) );
+		}
+
+		return implode( ' ', array_unique( $tokens ) );
 	}
 
 	/**
@@ -184,30 +234,26 @@ class Code_Ad implements Ad_Type_Interface {
 		$use_sandbox = get_post_meta( $ad_id, '_wbam_code_sandbox', true );
 		?>
 		<div class="wbam-field wbam-field-full">
-			<label for="wbam_code"><?php esc_html_e( 'Ad Code', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_code"><?php esc_html_e( 'Ad code', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
-				<p class="description"><?php esc_html_e( 'Paste your ad network code (AdSense, Media.net, etc.) or custom HTML/JavaScript.', 'wb-ads-rotator-with-split-test' ); ?></p>
-				<textarea id="wbam_code" name="wbam_data[code]" rows="12" class="large-text code"><?php echo esc_textarea( $code ); ?></textarea>
+				<p class="description"><?php esc_html_e( 'Paste HTML or a script from an ad network (Media.net, Ezoic and others). For Google AdSense, use the AdSense type: it fills in the right size for you.', 'wb-ads-rotator-with-split-test' ); ?></p>
+				<textarea id="wbam_code" name="wbam_data[code]" rows="12" class="large-text code wbam-code-input"><?php echo esc_textarea( $code ); ?></textarea>
 			</div>
 		</div>
 
 		<div class="wbam-field">
 			<label>
 				<input type="checkbox" name="wbam_code_sandbox" value="1" <?php checked( $use_sandbox, '1' ); ?>>
-				<?php esc_html_e( 'Enable Sandbox Mode (Security Isolation)', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Run in a sandbox (isolated frame)', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<p class="description">
-				<?php esc_html_e( 'Renders the ad code in a sandboxed iframe for additional security isolation. Note: Some ad networks may not work properly in sandbox mode.', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Shows the code inside its own frame, so it cannot change the rest of the page. Some ad networks do not work in a frame.', 'wb-ads-rotator-with-split-test' ); ?>
 			</p>
 		</div>
 
-		<div class="wbam-security-notice" style="background: #fff8e5; border-left: 4px solid #ffb900; padding: 12px; margin-top: 15px;">
-			<p style="margin: 0;">
-				<strong><?php echo wbam_icon( 'shield', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php esc_html_e( 'Security Notice', 'wb-ads-rotator-with-split-test' ); ?></strong>
-			</p>
-			<p style="margin: 8px 0 0;">
-				<?php esc_html_e( 'Code ads execute JavaScript directly on your site. Only paste code from trusted ad networks. Administrators with "unfiltered_html" capability can save any code.', 'wb-ads-rotator-with-split-test' ); ?>
-			</p>
+		<div class="wbam-notice wbam-notice-warning wbam-security-notice" role="note">
+			<p><strong><?php echo wbam_icon( 'shield', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php esc_html_e( 'Only paste code you trust', 'wb-ads-rotator-with-split-test' ); ?></strong></p>
+			<p><?php esc_html_e( 'Code ads run on every page they show on. Use code from your ad network, not from an email or a stranger. Scripts are kept only when an administrator or editor saves the ad; for anyone else they are removed.', 'wb-ads-rotator-with-split-test' ); ?></p>
 		</div>
 		<?php
 	}

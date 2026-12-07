@@ -54,7 +54,7 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'Email Capture', 'wb-ads-rotator-with-split-test' );
+		return __( 'Email capture', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**
@@ -94,17 +94,29 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 		 */
 		$data = apply_filters( 'wbam_email_form_data', $data, $ad_id );
 
-		$headline     = isset( $data['headline'] ) ? $data['headline'] : __( 'Subscribe to our Newsletter', 'wb-ads-rotator-with-split-test' );
-		$description  = isset( $data['description'] ) ? $data['description'] : '';
-		$button_text  = isset( $data['button_text'] ) ? $data['button_text'] : __( 'Subscribe', 'wb-ads-rotator-with-split-test' );
-		$success_msg  = isset( $data['success_message'] ) ? $data['success_message'] : __( 'Thank you for subscribing!', 'wb-ads-rotator-with-split-test' );
-		$show_name    = ! empty( $data['show_name_field'] );
-		$cookie_days  = isset( $data['cookie_days'] ) ? absint( $data['cookie_days'] ) : 7;
+		$headline    = isset( $data['headline'] ) ? $data['headline'] : __( 'Subscribe to our newsletter', 'wb-ads-rotator-with-split-test' );
+		$description = isset( $data['description'] ) ? $data['description'] : '';
+		$button_text = isset( $data['button_text'] ) ? $data['button_text'] : __( 'Subscribe', 'wb-ads-rotator-with-split-test' );
+		$success_msg = isset( $data['success_message'] ) ? $data['success_message'] : __( 'Thank you for subscribing!', 'wb-ads-rotator-with-split-test' );
+		$show_name   = ! empty( $data['show_name_field'] );
+
+		/**
+		 * Filter how many days a dismissed email sign-up ad stays hidden.
+		 *
+		 * Plug and play (owner decision): no Settings UI
+		 * field any more. This ad's already-stored `cookie_days` is this
+		 * filter's default, so nothing changes silently.
+		 *
+		 * @since 3.2.0
+		 * @param int $days  Days to hide after the visitor closes the form.
+		 * @param int $ad_id Ad ID.
+		 */
+		$cookie_days  = (int) apply_filters( 'wbam_email_capture_cookie_days', isset( $data['cookie_days'] ) ? absint( $data['cookie_days'] ) : 7, $ad_id );
 		$redirect_url = isset( $data['redirect_url'] ) ? $data['redirect_url'] : '';
 		$privacy_text = isset( $data['privacy_text'] ) ? $data['privacy_text'] : '';
+		$button_color = isset( $data['button_color'] ) ? $data['button_color'] : '#2271b1';
 		$bg_color     = isset( $data['bg_color'] ) ? $data['bg_color'] : '#ffffff';
 		$text_color   = isset( $data['text_color'] ) ? $data['text_color'] : '#1d2327';
-		$button_color = isset( $data['button_color'] ) ? $data['button_color'] : '#2271b1';
 
 		/**
 		 * Filter the button text.
@@ -174,10 +186,24 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 		$form_id = 'wbam-email-form-' . $ad_id;
 		$nonce   = wp_create_nonce( 'wbam_email_capture_' . $ad_id );
 
+		// Only emit a custom property for a colour the owner actually chose -
+		// leaving the defaults out keeps the theme's own tokens in charge
+		// when nobody touched these fields.
+		$custom_props = array();
+		if ( $button_color && '#2271b1' !== strtolower( $button_color ) ) {
+			$custom_props[] = '--wbam-accent: ' . $button_color;
+		}
+		if ( $bg_color && '#ffffff' !== strtolower( $bg_color ) ) {
+			$custom_props[] = '--wbam-email-bg: ' . $bg_color;
+		}
+		if ( $text_color && '#1d2327' !== strtolower( $text_color ) ) {
+			$custom_props[] = '--wbam-email-text: ' . $text_color;
+		}
+
 		// Placeholders.
 		$placeholders = array(
-			'name'  => __( 'Your Name', 'wb-ads-rotator-with-split-test' ),
-			'email' => __( 'Your Email', 'wb-ads-rotator-with-split-test' ),
+			'name'  => __( 'Your name', 'wb-ads-rotator-with-split-test' ),
+			'email' => __( 'Your email', 'wb-ads-rotator-with-split-test' ),
 		);
 
 		/**
@@ -204,11 +230,16 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 			data-ad-id="<?php echo esc_attr( $ad_id ); ?>"
 			data-placement="<?php echo esc_attr( $placement ); ?>"
 			data-cookie-days="<?php echo esc_attr( $cookie_days ); ?>"
-			style="--wbam-email-bg: <?php echo esc_attr( $bg_color ); ?>; --wbam-email-text: <?php echo esc_attr( $text_color ); ?>; --wbam-email-btn: <?php echo esc_attr( $button_color ); ?>;">
+			<?php if ( ! empty( $custom_props ) ) : ?>
+				style="<?php echo esc_attr( implode( '; ', $custom_props ) . ';' ); ?>"
+			<?php endif; ?>>
 
+			<?php // Only an overlay can be closed; a form in the page stays (matrix A23). ?>
+			<?php if ( in_array( $placement, array( 'popup', 'sticky' ), true ) ) : ?>
 			<button type="button" class="wbam-email-close" aria-label="<?php esc_attr_e( 'Close', 'wb-ads-rotator-with-split-test' ); ?>">
 				<?php echo wbam_icon( 'x', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 			</button>
+			<?php endif; ?>
 
 			<div class="wbam-email-content">
 				<?php if ( ! empty( $headline ) ) : ?>
@@ -239,7 +270,8 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 					<div class="wbam-email-fields">
 						<?php if ( $show_name ) : ?>
 							<div class="wbam-email-field wbam-email-field-name">
-								<input type="text" name="subscriber_name" placeholder="<?php echo esc_attr( $placeholders['name'] ); ?>" aria-label="<?php echo esc_attr( $placeholders['name'] ); ?>" class="wbam-email-input">
+								<label class="wbam-email-label" for="<?php echo esc_attr( $form_id ); ?>-name"><?php echo esc_html( $placeholders['name'] ); ?></label>
+								<input type="text" id="<?php echo esc_attr( $form_id ); ?>-name" name="subscriber_name" autocomplete="name" class="wbam-email-input">
 							</div>
 							<?php
 							/**
@@ -254,7 +286,8 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 						<?php endif; ?>
 
 						<div class="wbam-email-field wbam-email-field-email">
-							<input type="email" name="subscriber_email" placeholder="<?php echo esc_attr( $placeholders['email'] ); ?>" aria-label="<?php echo esc_attr( $placeholders['email'] ); ?>" class="wbam-email-input" required>
+							<label class="wbam-email-label" for="<?php echo esc_attr( $form_id ); ?>-email"><?php echo esc_html( $placeholders['email'] ); ?></label>
+							<input type="email" id="<?php echo esc_attr( $form_id ); ?>-email" name="subscriber_email" autocomplete="email" class="wbam-email-input" aria-describedby="<?php echo esc_attr( $form_id ); ?>-error" required>
 						</div>
 
 						<?php
@@ -291,14 +324,14 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 					<?php endif; ?>
 				</form>
 
-				<div class="wbam-email-success" style="display: none;">
+				<div class="wbam-email-success" role="status" hidden>
 					<div class="wbam-email-success-icon">
 						<?php echo wbam_icon( 'check-circle', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 					</div>
 					<p class="wbam-email-success-message"><?php echo esc_html( $success_msg ); ?></p>
 				</div>
 
-				<div class="wbam-email-error" style="display: none;">
+				<div class="wbam-email-error" id="<?php echo esc_attr( $form_id ); ?>-error" role="alert" hidden>
 					<p class="wbam-email-error-message"></p>
 				</div>
 			</div>
@@ -324,12 +357,11 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 	 * @param array $data  Data.
 	 */
 	public function render_metabox( $ad_id, $data ) {
-		$headline        = isset( $data['headline'] ) ? $data['headline'] : __( 'Subscribe to our Newsletter', 'wb-ads-rotator-with-split-test' );
+		$headline        = isset( $data['headline'] ) ? $data['headline'] : __( 'Subscribe to our newsletter', 'wb-ads-rotator-with-split-test' );
 		$description     = isset( $data['description'] ) ? $data['description'] : '';
 		$button_text     = isset( $data['button_text'] ) ? $data['button_text'] : __( 'Subscribe', 'wb-ads-rotator-with-split-test' );
 		$success_message = isset( $data['success_message'] ) ? $data['success_message'] : __( 'Thank you for subscribing!', 'wb-ads-rotator-with-split-test' );
 		$show_name       = ! empty( $data['show_name_field'] );
-		$cookie_days     = isset( $data['cookie_days'] ) ? absint( $data['cookie_days'] ) : 7;
 		$redirect_url    = isset( $data['redirect_url'] ) ? $data['redirect_url'] : '';
 		$privacy_text    = isset( $data['privacy_text'] ) ? $data['privacy_text'] : '';
 		$bg_color        = isset( $data['bg_color'] ) ? $data['bg_color'] : '#ffffff';
@@ -352,14 +384,14 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_email_button_text"><?php esc_html_e( 'Button Text', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_email_button_text"><?php esc_html_e( 'Button text', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<input type="text" id="wbam_email_button_text" name="wbam_data[button_text]" value="<?php echo esc_attr( $button_text ); ?>" class="regular-text">
 			</div>
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_email_success_message"><?php esc_html_e( 'Success Message', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_email_success_message"><?php esc_html_e( 'Success message', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<input type="text" id="wbam_email_success_message" name="wbam_data[success_message]" value="<?php echo esc_attr( $success_message ); ?>" class="large-text">
 				<p class="description"><?php esc_html_e( 'Message shown after successful subscription.', 'wb-ads-rotator-with-split-test' ); ?></p>
@@ -367,18 +399,18 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 		</div>
 
 		<div class="wbam-field">
-			<label><?php esc_html_e( 'Form Fields', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label><?php esc_html_e( 'Form fields', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<label>
 					<input type="checkbox" name="wbam_data[show_name_field]" value="1" <?php checked( $show_name ); ?>>
-					<?php esc_html_e( 'Show Name Field', 'wb-ads-rotator-with-split-test' ); ?>
+					<?php esc_html_e( 'Show name field', 'wb-ads-rotator-with-split-test' ); ?>
 				</label>
 				<p class="description"><?php esc_html_e( 'Email field is always shown.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_email_redirect_url"><?php esc_html_e( 'Redirect URL (Optional)', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_email_redirect_url"><?php esc_html_e( 'Redirect URL (optional)', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
 				<input type="url" id="wbam_email_redirect_url" name="wbam_data[redirect_url]" value="<?php echo esc_url( $redirect_url ); ?>" class="regular-text" placeholder="https://">
 				<p class="description"><?php esc_html_e( 'Redirect to this URL after subscription. Leave empty to show success message.', 'wb-ads-rotator-with-split-test' ); ?></p>
@@ -386,45 +418,45 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 		</div>
 
 		<div class="wbam-field">
-			<label for="wbam_email_cookie_days"><?php esc_html_e( 'Dismiss Duration (Days)', 'wb-ads-rotator-with-split-test' ); ?></label>
+			<label for="wbam_email_privacy_text"><?php esc_html_e( 'Privacy text', 'wb-ads-rotator-with-split-test' ); ?></label>
 			<div class="wbam-field-input">
-				<input type="number" id="wbam_email_cookie_days" name="wbam_data[cookie_days]" value="<?php echo esc_attr( $cookie_days ); ?>" min="0" max="365" class="small-text">
-				<p class="description"><?php esc_html_e( 'Days to hide after user closes. 0 = show every visit.', 'wb-ads-rotator-with-split-test' ); ?></p>
-			</div>
-		</div>
-
-		<div class="wbam-field">
-			<label for="wbam_email_privacy_text"><?php esc_html_e( 'Privacy Text', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<div class="wbam-field-input">
-				<input type="text" id="wbam_email_privacy_text" name="wbam_data[privacy_text]" value="<?php echo esc_attr( $privacy_text ); ?>" class="large-text" placeholder="<?php esc_attr_e( 'We respect your privacy. Unsubscribe anytime.', 'wb-ads-rotator-with-split-test' ); ?>">
+				<input type="text" id="wbam_email_privacy_text" name="wbam_data[privacy_text]" value="<?php echo esc_attr( $privacy_text ); ?>" class="large-text">
+				<p class="description"><?php esc_html_e( 'Shown under the button, for example "We respect your privacy. Unsubscribe anytime." Leave empty to show nothing.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 		</div>
 
 		<h4><?php esc_html_e( 'Colors', 'wb-ads-rotator-with-split-test' ); ?></h4>
 
-		<div class="wbam-field wbam-field-inline">
-			<label for="wbam_email_bg_color"><?php esc_html_e( 'Background', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<input type="color" id="wbam_email_bg_color" name="wbam_data[bg_color]" value="<?php echo esc_attr( $bg_color ); ?>">
-
-			<label for="wbam_email_text_color"><?php esc_html_e( 'Text', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<input type="color" id="wbam_email_text_color" name="wbam_data[text_color]" value="<?php echo esc_attr( $text_color ); ?>">
-
-			<label for="wbam_email_button_color"><?php esc_html_e( 'Button', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<input type="color" id="wbam_email_button_color" name="wbam_data[button_color]" value="<?php echo esc_attr( $button_color ); ?>">
+		<div class="wbam-field wbam-color-fields">
+			<?php
+			$wbam_colors = array(
+				'bg_color'     => array( __( 'Background', 'wb-ads-rotator-with-split-test' ), $bg_color ),
+				'text_color'   => array( __( 'Text', 'wb-ads-rotator-with-split-test' ), $text_color ),
+				'button_color' => array( __( 'Button', 'wb-ads-rotator-with-split-test' ), $button_color ),
+			);
+			foreach ( $wbam_colors as $wbam_key => $wbam_color ) :
+				$wbam_id = 'wbam_email_' . $wbam_key;
+				?>
+				<?php // Label above, swatch with its hex value beside it (matrix A22). ?>
+				<div class="wbam-color-field">
+					<label for="<?php echo esc_attr( $wbam_id ); ?>"><?php echo esc_html( $wbam_color[0] ); ?></label>
+					<span class="wbam-color-field__control">
+						<input type="color" id="<?php echo esc_attr( $wbam_id ); ?>" name="wbam_data[<?php echo esc_attr( $wbam_key ); ?>]" value="<?php echo esc_attr( $wbam_color[1] ); ?>">
+						<code class="wbam-color-field__value"><?php echo esc_html( $wbam_color[1] ); ?></code>
+					</span>
+				</div>
+			<?php endforeach; ?>
 		</div>
 
-		<div class="wbam-field">
-			<h4><?php esc_html_e( 'Developer Hooks', 'wb-ads-rotator-with-split-test' ); ?></h4>
-			<p class="description">
-				<?php esc_html_e( 'Available hooks for developers:', 'wb-ads-rotator-with-split-test' ); ?>
-			</p>
-			<ul class="wbam-hooks-list" style="margin-left: 20px; font-size: 12px;">
-				<li><code>wbam_email_captured</code> - <?php esc_html_e( 'After email is submitted (integrate with Mailchimp, etc.)', 'wb-ads-rotator-with-split-test' ); ?></li>
-				<li><code>wbam_email_form_before</code> / <code>after</code> - <?php esc_html_e( 'Before/after form renders', 'wb-ads-rotator-with-split-test' ); ?></li>
-				<li><code>wbam_email_form_after_fields</code> - <?php esc_html_e( 'Add custom fields', 'wb-ads-rotator-with-split-test' ); ?></li>
-				<li><code>wbam_email_form_validation</code> - <?php esc_html_e( 'Custom validation', 'wb-ads-rotator-with-split-test' ); ?></li>
-			</ul>
-		</div>
+		<p class="description">
+			<?php
+			printf(
+				/* translators: %s: link to the Email Captures screen */
+				esc_html__( 'Emails are saved under %s, where you can export them as CSV.', 'wb-ads-rotator-with-split-test' ),
+				'<a href="' . esc_url( \WBAM\Core\Admin_Links::email_captures() ) . '">' . esc_html__( 'Email Captures', 'wb-ads-rotator-with-split-test' ) . '</a>'
+			);
+			?>
+		</p>
 		<?php
 	}
 
@@ -436,13 +468,19 @@ class Email_Capture_Ad implements Ad_Type_Interface {
 	 * @return array
 	 */
 	public function save( $ad_id, $data ) {
+		// cookie_days has no form field any more (wbam_email_capture_cookie_days
+		// filter, card 10343726590) - carry this ad's already-stored value
+		// through so saving the metabox for any other field does not reset it.
+		$existing             = get_post_meta( $ad_id, '_wbam_ad_data', true );
+		$existing_cookie_days = isset( $existing['cookie_days'] ) ? absint( $existing['cookie_days'] ) : 7;
+
 		return array(
 			'headline'        => isset( $data['headline'] ) ? sanitize_text_field( $data['headline'] ) : '',
 			'description'     => isset( $data['description'] ) ? sanitize_textarea_field( $data['description'] ) : '',
 			'button_text'     => isset( $data['button_text'] ) ? sanitize_text_field( $data['button_text'] ) : __( 'Subscribe', 'wb-ads-rotator-with-split-test' ),
 			'success_message' => isset( $data['success_message'] ) ? sanitize_text_field( $data['success_message'] ) : '',
 			'show_name_field' => ! empty( $data['show_name_field'] ),
-			'cookie_days'     => isset( $data['cookie_days'] ) ? absint( $data['cookie_days'] ) : 7,
+			'cookie_days'     => isset( $data['cookie_days'] ) ? absint( $data['cookie_days'] ) : $existing_cookie_days,
 			'redirect_url'    => isset( $data['redirect_url'] ) ? esc_url_raw( $data['redirect_url'] ) : '',
 			'privacy_text'    => isset( $data['privacy_text'] ) ? sanitize_text_field( $data['privacy_text'] ) : '',
 			'bg_color'        => isset( $data['bg_color'] ) ? sanitize_hex_color( $data['bg_color'] ) : '#ffffff',

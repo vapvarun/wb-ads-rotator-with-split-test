@@ -38,6 +38,15 @@ class Ad_Formats {
 	const CUSTOM = 'custom';
 
 	/**
+	 * Scales a creative may be exported at and still be a named format:
+	 * 1x, and the 2x / 3x a designer exports for sharp screens.
+	 * assets/js/format-match.js uses the same list.
+	 *
+	 * @since 3.2.0
+	 */
+	const HIGH_RES_SCALES = array( 1, 2, 3 );
+
+	/**
 	 * Canonical format registry.
 	 *
 	 * Keys are the slugs stored in post meta and passed between layers.
@@ -66,8 +75,14 @@ class Ad_Formats {
 				'height'     => 90,
 				'responsive' => false,
 			),
+			'billboard'           => array(
+				'label'      => __( 'Billboard (970x250)', 'wb-ads-rotator-with-split-test' ),
+				'width'      => 970,
+				'height'     => 250,
+				'responsive' => false,
+			),
 			'banner'              => array(
-				'label'      => __( 'Banner (468x60)', 'wb-ads-rotator-with-split-test' ),
+				'label'      => __( 'Full Banner (468x60)', 'wb-ads-rotator-with-split-test' ),
 				'width'      => 468,
 				'height'     => 60,
 				'responsive' => false,
@@ -115,7 +130,7 @@ class Ad_Formats {
 				'responsive' => false,
 			),
 			self::RESPONSIVE      => array(
-				'label'      => __( 'Responsive (fills any slot)', 'wb-ads-rotator-with-split-test' ),
+				'label'      => __( 'Responsive (fills any placement)', 'wb-ads-rotator-with-split-test' ),
 				'width'      => 0,
 				'height'     => 0,
 				'responsive' => true,
@@ -132,7 +147,7 @@ class Ad_Formats {
 		 * Filter the canonical ad format taxonomy.
 		 *
 		 * Downstream consumers may append site-specific formats here,
-		 * but should not remove or rename the built-in entries — ads
+		 * but should not remove or rename the built-in entries - ads
 		 * and packages reference them by slug.
 		 *
 		 * @since 2.8.1
@@ -175,6 +190,11 @@ class Ad_Formats {
 	 * Tolerance is exact by default; filter `wbam_format_fit_tolerance`
 	 * to allow fuzzy matching on sites that want it.
 	 *
+	 * A high-resolution export (an exact 2x or 3x of a named size, e.g.
+	 * 1456x180 for 728x90) is that format: it renders in the format's 1x
+	 * box (get_resolved_dimensions()). assets/js/format-match.js is the
+	 * same rule for the browser.
+	 *
 	 * @param int $width  Pixel width.
 	 * @param int $height Pixel height.
 	 * @return string Format slug (one of the taxonomy keys, or CUSTOM).
@@ -196,16 +216,20 @@ class Ad_Formats {
 		 */
 		$tolerance = (int) apply_filters( 'wbam_format_fit_tolerance', 0 );
 
-		foreach ( self::all() as $slug => $meta ) {
-			if ( empty( $meta['width'] ) || empty( $meta['height'] ) ) {
-				continue; // responsive / custom have no fixed dims.
-			}
+		// 1x first, so a size that is both a named format and a multiple of
+		// another (none today) stays the named one.
+		foreach ( self::HIGH_RES_SCALES as $scale ) {
+			foreach ( self::all() as $slug => $meta ) {
+				if ( empty( $meta['width'] ) || empty( $meta['height'] ) ) {
+					continue; // responsive / custom have no fixed dims.
+				}
 
-			if (
-				abs( $meta['width'] - $width ) <= $tolerance
-				&& abs( $meta['height'] - $height ) <= $tolerance
-			) {
-				return $slug;
+				if (
+					abs( $meta['width'] * $scale - $width ) <= $tolerance * $scale
+					&& abs( $meta['height'] * $scale - $height ) <= $tolerance * $scale
+				) {
+					return $slug;
+				}
 			}
 		}
 
@@ -239,6 +263,31 @@ class Ad_Formats {
 		$is_responsive = '1' === (string) get_post_meta( $ad_id, '_wbam_is_responsive', true );
 
 		return $is_responsive ? self::RESPONSIVE : self::RESPONSIVE;
+	}
+
+	/**
+	 * The pixel size an ad renders at: its named format's size, or its
+	 * custom width x height. Zeros for a responsive ad or an unknown size.
+	 *
+	 * @since 3.2.0
+	 * @param int $ad_id Ad post ID.
+	 * @return array{width:int, height:int}
+	 */
+	public static function get_resolved_dimensions( $ad_id ) {
+		$format = self::get_ad_format( $ad_id );
+		$meta   = self::get( $format );
+
+		if ( self::CUSTOM !== $format && $meta && ! empty( $meta['width'] ) && ! empty( $meta['height'] ) ) {
+			return array(
+				'width'  => (int) $meta['width'],
+				'height' => (int) $meta['height'],
+			);
+		}
+
+		return self::CUSTOM === $format ? self::get_ad_dimensions( $ad_id ) : array(
+			'width'  => 0,
+			'height' => 0,
+		);
 	}
 
 	/**
@@ -361,7 +410,7 @@ class Ad_Formats {
 	 * while claiming "Will render in:" — misleading when the admin had
 	 * only ticked a subset of placements in the metabox below, or none at
 	 * all). Pure computation — no WP calls, no DB reads — so it is
-	 * unit-testable in isolation from both `render_status_metabox()`
+	 * unit-testable in isolation from both `render_sizing_metabox()`
 	 * (initial server-rendered value) and the client-side live recompute
 	 * (`collect_format_js_data()` payload consumed by the inline script).
 	 *

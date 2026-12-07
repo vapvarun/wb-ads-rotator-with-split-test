@@ -230,7 +230,7 @@ class bbPress_Placement implements \WBAM\Modules\Placements\Placement_Interface 
 				continue;
 			}
 
-			$output = $engine->render_ad( $ad_id );
+			$output = $engine->render_ad( $ad_id, array( 'placement' => $this->get_id() ) );
 
 			if ( ! empty( $output ) ) {
 				echo '<div class="wbam-bbpress-ad wbam-bbpress-' . esc_attr( $position ) . '">' . $output . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -274,7 +274,7 @@ class bbPress_Placement implements \WBAM\Modules\Placements\Placement_Interface 
 				continue;
 			}
 
-			$output = $engine->render_ad( $ad_id );
+			$output = $engine->render_ad( $ad_id, array( 'placement' => $this->get_id() ) );
 
 			if ( ! empty( $output ) ) {
 				echo '<div class="wbam-bbpress-ad wbam-bbpress-between-' . esc_attr( $type ) . '">' . $output . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -305,7 +305,7 @@ class bbPress_Placement implements \WBAM\Modules\Placements\Placement_Interface 
 		?>
 		<div class="wbam-placement-extra">
 			<label for="wbam_bbpress_position"><?php esc_html_e( 'Position', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<select id="wbam_bbpress_position" name="wbam_data[bbpress_position]" class="wbam-bbpress-position-select">
+			<select id="wbam_bbpress_position" name="wbam_data[bbpress_position]">
 				<?php foreach ( $positions as $key => $label ) : ?>
 					<option value="<?php echo esc_attr( $key ); ?>" <?php selected( $position, $key ); ?>>
 						<?php echo esc_html( $label ); ?>
@@ -313,11 +313,11 @@ class bbPress_Placement implements \WBAM\Modules\Placements\Placement_Interface 
 				<?php endforeach; ?>
 			</select>
 		</div>
-		<div class="wbam-placement-extra wbam-bbpress-between-options" <?php echo ( strpos( $position, 'between' ) === false ) ? 'style="display:none;"' : ''; ?>>
+		<div class="wbam-placement-extra" data-wbam-show-when="wbam_bbpress_position:between_replies"<?php echo ( 'between_replies' !== $position ) ? ' hidden' : ''; ?>>
 			<label for="wbam_bbpress_after"><?php esc_html_e( 'Show after every', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<input type="number" id="wbam_bbpress_after" name="wbam_data[bbpress_after]" value="<?php echo esc_attr( $after_count ); ?>" min="1" max="50" style="width:60px;" />
+			<input type="number" id="wbam_bbpress_after" class="small-text" name="wbam_data[bbpress_after]" value="<?php echo esc_attr( $after_count ); ?>" min="1" max="50" />
 			<?php esc_html_e( 'replies', 'wb-ads-rotator-with-split-test' ); ?>
-			<label style="margin-left:15px;">
+			<label>
 				<input type="checkbox" name="wbam_data[bbpress_repeat]" value="1" <?php checked( $repeat ); ?> />
 				<?php esc_html_e( 'Repeat', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
@@ -418,15 +418,16 @@ class bbPress_Forum_Ad_Widget extends \WP_Widget {
 
 		$ad_id = ! empty( $instance['ad_id'] ) ? absint( $instance['ad_id'] ) : 0;
 
-		if ( ! $ad_id ) {
-			return;
-		}
-
+		// No ad chosen rotates the placement the widget is set to, like the WB Ad Manager
+		// widget (one shared renderer, card 10371281720).
 		$engine = Placement_Engine::get_instance();
-		$output = $engine->render_ad( $ad_id );
+		$output = $engine->render_widget_ad( $ad_id, $instance['placement'] ?? 'widget' );
 
-		if ( empty( $output ) ) {
-			return;
+		if ( '' === $output ) {
+			$output = $engine->widget_editor_hint( $ad_id, $instance['placement'] ?? 'widget' );
+			if ( '' === $output ) {
+				return;
+			}
 		}
 
 		echo $args['before_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -462,16 +463,17 @@ class bbPress_Forum_Ad_Widget extends \WP_Widget {
 		?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>">
-				<?php esc_html_e( 'Title (optional):', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Title (optional)', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" type="text" value="<?php echo esc_attr( $title ); ?>">
 		</p>
+		<?php Placement_Engine::get_instance()->widget_placement_field( $this, $instance ); ?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>">
-				<?php esc_html_e( 'Select Ad:', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Ad', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'ad_id' ) ); ?>">
-				<option value=""><?php esc_html_e( 'Select Ad', 'wb-ads-rotator-with-split-test' ); ?></option>
+				<option value=""><?php esc_html_e( 'None: rotate ads from the placement above', 'wb-ads-rotator-with-split-test' ); ?></option>
 				<?php foreach ( $ads as $ad ) : ?>
 					<option value="<?php echo esc_attr( $ad->ID ); ?>" <?php selected( $ad_id, $ad->ID ); ?>>
 						<?php echo esc_html( $ad->post_title ); ?>
@@ -481,7 +483,7 @@ class bbPress_Forum_Ad_Widget extends \WP_Widget {
 		</p>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'show_on' ) ); ?>">
-				<?php esc_html_e( 'Show On:', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Show on', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'show_on' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'show_on' ) ); ?>">
 				<option value="all" <?php selected( $show_on, 'all' ); ?>><?php esc_html_e( 'All bbPress Pages', 'wb-ads-rotator-with-split-test' ); ?></option>
@@ -500,10 +502,11 @@ class bbPress_Forum_Ad_Widget extends \WP_Widget {
 	 * @return array
 	 */
 	public function update( $new_instance, $old_instance ) {
-		$instance            = array();
-		$instance['title']   = ! empty( $new_instance['title'] ) ? sanitize_text_field( $new_instance['title'] ) : '';
-		$instance['ad_id']   = ! empty( $new_instance['ad_id'] ) ? absint( $new_instance['ad_id'] ) : '';
-		$instance['show_on'] = ! empty( $new_instance['show_on'] ) ? sanitize_key( $new_instance['show_on'] ) : 'all';
+		$instance              = array();
+		$instance['title']     = ! empty( $new_instance['title'] ) ? sanitize_text_field( $new_instance['title'] ) : '';
+		$instance['ad_id']     = ! empty( $new_instance['ad_id'] ) ? absint( $new_instance['ad_id'] ) : '';
+		$instance['placement'] = Placement_Engine::get_instance()->widget_placement_id( $new_instance['placement'] ?? 'widget' );
+		$instance['show_on']   = ! empty( $new_instance['show_on'] ) ? sanitize_key( $new_instance['show_on'] ) : 'all';
 
 		return $instance;
 	}
@@ -542,15 +545,16 @@ class bbPress_Topic_Ad_Widget extends \WP_Widget {
 
 		$ad_id = ! empty( $instance['ad_id'] ) ? absint( $instance['ad_id'] ) : 0;
 
-		if ( ! $ad_id ) {
-			return;
-		}
-
+		// No ad chosen rotates the placement the widget is set to, like the WB Ad Manager
+		// widget (one shared renderer, card 10371281720).
 		$engine = Placement_Engine::get_instance();
-		$output = $engine->render_ad( $ad_id );
+		$output = $engine->render_widget_ad( $ad_id, $instance['placement'] ?? 'widget' );
 
-		if ( empty( $output ) ) {
-			return;
+		if ( '' === $output ) {
+			$output = $engine->widget_editor_hint( $ad_id, $instance['placement'] ?? 'widget' );
+			if ( '' === $output ) {
+				return;
+			}
 		}
 
 		echo $args['before_widget']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
@@ -585,16 +589,17 @@ class bbPress_Topic_Ad_Widget extends \WP_Widget {
 		?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>">
-				<?php esc_html_e( 'Title (optional):', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Title (optional)', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<input class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'title' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'title' ) ); ?>" type="text" value="<?php echo esc_attr( $title ); ?>">
 		</p>
+		<?php Placement_Engine::get_instance()->widget_placement_field( $this, $instance ); ?>
 		<p>
 			<label for="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>">
-				<?php esc_html_e( 'Select Ad:', 'wb-ads-rotator-with-split-test' ); ?>
+				<?php esc_html_e( 'Ad', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>
 			<select class="widefat" id="<?php echo esc_attr( $this->get_field_id( 'ad_id' ) ); ?>" name="<?php echo esc_attr( $this->get_field_name( 'ad_id' ) ); ?>">
-				<option value=""><?php esc_html_e( 'Select Ad', 'wb-ads-rotator-with-split-test' ); ?></option>
+				<option value=""><?php esc_html_e( 'None: rotate ads from the placement above', 'wb-ads-rotator-with-split-test' ); ?></option>
 				<?php foreach ( $ads as $ad ) : ?>
 					<option value="<?php echo esc_attr( $ad->ID ); ?>" <?php selected( $ad_id, $ad->ID ); ?>>
 						<?php echo esc_html( $ad->post_title ); ?>
@@ -616,9 +621,10 @@ class bbPress_Topic_Ad_Widget extends \WP_Widget {
 	 * @return array
 	 */
 	public function update( $new_instance, $old_instance ) {
-		$instance          = array();
-		$instance['title'] = ! empty( $new_instance['title'] ) ? sanitize_text_field( $new_instance['title'] ) : '';
-		$instance['ad_id'] = ! empty( $new_instance['ad_id'] ) ? absint( $new_instance['ad_id'] ) : '';
+		$instance              = array();
+		$instance['title']     = ! empty( $new_instance['title'] ) ? sanitize_text_field( $new_instance['title'] ) : '';
+		$instance['ad_id']     = ! empty( $new_instance['ad_id'] ) ? absint( $new_instance['ad_id'] ) : '';
+		$instance['placement'] = Placement_Engine::get_instance()->widget_placement_id( $new_instance['placement'] ?? 'widget' );
 
 		return $instance;
 	}

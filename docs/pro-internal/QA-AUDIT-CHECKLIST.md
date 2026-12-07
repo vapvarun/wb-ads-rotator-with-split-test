@@ -39,7 +39,7 @@ Organized by functional area. Each group is independently testable.
 
 | # | Test | Steps | Expected |
 |---|------|-------|----------|
-| 3.1 | Submit ad (frontend) | Advertiser > My Ads > Create New Ad > select package > fill form > submit | Submission created, status "Pending Review" |
+| 3.1 | Submit ad (frontend) | Advertiser > My Ads > Create New Ad > select package > fill form > submit | Submission created, status "Waiting for review" |
 | 3.2 | Admin review queue | Admin > Submissions | Pending submissions listed with details |
 | 3.3 | Approve submission | Admin clicks Approve | Ad goes live, advertiser gets "Ad Approved" email |
 | 3.4 | Reject submission | Admin clicks Reject + adds reason | Ad rejected, advertiser gets "Ad Rejected" email with reason |

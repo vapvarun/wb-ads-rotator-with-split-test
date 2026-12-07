@@ -9,11 +9,28 @@ set -uo pipefail
 
 # Resolve WP site root (three levels up from this script: wp-content/plugins/plugin/bin).
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-WP_ROOT="$(cd "$SCRIPT_DIR/../../../.." && pwd)"
+# Where the checks run (owner decision, card 10578521932):
+#   WBAM_WP_CLI   a full wp command for a site, e.g. a Docker wrapper:
+#                 WBAM_WP_CLI="docker compose -f <dir>/docker-compose.yml exec -T cli wp"
+#   WBAM_WP_ROOT  a local WordPress install (same var as run-plugin-check.sh)
+# Neither set and no install above this clone: stop with a NOT RUN notice
+# rather than report every check as failed.
+WP_ROOT="${WBAM_WP_ROOT:-$(cd "$SCRIPT_DIR/../../../.." && pwd)}"
 
-# Quote the path so sites installed under directories with spaces
-# (e.g. Local by Flywheel's "Local Sites") resolve correctly.
-WP="wp --path=\"$WP_ROOT\""
+# PHP 8.5 deprecations from WP-CLI's own vendor code (react/promise) are noise here.
+export WP_CLI_PHP_ARGS="${WP_CLI_PHP_ARGS:--d error_reporting=24575}"
+
+if [ -n "${WBAM_WP_CLI:-}" ]; then
+	WP="$WBAM_WP_CLI"
+	WP_ROOT="$WBAM_WP_CLI"
+elif [ -f "$WP_ROOT/wp-config.php" ] || [ -f "$WP_ROOT/../wp-config.php" ]; then
+	# Quote the path so sites under directories with spaces resolve.
+	WP="wp --path=\"$WP_ROOT\""
+else
+	echo "Data-flow checks NOT RUN: no WordPress install at $WP_ROOT."
+	echo "  Set WBAM_WP_CLI (e.g. a Docker wp wrapper) or WBAM_WP_ROOT to a site with both plugins active."
+	exit 0
+fi
 
 PASS=0
 FAIL=0

@@ -32,7 +32,6 @@ class Test_Ad_Folders_Page extends Pro_Test_Case {
 	private function call_private( $method, $args = array() ) {
 		$page       = Ad_Folders_Page::get_instance();
 		$reflection = new \ReflectionMethod( Ad_Folders_Page::class, $method );
-		$reflection->setAccessible( true );
 
 		return $reflection->invokeArgs( $page, $args );
 	}
@@ -167,14 +166,10 @@ class Test_Ad_Folders_Page extends Pro_Test_Case {
 		$this->make_ad( 77, 502 );
 		$this->make_ad( 88 );
 
-		// A draft never counts.
-		$draft = $this->make_ad( 77 );
-		wp_update_post(
-			array(
-				'ID'          => $draft,
-				'post_status' => 'draft',
-			)
-		);
+		// A trashed ad never counts (drafts and pending ads do: folders list
+		// unpublished submissions on purpose, see LISTED_STATUSES).
+		$trashed = $this->make_ad( 77 );
+		wp_trash_post( $trashed );
 
 		$adv_counts = $this->call_private( 'get_advertiser_ad_counts' );
 		$this->assertSame( 3, $adv_counts[77] );
@@ -220,5 +215,57 @@ class Test_Ad_Folders_Page extends Pro_Test_Case {
 		$this->assertTrue( (bool) $this->call_private( 'has_folder_scope', array( $this->selection( array( 'adv' => 77 ) ) ) ) );
 		$this->assertTrue( (bool) $this->call_private( 'has_folder_scope', array( $this->selection( array( 'tag' => 'sidebar' ) ) ) ) );
 		$this->assertTrue( (bool) $this->call_private( 'has_folder_scope', array( $this->selection( array( 'house' => true ) ) ) ) );
+	}
+
+	/**
+	 * The rail holds the newest RAIL_LIMIT advertisers; an ad owned by an
+	 * older one still shows its advertiser in the list, not "-".
+	 */
+	public function test_row_advertiser_named_beyond_the_rail_limit() {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+
+		$manager = \WBAM_Pro\Modules\Advertisers\Advertiser_Manager::get_instance();
+		$oldest  = $manager->get_or_create( self::factory()->user->create() );
+		$manager->update( $oldest->id, array( 'company_name' => 'Oldest Co' ) );
+		$GLOBALS['wpdb']->update( $GLOBALS['wpdb']->prefix . 'wbam_advertisers', array( 'created_at' => '2001-01-01 00:00:00' ), array( 'id' => $oldest->id ) );
+		foreach ( range( 1, Ad_Folders_Page::RAIL_LIMIT + 1 ) as $i ) {
+			$manager->get_or_create( self::factory()->user->create() );
+		}
+		$this->make_ad( (int) $oldest->id );
+
+		ob_start();
+		Ad_Folders_Page::get_instance()->render();
+		$html = (string) ob_get_clean();
+
+		$this->assertStringContainsString( 'Oldest Co', $html );
+	}
+
+	/**
+	 * An advertiser with ads must appear in the rail even when 60 newer
+	 * advertisers with zero ads exist — the rail lists who has ads first (by
+	 * ad count, descending), then fills any remaining slots with the newest
+	 * zero-ad advertisers, instead of the old "newest RAIL_LIMIT" query that
+	 * let 0-ad applicants push out everyone who actually has ads.
+	 */
+	public function test_rail_lists_advertisers_with_ads_before_newer_empty_ones() {
+		$manager = \WBAM_Pro\Modules\Advertisers\Advertiser_Manager::get_instance();
+
+		$with_ads = $manager->get_or_create( self::factory()->user->create() );
+		$manager->update( $with_ads->id, array( 'company_name' => 'Has Ads Co' ) );
+		$this->make_ad( (int) $with_ads->id );
+
+		// 60 newer, zero-ad advertisers — more than RAIL_LIMIT (50) — created
+		// after the advertiser above, so a "newest first" query would drop it.
+		foreach ( range( 1, 60 ) as $i ) {
+			$manager->get_or_create( self::factory()->user->create() );
+		}
+
+		$rail = $this->call_private( 'get_rail_advertisers', array( $this->call_private( 'get_advertiser_ad_counts' ) ) );
+
+		$this->assertLessThanOrEqual( Ad_Folders_Page::RAIL_LIMIT, count( $rail ), 'The rail must stay capped at RAIL_LIMIT.' );
+
+		$ids = wp_list_pluck( $rail, 'id' );
+		$this->assertContains( (int) $with_ads->id, $ids, 'An advertiser with ads must not be pushed out of the rail by newer 0-ad advertisers.' );
+		$this->assertSame( (int) $with_ads->id, (int) $ids[0], 'Advertisers with ads are listed first (by ad count, descending).' );
 	}
 }

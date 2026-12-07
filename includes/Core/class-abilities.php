@@ -245,9 +245,11 @@ class Abilities {
 				'output_schema'       => array(
 					'type'       => 'object',
 					'properties' => array(
-						'id'       => array( 'type' => 'integer' ),
-						'title'    => array( 'type' => 'string' ),
-						'edit_url' => array( 'type' => 'string' ),
+						'id'                 => array( 'type' => 'integer' ),
+						'title'              => array( 'type' => 'string' ),
+						'edit_url'           => array( 'type' => 'string' ),
+						'dropped_placements' => self::dropped_placements_schema(),
+						'notice'             => array( 'type' => 'string' ),
 					),
 				),
 				'execute_callback'    => array( $this, 'execute_create_ad' ),
@@ -298,8 +300,10 @@ class Abilities {
 				'output_schema'       => array(
 					'type'       => 'object',
 					'properties' => array(
-						'id'      => array( 'type' => 'integer' ),
-						'updated' => array( 'type' => 'boolean' ),
+						'id'                 => array( 'type' => 'integer' ),
+						'updated'            => array( 'type' => 'boolean' ),
+						'dropped_placements' => self::dropped_placements_schema(),
+						'notice'             => array( 'type' => 'string' ),
 					),
 				),
 				'execute_callback'    => array( $this, 'execute_update_ad' ),
@@ -631,7 +635,7 @@ class Abilities {
 			'wbam/create-link',
 			array(
 				'label'               => __( 'Create Link', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'Create a new tracked/cloaked affiliate link with optional category assignment.', 'wb-ads-rotator-with-split-test' ),
+				'description'         => __( 'Create a new tracked short link with optional category assignment.', 'wb-ads-rotator-with-split-test' ),
 				'category'            => 'wbam-links',
 				'input_schema'        => array(
 					'type'       => 'object',
@@ -924,8 +928,8 @@ class Abilities {
 			),
 			'enabled'    => (bool) get_post_meta( $id, '_wbam_enabled', true ),
 			'status'     => $post->post_status,
-			'created'    => $post->post_date,
-			'modified'   => $post->post_modified,
+			'created'    => $post->post_date_gmt, // UTC, like every stored moment.
+			'modified'   => $post->post_modified_gmt,
 		);
 	}
 
@@ -954,10 +958,12 @@ class Abilities {
 		$enabled = isset( $input['enabled'] ) ? (bool) $input['enabled'] : true;
 
 		$post_id = wp_insert_post(
-			array(
-				'post_title'  => $title,
-				'post_type'   => 'wbam-ad',
-				'post_status' => 'publish',
+			wp_slash(
+				array(
+					'post_title'  => $title,
+					'post_type'   => 'wbam-ad',
+					'post_status' => 'publish',
+				)
 			),
 			true
 		);
@@ -969,20 +975,47 @@ class Abilities {
 		// Build ad_data: merge 'type' into the content array.
 		$ad_data         = $input['content'];
 		$ad_data['type'] = sanitize_text_field( $input['type'] );
-		update_post_meta( $post_id, '_wbam_ad_data', $ad_data );
+		wbam_update_ad_data( $post_id, $ad_data );
 		update_post_meta( $post_id, '_wbam_enabled', $enabled ? '1' : '0' );
 
+		$dropped = array();
 		if ( ! empty( $input['placements'] ) && is_array( $input['placements'] ) ) {
 			$placements = array_map( 'sanitize_text_field', $input['placements'] );
-			update_post_meta( $post_id, '_wbam_placements', $placements );
+			// QA wave 4 (10343726460): same fit check as every other save
+			// path, routed through the one shared helper.
+			$split   = wbam_split_placements_by_fit( $post_id, $placements );
+			$dropped = $split['dropped'];
+			update_post_meta( $post_id, '_wbam_placements', $split['kept'] );
 		}
 
 		do_action( 'wbam_save_ad_meta', $post_id );
 
 		return array(
-			'id'       => $post_id,
-			'title'    => $title,
-			'edit_url' => get_edit_post_link( $post_id, 'raw' ),
+			'id'                 => $post_id,
+			'title'              => $title,
+			'edit_url'           => get_edit_post_link( $post_id, 'raw' ),
+			'dropped_placements' => $dropped,
+			'notice'             => \WBAM\Core\Ad_Status::draft_notice( \WBAM\Core\Ad_Status::draft_if_incomplete( $post_id ) ),
+		);
+	}
+
+	/**
+	 * Output schema for `dropped_placements`, shared by create-ad and update-ad.
+	 *
+	 * @since 3.2.0
+	 * @return array<string, mixed>
+	 */
+	private static function dropped_placements_schema() {
+		return array(
+			'type'        => 'array',
+			'description' => __( 'Placements removed because the ad\'s size does not fit them.', 'wb-ads-rotator-with-split-test' ),
+			'items'       => array(
+				'type'       => 'object',
+				'properties' => array(
+					'id'    => array( 'type' => 'string' ),
+					'label' => array( 'type' => 'string' ),
+				),
+			),
 		);
 	}
 
@@ -1013,28 +1046,33 @@ class Abilities {
 			$update_data['post_title'] = sanitize_text_field( $input['title'] );
 		}
 
-		wp_update_post( $update_data );
+		wp_update_post( wp_slash( $update_data ) );
 
 		if ( isset( $input['content'] ) && is_array( $input['content'] ) ) {
-			$existing = get_post_meta( $id, '_wbam_ad_data', true );
-			$merged   = is_array( $existing ) ? array_merge( $existing, $input['content'] ) : $input['content'];
-			update_post_meta( $id, '_wbam_ad_data', $merged );
+			wbam_update_ad_data( $id, $input['content'] );
 		}
 
 		if ( isset( $input['enabled'] ) ) {
 			update_post_meta( $id, '_wbam_enabled', (bool) $input['enabled'] ? '1' : '0' );
 		}
 
+		$dropped = array();
 		if ( isset( $input['placements'] ) && is_array( $input['placements'] ) ) {
 			$placements = array_map( 'sanitize_text_field', $input['placements'] );
-			update_post_meta( $id, '_wbam_placements', $placements );
+			// QA wave 4 (10343726460): same fit check as every other save
+			// path, routed through the one shared helper.
+			$split   = wbam_split_placements_by_fit( $id, $placements );
+			$dropped = $split['dropped'];
+			update_post_meta( $id, '_wbam_placements', $split['kept'] );
 		}
 
 		do_action( 'wbam_save_ad_meta', $id );
 
 		return array(
-			'id'      => $id,
-			'updated' => true,
+			'id'                 => $id,
+			'updated'            => true,
+			'dropped_placements' => $dropped,
+			'notice'             => isset( $input['content'] ) ? \WBAM\Core\Ad_Status::draft_notice( \WBAM\Core\Ad_Status::draft_if_incomplete( $id ) ) : '',
 		);
 	}
 
@@ -1188,7 +1226,7 @@ class Abilities {
 	/**
 	 * Execute wbam/get-analytics-overview.
 	 *
-	 * Delegates to the Analytics_API logic directly against the DB.
+	 * Raw events plus rolled-up daily totals, through Analytics_Rollup.
 	 *
 	 * @since 2.8.0
 	 *
@@ -1196,83 +1234,18 @@ class Abilities {
 	 * @return array|\WP_Error
 	 */
 	public function execute_get_analytics_overview( $input ) {
-		$input = is_array( $input ) ? $input : array();
-
-		global $wpdb;
-		$table = $wpdb->prefix . 'wbam_analytics';
-
-		$where  = array( '1=1' );
-		$values = array();
-
-		if ( ! empty( $input['start_date'] ) ) {
-			$where[]  = 'timestamp >= %s';
-			$values[] = sanitize_text_field( $input['start_date'] ) . ' 00:00:00';
-		}
-
-		if ( ! empty( $input['end_date'] ) ) {
-			$where[]  = 'timestamp <= %s';
-			$values[] = sanitize_text_field( $input['end_date'] ) . ' 23:59:59';
-		}
-
-		$where_sql = implode( ' AND ', $where );
-		$limit     = isset( $input['limit'] ) ? absint( $input['limit'] ) : 10;
-
-		if ( ! empty( $values ) ) {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-			$impressions = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-					"SELECT COUNT(*) FROM {$table} WHERE {$where_sql} AND type = 'impression'",
-					$values
-				)
-			);
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-			$clicks = (int) $wpdb->get_var(
-				$wpdb->prepare(
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-					"SELECT COUNT(*) FROM {$table} WHERE {$where_sql} AND type = 'click'",
-					$values
-				)
-			);
-			$top_values = array_merge( $values, array( $limit ) );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-			$top_ads_raw = $wpdb->get_results(
-				$wpdb->prepare(
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-					"SELECT ad_id, COUNT(*) as impressions FROM {$table} WHERE {$where_sql} AND type = 'impression' GROUP BY ad_id ORDER BY impressions DESC LIMIT %d",
-					$top_values
-				)
-			);
-		} else {
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-			$impressions = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE type = 'impression'" );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-			$clicks = (int) $wpdb->get_var( "SELECT COUNT(*) FROM {$table} WHERE type = 'click'" );
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-			$top_ads_raw = $wpdb->get_results(
-				$wpdb->prepare(
-					// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-					"SELECT ad_id, COUNT(*) as impressions FROM {$table} WHERE type = 'impression' GROUP BY ad_id ORDER BY impressions DESC LIMIT %d",
-					array( $limit )
-				)
-			);
-		}
-
-		$ctr     = $impressions > 0 ? round( ( $clicks / $impressions ) * 100, 2 ) : 0.0;
-		$top_ads = array();
-		foreach ( $top_ads_raw as $row ) {
-			$top_ads[] = array(
-				'ad_id'       => (int) $row->ad_id,
-				'title'       => get_the_title( (int) $row->ad_id ),
-				'impressions' => (int) $row->impressions,
-			);
-		}
+		$input    = is_array( $input ) ? $input : array();
+		$overview = Analytics_Rollup::overview(
+			sanitize_text_field( $input['start_date'] ?? '' ),
+			sanitize_text_field( $input['end_date'] ?? '' ),
+			isset( $input['limit'] ) ? absint( $input['limit'] ) : 10
+		);
 
 		return array(
-			'total_impressions' => $impressions,
-			'total_clicks'      => $clicks,
-			'ctr'               => $ctr,
-			'top_ads'           => $top_ads,
+			'total_impressions' => $overview['impressions'],
+			'total_clicks'      => $overview['clicks'],
+			'ctr'               => $overview['ctr'],
+			'top_ads'           => $overview['top_ads'],
 		);
 	}
 
@@ -1298,82 +1271,7 @@ class Abilities {
 			return new \WP_Error( 'ad_not_found', __( 'Ad not found.', 'wb-ads-rotator-with-split-test' ) );
 		}
 
-		global $wpdb;
-		$table = $wpdb->prefix . 'wbam_analytics';
-
-		$where  = array( 'ad_id = %d' );
-		$values = array( $id );
-
-		if ( ! empty( $input['start_date'] ) ) {
-			$where[]  = 'timestamp >= %s';
-			$values[] = sanitize_text_field( $input['start_date'] ) . ' 00:00:00';
-		}
-
-		if ( ! empty( $input['end_date'] ) ) {
-			$where[]  = 'timestamp <= %s';
-			$values[] = sanitize_text_field( $input['end_date'] ) . ' 23:59:59';
-		}
-
-		$where_sql = implode( ' AND ', $where );
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-		$impressions = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-				"SELECT COUNT(*) FROM {$table} WHERE {$where_sql} AND type = 'impression'",
-				$values
-			)
-		);
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-		$clicks = (int) $wpdb->get_var(
-			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-				"SELECT COUNT(*) FROM {$table} WHERE {$where_sql} AND type = 'click'",
-				$values
-			)
-		);
-
-		$ctr = $impressions > 0 ? round( ( $clicks / $impressions ) * 100, 2 ) : 0.0;
-
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
-		$by_placement_raw = $wpdb->get_results(
-			$wpdb->prepare(
-				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-				"SELECT placement, type, COUNT(*) as count FROM {$table} WHERE {$where_sql} GROUP BY placement, type",
-				$values
-			)
-		);
-
-		$placements = array();
-		foreach ( $by_placement_raw as $row ) {
-			$key = ! empty( $row->placement ) ? $row->placement : 'unknown';
-			if ( ! isset( $placements[ $key ] ) ) {
-				$placements[ $key ] = array(
-					'placement'   => $key,
-					'impressions' => 0,
-					'clicks'      => 0,
-					'ctr'         => 0.0,
-				);
-			}
-			if ( 'impression' === $row->type ) {
-				$placements[ $key ]['impressions'] = (int) $row->count;
-			} elseif ( 'click' === $row->type ) {
-				$placements[ $key ]['clicks'] = (int) $row->count;
-			}
-		}
-
-		foreach ( $placements as &$p ) {
-			$p['ctr'] = $p['impressions'] > 0 ? round( ( $p['clicks'] / $p['impressions'] ) * 100, 2 ) : 0.0;
-		}
-		unset( $p );
-
-		return array(
-			'impressions'  => $impressions,
-			'clicks'       => $clicks,
-			'ctr'          => $ctr,
-			'by_placement' => array_values( $placements ),
-		);
+		return Analytics_Rollup::ad_stats( $id, sanitize_text_field( $input['start_date'] ?? '' ), sanitize_text_field( $input['end_date'] ?? '' ) );
 	}
 
 	// -------------------------------------------------------------------------
@@ -1595,12 +1493,12 @@ class Abilities {
 
 		if ( ! empty( $input['start_date'] ) ) {
 			$where[]  = 'clicked_at >= %s';
-			$values[] = sanitize_text_field( $input['start_date'] ) . ' 00:00:00';
+			$values[] = wbam_site_day_utc_bounds( sanitize_text_field( $input['start_date'] ), sanitize_text_field( $input['start_date'] ) )[0]; // A site day, stored clicks are UTC.
 		}
 
 		if ( ! empty( $input['end_date'] ) ) {
 			$where[]  = 'clicked_at <= %s';
-			$values[] = sanitize_text_field( $input['end_date'] ) . ' 23:59:59';
+			$values[] = wbam_site_day_utc_bounds( sanitize_text_field( $input['end_date'] ), sanitize_text_field( $input['end_date'] ) )[1];
 		}
 
 		$where_sql = implode( ' AND ', $where );
@@ -1623,12 +1521,14 @@ class Abilities {
 			)
 		);
 
-		// Daily breakdown.
+		// Daily breakdown. The site-day expression is a static fragment
+		// (wbam_sql_site_date() returns SQL built from an int offset).
+		$day_sql = wbam_sql_site_date( 'clicked_at' );
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- WBAM custom table name from $wpdb->prefix, not user input.
 		$by_date_raw = $wpdb->get_results(
 			$wpdb->prepare(
 				// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared,WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare -- Placeholders interpolated via  /  fragments; safe.
-				"SELECT DATE(clicked_at) as day, COUNT(*) as clicks, COUNT(DISTINCT visitor_hash) as unique_clicks FROM {$clicks_table} WHERE {$where_sql} GROUP BY day ORDER BY day ASC",
+				"SELECT {$day_sql} as day, COUNT(*) as clicks, COUNT(DISTINCT visitor_hash) as unique_clicks FROM {$clicks_table} WHERE {$where_sql} GROUP BY day ORDER BY day ASC",
 				$values
 			)
 		);

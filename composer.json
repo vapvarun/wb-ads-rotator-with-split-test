@@ -4,7 +4,7 @@
 	"type": "wordpress-plugin",
 	"license": "GPL-2.0-or-later",
 	"require": {
-		"php": ">=7.4"
+		"php": ">=8.1"
 	},
 	"require-dev": {
 		"phpunit/phpunit": "^9.5",
@@ -40,6 +40,8 @@
 		"plugincheck": "bash bin/run-plugin-check.sh",
 		"verify-flow": "bash bin/verify-data-flow.sh",
 		"arch-checks": "bash ../wb-ad-manager-pro/bin/architecture-checks.sh",
+		"qa:journey-book": "php bin/check-journey-book.php",
+		"hooks:check": "bash bin/check-hooks-documented.sh",
 		"install-hooks": [
 			"@php -r \"chmod('bin/git-hooks/pre-push', 0755);\"",
 			"git config core.hooksPath bin/git-hooks",
@@ -51,6 +53,8 @@
 			"@arch-checks",
 			"@test",
 			"@plugincheck",
+			"@qa:journey-book",
+			"@hooks:check",
 			"@verify-flow"
 		],
 		"verify-no-test": [
@@ -58,6 +62,8 @@
 			"@phpstan",
 			"@arch-checks",
 			"@plugincheck",
+			"@qa:journey-book",
+			"@hooks:check",
 			"@verify-flow"
 		],
 		"dist": "bash bin/build-zips.sh",
@@ -76,7 +82,7 @@
 		"verify-flow": "WP-CLI data-flow assertions against the live Local site.",
 		"arch-checks": "Free/Pro architecture-contract enforcement (delegates to PRO's bin/architecture-checks.sh).",
 		"install-hooks": "Activate the tracked git pre-push hook (bin/git-hooks/pre-push). One-time per clone.",
-		"verify": "Full local-CI gate: lint + phpstan + arch-checks + phpunit + plugincheck + verify-flow. Use before pushing.",
+		"verify": "Full local-CI gate: lint + phpstan + arch-checks + phpunit + plugincheck + journey book + verify-flow. Use before pushing.",
 		"verify-no-test": "Same as verify but skips PHPUnit. Use when WP test scaffold (install-wp-tests.sh) is not set up locally.",
 		"dist": "Build free-only and free+pro combo distribution zips.",
 		"journeys": "Write the agent-runbook for every customer-journey markdown under audit/journeys/. Hand the runbook to an LLM session with Playwright + mysql_query MCPs loaded for full execution.",
@@ -87,7 +93,7 @@
 	},
 	"config": {
 		"platform": {
-			"php": "7.4"
+			"php": "8.1"
 		},
 		"allow-plugins": {
 			"composer/installers": true,

@@ -44,7 +44,7 @@ use WBAM\Core\Singleton;
  * - `wbam_partnership_form_data` - Modify submission data before save
  * - `wbam_partnership_form_success_message` - Modify success message
  * - `wbam_partnership_form_error_messages` - Modify error messages
- * - `wbam_partnership_form_styles` - Modify/disable inline styles
+ * - `wbam_partnership_form_styles` - Modify/disable the form's CSS
  * - `wbam_partnership_form_wrapper_class` - Modify wrapper CSS classes
  * - `wbam_partnership_form_button_class` - Modify submit button CSS classes
  * - `wbam_partnership_form_duplicate_hours` - Change duplicate check timeframe (default: 24)
@@ -83,32 +83,51 @@ class Partnership_Form {
 	public function enqueue_scripts() {
 		global $post;
 
-		// Only enqueue if shortcode is present.
+		// Pages whose content holds the shortcode load it in the head; forms
+		// rendered any other way (the Pro dashboard's do_shortcode()) load it
+		// from render_form().
 		if ( is_a( $post, 'WP_Post' ) && has_shortcode( $post->post_content, 'wbam_partnership_inquiry' ) ) {
-			wp_enqueue_script(
-				'wbam-partnership-form',
-				WBAM_URL . 'assets/js/partnership-form.js',
-				array( 'jquery' ),
-				WBAM_VERSION,
-				true
-			);
-
-			$script_data = array(
-				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'nonce'   => wp_create_nonce( 'wbam_partnership_form' ),
-				'i18n'    => $this->get_i18n_strings(),
-			);
-
-			/**
-			 * Filter the localized script data.
-			 *
-			 * @since 2.2.0
-			 * @param array $script_data Script data.
-			 */
-			$script_data = apply_filters( 'wbam_partnership_form_scripts', $script_data );
-
-			wp_localize_script( 'wbam-partnership-form', 'wbamPartnership', $script_data );
+			$this->enqueue_form_assets();
 		}
+	}
+
+	/**
+	 * Enqueue the form's stylesheet and localized script once per request.
+	 *
+	 * @return void
+	 */
+	private function enqueue_form_assets() {
+		if ( wp_script_is( 'wbam-partnership-form', 'enqueued' ) ) {
+			return;
+		}
+
+		// The form's rows, pairs and gaps come from the shared form layout in components.css.
+		wp_enqueue_style( 'wbam-partnership-form', wbam_asset_url( 'css/partnership-form.css' ), array( 'wbam-components' ), WBAM_VERSION );
+		$this->apply_styles_filter();
+
+		wp_enqueue_script(
+			'wbam-partnership-form',
+			wbam_asset_url( 'js/partnership-form.js' ),
+			array( 'jquery' ),
+			WBAM_VERSION,
+			true
+		);
+
+		$script_data = array(
+			'ajaxUrl' => admin_url( 'admin-ajax.php' ),
+			'nonce'   => wp_create_nonce( 'wbam_partnership_form' ),
+			'i18n'    => $this->get_i18n_strings(),
+		);
+
+		/**
+		 * Filter the localized script data.
+		 *
+		 * @since 2.2.0
+		 * @param array $script_data Script data.
+		 */
+		$script_data = apply_filters( 'wbam_partnership_form_scripts', $script_data );
+
+		wp_localize_script( 'wbam-partnership-form', 'wbamPartnership', $script_data );
 	}
 
 	/**
@@ -119,12 +138,12 @@ class Partnership_Form {
 	private function get_i18n_strings() {
 		$strings = array(
 			'submitting'   => __( 'Submitting...', 'wb-ads-rotator-with-split-test' ),
-			'success'      => __( 'Thank you! Your inquiry has been submitted successfully. We will review it and get back to you soon.', 'wb-ads-rotator-with-split-test' ),
+			'success'      => __( 'Thank you. Your request was sent. The site owner will reply soon.', 'wb-ads-rotator-with-split-test' ),
 			'error'        => __( 'An error occurred. Please try again.', 'wb-ads-rotator-with-split-test' ),
-			'duplicate'    => __( 'You have already submitted an inquiry recently. Please wait before submitting again.', 'wb-ads-rotator-with-split-test' ),
 			'required'     => __( 'Please fill in all required fields.', 'wb-ads-rotator-with-split-test' ),
 			'invalidEmail' => __( 'Please enter a valid email address.', 'wb-ads-rotator-with-split-test' ),
 			'invalidUrl'   => __( 'Please enter a valid website URL.', 'wb-ads-rotator-with-split-test' ),
+			'budgetRange'  => __( 'The "Budget up to" amount must be the same as or more than "Budget from".', 'wb-ads-rotator-with-split-test' ),
 		);
 
 		/**
@@ -143,15 +162,17 @@ class Partnership_Form {
 	 * @return string
 	 */
 	public function render_form( $atts ) {
+		$this->enqueue_form_assets();
+
 		$atts = shortcode_atts(
 			array(
-				'title'            => __( 'Link Partnership Inquiry', 'wb-ads-rotator-with-split-test' ),
+				'title'            => __( 'Link partnership request', 'wb-ads-rotator-with-split-test' ),
 				'description'      => __( 'Interested in a link partnership? Fill out the form below and we will get back to you.', 'wb-ads-rotator-with-split-test' ),
 				'show_budget'      => 'yes',
 				'show_target_page' => 'no',
 				'show_anchor'      => 'yes',
 				'show_message'     => 'yes',
-				'button_text'      => __( 'Submit Inquiry', 'wb-ads-rotator-with-split-test' ),
+				'button_text'      => __( 'Send request', 'wb-ads-rotator-with-split-test' ),
 				'class'            => '',
 			),
 			$atts,
@@ -213,6 +234,8 @@ class Partnership_Form {
 
 			<form id="wbam-partnership-form" class="wbam-form" method="post">
 				<?php wp_nonce_field( 'wbam_partnership_form', 'wbam_partnership_nonce' ); ?>
+				<?php // Set by the dashboard's Links tab when a member edits a waiting request. ?>
+				<input type="hidden" name="partnership_id" id="wbam_partnership_id" value="">
 
 				<?php
 				/**
@@ -225,13 +248,13 @@ class Partnership_Form {
 				?>
 
 				<!-- Name and Email -->
-				<div class="wbam-form-row">
-					<div class="wbam-form-field wbam-field-half">
-						<label for="wbam_partner_name"><?php esc_html_e( 'Your Name', 'wb-ads-rotator-with-split-test' ); ?> <span class="required">*</span></label>
+				<div class="wbam-form-row wbam-form-row-half">
+					<div class="wbam-form-field">
+						<label for="wbam_partner_name"><?php esc_html_e( 'Your name', 'wb-ads-rotator-with-split-test' ); ?> <span class="required">*</span></label>
 						<input type="text" id="wbam_partner_name" name="name" required>
 					</div>
-					<div class="wbam-form-field wbam-field-half">
-						<label for="wbam_partner_email"><?php esc_html_e( 'Email Address', 'wb-ads-rotator-with-split-test' ); ?> <span class="required">*</span></label>
+					<div class="wbam-form-field">
+						<label for="wbam_partner_email"><?php esc_html_e( 'Email address', 'wb-ads-rotator-with-split-test' ); ?> <span class="required">*</span></label>
 						<input type="email" id="wbam_partner_email" name="email" required>
 					</div>
 				</div>
@@ -249,7 +272,7 @@ class Partnership_Form {
 				<!-- Website URL -->
 				<div class="wbam-form-row">
 					<div class="wbam-form-field">
-						<label for="wbam_partner_website"><?php esc_html_e( 'Your Website URL', 'wb-ads-rotator-with-split-test' ); ?> <span class="required">*</span></label>
+						<label for="wbam_partner_website"><?php esc_html_e( 'Your website URL', 'wb-ads-rotator-with-split-test' ); ?> <span class="required">*</span></label>
 						<input type="url" id="wbam_partner_website" name="website_url" placeholder="https://" required>
 					</div>
 				</div>
@@ -267,7 +290,7 @@ class Partnership_Form {
 				<!-- Partnership Type -->
 				<div class="wbam-form-row">
 					<div class="wbam-form-field">
-						<label for="wbam_partnership_type"><?php esc_html_e( 'Partnership Type', 'wb-ads-rotator-with-split-test' ); ?> <span class="required">*</span></label>
+						<label for="wbam_partnership_type"><?php esc_html_e( 'Request type', 'wb-ads-rotator-with-split-test' ); ?> <span class="required">*</span></label>
 						<select id="wbam_partnership_type" name="partnership_type" required>
 							<?php foreach ( $partnership_types as $value => $label ) : ?>
 								<option value="<?php echo esc_attr( $value ); ?>"><?php echo esc_html( $label ); ?></option>
@@ -290,7 +313,7 @@ class Partnership_Form {
 				<!-- Target Page -->
 				<div class="wbam-form-row">
 					<div class="wbam-form-field">
-						<label for="wbam_target_page"><?php esc_html_e( 'Target Page (Optional)', 'wb-ads-rotator-with-split-test' ); ?></label>
+						<label for="wbam_target_page"><?php esc_html_e( 'Page for the link (optional)', 'wb-ads-rotator-with-split-test' ); ?></label>
 						<select id="wbam_target_page" name="target_post_id">
 							<option value=""><?php esc_html_e( 'Any page', 'wb-ads-rotator-with-split-test' ); ?></option>
 							<?php
@@ -302,7 +325,7 @@ class Partnership_Form {
 								<option value="<?php echo esc_attr( $page->ID ); ?>"><?php echo esc_html( $page->post_title ); ?></option>
 							<?php endforeach; ?>
 						</select>
-						<small class="wbam-field-help"><?php esc_html_e( 'Select a specific page where you would like the link to appear.', 'wb-ads-rotator-with-split-test' ); ?></small>
+						<small class="wbam-field-hint"><?php esc_html_e( 'Select a specific page where you would like the link to appear.', 'wb-ads-rotator-with-split-test' ); ?></small>
 					</div>
 				</div>
 				<?php endif; ?>
@@ -311,9 +334,9 @@ class Partnership_Form {
 				<!-- Anchor Text -->
 				<div class="wbam-form-row">
 					<div class="wbam-form-field">
-						<label for="wbam_anchor_text"><?php esc_html_e( 'Proposed Anchor Text', 'wb-ads-rotator-with-split-test' ); ?></label>
+						<label for="wbam_anchor_text"><?php esc_html_e( 'Anchor text', 'wb-ads-rotator-with-split-test' ); ?></label>
 						<input type="text" id="wbam_anchor_text" name="anchor_text" placeholder="<?php esc_attr_e( 'e.g., best hosting provider', 'wb-ads-rotator-with-split-test' ); ?>">
-						<small class="wbam-field-help"><?php esc_html_e( 'The text you would like us to use for the link.', 'wb-ads-rotator-with-split-test' ); ?></small>
+						<small class="wbam-field-hint"><?php esc_html_e( 'The text you would like us to use for the link.', 'wb-ads-rotator-with-split-test' ); ?></small>
 					</div>
 				</div>
 
@@ -331,15 +354,17 @@ class Partnership_Form {
 				<?php if ( 'yes' === $atts['show_budget'] ) : ?>
 				<!-- Budget Range -->
 				<div class="wbam-form-row wbam-budget-row" id="wbam-budget-fields">
-					<div class="wbam-form-field wbam-field-half">
-						<label for="wbam_budget_min"><?php esc_html_e( 'Budget Range (Min)', 'wb-ads-rotator-with-split-test' ); ?></label>
-						<input type="number" id="wbam_budget_min" name="budget_min" min="0" step="1" placeholder="50">
+					<div class="wbam-form-row-half">
+						<div class="wbam-form-field">
+							<label for="wbam_budget_min"><?php esc_html_e( 'Budget from', 'wb-ads-rotator-with-split-test' ); ?></label>
+							<span class="wbam-money-input"><span class="wbam-money-input__prefix" aria-hidden="true"><?php echo esc_html( trim( \WBAM\Core\Formatter::get_currency_symbol() ) ); ?></span><input type="number" id="wbam_budget_min" name="budget_min" min="0" step="1"></span>
+						</div>
+						<div class="wbam-form-field">
+							<label for="wbam_budget_max"><?php esc_html_e( 'Budget up to', 'wb-ads-rotator-with-split-test' ); ?></label>
+							<span class="wbam-money-input"><span class="wbam-money-input__prefix" aria-hidden="true"><?php echo esc_html( trim( \WBAM\Core\Formatter::get_currency_symbol() ) ); ?></span><input type="number" id="wbam_budget_max" name="budget_max" min="0" step="1"></span>
+						</div>
 					</div>
-					<div class="wbam-form-field wbam-field-half">
-						<label for="wbam_budget_max"><?php esc_html_e( 'Budget Range (Max)', 'wb-ads-rotator-with-split-test' ); ?></label>
-						<input type="number" id="wbam_budget_max" name="budget_max" min="0" step="1" placeholder="200">
-					</div>
-					<small class="wbam-field-help wbam-full-width"><?php esc_html_e( 'For paid link partnerships, let us know your budget range.', 'wb-ads-rotator-with-split-test' ); ?></small>
+					<small class="wbam-field-hint"><?php esc_html_e( 'For paid link partnerships, let us know your budget range.', 'wb-ads-rotator-with-split-test' ); ?></small>
 				</div>
 
 					<?php
@@ -357,7 +382,7 @@ class Partnership_Form {
 				<!-- Message -->
 				<div class="wbam-form-row">
 					<div class="wbam-form-field">
-						<label for="wbam_message"><?php esc_html_e( 'Additional Message', 'wb-ads-rotator-with-split-test' ); ?></label>
+						<label for="wbam_message"><?php esc_html_e( 'Message', 'wb-ads-rotator-with-split-test' ); ?></label>
 						<textarea id="wbam_message" name="message" rows="4" placeholder="<?php esc_attr_e( 'Tell us more about your partnership proposal...', 'wb-ads-rotator-with-split-test' ); ?>"></textarea>
 					</div>
 				</div>
@@ -385,6 +410,9 @@ class Partnership_Form {
 				do_action( 'wbam_partnership_form_after_fields', $atts );
 				?>
 
+				<?php // The form's own message sits above Send, so it is read before the next step. ?>
+				<div class="wbam-form-message" role="status" aria-live="polite" hidden></div>
+
 				<!-- Submit Button -->
 				<div class="wbam-form-row wbam-form-actions">
 					<?php
@@ -403,15 +431,10 @@ class Partnership_Form {
 						<?php echo esc_html( $atts['button_text'] ); ?>
 					</button>
 				</div>
-
-				<div class="wbam-form-message" style="display: none;"></div>
 			</form>
 		</div>
 
 		<?php
-		// Output styles.
-		$this->render_styles();
-
 		/**
 		 * Fires after the partnership form.
 		 *
@@ -424,222 +447,43 @@ class Partnership_Form {
 	}
 
 	/**
-	 * Render form styles.
+	 * Honour the wbam_partnership_form_styles filter.
+	 *
+	 * Since 2.2.0 the filter received and returned the form's CSS, which was
+	 * printed inline. The CSS now ships as partnership-form.css; a site that
+	 * filters it still gets its result: an empty string drops the stylesheet,
+	 * any other change replaces it with the filtered CSS.
+	 *
+	 * @return void
 	 */
-	private function render_styles() {
-		$styles = $this->get_default_styles();
+	private function apply_styles_filter() {
+		if ( ! has_filter( 'wbam_partnership_form_styles' ) ) {
+			return;
+		}
+
+		$default = (string) file_get_contents( WBAM_PATH . 'assets/css/partnership-form.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- local plugin file, not a remote URL.
 
 		/**
-		 * Filter the inline styles for the form.
+		 * Filter the partnership form CSS.
 		 *
-		 * Return empty string to disable inline styles completely.
+		 * Return an empty string to drop the form's styles completely.
 		 *
 		 * @since 2.2.0
 		 * @param string $styles CSS styles.
 		 */
-		$styles = apply_filters( 'wbam_partnership_form_styles', $styles );
+		$styles = (string) apply_filters( 'wbam_partnership_form_styles', $default );
 
-		if ( ! empty( $styles ) ) {
-			echo '<style>' . $styles . '</style>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+		if ( $styles === $default ) {
+			return;
 		}
-	}
 
-	/**
-	 * Get default form styles.
-	 *
-	 * @return string
-	 */
-	private function get_default_styles() {
-		return '
-		.wbam-partnership-form-wrap {
-			/* CSS Variables. Each token consumes the plugin semantic
-			   --wbam-* tokens first (defined in frontend.css, always enqueued
-			   on the frontend). Those chain through the host theme
-			   (BuddyX --bx-color-*, then Reign --reign-*) and are flipped to
-			   an explicit dark palette by frontend.css for every dark trigger
-			   incl. html[data-bx-mode="dark"] - so this form adopts dark mode
-			   automatically. Theme-var fallbacks kept for the
-			   disable_frontend_css edge case. */
-			--wbam-form-bg: var(--wbam-card-bg, var(--color-theme-white-box, var(--reign-site-sections-bg-color, #fff)));
-			--wbam-form-text: var(--wbam-text, var(--global-font-color, var(--reign-form-text-color, var(--reign-site-body-text-color, #333))));
-			--wbam-form-text-light: var(--wbam-text-muted, var(--color-meta, var(--reign-form-placeholder-color, var(--reign-site-alternate-text-color, #666))));
-			--wbam-form-border: var(--wbam-border, var(--global-border-color, var(--reign-form-border-color, var(--reign-site-border-color, #ddd))));
-			--wbam-form-input-bg: var(--wbam-surface-alt, var(--global-body-lightcolor, var(--reign-form-background-color, var(--reign-site-secondary-bg-color, #fff))));
-			--wbam-form-input-text: var(--wbam-text, var(--reign-form-text-color, #333));
-			--wbam-form-placeholder: var(--wbam-text-muted, var(--reign-form-placeholder-color, #767676));
-			--wbam-form-focus: var(--wbam-accent, var(--color-theme-primary, var(--reign-form-focus-border-color, var(--reign-accent-color, #0073aa))));
-			--wbam-form-focus-bg: var(--wbam-surface, var(--reign-form-focus-background-color, #fdfdfd));
-			--wbam-form-focus-text: var(--wbam-text, var(--reign-form-focus-text-color, #000));
-			--wbam-form-button-bg: var(--button-background-color, var(--reign-site-button-bg-color, var(--wbam-accent, #0073aa)));
-			--wbam-form-button-bg-hover: var(--button-background-hover-color, var(--reign-site-button-bg-hover-color, var(--wbam-accent-hover, #005a87)));
-			--wbam-form-button-text: var(--button-text-color, var(--reign-site-button-text-color, var(--wbam-accent-fg, #fff)));
-			--wbam-form-button-text-hover: var(--button-text-hover-color, var(--reign-site-button-text-hover-color, var(--wbam-accent-fg, #fff)));
-			--wbam-form-button-border: var(--button-border-color, var(--reign-site-button-bg-color, transparent));
-			--wbam-form-button-border-hover: var(--button-border-hover-color, var(--reign-site-button-bg-hover-color, transparent));
-			--wbam-form-required: var(--color-danger, var(--wbam-danger, #c00));
-			--wbam-form-radius: 4px;
-			--wbam-form-success-bg: var(--color-success-bg, #d4edda);
-			--wbam-form-success-border: var(--color-success-border, #c3e6cb);
-			--wbam-form-success-text: var(--color-success-text, #155724);
-			--wbam-form-error-bg: var(--color-error-bg, #f8d7da);
-			--wbam-form-error-border: var(--color-error-border, #f5c6cb);
-			--wbam-form-error-text: var(--color-error-text, #721c24);
-			
-			max-width: 600px;
-			margin: 0 auto;
-			padding: 20px;
+		wp_dequeue_style( 'wbam-partnership-form' );
+
+		if ( '' !== trim( $styles ) ) {
+			wp_register_style( 'wbam-partnership-form-custom', false, array(), WBAM_VERSION );
+			wp_enqueue_style( 'wbam-partnership-form-custom' );
+			wp_add_inline_style( 'wbam-partnership-form-custom', $styles );
 		}
-		.wbam-partnership-title {
-			margin-bottom: 10px;
-			font-size: 1.5em;
-			color: var(--wbam-form-text);
-		}
-		.wbam-partnership-description {
-			margin-bottom: 20px;
-			color: var(--wbam-form-text-light);
-		}
-		.wbam-form-row {
-			margin-bottom: 20px;
-			display: flex;
-			flex-wrap: wrap;
-			gap: 15px;
-		}
-		.wbam-form-field {
-			flex: 1;
-			min-width: 200px;
-		}
-		.wbam-field-half {
-			flex: 0 0 calc(50% - 8px);
-		}
-		.wbam-form-field label {
-			display: block;
-			margin-bottom: 5px;
-			font-weight: 600;
-			color: var(--wbam-form-text);
-		}
-		.wbam-form-field .required {
-			color: var(--wbam-form-required);
-		}
-		.wbam-form-field input,
-		.wbam-form-field textarea {
-			width: 100%;
-			padding: 10px 12px;
-			border: 1px solid var(--wbam-form-border);
-			border-radius: var(--wbam-form-radius);
-			font-size: 14px;
-			min-height: 44px;
-			background-color: var(--wbam-form-input-bg);
-			color: var(--wbam-form-input-text);
-		}
-		.wbam-form-field input::placeholder,
-		.wbam-form-field textarea::placeholder {
-			color: var(--wbam-form-placeholder);
-		}
-		.wbam-form-field select {
-			width: 100%;
-			padding: 10px 40px 10px 12px;
-			border: 1px solid var(--wbam-form-border);
-			border-radius: var(--wbam-form-radius);
-			font-size: 14px;
-			background-color: var(--wbam-form-input-bg);
-			color: var(--wbam-form-input-text);
-			background-image: url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 12 12\'%3E%3Cpath fill=\'%23666\' d=\'M6 8L1 3h10z\'/%3E%3C/svg%3E");
-			background-repeat: no-repeat;
-			background-position: right 12px center;
-			background-size: 12px;
-			-webkit-appearance: none;
-			-moz-appearance: none;
-			appearance: none;
-			cursor: pointer;
-			line-height: 1.5;
-			min-height: 44px;
-		}
-		.wbam-form-field input:focus,
-		.wbam-form-field select:focus,
-		.wbam-form-field textarea:focus {
-			border-color: var(--wbam-form-focus);
-			background-color: var(--wbam-form-focus-bg);
-			color: var(--wbam-form-focus-text);
-			outline: none;
-			box-shadow: 0 0 0 1px var(--wbam-form-focus);
-		}
-		.wbam-field-help {
-			display: block;
-			margin-top: 5px;
-			font-size: 12px;
-			color: var(--wbam-form-text-light);
-		}
-		.wbam-full-width {
-			width: 100%;
-		}
-		.wbam-form-actions {
-			margin-top: 25px;
-		}
-		.wbam-btn {
-			padding: 12px 24px;
-			border: 2px solid transparent;
-			border-radius: var(--wbam-form-radius);
-			font-size: 16px;
-			cursor: pointer;
-			transition: all 0.2s ease;
-		}
-		.wbam-btn-primary {
-			background-color: var(--wbam-form-button-bg);
-			color: var(--wbam-form-button-text);
-			border-color: var(--wbam-form-button-border);
-		}
-		.wbam-btn-primary:hover {
-			background-color: var(--wbam-form-button-bg-hover);
-			color: var(--wbam-form-button-text-hover);
-			border-color: var(--wbam-form-button-border-hover);
-		}
-		.wbam-btn:disabled {
-			opacity: 0.6;
-			cursor: not-allowed;
-		}
-		.wbam-form-message {
-			margin-top: 20px;
-			padding: 15px;
-			border-radius: var(--wbam-form-radius);
-		}
-		.wbam-form-message.wbam-success {
-			background-color: var(--wbam-form-success-bg);
-			border: 1px solid var(--wbam-form-success-border);
-			color: var(--wbam-form-success-text);
-		}
-		.wbam-form-message.wbam-error {
-			background-color: var(--wbam-form-error-bg);
-			border: 1px solid var(--wbam-form-error-border);
-			color: var(--wbam-form-error-text);
-		}
-		@media (max-width: 600px) {
-			.wbam-field-half {
-				flex: 0 0 100%;
-			}
-		}
-		/* Dark mode: the select arrow SVG is a hardcoded data URI, so swap it
-		   for a light arrow under the same dark triggers frontend.css uses.
-		   Re-declare background-repeat/position/size here too so the override
-		   is self-contained: a host theme that restyles selects with the
-		   `background` shorthand under dark mode resets background-repeat to
-		   `repeat`, which tiled the arrow across the whole field (Basecamp
-		   #10033607741 round 2). Pinning all four longhands keeps a single
-		   arrow regardless of the theme cascade. */
-		html[data-bx-mode="dark"] .wbam-partnership-form-wrap .wbam-form-field select,
-		body.buddyx-dark-theme .wbam-partnership-form-wrap .wbam-form-field select,
-		html.dark-mode .wbam-partnership-form-wrap .wbam-form-field select,
-		body.dark-mode .wbam-partnership-form-wrap .wbam-form-field select,
-		body.dark-scheme .wbam-partnership-form-wrap .wbam-form-field select,
-		html.dark .wbam-partnership-form-wrap .wbam-form-field select,
-		[data-theme="dark"] .wbam-partnership-form-wrap .wbam-form-field select,
-		.buddyx-dark-mode .wbam-partnership-form-wrap .wbam-form-field select,
-		.bb-dark-mode .wbam-partnership-form-wrap .wbam-form-field select {
-			background-image: url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'12\' height=\'12\' viewBox=\'0 0 12 12\'%3E%3Cpath fill=\'%23b4b4b8\' d=\'M6 8L1 3h10z\'/%3E%3C/svg%3E");
-			background-repeat: no-repeat;
-			background-position: right 12px center;
-			background-size: 12px;
-		}
-		';
 	}
 
 	/**
@@ -685,17 +529,45 @@ class Partnership_Form {
 
 		// Validate required fields.
 		if ( empty( $data['name'] ) || empty( $data['email'] ) || empty( $data['website_url'] ) ) {
-			wp_send_json_error( array( 'message' => __( 'Please fill in all required fields.', 'wb-ads-rotator-with-split-test' ) ) );
+			$missing = empty( $data['name'] ) ? 'name' : ( empty( $data['email'] ) ? 'email' : 'website_url' );
+			wp_send_json_error(
+				array(
+					'message' => __( 'Please fill in all required fields.', 'wb-ads-rotator-with-split-test' ),
+					'field'   => $missing,
+				)
+			);
 		}
 
 		// Validate email.
 		if ( ! is_email( $data['email'] ) ) {
-			wp_send_json_error( array( 'message' => __( 'Please enter a valid email address.', 'wb-ads-rotator-with-split-test' ) ) );
+			wp_send_json_error(
+				array(
+					'message' => __( 'Please enter a valid email address.', 'wb-ads-rotator-with-split-test' ),
+					'field'   => 'email',
+				)
+			);
 		}
 
-		// Validate URL.
-		if ( ! wp_http_validate_url( $data['website_url'] ) ) {
-			wp_send_json_error( array( 'message' => __( 'Please enter a valid website URL.', 'wb-ads-rotator-with-split-test' ) ) );
+		// A well-formed http(s) address with a host. wp_http_validate_url() is
+		// for outbound requests: it resolved the domain, so a site whose DNS
+		// was not live yet (or any .test/.local host) was refused.
+		$host = (string) wp_parse_url( $data['website_url'], PHP_URL_HOST );
+		if ( '' === $host || ! in_array( wp_parse_url( $data['website_url'], PHP_URL_SCHEME ), array( 'http', 'https' ), true ) || false === strpos( $host, '.' ) ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'Please enter a valid website URL.', 'wb-ads-rotator-with-split-test' ),
+					'field'   => 'website_url',
+				)
+			);
+		}
+
+		if ( Partnership_Manager::budget_is_reversed( $data ) ) {
+			wp_send_json_error(
+				array(
+					'message' => __( 'The "Budget up to" amount must be the same as or more than "Budget from".', 'wb-ads-rotator-with-split-test' ),
+					'field'   => 'budget_max',
+				)
+			);
 		}
 
 		/**
@@ -714,11 +586,45 @@ class Partnership_Form {
 			wp_send_json_error( array( 'message' => $validation->get_error_message() ) );
 		}
 
-		// Check for duplicate submissions.
+		/**
+		 * Filter how many hours a duplicate partnership submission (same
+		 * email + website URL) is blocked for. Return 0 to disable the check.
+		 *
+		 * @since 2.0.0
+		 * @param int $hours Duplicate-submission window, in hours. Default 24.
+		 */
 		$duplicate_hours = apply_filters( 'wbam_partnership_form_duplicate_hours', 24 );
 
-		if ( $duplicate_hours > 0 && $this->manager->has_recent_submission( $data['email'], $data['website_url'], $duplicate_hours ) ) {
-			wp_send_json_error( array( 'message' => __( 'You have already submitted an inquiry recently. Please wait before submitting again.', 'wb-ads-rotator-with-split-test' ) ) );
+		// A member editing their own request that is still waiting for an
+		// answer (the dashboard's Links tab). Never a new row, never rate
+		// limited; the address on the request stays the owner's.
+		$edit_id = isset( $_POST['partnership_id'] ) ? absint( $_POST['partnership_id'] ) : 0;
+		if ( $edit_id ) {
+			$existing = $this->manager->get( $edit_id );
+			if ( ! $existing || ! is_user_logged_in() || 0 !== strcasecmp( (string) $existing->email, (string) wp_get_current_user()->user_email ) || 'pending' !== $existing->status ) {
+				wp_send_json_error( array( 'message' => __( 'This request can no longer be edited. It may have been answered already.', 'wb-ads-rotator-with-split-test' ) ) );
+			}
+			$data['email'] = $existing->email;
+			if ( ! $this->manager->update( $edit_id, $data ) ) {
+				wp_send_json_error( array( 'message' => __( 'An error occurred. Please try again.', 'wb-ads-rotator-with-split-test' ) ) );
+			}
+			wp_send_json_success( array( 'message' => __( 'Your request was updated.', 'wb-ads-rotator-with-split-test' ) ) );
+		}
+
+		// A new request from a logged-out form: cap them per visitor IP, so a
+		// script cannot fill the requests list by changing the email each time.
+		if ( ! \WBAM\Frontend\Frontend::get_instance()->check_rate_limit( 'partnership_submit', 5, HOUR_IN_SECONDS ) ) {
+			wp_send_json_error( array( 'message' => __( 'Too many requests. Please try again later.', 'wb-ads-rotator-with-split-test' ) ), 429 );
+		}
+
+		$next_allowed = $duplicate_hours > 0 ? $this->manager->get_next_submission_time( $data['email'], $data['website_url'], $duplicate_hours ) : 0;
+		if ( $next_allowed > time() ) {
+			wp_send_json_error(
+				array(
+					/* translators: %s: how long until another request can be sent, e.g. "5 hours" */
+					'message' => sprintf( __( 'You sent a request recently. You can send another in %s.', 'wb-ads-rotator-with-split-test' ), human_time_diff( time(), $next_allowed ) ),
+				)
+			);
 		}
 
 		// Create the partnership.
@@ -737,7 +643,7 @@ class Partnership_Form {
 		 */
 		do_action( 'wbam_partnership_form_submission_after', $partnership, $data );
 
-		$success_message = __( 'Thank you! Your inquiry has been submitted successfully. We will review it and get back to you soon.', 'wb-ads-rotator-with-split-test' );
+		$success_message = __( 'Thank you. Your request was sent. The site owner will reply soon.', 'wb-ads-rotator-with-split-test' );
 
 		/**
 		 * Filter the success message.

@@ -27,7 +27,6 @@ class Test_Demo_Import_Ownership_Heal extends Pro_Test_Case {
 
 		foreach ( array( 'advertiser_ids' => $advertiser_ids, 'user_ids' => $user_ids ) as $prop => $value ) {
 			$ref = new \ReflectionProperty( \WBAM_Demo_Data_Generator::class, $prop );
-			$ref->setAccessible( true );
 			$ref->setValue( $generator, $value );
 		}
 
@@ -36,7 +35,6 @@ class Test_Demo_Import_Ownership_Heal extends Pro_Test_Case {
 
 	private function heal( object $generator, int $post_id, int $index ): void {
 		$method = new \ReflectionMethod( \WBAM_Demo_Data_Generator::class, 'heal_ad_ownership' );
-		$method->setAccessible( true );
 		ob_start();
 		$method->invoke( $generator, $post_id, $index );
 		ob_end_clean();

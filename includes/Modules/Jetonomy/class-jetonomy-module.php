@@ -104,7 +104,6 @@ class Jetonomy_Module {
 		}
 
 		add_action( 'init', array( $this, 'register_placements' ), 5 );
-		add_action( 'wp_head', array( __CLASS__, 'print_spacing_styles' ) );
 	}
 
 	/**
@@ -124,19 +123,6 @@ class Jetonomy_Module {
 	 */
 	public static function is_jetonomy_active() {
 		return class_exists( '\\Jetonomy\\Jetonomy' ) || defined( 'JETONOMY_VERSION' );
-	}
-
-	/**
-	 * Inline spacing styles so ad wrappers don't collide with Jetonomy
-	 * cards, reply borders, or sidebar widgets. Emitted once per page.
-	 */
-	public static function print_spacing_styles() {
-		echo '<style id="wbam-jetonomy-spacing">'
-			. '.wbam-jetonomy-ad{margin:16px 0;padding:4px;box-sizing:border-box;}'
-			. '.wbam-jetonomy-ad img{max-width:100%;height:auto;display:block;margin:0 auto;}'
-			. '.wbam-jetonomy-sidebar_before,.wbam-jetonomy-sidebar_after_about,.wbam-jetonomy-sidebar_after{margin:0 0 16px 0;}'
-			. '.wbam-jetonomy-between_replies{margin:12px 0;}'
-			. '</style>';
 	}
 }
 
@@ -226,7 +212,7 @@ class Jetonomy_Placement implements Placement_Interface {
 				}
 			}
 
-			$html = $engine->render_ad( $ad_id );
+			$html = $engine->render_ad( $ad_id, array( 'placement' => $this->get_id() ) );
 			if ( empty( $html ) ) {
 				continue;
 			}
@@ -256,9 +242,9 @@ class Jetonomy_Placement implements Placement_Interface {
 		?>
 		<div class="wbam-placement-extra">
 			<label for="wbam_jetonomy_every"><?php esc_html_e( 'Show after every', 'wb-ads-rotator-with-split-test' ); ?></label>
-			<input type="number" id="wbam_jetonomy_every" name="wbam_data[jetonomy_every]" value="<?php echo esc_attr( $every ); ?>" min="1" max="50" style="width:60px;" />
+			<input type="number" id="wbam_jetonomy_every" name="wbam_data[jetonomy_every]" value="<?php echo esc_attr( $every ); ?>" min="1" max="50" class="small-text" />
 			<?php esc_html_e( 'replies', 'wb-ads-rotator-with-split-test' ); ?>
-			<label style="margin-left:15px;">
+			<label>
 				<input type="checkbox" name="wbam_data[jetonomy_repeat]" value="1" <?php checked( $repeat ); ?> />
 				<?php esc_html_e( 'Repeat every N replies (instead of only once)', 'wb-ads-rotator-with-split-test' ); ?>
 			</label>

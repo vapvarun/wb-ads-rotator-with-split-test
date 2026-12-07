@@ -5,29 +5,26 @@
  * @since   2.1.0
  */
 
-/* Status badges */
-.wbam-status {
-	display: inline-block;
-	padding: 2px 8px;
-	border-radius: 3px;
-	font-size: 11px;
-	font-weight: 600;
-	text-transform: uppercase;
+/* Status renders the shared .wbam-status-badge component (UX::status_badge()) —
+   no per-screen colour rules needed here any more. */
+
+/* "What a cloaked link does" intro notice on the empty Add Link form. */
+.wbam-link-intro {
+	padding: var(--wbam-space-4);
 }
 
-.wbam-status-active {
-	background: var(--wbam-success-bg);
-	color: var(--wbam-success-text);
+.wbam-link-intro h3 {
+	margin: 0 0 var(--wbam-space-2);
 }
 
-.wbam-status-inactive {
-	background: var(--wbam-surface-sunken);
-	color: var(--wbam-text);
+.wbam-link-intro p {
+	margin: 0 0 var(--wbam-space-2);
 }
 
-.wbam-status-expired {
-	background: var(--wbam-danger-bg);
-	color: var(--wbam-danger-text);
+.wbam-link-intro__example {
+	margin: 0 !important;
+	font-size: var(--wbam-font-size-sm);
+	color: var(--wbam-text-muted);
 }
 
 /* Link type badges */
@@ -74,40 +71,42 @@
 	line-height: 14px;
 }
 
-/* Link info box */
-.wbam-link-info {
-	margin-top: 30px;
-	padding: 20px;
-	background: var(--wbam-surface);
-	border: 1px solid var(--wbam-border);
-	border-radius: 4px;
+/* Edit Link: the short URL and shortcode, each once and in full. */
+.wbam-link-ready {
+	padding: var(--wbam-space-3) var(--wbam-space-4);
 }
 
-.wbam-link-info h3 {
+.wbam-link-ready__title {
+	margin: 0 0 var(--wbam-space-2);
+}
+
+.wbam-link-ready__label {
+	margin: var(--wbam-space-3) 0 var(--wbam-space-1);
+}
+
+.wbam-link-ready__row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--wbam-space-2);
+	align-items: flex-start;
+}
+
+.wbam-link-ready__row .large-text {
+	flex: 1 1 320px;
+	max-width: 640px;
+	resize: vertical;
+	field-sizing: content;
+	overflow-wrap: anywhere;
+}
+
+.wbam-link-ready__row .wbam-copy-btn {
+	margin-inline-start: 0;
+	padding: 0 var(--wbam-space-3) !important;
+	min-height: 32px !important;
+}
+
+.wbam-link-meta {
 	margin-top: 0;
-	padding-bottom: 10px;
-	border-bottom: 1px solid var(--wbam-border-subtle);
-}
-
-.wbam-link-info table {
-	margin-top: 15px;
-}
-
-.wbam-link-info table th {
-	text-align: left;
-	padding: 8px 15px 8px 0;
-	width: 150px;
-}
-
-.wbam-link-info table td {
-	padding: 8px 0;
-}
-
-.wbam-link-info code {
-	padding: 3px 8px;
-	background: var(--wbam-bg);
-	border: 1px solid var(--wbam-border-subtle);
-	border-radius: 3px;
 }
 
 /* Form required indicator */
@@ -158,18 +157,22 @@
 	margin-right: 5px;
 }
 
-/* Pro upsell notice */
+/* Pro upsell notice — its own two-stop gradient token block; not part of
+   the shared status palette, kept local so the "Go Pro" banner stays a
+   distinct, recognisable treatment. */
 .wbam-pro-notice {
-	background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-	color: var(--wbam-bg);
+	--wbam-upsell-from: #667eea;
+	--wbam-upsell-to:   #764ba2;
+	background: linear-gradient(135deg, var(--wbam-upsell-from) 0%, var(--wbam-upsell-to) 100%);
+	color: var(--wbam-text-inverse);
 	padding: 15px 20px;
-	border-radius: 4px;
+	border-radius: var(--wbam-r-lg);
 	margin: 20px 0;
 }
 
 .wbam-pro-notice h3 {
 	margin: 0 0 10px;
-	color: var(--wbam-bg);
+	color: var(--wbam-text-inverse);
 }
 
 .wbam-pro-notice p {
@@ -179,14 +182,14 @@
 
 .wbam-pro-notice .button {
 	background: var(--wbam-bg);
-	color: #667eea;
+	color: var(--wbam-upsell-from);
 	border: none;
 	font-weight: 600;
 }
 
 .wbam-pro-notice .button:hover {
 	background: var(--wbam-surface-alt);
-	color: #764ba2;
+	color: var(--wbam-upsell-to);
 }
 
 /* Links grid layout for shortcode display */
@@ -200,7 +203,7 @@
 	padding: 15px;
 	background: var(--wbam-surface);
 	border: 1px solid var(--wbam-border-subtle);
-	border-radius: 4px;
+	border-radius: var(--wbam-r-lg);
 }
 
 .wbam-links-grid .wbam-link-description {

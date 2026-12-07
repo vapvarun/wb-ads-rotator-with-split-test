@@ -36,7 +36,7 @@
 /* Logo */
 .wbam-setup-logo {
 	text-align: center;
-	font-size: var(--wbam-font-size-2xl);
+	font-size: 16px;
 	font-weight: 600;
 	color: var(--wbam-text);
 	margin: 0 0 40px;
@@ -47,9 +47,9 @@
 }
 
 .wbam-setup-logo .dashicons {
-	font-size: 32px;
-	width: 32px;
-	height: 32px;
+	font-size: 28px;
+	width: 28px;
+	height: 28px;
 	color: var(--wbam-accent);
 }
 
@@ -66,7 +66,7 @@
 .wbam-setup-steps li {
 	position: relative;
 	padding: 0 30px;
-	font-size: 14px;
+	font-size: 11px;
 	color: var(--wbam-text-subtle);
 	counter-increment: step;
 }
@@ -74,25 +74,27 @@
 .wbam-setup-steps li::before {
 	content: counter(step);
 	display: block;
-	width: 32px;
-	height: 32px;
+	width: 36px;
+	height: 36px;
 	line-height: 32px;
 	text-align: center;
-	background: var(--wbam-border-subtle);
+	background: var(--wbam-bg);
+	border: 2px solid var(--wbam-border);
 	color: var(--wbam-text-muted);
 	border-radius: 50%;
-	margin: 0 auto 8px;
+	margin: 0 auto 6px;
+	font-size: 14px;
 	font-weight: 600;
 }
 
 .wbam-setup-steps li::after {
 	content: '';
 	position: absolute;
-	top: 16px;
-	left: calc(50% + 20px);
-	width: calc(100% - 40px);
+	top: 18px;
+	left: calc(50% + 22px);
+	width: calc(100% - 44px);
 	height: 2px;
-	background: var(--wbam-border-subtle);
+	background: var(--wbam-border);
 }
 
 .wbam-setup-steps li:last-child::after {
@@ -100,12 +102,13 @@
 }
 
 .wbam-setup-steps li.active {
-	color: var(--wbam-text);
-	font-weight: 500;
+	color: var(--wbam-accent);
+	font-weight: 600;
 }
 
 .wbam-setup-steps li.active::before {
 	background: var(--wbam-accent);
+	border-color: var(--wbam-accent);
 	color: var(--wbam-bg);
 }
 
@@ -113,6 +116,7 @@
 	content: '\f147';
 	font-family: dashicons;
 	background: var(--wbam-success);
+	border-color: var(--wbam-success);
 	color: var(--wbam-bg);
 }
 
@@ -123,8 +127,8 @@
 /* Content Box */
 .wbam-setup-content {
 	background: var(--wbam-bg);
-	border-radius: 8px;
-	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+	border-radius: var(--wbam-r-lg);
+	box-shadow: var(--wbam-shadow-sm);
 	padding: 40px;
 }
 
@@ -158,7 +162,7 @@
 	color: var(--wbam-text);
 }
 
-.wbam-setup-features .dashicons {
+.wbam-setup-features svg {
 	color: var(--wbam-success);
 }
 
@@ -181,15 +185,82 @@
 	gap: 12px;
 }
 
-.wbam-setup-actions .button {
-	padding: 8px 24px;
+/* Buttons look like the Pro wizard's .wbam-setup-wizard-btn, so an owner
+   who runs both wizards sees one style. */
+.wbam-setup .button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-height: 0;
 	height: auto;
+	padding: 10px 24px;
 	font-size: 14px;
+	font-weight: 500;
+	line-height: 1.4;
+	border-radius: var(--wbam-r-md);
+	border: 1px solid var(--wbam-border);
+	background: var(--wbam-bg);
+	color: var(--wbam-text);
+	text-decoration: none;
+	cursor: pointer;
+	box-shadow: none;
 }
 
-.wbam-setup-actions .button-large {
-	padding: 10px 28px;
-	font-size: 15px;
+.wbam-setup .button:hover,
+.wbam-setup .button:focus {
+	background: var(--wbam-surface);
+	border-color: var(--wbam-border);
+	color: var(--wbam-text);
+}
+
+.wbam-setup .button:focus-visible {
+	outline: 2px solid var(--wbam-accent);
+	outline-offset: 2px;
+}
+
+.wbam-setup .button.button-primary {
+	background: var(--wbam-accent);
+	border-color: var(--wbam-accent);
+	color: var(--wbam-bg);
+}
+
+.wbam-setup .button.button-primary:hover,
+.wbam-setup .button.button-primary:focus {
+	background: var(--wbam-accent-hover);
+	border-color: var(--wbam-accent-hover);
+	color: var(--wbam-bg);
+}
+
+/* Ready step: where each sample ad shows. */
+.wbam-setup-samples {
+	margin: 24px 0;
+	padding: 16px 20px;
+	background: var(--wbam-surface);
+	border-radius: var(--wbam-r-md);
+	text-align: start;
+}
+
+.wbam-setup-samples h3 {
+	margin: 0 0 8px;
+	font-size: 14px;
+	color: var(--wbam-text);
+}
+
+.wbam-setup-samples ul {
+	margin: 0;
+	padding-inline-start: 20px;
+	font-size: var(--wbam-font-size-sm);
+	color: var(--wbam-text-muted);
+	line-height: 1.6;
+}
+
+.wbam-setup-samples strong {
+	color: var(--wbam-text);
+}
+
+.wbam-setup .wbam-demo-clear-form {
+	margin: 0 0 16px;
 }
 
 /* Sample Ads Selection */
@@ -246,12 +317,11 @@
 	text-align: center;
 }
 
-.wbam-setup-ready > .dashicons {
-	font-size: 64px;
-	width: 64px;
-	height: 64px;
+.wbam-setup-ready > svg {
+	width: 56px;
+	height: 56px;
 	color: var(--wbam-success);
-	margin-bottom: 20px;
+	margin-bottom: 16px;
 }
 
 .wbam-setup-ready .wbam-setup-actions {
@@ -261,7 +331,7 @@
 /* Next Steps */
 .wbam-setup-next-steps {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
+	grid-template-columns: repeat(2, 1fr);
 	gap: 16px;
 	margin: 30px 0;
 	text-align: left;
@@ -283,8 +353,7 @@
 	transform: translateY(-2px);
 }
 
-.wbam-next-step .dashicons {
-	font-size: var(--wbam-font-size-2xl);
+.wbam-next-step svg {
 	width: 24px;
 	height: 24px;
 	color: var(--wbam-accent);
@@ -342,6 +411,5 @@
 
 	.wbam-setup-actions .button {
 		width: 100%;
-		text-align: center;
 	}
 }

@@ -41,26 +41,26 @@ class BP_Directory_Placement {
 		return array(
 			array(
 				'id'          => 'bp_before_members',
-				'name'        => __( 'Before Members List', 'wb-ads-rotator-with-split-test' ),
-				'description' => __( 'Display ads above the BuddyPress members directory loop.', 'wb-ads-rotator-with-split-test' ),
+				'name'        => __( 'Before the members list', 'wb-ads-rotator-with-split-test' ),
+				'description' => __( 'Above the list of members in the Members directory.', 'wb-ads-rotator-with-split-test' ),
 				'hook'        => 'bp_before_members_loop',
 			),
 			array(
 				'id'          => 'bp_after_members',
-				'name'        => __( 'After Members List', 'wb-ads-rotator-with-split-test' ),
-				'description' => __( 'Display ads below the BuddyPress members directory loop.', 'wb-ads-rotator-with-split-test' ),
+				'name'        => __( 'After the members list', 'wb-ads-rotator-with-split-test' ),
+				'description' => __( 'Below the list of members in the Members directory.', 'wb-ads-rotator-with-split-test' ),
 				'hook'        => 'bp_after_members_loop',
 			),
 			array(
 				'id'          => 'bp_before_groups',
-				'name'        => __( 'Before Groups List', 'wb-ads-rotator-with-split-test' ),
-				'description' => __( 'Display ads above the BuddyPress groups directory loop.', 'wb-ads-rotator-with-split-test' ),
+				'name'        => __( 'Before the groups list', 'wb-ads-rotator-with-split-test' ),
+				'description' => __( 'Above the list of groups in the Groups directory.', 'wb-ads-rotator-with-split-test' ),
 				'hook'        => 'bp_before_groups_loop',
 			),
 			array(
 				'id'          => 'bp_after_groups',
-				'name'        => __( 'After Groups List', 'wb-ads-rotator-with-split-test' ),
-				'description' => __( 'Display ads below the BuddyPress groups directory loop.', 'wb-ads-rotator-with-split-test' ),
+				'name'        => __( 'After the groups list', 'wb-ads-rotator-with-split-test' ),
+				'description' => __( 'Below the list of groups in the Groups directory.', 'wb-ads-rotator-with-split-test' ),
 				'hook'        => 'bp_after_groups_loop',
 			),
 		);
@@ -143,12 +143,12 @@ class BP_Directory_Position implements Placement_Interface {
 		}
 
 		foreach ( $ads as $ad_id ) {
-			$html = $engine->render_ad( $ad_id );
+			$html = $engine->render_ad( $ad_id, array( 'placement' => $this->get_id() ) );
 			if ( empty( $html ) ) {
 				continue;
 			}
 
-			echo '<div class="wbam-bp-directory-ad wbam-bp-' . esc_attr( $this->get_id() ) . '">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+			echo '<div class="wbam-placement wbam-placement-' . esc_attr( sanitize_html_class( str_replace( '_', '-', $this->get_id() ) ) ) . ' wbam-bp-directory-ad wbam-bp-' . esc_attr( $this->get_id() ) . '">' . $html . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- render_ad() escapes the ad.
 		}
 	}
 

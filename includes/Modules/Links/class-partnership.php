@@ -102,6 +102,16 @@ class Partnership {
 	public $admin_notes = '';
 
 	/**
+	 * The site owner's reply to the requester: shown on the requester's
+	 * dashboard and in the accepted / not accepted email. Plain text, line
+	 * breaks kept. admin_notes, unlike this, is never shown to them.
+	 *
+	 * @since 3.2.0
+	 * @var string|null
+	 */
+	public $owner_reply = '';
+
+	/**
 	 * IP address of requester.
 	 *
 	 * @var string
@@ -177,6 +187,19 @@ class Partnership {
 	}
 
 	/**
+	 * The site owner's reply to the requester as plain text, line breaks
+	 * kept. sanitize_textarea_field() stores a lone "<" (and the rest of
+	 * that line) entity-encoded, so it is decoded here once; every reader
+	 * (dashboard, email, owner screen) escapes for its own output.
+	 *
+	 * @since 3.2.0
+	 * @return string
+	 */
+	public function get_reply_text() {
+		return trim( wp_specialchars_decode( (string) $this->owner_reply, ENT_QUOTES ) );
+	}
+
+	/**
 	 * Get target post title.
 	 *
 	 * @return string
@@ -200,8 +223,8 @@ class Partnership {
 			return __( 'Not specified', 'wb-ads-rotator-with-split-test' );
 		}
 
-		$currency = get_option( 'wbam_currency', 'USD' );
-		$symbol   = self::get_currency_symbol( $currency );
+		// The site currency (Pro sets it through wbam_currency_code).
+		$symbol = \WBAM\Core\Formatter::get_currency_symbol();
 
 		if ( null !== $this->budget_min && null !== $this->budget_max ) {
 			if ( $this->budget_min === $this->budget_max ) {
@@ -251,9 +274,9 @@ class Partnership {
 	 */
 	public static function get_partnership_types() {
 		return array(
-			'paid_link'      => __( 'Paid Link', 'wb-ads-rotator-with-split-test' ),
-			'exchange'       => __( 'Link Exchange', 'wb-ads-rotator-with-split-test' ),
-			'sponsored_post' => __( 'Sponsored Post / Guest Post', 'wb-ads-rotator-with-split-test' ),
+			'paid_link'      => __( 'Paid link', 'wb-ads-rotator-with-split-test' ),
+			'exchange'       => __( 'Link exchange', 'wb-ads-rotator-with-split-test' ),
+			'sponsored_post' => __( 'Sponsored or guest post', 'wb-ads-rotator-with-split-test' ),
 		);
 	}
 
@@ -264,31 +287,12 @@ class Partnership {
 	 */
 	public static function get_statuses() {
 		return array(
-			'pending'  => __( 'Pending', 'wb-ads-rotator-with-split-test' ),
+			'pending'  => __( 'Waiting for a reply', 'wb-ads-rotator-with-split-test' ),
 			'accepted' => __( 'Accepted', 'wb-ads-rotator-with-split-test' ),
+			// Admin word. The requester's dashboard says "Not accepted" (Pro Status_Labels).
 			'rejected' => __( 'Rejected', 'wb-ads-rotator-with-split-test' ),
 			'spam'     => __( 'Spam', 'wb-ads-rotator-with-split-test' ),
 		);
-	}
-
-	/**
-	 * Get currency symbol.
-	 *
-	 * @param string $currency Currency code.
-	 * @return string
-	 */
-	public static function get_currency_symbol( $currency = 'USD' ) {
-		$symbols = array(
-			'USD' => '$',
-			'EUR' => '€',
-			'GBP' => '£',
-			'INR' => '₹',
-			'CAD' => 'CA$',
-			'AUD' => 'A$',
-			'JPY' => '¥',
-		);
-
-		return isset( $symbols[ $currency ] ) ? $symbols[ $currency ] : $currency . ' ';
 	}
 
 	/**
@@ -297,11 +301,12 @@ class Partnership {
 	 * @return string
 	 */
 	public function get_time_ago() {
-		$created_ts = strtotime( (string) $this->created_at );
-		if ( false === $created_ts ) {
+		// created_at is stored in UTC (docs/standards/dates.md).
+		$created = '' !== (string) $this->created_at ? date_create_immutable( (string) $this->created_at, new \DateTimeZone( 'UTC' ) ) : false;
+		if ( false === $created ) {
 			return '';
 		}
-		return human_time_diff( $created_ts, current_datetime()->getTimestamp() );
+		return human_time_diff( $created->getTimestamp(), time() );
 	}
 
 	/**

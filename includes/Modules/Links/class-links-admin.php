@@ -45,10 +45,19 @@ class Links_Admin {
 		add_action( 'admin_menu', array( $this, 'add_submenu' ), 21 );
 		add_action( 'admin_init', array( $this, 'handle_actions' ) );
 		add_action( 'admin_enqueue_scripts', array( $this, 'enqueue_scripts' ) );
+		\WBAM\Admin\Screen_Options::register( 'wbam-links', 'wbam_links_per_page', 20 );
 	}
 
 	/**
 	 * Add menu pages.
+	 *
+	 * Card 10342783654 step 9: Links used to be its own top-level menu,
+	 * alongside Pro's Classifieds and Advertisers menus and the main WB Ad
+	 * Manager menu - 4 top-level entries for one plugin. Now a submenu of
+	 * $this->parent_slug (WB Ad Manager's own CPT menu), same as Pro's four
+	 * Links pages (Link Analytics, Keywords, Health, Import) and
+	 * Partnership_Admin's Partnerships page. Every page keeps its slug, so
+	 * no bookmarked or saved admin.php?page= URL changes.
 	 */
 	public function add_submenu() {
 		// A site that does not use links switches the module off and loses the
@@ -58,21 +67,9 @@ class Links_Admin {
 			return;
 		}
 
-		// Links - Separate top-level menu.
-		add_menu_page(
-			__( 'Links', 'wb-ads-rotator-with-split-test' ),
-			__( 'Links', 'wb-ads-rotator-with-split-test' ),
-			$this->capability,
-			'wbam-links',
-			array( $this, 'render_page' ),
-			'dashicons-admin-links',
-			25.3 // Right after Advertisers (25.2)
-		);
-
-		// All Links (rename default submenu).
 		add_submenu_page(
-			'wbam-links',
-			__( 'All Links', 'wb-ads-rotator-with-split-test' ),
+			$this->parent_slug,
+			__( 'Links', 'wb-ads-rotator-with-split-test' ),
 			__( 'All Links', 'wb-ads-rotator-with-split-test' ),
 			$this->capability,
 			'wbam-links',
@@ -81,9 +78,9 @@ class Links_Admin {
 
 		// Categories.
 		add_submenu_page(
-			'wbam-links',
+			$this->parent_slug,
 			__( 'Link Categories', 'wb-ads-rotator-with-split-test' ),
-			__( 'Categories', 'wb-ads-rotator-with-split-test' ),
+			__( 'Link Categories', 'wb-ads-rotator-with-split-test' ),
 			$this->capability,
 			'wbam-link-categories',
 			array( $this, 'render_categories_page' )
@@ -96,24 +93,33 @@ class Links_Admin {
 	 * @param string $hook Page hook.
 	 */
 	public function enqueue_scripts( $hook ) {
-		if ( ! in_array( $hook, array( 'toplevel_page_wbam-links', 'links_page_wbam-link-categories' ), true ) ) {
+		if ( ! in_array( $hook, array( 'wbam-ad_page_wbam-links', 'wbam-ad_page_wbam-link-categories' ), true ) ) {
 			return;
 		}
 
 		wp_enqueue_style(
 			'wbam-links-admin',
-			WBAM_URL . 'assets/css/links-admin.css',
-			array(),
+			wbam_asset_url( 'css/links-admin.css' ),
+			array( 'wbam-admin-tokens' ),
 			WBAM_VERSION
 		);
 
-		wp_enqueue_script(
-			'wbam-admin',
-			WBAM_URL . 'assets/js/admin.js',
-			array( 'jquery' ),
-			WBAM_VERSION,
-			true
-		);
+		// All Links (row copy links) and Add / Edit Link (copy buttons and
+		// type-driven rel / target defaults).
+		if ( 'wbam-ad_page_wbam-links' === $hook ) {
+			wp_enqueue_script( 'wbam-links-admin', wbam_asset_url( 'js/links-admin.js' ), array(), WBAM_VERSION, true );
+			wp_localize_script(
+				'wbam-links-admin',
+				'wbamLinksAdmin',
+				array(
+					'copied'    => __( 'Copied!', 'wb-ads-rotator-with-split-test' ),
+					'pressCopy' => __( 'Press Ctrl+C', 'wb-ads-rotator-with-split-test' ),
+				)
+			);
+		}
+
+		// js/admin.js is not loaded on these admin.php?page= screens (no
+		// post type), so this screen's behaviour lives in links-admin.js.
 	}
 
 	/**
@@ -183,9 +189,9 @@ class Links_Admin {
 		<?php
 		\WBAM\Admin\UX::page_header(
 			array(
-				'title'   => __( 'Links', 'wb-ads-rotator-with-split-test' ),
-				'desc'    => __( 'Cloaked, trackable outbound and affiliate links.', 'wb-ads-rotator-with-split-test' ),
-				'actions' => '<a href="' . esc_url( admin_url( 'admin.php?page=wbam-links&action=add' ) ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add New Link', 'wb-ads-rotator-with-split-test' ) . '</a>',
+				'title'   => __( 'All Links', 'wb-ads-rotator-with-split-test' ),
+				'desc'    => __( 'Short, trackable links for outbound and affiliate URLs.', 'wb-ads-rotator-with-split-test' ),
+				'actions' => '<a href="' . esc_url( admin_url( 'admin.php?page=wbam-links&action=add' ) ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add new link', 'wb-ads-rotator-with-split-test' ) . '</a>',
 			)
 		);
 		$this->show_notices();
@@ -194,31 +200,10 @@ class Links_Admin {
 		<form method="get">
 			<input type="hidden" name="page" value="wbam-links">
 			<?php
-			$list_table->search_box( __( 'Search Links', 'wb-ads-rotator-with-split-test' ), 'wbam-link' );
+			$list_table->search_box( __( 'Search links', 'wb-ads-rotator-with-split-test' ), 'wbam-link' );
 			$list_table->display();
 			?>
 		</form>
-		<script>
-		document.addEventListener( 'click', function ( e ) {
-			var link = e.target.closest( '.wbam-copy-row' );
-			if ( ! link ) {
-				return;
-			}
-			e.preventDefault();
-			var text     = link.getAttribute( 'data-copy' );
-			var done     = link.getAttribute( 'data-done' ) || 'Copied';
-			var original = link.textContent;
-			var finish   = function () {
-				link.textContent = done;
-				setTimeout( function () { link.textContent = original; }, 1500 );
-			};
-			if ( navigator.clipboard && navigator.clipboard.writeText ) {
-				navigator.clipboard.writeText( text ).then( finish, finish );
-			} else {
-				finish();
-			}
-		} );
-		</script>
 		<?php
 	}
 
@@ -252,20 +237,28 @@ class Links_Admin {
 		do_action( 'wbam_link_form_before', $link, $is_edit );
 
 		?>
-		<h1><?php echo esc_html( $title ); ?></h1>
+		<?php
+		\WBAM\Admin\UX::page_header(
+			array(
+				'title'      => $title,
+				'back_url'   => admin_url( 'admin.php?page=wbam-links' ),
+				'back_label' => __( 'Back to links', 'wb-ads-rotator-with-split-test' ),
+			)
+		);
+		?>
 
 		<?php $this->show_notices(); ?>
 
 		<?php if ( ! $is_edit ) : ?>
-		<div class="notice notice-info wbam-link-intro" style="padding:14px 16px;border-left-width:4px;">
-			<h3 style="margin:0 0 6px;"><?php esc_html_e( 'What a cloaked link does', 'wb-ads-rotator-with-split-test' ); ?></h3>
-			<p style="margin:0 0 8px;">
+		<div class="notice notice-info wbam-link-intro">
+			<h3><?php esc_html_e( 'What a short link does', 'wb-ads-rotator-with-split-test' ); ?></h3>
+			<p>
 				<?php esc_html_e( 'Turn a long or ugly destination URL into a clean, branded one on your domain. Visitors click the short URL on your site and are redirected to the destination. You see every click in the stats column.', 'wb-ads-rotator-with-split-test' ); ?>
 			</p>
-			<p style="margin:0;font-size:13px;color:#50575e;">
+			<p class="wbam-link-intro__example">
 				<?php
 				printf(
-					/* translators: 1: raw affiliate URL example, 2: cloaked URL example */
+					/* translators: 1: raw affiliate URL example, 2: short URL example */
 					esc_html__( 'Typical use: turn %1$s into %2$s.', 'wb-ads-rotator-with-split-test' ),
 					'<code>amazon.com/gp/product/B07XYZ?ref=affiliate_123</code>',
 					'<code>' . esc_html( home_url( '/' . Link_Cloaker::get_instance()->get_cloak_prefix() . '/book' ) ) . '</code>'
@@ -286,48 +279,30 @@ class Links_Admin {
 			$cloaked_url  = home_url( '/' . $cloak_prefix . '/' . $link->slug );
 			$shortcode    = '[wbam_link id="' . (int) $link->id . '"]' . $link->name . '[/wbam_link]';
 			?>
-			<div class="notice notice-success wbam-link-ready" style="padding:14px 16px;border-left-width:4px;">
-				<h3 style="margin:0 0 10px;">
-					<?php esc_html_e( 'Your link is ready to use', 'wb-ads-rotator-with-split-test' ); ?>
-				</h3>
-				<p style="margin:0 0 10px;font-size:13px;color:#50575e;">
+			<div class="notice notice-success wbam-link-ready">
+				<h3 class="wbam-link-ready__title"><?php esc_html_e( 'Your link is ready to use', 'wb-ads-rotator-with-split-test' ); ?></h3>
+				<?php if ( $is_cloaked ) : ?>
+					<p class="wbam-link-ready__label"><label for="wbam-short-url"><strong><?php esc_html_e( 'Short URL', 'wb-ads-rotator-with-split-test' ); ?></strong></label>
+						<?php esc_html_e( 'Paste it anywhere a link is accepted (posts, menus, widgets). It redirects to your destination URL.', 'wb-ads-rotator-with-split-test' ); ?>
+					</p>
+					<div class="wbam-link-ready__row">
+						<textarea id="wbam-short-url" readonly rows="1" class="large-text code"><?php echo esc_textarea( $cloaked_url ); ?></textarea>
+						<button type="button" class="button wbam-copy-btn" data-copy="<?php echo esc_attr( $cloaked_url ); ?>"><?php esc_html_e( 'Copy URL', 'wb-ads-rotator-with-split-test' ); ?></button>
+						<a href="<?php echo esc_url( $cloaked_url ); ?>" class="button" target="_blank" rel="noopener"><?php esc_html_e( 'Test link', 'wb-ads-rotator-with-split-test' ); ?></a>
+					</div>
+				<?php endif; ?>
+				<p class="wbam-link-ready__label"><label for="wbam-link-shortcode"><strong><?php esc_html_e( 'Shortcode', 'wb-ads-rotator-with-split-test' ); ?></strong></label>
 					<?php
-					if ( $is_cloaked ) {
-						esc_html_e( 'Pick one of these two ways to put the link in your content.', 'wb-ads-rotator-with-split-test' );
-					} else {
-						esc_html_e( 'Cloaking is off for this link, so use the shortcode to place it in your content.', 'wb-ads-rotator-with-split-test' );
-					}
+					echo $is_cloaked
+						? esc_html__( 'Use it in post content when you want your own anchor text.', 'wb-ads-rotator-with-split-test' )
+						: esc_html__( 'The short URL is off for this link, so use the shortcode to place it in your content.', 'wb-ads-rotator-with-split-test' );
 					?>
 				</p>
-
-				<?php if ( $is_cloaked ) : ?>
-				<p style="margin:0 0 6px;"><strong><?php esc_html_e( '1. Cloaked URL', 'wb-ads-rotator-with-split-test' ); ?></strong>
-					. <?php esc_html_e( 'Paste this anywhere a link is accepted (posts, menus, widgets). Redirects to your destination URL.', 'wb-ads-rotator-with-split-test' ); ?>
-				</p>
-				<p style="margin:0 0 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-					<input type="text" readonly value="<?php echo esc_attr( $cloaked_url ); ?>" aria-label="<?php esc_attr_e( 'Cloaked URL', 'wb-ads-rotator-with-split-test' ); ?>" class="regular-text" style="font-family:monospace;max-width:460px;" onclick="this.select();">
-					<button type="button" class="button wbam-copy-btn" data-copy="<?php echo esc_attr( $cloaked_url ); ?>">
-						<?php esc_html_e( 'Copy URL', 'wb-ads-rotator-with-split-test' ); ?>
-					</button>
-					<a href="<?php echo esc_url( $cloaked_url ); ?>" class="button" target="_blank" rel="noopener">
-						<?php esc_html_e( 'Test Link', 'wb-ads-rotator-with-split-test' ); ?>
-					</a>
-				</p>
-
-				<p style="margin:0 0 6px;"><strong><?php esc_html_e( '2. Shortcode with custom anchor text', 'wb-ads-rotator-with-split-test' ); ?></strong>
-					. <?php esc_html_e( 'Use this in post content when you want specific anchor text and full rel-attribute control.', 'wb-ads-rotator-with-split-test' ); ?>
-				</p>
-				<?php else : ?>
-				<p style="margin:0 0 6px;"><strong><?php esc_html_e( 'Shortcode with custom anchor text', 'wb-ads-rotator-with-split-test' ); ?></strong>
-					. <?php esc_html_e( 'Use this in post content when you want specific anchor text and full rel-attribute control.', 'wb-ads-rotator-with-split-test' ); ?>
-				</p>
-				<?php endif; ?>
-				<p style="margin:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-					<input type="text" readonly value="<?php echo esc_attr( $shortcode ); ?>" aria-label="<?php esc_attr_e( 'Link shortcode', 'wb-ads-rotator-with-split-test' ); ?>" class="regular-text" style="font-family:monospace;max-width:460px;" onclick="this.select();">
-					<button type="button" class="button wbam-copy-btn" data-copy="<?php echo esc_attr( $shortcode ); ?>">
-						<?php esc_html_e( 'Copy Shortcode', 'wb-ads-rotator-with-split-test' ); ?>
-					</button>
-				</p>
+				<div class="wbam-link-ready__row">
+					<?php // Textareas wrap, so the URL and shortcode stay readable in full at any width. ?>
+					<textarea id="wbam-link-shortcode" readonly rows="2" class="large-text code"><?php echo esc_textarea( $shortcode ); ?></textarea>
+					<button type="button" class="button wbam-copy-btn" data-copy="<?php echo esc_attr( $shortcode ); ?>"><?php esc_html_e( 'Copy shortcode', 'wb-ads-rotator-with-split-test' ); ?></button>
+				</div>
 			</div>
 		<?php endif; ?>
 
@@ -381,7 +356,7 @@ class Links_Admin {
 							$prefix = Link_Cloaker::get_instance()->get_cloak_prefix();
 							printf(
 								/* translators: %s: example URL */
-								esc_html__( 'Leave empty to auto-generate. Cloaked URL: %s', 'wb-ads-rotator-with-split-test' ),
+								esc_html__( 'Leave empty to auto-generate. Short URL: %s', 'wb-ads-rotator-with-split-test' ),
 								'<code>' . esc_html( home_url( '/' . $prefix . '/' ) ) . '<strong>your-slug</strong></code>'
 							);
 							?>
@@ -391,17 +366,25 @@ class Links_Admin {
 
 				<tr>
 					<th scope="row">
-						<label for="link_type"><?php esc_html_e( 'Link Type', 'wb-ads-rotator-with-split-test' ); ?></label>
+						<label for="link_type"><?php esc_html_e( 'Link type', 'wb-ads-rotator-with-split-test' ); ?></label>
 					</th>
 					<td>
-						<select name="link_type" id="link_type">
+						<?php
+						// A new link's rel / target boxes follow its type until the owner ticks one (admin.js).
+						$flag_defaults = array();
+						foreach ( array_keys( Link::get_link_types() ) as $type_key ) {
+							$flag_defaults[ $type_key ] = Link::default_flags( $type_key );
+						}
+						$new_flags = Link::default_flags( 'affiliate' );
+						?>
+						<select name="link_type" id="link_type"<?php echo $is_edit ? '' : ' data-flag-defaults="' . esc_attr( (string) wp_json_encode( $flag_defaults ) ) . '"'; ?>>
 							<?php foreach ( Link::get_link_types() as $value => $label ) : ?>
 								<option value="<?php echo esc_attr( $value ); ?>" <?php selected( $link ? $link->link_type : 'affiliate', $value ); ?>>
 									<?php echo esc_html( $label ); ?>
 								</option>
 							<?php endforeach; ?>
 						</select>
-						<p class="description"><?php esc_html_e( 'Labels the link in the admin list so you can filter and report by type. Does not change how the redirect works.', 'wb-ads-rotator-with-split-test' ); ?></p>
+						<p class="description"><?php esc_html_e( 'Labels the link so you can filter and report by type. On a new link it also sets the starting link options below: Internal starts followed and in the same tab.', 'wb-ads-rotator-with-split-test' ); ?></p>
 					</td>
 				</tr>
 
@@ -411,7 +394,7 @@ class Links_Admin {
 					</th>
 					<td>
 						<select name="category_id" id="category_id">
-							<option value="0"><?php esc_html_e( 'No Category', 'wb-ads-rotator-with-split-test' ); ?></option>
+							<option value="0"><?php esc_html_e( 'No category', 'wb-ads-rotator-with-split-test' ); ?></option>
 							<?php
 							$link_manager = Link_Manager::get_instance();
 							$categories   = $link_manager->get_categories();
@@ -437,21 +420,21 @@ class Links_Admin {
 				</tr>
 
 				<tr>
-					<th scope="row"><?php esc_html_e( 'Link Options', 'wb-ads-rotator-with-split-test' ); ?></th>
+					<th scope="row"><?php esc_html_e( 'Link options', 'wb-ads-rotator-with-split-test' ); ?></th>
 					<td>
 						<fieldset>
 							<label>
 								<input type="checkbox" name="cloaking_enabled" value="1"
 									<?php checked( $link ? $link->cloaking_enabled : true ); ?>>
-								<?php esc_html_e( 'Enable cloaking', 'wb-ads-rotator-with-split-test' ); ?>
+								<?php esc_html_e( 'Use a short URL', 'wb-ads-rotator-with-split-test' ); ?>
 							</label>
 							<p class="description" style="margin:4px 0 10px 24px;">
-								<?php esc_html_e( 'When on, the short URL stays in the address bar while the browser is sent to the destination. Visitors see your domain, not the target. Turn off only if you want the raw destination URL in place.', 'wb-ads-rotator-with-split-test' ); ?>
+								<?php esc_html_e( 'When on, the link uses your short URL, which redirects the visitor to the destination (the destination then shows in the address bar). When off, the link points straight to the destination.', 'wb-ads-rotator-with-split-test' ); ?>
 							</p>
 
 							<label>
 								<input type="checkbox" name="nofollow" value="1"
-									<?php checked( $link ? $link->nofollow : true ); ?>>
+									<?php checked( $link ? $link->nofollow : $new_flags['nofollow'] ); ?>>
 								<?php esc_html_e( 'Add rel="nofollow"', 'wb-ads-rotator-with-split-test' ); ?>
 							</label>
 							<p class="description" style="margin:4px 0 10px 24px;">
@@ -460,7 +443,7 @@ class Links_Admin {
 
 							<label>
 								<input type="checkbox" name="sponsored" value="1"
-									<?php checked( $link ? $link->sponsored : false ); ?>>
+									<?php checked( $link ? $link->sponsored : $new_flags['sponsored'] ); ?>>
 								<?php esc_html_e( 'Add rel="sponsored"', 'wb-ads-rotator-with-split-test' ); ?>
 							</label>
 							<p class="description" style="margin:4px 0 10px 24px;">
@@ -469,11 +452,11 @@ class Links_Admin {
 
 							<label>
 								<input type="checkbox" name="new_tab" value="1"
-									<?php checked( $link ? $link->new_tab : true ); ?>>
+									<?php checked( $link ? $link->new_tab : $new_flags['new_tab'] ); ?>>
 								<?php esc_html_e( 'Open in new tab', 'wb-ads-rotator-with-split-test' ); ?>
 							</label>
 							<p class="description" style="margin:4px 0 0 24px;">
-								<?php esc_html_e( 'Adds target="_blank" so visitors stay on your site. Only applies when you use the [wbam_link] shortcode. A raw cloaked URL opens in the same tab unless you add target yourself.', 'wb-ads-rotator-with-split-test' ); ?>
+								<?php esc_html_e( 'Adds target="_blank" so visitors stay on your site. Only applies when you use the [wbam_link] shortcode. A pasted short URL opens in the same tab unless you add target yourself.', 'wb-ads-rotator-with-split-test' ); ?>
 							</p>
 						</fieldset>
 					</td>
@@ -481,7 +464,7 @@ class Links_Admin {
 
 				<tr>
 					<th scope="row">
-						<label for="redirect_type"><?php esc_html_e( 'Redirect Type', 'wb-ads-rotator-with-split-test' ); ?></label>
+						<label for="redirect_type"><?php esc_html_e( 'Redirect type', 'wb-ads-rotator-with-split-test' ); ?></label>
 					</th>
 					<td>
 						<select name="redirect_type" id="redirect_type">
@@ -492,7 +475,7 @@ class Links_Admin {
 							<?php endforeach; ?>
 						</select>
 						<p class="description">
-							<?php esc_html_e( 'Which HTTP redirect the browser sees when someone clicks the cloaked URL.', 'wb-ads-rotator-with-split-test' ); ?>
+							<?php esc_html_e( 'Which HTTP redirect the browser sees when someone clicks the short URL.', 'wb-ads-rotator-with-split-test' ); ?>
 							<br>
 							<strong><?php esc_html_e( '307 Temporary', 'wb-ads-rotator-with-split-test' ); ?></strong>: <?php esc_html_e( 'Safest default. Browsers and bots always re-check the link, so you stay in control of where it points.', 'wb-ads-rotator-with-split-test' ); ?>
 							<br>
@@ -516,9 +499,9 @@ class Links_Admin {
 							<?php endforeach; ?>
 						</select>
 						<p class="description">
-							<strong><?php esc_html_e( 'Active', 'wb-ads-rotator-with-split-test' ); ?></strong>: <?php esc_html_e( 'The cloaked URL redirects to the destination and clicks are counted.', 'wb-ads-rotator-with-split-test' ); ?>
+							<strong><?php esc_html_e( 'Active', 'wb-ads-rotator-with-split-test' ); ?></strong>: <?php esc_html_e( 'The short URL redirects to the destination and clicks are counted.', 'wb-ads-rotator-with-split-test' ); ?>
 							<br>
-							<strong><?php esc_html_e( 'Inactive', 'wb-ads-rotator-with-split-test' ); ?></strong>: <?php esc_html_e( 'The cloaked URL returns 404 (or redirects to a fallback if you set one in Settings). Use to temporarily disable a link without deleting its click history.', 'wb-ads-rotator-with-split-test' ); ?>
+							<strong><?php esc_html_e( 'Inactive', 'wb-ads-rotator-with-split-test' ); ?></strong>: <?php esc_html_e( 'The short URL returns 404 (or redirects to a fallback if you set one in Settings). Use to temporarily disable a link without deleting its click history.', 'wb-ads-rotator-with-split-test' ); ?>
 						</p>
 					</td>
 				</tr>
@@ -527,12 +510,12 @@ class Links_Admin {
 				// strtotime() returns false on malformed input. PHP 8.1+ deprecates
 				// passing false to gmdate(). Guard so the form renders blank for
 				// corrupted stored values instead of throwing a deprecation notice.
-				$expires_ts    = ( $link && $link->expires_at ) ? strtotime( $link->expires_at ) : false;
-				$expires_value = false !== $expires_ts ? gmdate( 'Y-m-d\TH:i', $expires_ts ) : '';
+				// Stored in UTC; shown in the site's time zone (docs/standards/dates.md).
+				$expires_value = ( $link && $link->expires_at ) ? wbam_format_datetime( $link->expires_at, 'Y-m-d\TH:i' ) : '';
 				?>
 				<tr>
 					<th scope="row">
-						<label for="expires_at"><?php esc_html_e( 'Expiration Date', 'wb-ads-rotator-with-split-test' ); ?></label>
+						<label for="expires_at"><?php esc_html_e( 'Expiration date', 'wb-ads-rotator-with-split-test' ); ?></label>
 					</th>
 					<td>
 						<input type="datetime-local" name="expires_at" id="expires_at"
@@ -578,36 +561,27 @@ class Links_Admin {
 
 			<p class="submit">
 				<input type="submit" name="wbam_save_link" class="button button-primary"
-					value="<?php echo esc_attr( $is_edit ? __( 'Update Link', 'wb-ads-rotator-with-split-test' ) : __( 'Create Link', 'wb-ads-rotator-with-split-test' ) ); ?>">
+					value="<?php echo esc_attr( $is_edit ? __( 'Update link', 'wb-ads-rotator-with-split-test' ) : __( 'Create link', 'wb-ads-rotator-with-split-test' ) ); ?>">
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=wbam-links' ) ); ?>" class="button">
 					<?php esc_html_e( 'Cancel', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 			</p>
+			<?php if ( $is_edit && $link ) : ?>
+				<p class="description wbam-link-meta">
+					<?php
+					echo esc_html(
+						sprintf(
+							/* translators: 1: number of clicks, 2: created date, 3: last updated date */
+							__( 'Clicks: %1$s. Created %2$s. Last updated %3$s.', 'wb-ads-rotator-with-split-test' ),
+							number_format_i18n( $link->click_count ),
+							wbam_format_datetime( $link->created_at ),
+							wbam_format_datetime( $link->updated_at )
+						)
+					);
+					?>
+				</p>
+			<?php endif; ?>
 		</form>
-
-		<script>
-		document.addEventListener( 'click', function ( e ) {
-			var btn = e.target.closest( '.wbam-copy-btn' );
-			if ( ! btn ) {
-				return;
-			}
-			e.preventDefault();
-			var text = btn.getAttribute( 'data-copy' );
-			var original = btn.textContent;
-			var finish = function ( label ) {
-				btn.textContent = label;
-				setTimeout( function () { btn.textContent = original; }, 1500 );
-			};
-			if ( navigator.clipboard && navigator.clipboard.writeText ) {
-				navigator.clipboard.writeText( text ).then(
-					function () { finish( <?php echo wp_json_encode( __( 'Copied!', 'wb-ads-rotator-with-split-test' ) ); ?> ); },
-					function () { finish( <?php echo wp_json_encode( __( 'Press Ctrl+C', 'wb-ads-rotator-with-split-test' ) ); ?> ); }
-				);
-			} else {
-				finish( <?php echo wp_json_encode( __( 'Press Ctrl+C', 'wb-ads-rotator-with-split-test' ) ); ?> );
-			}
-		} );
-		</script>
 
 		<?php
 		/**
@@ -618,53 +592,6 @@ class Links_Admin {
 		 * @param bool      $is_edit Whether this is an edit form.
 		 */
 		do_action( 'wbam_link_form_after', $link, $is_edit );
-		?>
-
-		<?php if ( $is_edit ) : ?>
-			<div class="wbam-link-info">
-				<h3><?php esc_html_e( 'Link Information', 'wb-ads-rotator-with-split-test' ); ?></h3>
-				<table class="widefat">
-					<tr>
-						<?php // get_url() already returns the destination when cloaking is off; the label has to say which one the admin is looking at. ?>
-						<th>
-							<?php
-							if ( $link->cloaking_enabled && ! empty( $link->slug ) ) {
-								esc_html_e( 'Cloaked URL', 'wb-ads-rotator-with-split-test' );
-							} else {
-								esc_html_e( 'Destination URL', 'wb-ads-rotator-with-split-test' );
-							}
-							?>
-						</th>
-						<td>
-							<code><?php echo esc_html( $link->get_url() ); ?></code>
-							<button type="button" class="button button-small wbam-copy-url" data-url="<?php echo esc_attr( $link->get_url() ); ?>">
-								<?php esc_html_e( 'Copy', 'wb-ads-rotator-with-split-test' ); ?>
-							</button>
-						</td>
-					</tr>
-					<tr>
-						<th><?php esc_html_e( 'Shortcode', 'wb-ads-rotator-with-split-test' ); ?></th>
-						<td>
-							<code>[wbam_link id="<?php echo esc_attr( $link->id ); ?>"]</code>
-							<code>[wbam_link slug="<?php echo esc_attr( $link->slug ); ?>"]</code>
-						</td>
-					</tr>
-					<tr>
-						<th><?php esc_html_e( 'Total Clicks', 'wb-ads-rotator-with-split-test' ); ?></th>
-						<td><?php echo esc_html( number_format_i18n( $link->click_count ) ); ?></td>
-					</tr>
-					<tr>
-						<th><?php esc_html_e( 'Created', 'wb-ads-rotator-with-split-test' ); ?></th>
-						<td><?php echo esc_html( $link->created_at ); ?></td>
-					</tr>
-					<tr>
-						<th><?php esc_html_e( 'Last Updated', 'wb-ads-rotator-with-split-test' ); ?></th>
-						<td><?php echo esc_html( $link->updated_at ); ?></td>
-					</tr>
-				</table>
-			</div>
-			<?php
-		endif;
 	}
 
 	/**
@@ -682,17 +609,10 @@ class Links_Admin {
 		$link_id = isset( $_POST['link_id'] ) ? (int) $_POST['link_id'] : 0;
 		$is_edit = (bool) $link_id;
 
-		// Expiration: parse the datetime-local input. strtotime() returns false
-		// on malformed input; in that case treat the field as empty rather than
-		// storing a 1970-01-01 timestamp (or triggering a PHP 8.1+ deprecation
-		// notice by passing false to gmdate).
-		$expires_at = null;
-		if ( ! empty( $_POST['expires_at'] ) ) {
-			$expires_ts = strtotime( sanitize_text_field( wp_unslash( $_POST['expires_at'] ) ) );
-			if ( false !== $expires_ts ) {
-				$expires_at = gmdate( 'Y-m-d H:i:s', $expires_ts );
-			}
-		}
+		// Expiration: picked in the site's time zone, stored in UTC
+		// (docs/standards/dates.md). A malformed value becomes null (no
+		// expiry), never a 1970-01-01 timestamp.
+		$expires_at = empty( $_POST['expires_at'] ) ? null : wbam_site_to_utc( sanitize_text_field( wp_unslash( $_POST['expires_at'] ) ) );
 
 		$data = array(
 			'name'             => isset( $_POST['name'] ) ? sanitize_text_field( wp_unslash( $_POST['name'] ) ) : '',
@@ -823,14 +743,28 @@ class Links_Admin {
 			array(
 				'title'   => __( 'Link Categories', 'wb-ads-rotator-with-split-test' ),
 				'desc'    => __( 'Group your links into categories.', 'wb-ads-rotator-with-split-test' ),
-				'actions' => '<a href="' . esc_url( admin_url( 'admin.php?page=wbam-link-categories&action=add_category' ) ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add New Category', 'wb-ads-rotator-with-split-test' ) . '</a>',
+				'actions' => '<a href="' . esc_url( admin_url( 'admin.php?page=wbam-link-categories&action=add_category' ) ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add new category', 'wb-ads-rotator-with-split-test' ) . '</a>',
 			)
 		);
 		?>
 
 		<?php $this->show_notices(); ?>
 
-		<table class="wp-list-table widefat fixed striped">
+		<?php if ( empty( $categories ) ) : ?>
+			<?php
+			echo wp_kses_post(
+				\WBAM\Admin\UX::empty_state(
+					array(
+						'icon'    => 'folder',
+						'title'   => __( 'No link categories yet', 'wb-ads-rotator-with-split-test' ),
+						'message' => __( 'Categories group your links so you can filter and report on them.', 'wb-ads-rotator-with-split-test' ),
+						'actions' => '<a href="' . esc_url( admin_url( 'admin.php?page=wbam-link-categories&action=add_category' ) ) . '" class="wbam-admin-btn wbam-admin-btn--primary">' . esc_html__( 'Add new category', 'wb-ads-rotator-with-split-test' ) . '</a>',
+					)
+				)
+			);
+			?>
+		<?php else : ?>
+		<table class="wp-list-table wbam-admin-table widefat fixed striped">
 			<thead>
 				<tr>
 					<th><?php esc_html_e( 'Name', 'wb-ads-rotator-with-split-test' ); ?></th>
@@ -841,11 +775,6 @@ class Links_Admin {
 				</tr>
 			</thead>
 			<tbody>
-				<?php if ( empty( $categories ) ) : ?>
-					<tr>
-						<td colspan="5"><?php esc_html_e( 'No categories found.', 'wb-ads-rotator-with-split-test' ); ?></td>
-					</tr>
-				<?php else : ?>
 					<?php foreach ( $categories as $category ) : ?>
 						<tr>
 							<td><strong><?php echo esc_html( $category->name ); ?></strong></td>
@@ -857,15 +786,15 @@ class Links_Admin {
 									<?php esc_html_e( 'Edit', 'wb-ads-rotator-with-split-test' ); ?>
 								</a> |
 								<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin.php?page=wbam-link-categories&action=delete_category&category_id=' . $category->id ), 'wbam_delete_category_' . $category->id ) ); ?>"
-									data-wbam-confirm="<?php echo esc_attr__( 'Are you sure you want to delete this category?', 'wb-ads-rotator-with-split-test' ); ?>" data-wbam-confirm-tone="danger" class="delete">
+									data-wbam-confirm="<?php echo esc_attr( sprintf( /* translators: %s: link category name */ __( 'Delete the category "%s"? This cannot be undone.', 'wb-ads-rotator-with-split-test' ), $category->name ) ); ?>" data-wbam-confirm-tone="danger" class="delete">
 									<?php esc_html_e( 'Delete', 'wb-ads-rotator-with-split-test' ); ?>
 								</a>
 							</td>
 						</tr>
 					<?php endforeach; ?>
-				<?php endif; ?>
 			</tbody>
 		</table>
+		<?php endif; ?>
 		<?php
 	}
 
@@ -899,7 +828,15 @@ class Links_Admin {
 		do_action( 'wbam_link_category_form_before', $category, $is_edit );
 
 		?>
-		<h1><?php echo esc_html( $title ); ?></h1>
+		<?php
+		\WBAM\Admin\UX::page_header(
+			array(
+				'title'      => $title,
+				'back_url'   => admin_url( 'admin.php?page=wbam-link-categories' ),
+				'back_label' => __( 'Back to categories', 'wb-ads-rotator-with-split-test' ),
+			)
+		);
+		?>
 
 		<?php $this->show_notices(); ?>
 
@@ -965,7 +902,7 @@ class Links_Admin {
 
 			<p class="submit">
 				<input type="submit" name="wbam_save_category" class="button button-primary"
-					value="<?php echo esc_attr( $is_edit ? __( 'Update Category', 'wb-ads-rotator-with-split-test' ) : __( 'Create Category', 'wb-ads-rotator-with-split-test' ) ); ?>">
+					value="<?php echo esc_attr( $is_edit ? __( 'Update category', 'wb-ads-rotator-with-split-test' ) : __( 'Create category', 'wb-ads-rotator-with-split-test' ) ); ?>">
 				<a href="<?php echo esc_url( admin_url( 'admin.php?page=wbam-link-categories' ) ); ?>" class="button">
 					<?php esc_html_e( 'Cancel', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
