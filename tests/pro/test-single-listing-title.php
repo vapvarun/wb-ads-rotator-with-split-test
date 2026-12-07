@@ -115,9 +115,9 @@ class Test_Single_Listing_Title extends Pro_Test_Case {
 	}
 
 	public function test_hide_css_targets_only_the_page_title(): void {
-		ob_start();
 		Classified_Shortcodes::get_instance()->hide_featured_image_css();
-		$css = ob_get_clean();
+		$this->assertTrue( wp_style_is( 'wbam-pro-classified-single-classic', 'enqueued' ), 'The classic-theme hide stylesheet is enqueued, not printed inline.' );
+		$css = (string) file_get_contents( WBAM_PRO_PATH . 'assets/css/classified-single-classic.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 
 		$this->assertStringContainsString( '.single-wbam-classified .entry-header', $css, 'Classic theme title stays hidden.' );
 		$this->assertStringNotContainsString( '.wp-block-post-title', $css, 'Must not hide titles in a "More posts" list.' );

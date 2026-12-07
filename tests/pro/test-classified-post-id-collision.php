@@ -94,7 +94,8 @@ class Test_Classified_Post_Id_Collision extends Pro_Test_Case {
 		ob_start();
 		$seo->output_schema_markup();
 		$seo->output_ga4_tracking();
-		$html = (string) ob_get_clean();
+		$html  = (string) ob_get_clean();
+		$html .= implode( "\n", (array) wp_scripts()->get_data( 'wbam-pro-classified-ga4', 'before' ) );
 
 		$this->assertStringContainsString( 'Viewed Listing Owner', $html );
 		$this->assertStringNotContainsString( 'Other Listing Hijacker', $html );
