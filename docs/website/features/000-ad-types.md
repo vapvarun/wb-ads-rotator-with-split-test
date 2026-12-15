@@ -87,7 +87,7 @@ An inline newsletter signup form shown as an ad, so you can grow your own list f
 | Privacy text | Small print under the button; empty shows nothing | - |
 | Colors: Background, Text, Button | Form styling | `#ffffff`, `#1d2327`, `#2271b1` |
 
-A visitor can close the form; it stays hidden for 7 days (developers can change this with the `wbam_email_capture_cookie_days` filter). Captured leads are saved under **Ad Manager -> Email Captures**, where you can search, filter by ad and export them. See [Email Capture](050-email-capture.md).
+A visitor can close the form; it stays hidden for 7 days (developers can change this with the `wbam_email_capture_cookie_days` filter). Captured leads are saved under **Ad Manager -> Ads -> Email Captures**, where you can search, filter by ad and export them. See [Email Capture](050-email-capture.md).
 
 ## Next steps
 

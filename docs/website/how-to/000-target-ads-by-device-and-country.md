@@ -6,7 +6,7 @@ Show a mobile app banner only to phone visitors, or hide a promotion from countr
 
 ## Target by device
 
-1. Open the ad: **Ad Manager -> All Ads**, then the ad.
+1. Open the ad: **Ad Manager -> Ads -> All Ads**, then the ad.
 2. In the **Visitor conditions** box, find **Devices**.
 3. Tick **Desktop**, **Tablet** and/or **Mobile**. Leave all three unticked to show the ad on every device.
 4. Click **Update**.

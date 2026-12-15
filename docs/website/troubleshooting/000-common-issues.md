@@ -34,7 +34,7 @@ When an ad goes live, is paused or resumed, ends, uses up its views or is taken 
 
 ## Ads not showing
 
-Open **Ad Manager -> All Ads** first: the **Status** column says Live, Scheduled, Ended, Not showing, Off, Draft or Waiting for review, with the reason (for example "Display Rules say "Specific pages" but nothing is picked."). Anyone who can edit ads also sees the reason on the page where a shortcode, block or widget shows nothing. Otherwise check each item:
+Open **Ad Manager -> Ads -> All Ads** first: the **Status** column says Live, Scheduled, Ended, Not showing, Off, Draft or Waiting for review, with the reason (for example "Display Rules say "Specific pages" but nothing is picked."). Anyone who can edit ads also sees the reason on the page where a shortcode, block or widget shows nothing. Otherwise check each item:
 
 - The ad is **Published**, not Draft.
 - The ad is **On** in its **Ad status** box (an ad that is Off never shows).

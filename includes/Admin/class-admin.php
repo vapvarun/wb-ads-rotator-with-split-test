@@ -1183,6 +1183,9 @@ class Admin {
 				// Settings, plus the set-up-once screens (Pro adds Packages,
 				// Membership Plans and Custom Fields).
 				'wbam-settings'                  => 'settings',
+				'wbam-packages'                  => 'settings',
+				'wbam-membership-plans'          => 'settings',
+				'wbam-custom-fields'             => 'settings',
 				'wbam-link-import'               => 'settings',
 				'wbam-help'                      => 'help',
 			),

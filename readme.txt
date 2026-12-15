@@ -85,16 +85,16 @@ Free gets your ads on the page. [WB Ad Manager Pro](https://wbcomdesigns.com/dow
 
 **Advertiser Portal:**
 
-Let advertisers sign up, submit ads, track performance, and manage billing themselves. You stay in control with a built-in review queue. Fourteen-tab self-service dashboard covering:
+Let advertisers sign up, submit ads, track performance, and manage billing themselves. You stay in control with a built-in review queue. The self-service dashboard covers:
 
-* Overview, My Ads, Campaigns, Classifieds, Inquiries
-* Favorites, Following, Messages, Link Partnerships
-* Wallet (credit balance and transaction history)
-* Membership plans, Analytics, Share of Voice, Profile
+* Overview, My ads (with their campaigns), Classifieds, Inbox
+* Favorites, Following, Link partnerships
+* Balance (credit balance and transaction history)
+* Membership, Analytics (with share of voice), Profile
 
-**Wallet, Credits, and Payments:**
+**Balance, Credits, and Payments:**
 
-* Prepaid credit wallet for every advertiser with a hold -> deduct -> refund lifecycle (failed ads refund automatically)
+* Prepaid credit balance for every advertiser with a hold -> deduct -> refund lifecycle (failed ads refund automatically)
 * WooCommerce, Stripe, PayPal, and manual top-up integrations
 * Full transaction ledger with audit trail and CSV export
 * CPM, CPC, and flat-rate billing models
@@ -120,7 +120,7 @@ Let advertisers sign up, submit ads, track performance, and manage billing thems
 * CTR and revenue reports with geo and device breakdowns, CSV export
 * A/B testing with statistical significance and traffic splitting
 * Slot inventory view (AdSense-style capacity overview across your whole site)
-* Share of Voice analysis per advertiser
+* Share of voice per advertiser, in Analytics
 
 **Advanced Link Management:**
 
@@ -159,7 +159,7 @@ The plugin works without any outside service. It contacts one only when you set 
 
 = How do I create an ad? =
 
-Go to WB Ad Manager > Add New. Enter a title, select the ad type, add your content, choose placements, and publish.
+Go to Ad Manager > Ads > All Ads > Add New Ad. Enter a title, select the ad type, add your content, choose placements, and publish.
 
 = How do I display an ad using shortcode? =
 

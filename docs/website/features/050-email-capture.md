@@ -4,7 +4,7 @@ The Email Capture ad type renders an inline newsletter/subscribe form anywhere a
 
 ## Create an Email Capture ad
 
-1. Go to **Ad Manager -> Add New Ad** (or **Create an Email Capture ad** on the empty Email Captures screen, which opens the editor on this type).
+1. Go to **Ad Manager -> Ads -> All Ads -> Add New Ad** (or **Create an Email Capture ad** on the empty Email Captures screen, which opens the editor on this type).
 2. In **Ad Settings** choose ad type **Email Capture**.
 3. Fill in the form fields:
 
@@ -25,7 +25,7 @@ The Email Capture ad type renders an inline newsletter/subscribe form anywhere a
 
 ![Email Captures: each signup with name, email, the ad it came from and the date](../images/email-captures.webp)
 
-Go to **Ad Manager -> Email Captures** (right under Add New Ad) to see submissions (newest first), export them to CSV, and delete single rows for GDPR erasure requests. The CSV's **Visitor hash** column is a one-way hash of the visitor's IP, never the address itself.
+Go to **Ad Manager -> Ads -> Email Captures** (right under Add New Ad) to see submissions (newest first), export them to CSV, and delete single rows for GDPR erasure requests. The CSV's **Visitor hash** column is a one-way hash of the visitor's IP, never the address itself.
 
 ## Forward leads to your email tool
 

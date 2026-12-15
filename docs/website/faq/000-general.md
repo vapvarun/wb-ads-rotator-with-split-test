@@ -2,7 +2,7 @@
 
 ## How do I create an ad?
 
-Go to **Ad Manager -> Add New**. Enter a title, choose an ad type, add your content, check placements, and publish. See [Quick Setup](../getting-started/010-quick-setup.md).
+Go to **Ad Manager -> Ads -> All Ads -> Add New Ad**. Enter a title, choose an ad type, add your content, check placements, and publish. See [Quick Setup](../getting-started/010-quick-setup.md).
 
 ## How do I display an ad with a shortcode?
 
