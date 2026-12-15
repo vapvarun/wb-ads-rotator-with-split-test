@@ -43,6 +43,12 @@ final class Ad_Serving {
 	const EDGE_HOOK = 'wbam_ad_serving_edge';
 
 	/**
+	 * Every date edge an ad can have: its own run dates, and (Pro) its
+	 * campaign's, scheduled by Campaign_Pacing.
+	 */
+	const EDGES = array( 'start', 'end', 'campaign_start', 'campaign_end' );
+
+	/**
 	 * Ad ID + reason pairs already announced in this request.
 	 *
 	 * @var array<string,bool>
@@ -209,15 +215,25 @@ final class Ad_Serving {
 	}
 
 	/**
-	 * A published ad was deleted without going through the trash.
+	 * An ad was deleted for good. A published one leaves the page cache;
+	 * any one, whatever its status, loses its date-edge events, which would
+	 * otherwise sit in cron for an ad that no longer exists (card
+	 * 10610264520). Trashing keeps them: a restored ad still starts and
+	 * ends on its dates, and an edge on a trashed ad only purges once.
 	 *
 	 * @param int      $post_id Post ID.
 	 * @param \WP_Post $post    Post.
 	 * @return void
 	 */
 	public static function on_delete( $post_id, $post ) {
-		if ( $post instanceof \WP_Post && 'wbam-ad' === $post->post_type && 'publish' === $post->post_status ) {
+		if ( ! $post instanceof \WP_Post || 'wbam-ad' !== $post->post_type ) {
+			return;
+		}
+		if ( 'publish' === $post->post_status ) {
 			self::changed( $post_id, 'deleted' );
+		}
+		foreach ( self::EDGES as $edge ) {
+			wp_clear_scheduled_hook( self::EDGE_HOOK, array( (int) $post_id, $edge ) );
 		}
 	}
 
