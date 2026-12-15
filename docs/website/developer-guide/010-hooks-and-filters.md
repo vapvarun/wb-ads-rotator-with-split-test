@@ -280,6 +280,7 @@ inventory in `audit/manifest.json`.
 | `wbam_code_ad_content` | `string $code`, `int $ad_id`, `array $options` | Filter code ad content before rendering. Allows developers to apply custom sanitization or processing to code ads for additional security measures. |
 | `wbam_code_ad_sandbox_attrs` | `string $sandbox_attrs`, `int $ad_id` | Filter the sandbox attributes for code ad iframes. allow-same-origin is dropped whenever allow-scripts is present. |
 | `wbam_code_ad_use_sandbox` | `bool $use_sandbox`, `int $ad_id`, `string $code` | Filter whether to use iframe sandbox for this code ad. When enabled, the ad code will be rendered in a sandboxed iframe for additional security isolation. |
+| `wbam_core_screen_header_callbacks` | `callable[] $callbacks` | Filter the callbacks that print the shared header on plain WordPress screens from all_admin_notices (priority 0). Each one is hooked back if a notice-hiding plugin removed it. |
 | `wbam_count_ad_event` | `bool $counts`, `int $ad_id`, `string $type`, `string $placement` | Whether this visitor's view or click counts at all. An event that is not counted is written nowhere (analytics, billing, Share of Voice, A/B), so the records cannot disagree. |
 | `wbam_count_visitor_views` | `bool $counts`, `int $ad_id` | Filters whether visitor views of an ad are counted. Return true when a cap outside the ad's own daily limit reads get_ad_views() for this ad. |
 | `wbam_currency_code` | `string $currency` | Filter the site's currency code. |

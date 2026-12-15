@@ -159,6 +159,47 @@ class Admin {
 		// WordPress's Screen Options links, as on every other screen; the
 		// earlier in_admin_header printed it above them (card 10578521932).
 		add_action( 'all_admin_notices', array( $this, 'render_core_screen_header' ), 0 );
+		// Notice-hiding plugins clear all_admin_notices with
+		// remove_all_actions(), which took this header and the hub tab row
+		// with it (card 10610313551). Hook it back after they run.
+		add_action( 'admin_init', array( $this, 'guard_core_screen_header' ) );
+	}
+
+	/**
+	 * Register, as late as possible, the step that puts the core-screen
+	 * header back on all_admin_notices. Registered on admin_init, after
+	 * every plugin has added its own in_admin_header callbacks, so at the
+	 * same last priority this one runs after them.
+	 *
+	 * @since 3.2.1
+	 * @return void
+	 */
+	public function guard_core_screen_header() {
+		add_action( 'in_admin_header', array( $this, 'restore_core_screen_header' ), PHP_INT_MAX );
+	}
+
+	/**
+	 * Put each core-screen header back on all_admin_notices if something
+	 * removed it.
+	 *
+	 * @since 3.2.1
+	 * @return void
+	 */
+	public function restore_core_screen_header() {
+		/**
+		 * Filter the callbacks that print the shared header on plain
+		 * WordPress screens from all_admin_notices (priority 0). Each one is
+		 * hooked back if a notice-hiding plugin removed it.
+		 *
+		 * @since 3.2.1
+		 * @param callable[] $callbacks Header callbacks.
+		 */
+		$callbacks = (array) apply_filters( 'wbam_core_screen_header_callbacks', array( array( $this, 'render_core_screen_header' ) ) );
+		foreach ( $callbacks as $callback ) {
+			if ( is_callable( $callback ) && false === has_action( 'all_admin_notices', $callback ) ) {
+				add_action( 'all_admin_notices', $callback, 0 );
+			}
+		}
 	}
 
 	/**

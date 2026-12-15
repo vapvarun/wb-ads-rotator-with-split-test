@@ -1124,6 +1124,13 @@
       "purpose": "Whether to render code ad in sandboxed iframe"
     },
     {
+      "name": "wbam_core_screen_header_callbacks",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-admin.php:197",
+      "purpose": "Filter the callbacks that print the shared header on plain WordPress screens from all_admin_notices (priority 0). Each one is hooked back if a notice-hiding plugin removed it."
+    },
+    {
       "name": "wbam_count_ad_event",
       "type": "filter",
       "args": 4,
