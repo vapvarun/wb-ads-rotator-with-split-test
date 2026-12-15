@@ -801,7 +801,7 @@ class Placement_Engine {
 		$ad_id = (int) $ad_id;
 
 		$enabled = get_post_meta( $ad_id, '_wbam_enabled', true );
-		if ( ! $enabled ) {
+		if ( ! $enabled || ! \WBAM\Core\Ad_Serving::can_go_live( $ad_id ) ) {
 			return '';
 		}
 

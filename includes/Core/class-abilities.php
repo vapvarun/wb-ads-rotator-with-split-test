@@ -1041,6 +1041,10 @@ class Abilities {
 			return new \WP_Error( 'ad_not_found', __( 'Ad not found.', 'wb-ads-rotator-with-split-test' ) );
 		}
 
+		if ( ! empty( $input['enabled'] ) && '1' !== (string) get_post_meta( $id, '_wbam_enabled', true ) && ! Ad_Serving::can_go_live( $id ) ) {
+			return new \WP_Error( 'wbam_ad_cannot_go_live', __( 'This ad cannot go live yet. Its status says why.', 'wb-ads-rotator-with-split-test' ) );
+		}
+
 		$update_data = array( 'ID' => $id );
 		if ( isset( $input['title'] ) ) {
 			$update_data['post_title'] = sanitize_text_field( $input['title'] );

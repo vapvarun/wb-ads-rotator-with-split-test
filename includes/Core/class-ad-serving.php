@@ -72,6 +72,28 @@ final class Ad_Serving {
 	}
 
 	/**
+	 * Whether an ad may start serving. Free never blocks; Pro blocks an ad
+	 * whose submission was rejected, sent back for changes, cancelled or is
+	 * still unpaid. Every door that switches an ad on asks this, and
+	 * Placement_Engine::render_ad() asks it again, so an ad switched on by
+	 * any path (old data, a plugin, a direct meta write) still never shows.
+	 *
+	 * @since 3.2.1
+	 * @param int $ad_id Ad ID.
+	 * @return bool
+	 */
+	public static function can_go_live( $ad_id ) {
+		/**
+		 * Filter whether an ad may be switched on and served.
+		 *
+		 * @since 3.2.1
+		 * @param bool $can   Whether the ad may go live. Default true.
+		 * @param int  $ad_id Ad ID.
+		 */
+		return (bool) apply_filters( 'wbam_ad_can_enable', true, (int) $ad_id );
+	}
+
+	/**
 	 * An ad's serving state changed: clear its caches, tell listeners, and
 	 * queue one page-cache purge for the end of the request.
 	 *

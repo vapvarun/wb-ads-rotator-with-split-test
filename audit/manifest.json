@@ -809,6 +809,13 @@
   ],
   "hooks_fired": [
     {
+      "name": "wbam_ad_can_enable",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Core/class-ad-serving.php",
+      "purpose": "Whether an ad may be switched on and served; read by every enable path and by render_ad(). Pro returns false for rejected, sent-back, cancelled or unpaid submissions"
+    },
+    {
       "name": "wbam_ad_cap_reached",
       "type": "action",
       "args": 2,

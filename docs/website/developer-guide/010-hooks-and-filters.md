@@ -41,6 +41,7 @@ WB Ad Manager fires actions and filters throughout its lifecycle so you can exte
 | `wbam_placement_ad_count` | Ads a rotating placement shows per page load (`$count`, `$placement_id`; default 1, 0 = every eligible ad). Paid ads take the places first, house and sample ads fill the rest. Pro's "Max ads at once" column sets it |
 | `wbam_enforce_page_cap` | Whether the once-per-page cap applies to an ad |
 | `wbam_should_display_ad` | Master gate on whether an ad shows |
+| `wbam_ad_can_enable` | Whether an ad may be switched on and served (`$can`, `$ad_id`). Every door that switches an ad on asks it, and rendering asks it again. Pro returns false for an ad whose submission was rejected, sent back, cancelled or is unpaid |
 | `wbam_ad_display_rules` | The targeting rule set for an ad |
 | `wbam_detected_device` | The detected device type |
 | `wbam_module_defaults` / `wbam_is_module_enabled` | Optional-module list and on/off state |
@@ -244,6 +245,7 @@ inventory in `audit/manifest.json`.
 
 | Hook | Arguments | Filters |
 |---|---|---|
+| `wbam_ad_can_enable` | `bool $can`, `int $ad_id` | Filter whether an ad may be switched on and served. |
 | `wbam_ad_container_class` | `string $container_class` | Filter the extra CSS class added to every rendered ad's container wrapper. Plug and play (owner decision): no Settings UI field any more. A site's already-stored `container_class` is this filter's default, so nothing changes silently; a developer who wants a class without a field to click uses this filter instead. |
 | `wbam_ad_data_before_save` | `array $data`, `int $post_id`, `array $raw_data` | Filter ad data before saving. |
 | `wbam_ad_delivery_tier` | `int $tier`, `int $ad_id`, `string $placement_id` | Filter an ad's delivery tier. Higher tiers win the slot first. |

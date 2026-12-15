@@ -310,6 +310,7 @@ class Admin {
 		$value   = 'wbam_enable' === $action ? '1' : '0';
 		$count   = 0;
 		$pending = 0;
+		$blocked = 0;
 		foreach ( (array) $post_ids as $post_id ) {
 			$post_id = absint( $post_id );
 			if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) {
@@ -322,6 +323,10 @@ class Admin {
 			// Enabling cannot make a pending ad live; approval does (card 10578257477).
 			if ( '1' === $value && 'pending' === $post->post_status ) {
 				++$pending;
+				continue;
+			}
+			if ( '1' === $value && ! \WBAM\Core\Ad_Serving::can_go_live( $post_id ) ) {
+				++$blocked;
 				continue;
 			}
 			update_post_meta( $post_id, '_wbam_enabled', $value );
@@ -339,6 +344,7 @@ class Admin {
 				'wbam_bulk_action'  => $action,
 				'wbam_bulk_count'   => $count,
 				'wbam_bulk_pending' => $pending,
+				'wbam_bulk_blocked' => $blocked,
 			),
 			$redirect
 		);
@@ -361,7 +367,7 @@ class Admin {
 				esc_html( sprintf( __( '"%s" is published.', 'wb-ads-rotator-with-split-test' ), get_the_title( $published ) ) )
 			);
 		}
-		if ( empty( $_GET['wbam_bulk_action'] ) || ( empty( $_GET['wbam_bulk_count'] ) && empty( $_GET['wbam_bulk_pending'] ) ) ) {
+		if ( empty( $_GET['wbam_bulk_action'] ) || ( empty( $_GET['wbam_bulk_count'] ) && empty( $_GET['wbam_bulk_pending'] ) && empty( $_GET['wbam_bulk_blocked'] ) ) ) {
 			return;
 		}
 		$screen = get_current_screen();
@@ -372,6 +378,7 @@ class Admin {
 		$action  = sanitize_key( wp_unslash( $_GET['wbam_bulk_action'] ) );
 		$count   = isset( $_GET['wbam_bulk_count'] ) ? absint( wp_unslash( $_GET['wbam_bulk_count'] ) ) : 0;
 		$pending = isset( $_GET['wbam_bulk_pending'] ) ? absint( wp_unslash( $_GET['wbam_bulk_pending'] ) ) : 0;
+		$blocked = isset( $_GET['wbam_bulk_blocked'] ) ? absint( wp_unslash( $_GET['wbam_bulk_blocked'] ) ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		if ( $pending > 0 ) {
@@ -382,6 +389,18 @@ class Admin {
 						/* translators: %d: number of ads waiting for review */
 						_n( '%d ad is waiting for review and was not changed. Approve it to make it live.', '%d ads are waiting for review and were not changed. Approve them to make them live.', $pending, 'wb-ads-rotator-with-split-test' ),
 						$pending
+					)
+				)
+			);
+		}
+		if ( $blocked > 0 ) {
+			printf(
+				'<div class="notice notice-warning is-dismissible"><p>%s</p></div>',
+				esc_html(
+					sprintf(
+						/* translators: %d: number of ads that cannot go live */
+						_n( '%d ad cannot go live and was not turned on. Its Status column says why.', '%d ads cannot go live and were not turned on. Their Status column says why.', $blocked, 'wb-ads-rotator-with-split-test' ),
+						$blocked
 					)
 				)
 			);
@@ -605,8 +624,12 @@ class Admin {
 
 		$enabled = (string) get_post_meta( $post->ID, '_wbam_enabled', true );
 		$is_on   = '1' === $enabled;
-		$next    = $is_on ? '0' : '1';
-		$url     = wp_nonce_url(
+		// No "Turn on" for an ad that cannot go live (Pro: not approved).
+		if ( ! $is_on && ! \WBAM\Core\Ad_Serving::can_go_live( $post->ID ) ) {
+			return $actions;
+		}
+		$next  = $is_on ? '0' : '1';
+		$url   = wp_nonce_url(
 			add_query_arg(
 				array(
 					'wbam_toggle_enabled' => $next,
@@ -616,10 +639,10 @@ class Admin {
 			),
 			'wbam_toggle_enabled_' . $post->ID
 		);
-		$label   = $is_on
+		$label = $is_on
 			? __( 'Turn off', 'wb-ads-rotator-with-split-test' )
 			: __( 'Turn on', 'wb-ads-rotator-with-split-test' );
-		$class   = $is_on ? 'wbam-row-action-disable' : 'wbam-row-action-enable';
+		$class = $is_on ? 'wbam-row-action-disable' : 'wbam-row-action-enable';
 
 		$actions['wbam_toggle'] = sprintf(
 			'<a href="%s" class="%s">%s</a>',
@@ -889,6 +912,20 @@ class Admin {
 		}
 
 		$next = '1' === sanitize_text_field( wp_unslash( $_GET['wbam_toggle_enabled'] ) ) ? '1' : '0';
+		if ( '1' === $next && ! \WBAM\Core\Ad_Serving::can_go_live( $post_id ) ) {
+			wp_safe_redirect(
+				add_query_arg(
+					array(
+						'post_type'         => 'wbam-ad',
+						'wbam_bulk_action'  => 'wbam_enable',
+						'wbam_bulk_count'   => 0,
+						'wbam_bulk_blocked' => 1,
+					),
+					admin_url( 'edit.php' )
+				)
+			);
+			exit;
+		}
 		update_post_meta( $post_id, '_wbam_enabled', $next );
 
 		// Invalidate the placement cache; otherwise the frontend keeps
@@ -1430,7 +1467,7 @@ CSS;
 			return;
 		}
 
-		if ( '1' === (string) get_post_meta( $post_id, '_wbam_enabled', true ) ) {
+		if ( '1' === (string) get_post_meta( $post_id, '_wbam_enabled', true ) || ! \WBAM\Core\Ad_Serving::can_go_live( $post_id ) ) {
 			return;
 		}
 
@@ -2498,6 +2535,9 @@ CSS;
 
 		// Save enabled status.
 		$enabled = isset( $_POST['wbam_enabled'] ) ? sanitize_text_field( wp_unslash( $_POST['wbam_enabled'] ) ) : '1';
+		if ( '0' !== $enabled && ! \WBAM\Core\Ad_Serving::can_go_live( $post_id ) ) {
+			$enabled = '0';
+		}
 		update_post_meta( $post_id, '_wbam_enabled', $enabled );
 
 		// Save priority.
