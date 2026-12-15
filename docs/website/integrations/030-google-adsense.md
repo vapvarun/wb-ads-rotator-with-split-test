@@ -16,7 +16,7 @@ WB Ad Manager has native AdSense support. It manages the AdSense script for you 
 4. Choose an **Ad unit type** (Display, Display wide shape, Display tall shape, Display box shape, In-article, In-feed or Multiplex), then set the size in the **Sizing** box: **Responsive**, or **Fixed size** for a fixed-size unit.
 5. Tick placements and publish. An ad missing its unit ID or a Publisher ID is kept as a draft and tells you what to add.
 
-The **HTML/JS code** type is meant for other ad networks. For AdSense, use the AdSense type so the unit's size and script are handled for you.
+The **Ad code** type is meant for other ad networks. For AdSense, use the AdSense type so the unit's size and script are handled for you.
 
 ## Auto ads
 

@@ -17,7 +17,7 @@ WB Ad Manager places ads on your WordPress site and decides who sees them. Creat
 **Key Features:**
 
 * **Ad Rotation & A/B Comparison** - Multiple ads rotate in same placement with weighted priority; side-by-side CTR comparison metabox with "winner" badge (full statistical A/B testing with traffic splitting is in Pro)
-* **5 Ad Types** - Image, Rich Content, HTML/JS Code, Google AdSense, and Email Capture
+* **5 Ad Types** - Image, Rich Content, Ad code, Google AdSense, and Email Capture
 * **16+ Placements** - Header, Footer, Content, Paragraph, Sticky, Popup, Comments, Archive, Shortcode, Widget, BuddyPress, bbPress, Jetonomy
 * **Google AdSense** - Native AdSense support with automatic script management and Auto Ads
 * **Email Capture** - Inline newsletter/subscribe form with customizable colours and optional name field; captured leads are viewable and exportable to CSV from the admin (with per-row delete for GDPR erasure), plus a `wbam_email_captured` hook for forwarding to Mailchimp / ConvertKit / webhooks
@@ -38,7 +38,7 @@ WB Ad Manager places ads on your WordPress site and decides who sees them. Creat
 
 1. **Image Ad** - Banner images with link, alt text, and target options
 2. **Rich Content** - HTML and text content with links, images and formatting
-3. **HTML/JS Code** - Paste ad network code (custom scripts)
+3. **Ad code** - Paste ad network code (custom scripts)
 4. **Google AdSense** - Native integration with auto script management
 5. **Email Capture** - Inline newsletter subscribe form as an ad type
 
@@ -188,7 +188,7 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 == Screenshots ==
 
 1. All Ads list. Impressions, clicks, placement, and status for every ad at a glance.
-2. Ad editor. Five ad types (Image, Rich Content, HTML/JS Code, Google AdSense, Email Capture) with a weighted-priority slider, session-limit cap, and responsive/fixed sizing.
+2. Ad editor. Five ad types (Image, Rich Content, Ad code, Google AdSense, Email Capture) with a weighted-priority slider, session-limit cap, and responsive/fixed sizing.
 3. Settings page. General, display, performance, geo, AdSense, privacy, and advanced options in one place.
 4. Setup Wizard. Three-step first-run flow that seeds sample ads so you see the plugin in action in under a minute.
 5. Help & Docs, Features tab. Full inventory of what the free plugin ships (5 ad types, 16+ placements, community integrations, A/B comparison, link partnerships, email capture, and more).

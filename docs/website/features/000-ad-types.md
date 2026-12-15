@@ -6,7 +6,7 @@ WB Ad Manager ships five ad types. You pick the type in the **Ad settings** box 
 |------|----------|
 | Image ad | Banners and affiliate graphics |
 | Rich content | Native, styled promotions written as simple HTML |
-| HTML/JS code | Ad-network tags and custom scripts |
+| Ad code | Ad-network tags and custom scripts |
 | Google AdSense | Google AdSense units |
 | Email capture | Newsletter and lead-capture forms |
 
@@ -33,15 +33,15 @@ Write an ad in simple HTML: text, links and images.
 
 | Field | What it does |
 |-------|--------------|
-| Ad content | The ad's HTML. Scripts are removed; for ad network code use HTML/JS code |
+| Ad content | The ad's HTML. Scripts are removed; for ad network code use Ad code |
 | Link URL | Where a click goes. Leave empty if the content has its own links |
 | Link target | **New tab** (default) or **Same tab** |
 
 Best for native advertising that matches your site design. Keep it short; it is an ad, not an article.
 
-## HTML/JS code
+## Ad code
 
-![An HTML/JS code ad in the editor: the pasted ad code with its placements](../images/ad-editor-code.webp)
+![The Ad code type in the editor: the pasted ad code with its placements](../images/ad-editor-code.webp)
 
 Paste a tag from an ad network such as Media.net or Ezoic, or your own script.
 

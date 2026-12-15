@@ -225,7 +225,7 @@ class Help_Docs {
 							);
 							?>
 						</li>
-						<li><?php esc_html_e( 'Pick an ad type (Image, Rich Content, HTML/JS Code, Google AdSense, or Email Capture) and fill in its content.', 'wb-ads-rotator-with-split-test' ); ?></li>
+						<li><?php esc_html_e( 'Pick an ad type (Image, Rich Content, Ad code, Google AdSense, or Email Capture) and fill in its content.', 'wb-ads-rotator-with-split-test' ); ?></li>
 						<li><?php esc_html_e( 'Check one or more placements in the Placements box (header, footer, after paragraph X, sidebar widget, popup, sticky bar, etc.).', 'wb-ads-rotator-with-split-test' ); ?></li>
 						<li><?php esc_html_e( 'Set Priority 1 to 10 in the Ad Status box. When several ads share a placement, higher-priority ads are shown more often.', 'wb-ads-rotator-with-split-test' ); ?></li>
 						<li><?php esc_html_e( 'Publish. The ad shows in the placements you selected from the next page load, or from its start date if you set one. A page cache can delay it until the cache refreshes.', 'wb-ads-rotator-with-split-test' ); ?></li>
@@ -351,9 +351,9 @@ class Help_Docs {
 							?>
 						</strong>
 						<?php if ( $this->is_pro_active ) : ?>
-							<?php esc_html_e( 'Image, Rich Content (HTML editor), HTML/JS Code, Google AdSense, Email Capture (inline subscribe form), and Video (Pro).', 'wb-ads-rotator-with-split-test' ); ?>
+							<?php esc_html_e( 'Image, Rich Content (HTML editor), Ad code, Google AdSense, Email Capture (inline subscribe form), and Video (Pro).', 'wb-ads-rotator-with-split-test' ); ?>
 						<?php else : ?>
-							<?php esc_html_e( 'Image, Rich Content (HTML editor), HTML/JS Code, Google AdSense, and Email Capture (inline subscribe form).', 'wb-ads-rotator-with-split-test' ); ?>
+							<?php esc_html_e( 'Image, Rich Content (HTML editor), Ad code, Google AdSense, and Email Capture (inline subscribe form).', 'wb-ads-rotator-with-split-test' ); ?>
 						<?php endif; ?>
 					</li>
 					<li><strong><?php esc_html_e( 'Weighted rotation:', 'wb-ads-rotator-with-split-test' ); ?></strong> <?php esc_html_e( 'Assign each ad a 1-10 priority slider; higher priorities win more often in the same placement.', 'wb-ads-rotator-with-split-test' ); ?></li>

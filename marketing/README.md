@@ -42,7 +42,7 @@ This folder holds all marketing content for WB Ad Manager (Free) and WB Ad Manag
 2. **Payments:** Pro does not ship built-in Stripe/PayPal/Razorpay. It ships the Wbcom Credits SDK with 5 adapters (WooCommerce Products, WooCommerce Subscriptions, WooCommerce Memberships, Paid Memberships Pro, MemberPress). Gateways like Stripe or PayPal only appear as options inside WooCommerce.
 3. **Memberships:** Membership plans in classifieds gate how many listings and featured upgrades a seller gets. They do not gate paid ad campaigns or packages.
 4. **Admin path:** Membership Plans live at `Classifieds → Membership Plans` (not `Advertisers → Membership Plans`).
-5. **Ad types:** 5 types: Image, Rich Content, HTML/JS Code, Google AdSense, Email Capture.
+5. **Ad types:** 5 types: Image, Rich Content, Ad code, Google AdSense, Email Capture.
 6. **DB version:** `3.8.0`, stored in option `wbam_pro_db_version`.
 
 ---

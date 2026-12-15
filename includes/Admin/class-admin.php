@@ -2710,7 +2710,7 @@ CSS;
 		if ( 'rich-content' === $submitted_ad_type && isset( $_POST['wbam_data']['content'] ) ) {
 			$posted_content = (string) wp_unslash( $_POST['wbam_data']['content'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only compared, never stored or printed.
 			if ( \WBAM\Modules\AdTypes\Rich_Content_Ad::remove_code_blocks( $posted_content ) !== $posted_content ) {
-				self::add_save_notice( $post_id, 'warning', __( 'Scripts and styles were removed from this ad\'s content, because Rich Content shows text and images only. To run ad code, use the Code ad type.', 'wb-ads-rotator-with-split-test' ) );
+				self::add_save_notice( $post_id, 'warning', __( 'Scripts and styles were removed from this ad\'s content, because Rich Content shows text and images only. To run ad code, use the Ad code type.', 'wb-ads-rotator-with-split-test' ) );
 			}
 		}
 

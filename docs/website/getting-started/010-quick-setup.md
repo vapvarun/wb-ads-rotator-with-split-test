@@ -6,7 +6,7 @@ Publish your first ad and see it on the front end. There is nothing to build fir
 
 1. Go to **Ad Manager -> Add New**.
 2. Enter a **Title**. It is for you only; visitors never see it.
-3. In the **Ad settings** box, choose an ad type: Image ad, Rich content, HTML/JS code, Google AdSense or Email capture.
+3. In the **Ad settings** box, choose an ad type: Image ad, Rich content, Ad code, Google AdSense or Email capture.
 4. Fill in the content for that type (see [Ad Types](../features/000-ad-types.md)).
 5. In the **Placements** box, tick where the ad should appear (header, footer, content and more).
 6. In the **Ad status** box, leave the ad **On** and set **Priority** from 1 to 10 (default 5). When ads compete for the same placement, a higher number wins a bigger share of views.
