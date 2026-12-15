@@ -1272,10 +1272,8 @@ class Admin {
 				$this->current_hub = $hub;
 				$this->current_tab = $plain;
 			}
-			if ( preg_match( '/class="(?:awaiting-mod|update-plugins)[^"]*"[^>]*>(?:<span[^>]*>)?(\d+)/', (string) ( $item[0] ?? '' ), $found ) ) {
-				$totals[ $hub ] = ( $totals[ $hub ] ?? 0 ) + (int) $found[1];
-			}
-			$title = trim( wp_strip_all_tags( (string) preg_replace( '/<span class="(?:awaiting-mod|update-plugins).*$/s', '', (string) ( $item[0] ?? '' ) ) ) );
+			$totals[ $hub ] = ( $totals[ $hub ] ?? 0 ) + self::badge_count( (string) ( $item[0] ?? '' ) );
+			$title          = trim( wp_strip_all_tags( (string) preg_replace( '/<span class="(?:awaiting-mod|update-plugins).*$/s', '', (string) ( $item[0] ?? '' ) ) ) );
 			if ( 'post-new.php?post_type=wbam-ad' !== $plain ) {
 				$this->hub_tabs[ $hub ][ $slug ] = $title;
 			}
@@ -1292,7 +1290,7 @@ class Admin {
 		foreach ( $first as $hub => $index ) {
 			if ( ! empty( $totals[ $hub ] ) ) {
 				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Count badge on our own hub item, as core does.
-				$submenu[ self::MENU_PARENT ][ $index ][0] .= sprintf( ' <span class="awaiting-mod count-%1$d"><span class="pending-count">%2$s</span></span>', $totals[ $hub ], number_format_i18n( $totals[ $hub ] ) );
+				$submenu[ self::MENU_PARENT ][ $index ][0] .= self::badge( $totals[ $hub ] );
 			}
 		}
 
@@ -1300,6 +1298,29 @@ class Admin {
 			return $submenu[ self::MENU_PARENT ][ $first[ $this->current_hub ] ][2];
 		}
 		return $submenu_file;
+	}
+
+	/**
+	 * The number in a menu title's count badge (core's awaiting-mod or
+	 * update-plugins markup), or 0.
+	 *
+	 * @since 3.2.1
+	 * @param string $title Menu item title HTML.
+	 * @return int
+	 */
+	public static function badge_count( $title ) {
+		return preg_match( '/class="(?:awaiting-mod|update-plugins)[^"]*"[^>]*>(?:<span[^>]*>)?(\d+)/', (string) $title, $found ) ? (int) $found[1] : 0;
+	}
+
+	/**
+	 * A count badge for a menu title, in core's markup.
+	 *
+	 * @since 3.2.1
+	 * @param int $count Count.
+	 * @return string
+	 */
+	public static function badge( $count ) {
+		return sprintf( ' <span class="awaiting-mod count-%1$d"><span class="pending-count">%2$s</span></span>', (int) $count, number_format_i18n( (int) $count ) );
 	}
 
 	/**

@@ -408,11 +408,18 @@ class Setup_Wizard {
 	private function footer() {
 		?>
 			</div>
+			<?php
+			// Middle steps only: Welcome has its own Skip button, and Ready
+			// is the end of setup.
+			$step_keys = array_keys( $this->steps );
+			if ( reset( $step_keys ) !== $this->step && end( $step_keys ) !== $this->step ) :
+				?>
 			<div class="wbam-setup-footer">
 				<a href="<?php echo esc_url( $this->skip_url() ); ?>">
 					<?php esc_html_e( 'Skip setup', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 			</div>
+			<?php endif; ?>
 			<?php
 			// Print the Lucide script (with its DOMContentLoaded hydration) so
 			// the <i data-lucide> icons above become real SVGs. The wizard skips
