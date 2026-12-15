@@ -1240,8 +1240,10 @@ class Frontend {
 
 		// Rows are never read after they expire; clear a bounded batch on
 		// about 1 in 100 writes so the table stays small without cron.
-		if ( 1 === wp_rand( 1, 100 ) ) {
-			self::prune_rate_limits();
+		// A full batch means more are waiting: make sure the daily job runs to
+		// drain them, also for hits that are limited and record no event.
+		if ( 1 === wp_rand( 1, 100 ) && 1000 <= self::prune_rate_limits( 1000 ) ) {
+			\WBAM\Core\Analytics_Rollup::schedule();
 		}
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name validated by table_exists(); WBAM custom table name from $wpdb->prefix, not user input.

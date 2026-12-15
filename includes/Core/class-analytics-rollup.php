@@ -905,8 +905,13 @@ class Analytics_Rollup {
 	 * @return void
 	 */
 	public static function run() {
-		// Expired rate-limit and claim rows, whoever wrote them.
-		\WBAM\Frontend\Frontend::prune_rate_limits();
+		// Expired rate-limit and claim rows, whoever wrote them: batch after
+		// batch until none is full, within 5 seconds, so a burst of traffic
+		// drains within a day even when the site goes quiet after it.
+		$until = microtime( true ) + 5;
+		while ( 1000 <= \WBAM\Frontend\Frontend::prune_rate_limits( 1000 ) && microtime( true ) < $until ) {
+			continue;
+		}
 
 		if ( defined( 'WBAM_PRO_VERSION' ) ) {
 			return;
