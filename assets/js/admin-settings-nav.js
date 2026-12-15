@@ -65,7 +65,9 @@
 		document.querySelectorAll( '.wbam-settings-form' ).forEach( function ( form ) {
 			form.addEventListener( 'submit', function () {
 				if ( /^#wbam-jump-/.test( window.location.hash ) ) {
-					form.action = form.action.split( '#' )[ 0 ] + window.location.hash;
+					// Not form.action: settings_fields() adds an input named
+					// "action", which shadows the property on options.php forms.
+					form.setAttribute( 'action', ( form.getAttribute( 'action' ) || '' ).split( '#' )[ 0 ] + window.location.hash );
 				}
 			} );
 		} );
@@ -133,6 +135,9 @@
 				window.history.replaceState( null, '', window.location.pathname + window.location.search );
 			}
 		}
+		function isCard( id ) {
+			return !! id && cards.indexOf( document.getElementById( id ) ) > -1;
+		}
 		function pin( id ) {
 			pinned = true;
 			setActive( id, false );
@@ -148,7 +153,7 @@
 		// Back / forward or an edited address to another card.
 		window.addEventListener( 'hashchange', function () {
 			var id = window.location.hash.slice( 1 );
-			if ( document.getElementById( id ) && cards.indexOf( document.getElementById( id ) ) > -1 ) {
+			if ( isCard( id ) ) {
 				pin( id );
 			}
 		} );
@@ -172,7 +177,7 @@
 		// A card named in the URL (a link, or the return from Save) stays
 		// current while the browser scrolls to it.
 		var start = window.location.hash.slice( 1 );
-		if ( start && document.getElementById( start ) ) {
+		if ( isCard( start ) ) {
 			pin( start );
 		} else {
 			setActive( cards[ 0 ].id, false );
