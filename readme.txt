@@ -74,7 +74,7 @@ WB Ad Manager places ads on your WordPress site and decides who sees them. Creat
 
 = Turn your site into a revenue engine with WB Ad Manager Pro =
 
-Free gets your ads on the page. [WB Ad Manager Pro](https://wbcomdesigns.com/downloads/wb-ad-manager-pro/) turns your site into an ad marketplace. Let advertisers sign up, pick a package, pay with their own wallet, and manage their own campaigns. You review, approve, and collect the revenue. Everything in the free plugin keeps working, with a full monetization layer added on top.
+Free gets your ads on the page. [WB Ad Manager Pro](https://wbcomdesigns.com/downloads/wb-ad-manager-pro/) turns your site into an ad marketplace. Let advertisers sign up, pick a package, pay from their prepaid balance, and manage their own campaigns. You review, approve, and collect the revenue. Everything in the free plugin keeps working, with a full monetization layer added on top.
 
 **Who Pro is for:**
 
@@ -192,7 +192,7 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 3. Settings page. General, display, performance, geo, AdSense, privacy, and advanced options in one place.
 4. Setup Wizard. Three-step first-run flow that seeds sample ads so you see the plugin in action in under a minute.
 5. Help & Docs, Features tab. Full inventory of what the free plugin ships (5 ad types, 16+ placements, community integrations, A/B comparison, link partnerships, email capture, and more).
-6. Help & Docs, "What's in PRO". Clear breakdown of Pro-only additions (advertiser portal, wallet, campaigns, classifieds marketplace, advanced analytics, link scanner).
+6. Help & Docs, "What's in PRO". Clear breakdown of Pro-only additions (advertiser portal, prepaid balance, campaigns, classifieds marketplace, advanced analytics, link scanner).
 7. Free vs PRO comparison. Row-by-row feature table so you know exactly what you're getting at each tier.
 
 == More from Wbcom Designs ==

@@ -3,7 +3,7 @@
   "plugin": {
     "slug": "wb-ads-rotator-with-split-test",
     "name": "Wbcom Designs - WB Ad Manager",
-    "version": "3.0.0",
+    "version": "3.2.1",
     "namespace": "WBAM",
     "main_file": "wb-ads-rotator-with-split-test.php",
     "text_domain": "wb-ads-rotator-with-split-test",
