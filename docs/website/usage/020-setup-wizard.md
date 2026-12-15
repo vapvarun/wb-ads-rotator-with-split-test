@@ -19,7 +19,7 @@ If WB Ad Manager Pro is active and its own first-run wizard is not finished, **R
 2. **Sample ads** - pick the samples to add (all three are ticked): a header banner, a sidebar ad, and an ad after the second paragraph of posts. Click **Create sample ads**, or **Skip this step**. Only you and other people who can edit posts see the samples while logged in; visitors and members never do. On a theme with widget areas the sidebar sample goes into your first sidebar; on a block theme you add it to a page or template with the WB Ad block.
 3. **Ready** - lists where each sample ad shows, links to **View your site**, **View your ads**, **Add New Ad** and **Settings**, and has a **Remove sample ads** button. **Go to all ads** finishes the setup and the welcome notice stops appearing.
 
-**Exit setup** in the corner leaves the wizard at any step.
+**Skip setup** at the bottom leaves the wizard at any step and opens the Ads list. The setup notice does not come back; you can still open the wizard later.
 
 ## What the sample ads say
 
