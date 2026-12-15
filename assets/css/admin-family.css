@@ -1074,6 +1074,30 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 	text-decoration: underline;
 }
 
+.wbam-page-jump__link.is-active {
+	color:       var(--wbam-text);
+	font-weight: var(--wbam-weight-semibold);
+}
+
+/* Desktop: the row stays in view below the admin bar while the cards scroll. */
+@media screen and (min-width: 783px) {
+	.wbam-page-jump {
+		position:      sticky;
+		top:           var(--wp-admin--admin-bar--height, 32px);
+		z-index:       10;
+		padding:       var(--wbam-space-2) var(--wbam-space-3);
+		background:    var(--wbam-surface);
+		border:        1px solid var(--wbam-border);
+		border-radius: var(--wbam-r-md);
+		box-shadow:    var(--wbam-shadow-sm);
+	}
+}
+
+/* The heading of a card reached from the row is not hidden under it. */
+[id^="wbam-jump-"] {
+	scroll-margin-top: calc(var(--wp-admin--admin-bar--height, 32px) + 4rem);
+}
+
 .wbam-page-jump__select {
 	display: none;
 	width:   100%;
