@@ -260,6 +260,7 @@ inventory in `audit/manifest.json`.
 | `wbam_ad_tag_taxonomy_args` | `array $args` | Filter the ad tag taxonomy arguments. Lets a site relabel the taxonomy, widen its capabilities, or turn on hierarchy without forking the plugin. |
 | `wbam_ad_types_without_placements` | `string[] $types` | Filter which ad type IDs are never served through a placement (e.g. a video ad played in-stream by the host plugin instead of painted into a header/sidebar slot). |
 | `wbam_ad_types_without_sizing` | `string[] $types` | Filter which ad type IDs skip the fixed width/height sizing metabox. |
+| `wbam_admin_menu_hubs` | `array<string,string> $hubs` | Filter the hubs the WB Ad Manager menu collapses into. A section left out stays a list of plain items. |
 | `wbam_admin_menu_section_map` | `array<string,string> $groups`, `string $parent_slug` | Filter the slug -> section-key map for a menu. $parent_slug says which menu. |
 | `wbam_admin_menu_sections` | `array<string,string> $group_order`, `string $parent_slug` | Filter the ordered section-key -> label list for a menu. Controls both section order and labels (an empty label renders no header row). |
 | `wbam_admin_status_variant` | `string $variant`, `string $status` | Filter the badge variant chosen for a status. |

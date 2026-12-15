@@ -963,6 +963,13 @@
       "purpose": "Filter which ad type IDs skip the fixed width/height sizing metabox."
     },
     {
+      "name": "wbam_admin_menu_hubs",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-admin.php:1179",
+      "purpose": "Filter the hubs the WB Ad Manager menu collapses into (section key => sidebar label, '' keeps the first item's title). A section left out stays a list of plain items."
+    },
+    {
       "name": "wbam_admin_menu_section_map",
       "type": "filter",
       "args": 2,

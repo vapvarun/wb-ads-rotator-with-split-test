@@ -161,6 +161,7 @@ BuddyPress notifications: 0 · WooCommerce emails: 0 · mail filters: 16
 - `wbam_admin_status_variant` — includes/Admin/class-ux.php
 - `wbam_is_admin_screen` — includes/Admin/class-admin.php
 - `wbam_admin_menu_section_map` — includes/Admin/class-admin.php
+- `wbam_admin_menu_hubs` — includes/Admin/class-admin.php
 - `wbam_admin_menu_sections` — includes/Admin/class-admin.php
 - `wbam_ad_types_without_sizing` — includes/Admin/class-admin.php
 - `wbam_ad_data_before_save` — includes/Admin/class-admin.php
