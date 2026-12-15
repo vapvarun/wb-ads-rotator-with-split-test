@@ -1247,6 +1247,12 @@ class Placement_Engine {
 			return false;
 		}
 
+		// A blocked ad (rejected, unpaid...) loses the slot to a competitor
+		// instead of winning rotation and then rendering nothing.
+		if ( ! \WBAM\Core\Ad_Serving::can_go_live( $ad_id ) ) {
+			return false;
+		}
+
 		// A sample the viewer may not see gives up the slot (see render_ad()).
 		if ( get_post_meta( $ad_id, '_wbam_sample_ad', true ) && ! current_user_can( 'edit_posts' ) ) {
 			return false;
