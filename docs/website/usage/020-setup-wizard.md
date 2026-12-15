@@ -2,7 +2,7 @@
 
 The Setup Wizard runs the first time you activate WB Ad Manager. In three short steps it adds sample ads so you can see where ads show on your site. It is optional: skip it and create your own ads any time. Only administrators see it.
 
-![The Setup Wizard](../images/setup-wizard.webp)
+![The Setup Wizard welcome screen: Welcome to WB Ad Manager!, with Start setup and Skip setup](../images/setup-wizard.webp)
 
 ## Start or skip it
 
