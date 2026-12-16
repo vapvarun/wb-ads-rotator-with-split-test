@@ -60,12 +60,12 @@
 .wbam-star-filled svg,
 .wbam-star-half,
 .wbam-star-half svg {
-	color: var(--wbam-warning, #dba617);
+	color: var(--wbam-warning);
 	fill: currentColor;
 }
 
 .wbam-star-empty,
 .wbam-star-empty svg {
-	color: var(--wbam-border-strong, #c3c4c7);
+	color: var(--wbam-border-strong);
 	fill: none;
 }

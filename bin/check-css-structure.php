@@ -125,12 +125,20 @@ foreach ( $files as $label => $path ) {
 			$reads[ $label ][] = $name;
 		}
 	}
-	foreach ( wbam_css_selectors( $css ) as $key ) {
-		$owners[ $key ][] = $label;
+	// Token sheets only scope custom properties; they own no component.
+	if ( ! in_array( $label, $token_files, true ) ) {
+		foreach ( wbam_css_selectors( $css ) as $key ) {
+			$owners[ $key ][] = $label;
+		}
 	}
 	$plain = preg_replace( '#/\*.*?\*/#s', '', $css );
 	if ( ! in_array( $label, $token_files, true ) ) {
-		$hex[ $label ] = preg_match_all( '/#[0-9a-fA-F]{3,8}\b/', $plain );
+		// Every hex in a declaration value (a colon run that ends in ; or }),
+		// so an #id selector is not counted as a colour.
+		$hex[ $label ] = 0;
+		if ( preg_match_all( '/:([^;{}]*)(?=[;}])/', $plain, $vals ) ) {
+			$hex[ $label ] = preg_match_all( '/#[0-9a-fA-F]{3,8}\b/', implode( ';', $vals[1] ) );
+		}
 	}
 	$imp[ $label ] = substr_count( $plain, '!important' );
 }

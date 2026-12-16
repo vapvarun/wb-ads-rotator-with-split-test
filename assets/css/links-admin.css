@@ -157,12 +157,10 @@
 	margin-right: 5px;
 }
 
-/* Pro upsell notice — its own two-stop gradient token block; not part of
-   the shared status palette, kept local so the "Go Pro" banner stays a
-   distinct, recognisable treatment. */
+/* Pro upsell notice: its own two-stop gradient (--wbam-upsell-from/-to in
+   admin-tokens.css), not the shared status palette, so the "Go Pro" banner
+   stays a distinct, recognisable treatment. */
 .wbam-pro-notice {
-	--wbam-upsell-from: #667eea;
-	--wbam-upsell-to:   #764ba2;
 	background: linear-gradient(135deg, var(--wbam-upsell-from) 0%, var(--wbam-upsell-to) 100%);
 	color: var(--wbam-text-inverse);
 	padding: 15px 20px;

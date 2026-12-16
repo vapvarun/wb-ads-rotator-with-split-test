@@ -75,6 +75,7 @@ body {
 	--wbam-danger-bg:     #f8d7da;
 	--wbam-danger-text:   #721c24;
 	--wbam-warning:       #dba617;
+	--wbam-warning-hover: #c59400;
 	--wbam-warning-bg:    #fff8e5;
 	--wbam-warning-text:  #856404;
 	--wbam-info:          #2271b1;
@@ -86,6 +87,7 @@ body {
 	--wbam-border:        #e5e5e5;
 	--wbam-border-subtle: #dcdcde;
 	--wbam-border-strong: #c3c4c7;
+	--wbam-border-light:  var(--wbam-border-subtle);
 
 	/* Elevation */
 	--wbam-shadow-sm:     0 1px 2px rgba(0, 0, 0, 0.04);
@@ -141,4 +143,33 @@ body {
 	/* Font weights */
 	--wbam-weight-medium:   500;
 	--wbam-weight-semibold: 600;
+
+	/* Single-purpose hues: the Pro upsell gradient, a light accent wash
+	   (Pro admin), and the report chart series that are not a status
+	   colour (series 1 and 3 are the accent and success). */
+	--wbam-upsell-from:     #667eea;
+	--wbam-upsell-to:       #764ba2;
+	--wbam-accent-lighter:  #f0f6ff;
+	--wbam-report-series-2: #c2410c;
+	--wbam-report-series-4: #7c3aed;
+	--wbam-report-series-5: #64748b;
+}
+
+/* Pro analytics report in a dark admin colour scheme: token overrides only. */
+:is(html.dark-mode, body.dark-scheme, [data-theme="dark"], .theme-dark) .wbam-report {
+	--wbam-bg: #1e1e1e;
+	--wbam-surface: #2a2a2a;
+	--wbam-surface-alt: #333;
+	--wbam-text: #f0f0f1;
+	--wbam-text-muted: #b4b9be;
+	--wbam-border: #3c434a;
+	--wbam-border-subtle: #3c434a;
+	--wbam-border-strong: #50575e;
+	--wbam-accent: #72aee6;
+	--wbam-accent-fg: #0b1620; /* dark text on the light dark-mode accent: 9:1 */
+	--wbam-accent-hover: #8fc0ec;
+	--wbam-success-text: #68de7c;
+	--wbam-danger-text: #ff8085;
+	--wbam-info-bg: #1d3a52;
+	--wbam-info-text: #72aee6;
 }

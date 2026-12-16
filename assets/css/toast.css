@@ -231,7 +231,7 @@
 }
 
 .wbam-confirm-dialog__btn--warning:hover {
-	background: var(--wbam-warning-hover, #c59400);
+	background: var(--wbam-warning-hover);
 }
 
 .wbam-confirm-dialog__btn--error {
@@ -239,7 +239,7 @@
 }
 
 .wbam-confirm-dialog__btn--error:hover {
-	background: var(--wbam-danger-hover, #b32d2e);
+	background: var(--wbam-danger-hover);
 }
 
 .wbam-confirm-dialog__btn--info {

@@ -11,22 +11,22 @@
 	   (BuddyX --bx-color-*, then Reign --reign-*) and are flipped to
 	   an explicit dark palette by frontend.css for every dark trigger
 	   incl. html[data-bx-mode="dark"] - so this form adopts dark mode
-	   automatically. Theme-var fallbacks kept for the
-	   disable_frontend_css edge case. */
-	--wbam-form-bg: var(--wbam-card-bg, var(--color-theme-white-box, var(--reign-site-sections-bg-color, #fff)));
-	--wbam-form-text: var(--wbam-text, var(--global-font-color, var(--reign-form-text-color, var(--reign-site-body-text-color, #333))));
-	--wbam-form-text-light: var(--wbam-text-muted, var(--color-meta, var(--reign-form-placeholder-color, var(--reign-site-alternate-text-color, #666))));
-	--wbam-form-border: var(--wbam-border, var(--global-border-color, var(--reign-form-border-color, var(--reign-site-border-color, #ddd))));
-	--wbam-form-input-bg: var(--wbam-card-bg, #fff);
-	--wbam-form-input-text: var(--wbam-text, var(--reign-form-text-color, #333));
-	--wbam-form-placeholder: var(--wbam-text-muted, var(--reign-form-placeholder-color, #767676));
-	--wbam-form-focus: var(--wbam-accent, var(--color-theme-primary, var(--reign-form-focus-border-color, var(--reign-accent-color, #0073aa))));
-	--wbam-form-focus-bg: var(--wbam-surface, var(--reign-form-focus-background-color, #fdfdfd));
-	--wbam-form-focus-text: var(--wbam-text, var(--reign-form-focus-text-color, #000));
-	--wbam-form-button-bg: var(--button-background-color, var(--reign-site-button-bg-color, var(--wbam-accent, #0073aa)));
-	--wbam-form-button-bg-hover: var(--button-background-hover-color, var(--reign-site-button-bg-hover-color, var(--wbam-accent-hover, #005a87)));
-	--wbam-form-button-text: var(--button-text-color, var(--reign-site-button-text-color, var(--wbam-accent-fg, #fff)));
-	--wbam-form-button-text-hover: var(--button-text-hover-color, var(--reign-site-button-text-hover-color, var(--wbam-accent-fg, #fff)));
+	   automatically. The form loads after the token sheet (via
+	   wbam-components), so each token always resolves. */
+	--wbam-form-bg: var(--wbam-card-bg);
+	--wbam-form-text: var(--wbam-text);
+	--wbam-form-text-light: var(--wbam-text-muted);
+	--wbam-form-border: var(--wbam-border);
+	--wbam-form-input-bg: var(--wbam-card-bg);
+	--wbam-form-input-text: var(--wbam-text);
+	--wbam-form-placeholder: var(--wbam-text-muted);
+	--wbam-form-focus: var(--wbam-accent);
+	--wbam-form-focus-bg: var(--wbam-surface);
+	--wbam-form-focus-text: var(--wbam-text);
+	--wbam-form-button-bg: var(--button-background-color, var(--reign-site-button-bg-color, var(--wbam-accent)));
+	--wbam-form-button-bg-hover: var(--button-background-hover-color, var(--reign-site-button-bg-hover-color, var(--wbam-accent-hover)));
+	--wbam-form-button-text: var(--button-text-color, var(--reign-site-button-text-color, var(--wbam-accent-fg)));
+	--wbam-form-button-text-hover: var(--button-text-hover-color, var(--reign-site-button-text-hover-color, var(--wbam-accent-fg)));
 	--wbam-form-button-border: var(--button-border-color, var(--reign-site-button-bg-color, transparent));
 	--wbam-form-button-border-hover: var(--button-border-hover-color, var(--reign-site-button-bg-hover-color, transparent));
 	/* Mixed toward the text colour like the error text: plain danger red is

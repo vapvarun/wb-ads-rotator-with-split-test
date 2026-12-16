@@ -49,7 +49,7 @@ class Link_Shortcodes {
 		wp_register_style(
 			'wbam-links-frontend',
 			wbam_asset_url( 'css/links-frontend.css' ),
-			array(),
+			array( 'wbam-frontend-tokens' ),
 			WBAM_VERSION
 		);
 	}
