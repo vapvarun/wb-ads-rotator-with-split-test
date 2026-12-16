@@ -4,7 +4,7 @@ Tags: ads, ad manager, ad rotation, split test, adsense
 Requires at least: 6.9
 Tested up to: 7.1
 Requires PHP: 8.1
-Stable tag: 3.2.0
+Stable tag: 3.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -203,6 +203,21 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 * [WB Gamification](https://wbcomdesigns.com/downloads/wordpress-gamification-plugin/) - points, badges and leaderboards for your members.
 
 == Changelog ==
+
+= 3.2.1 - December 2026 =
+
+Ads that cannot go live stay off on every path, and the Ad Manager menu is grouped into seven hubs.
+
+* Improve  - The Ad Manager menu is grouped into seven hubs, each with a tab row for its screens.
+* Improve  - The Settings "On this page" row stays in view and follows the card you are on, and saving a section keeps that card in view.
+* Improve  - The code ad type has one name, "Ad code", in the editor, notices, help and docs.
+* Improve  - Every colour in the plugin's stylesheets comes from the shared colour tokens, so dark mode and theme colour settings reach every screen.
+* Fix      - A rejected, sent-back, cancelled or unpaid ad is never switched on or served, and gives up its slot in rotation.
+* Fix      - Every "Skip setup" link in the setup wizard is remembered and opens the Ads list.
+* Fix      - All Ads, Ad Tags and the ad taxonomy screens keep their header and hub tabs when a plugin hides admin notices.
+* Fix      - Deleting an ad for good also clears its scheduled start and end events.
+* Fix      - Expired rate-limit records are cleared within a day after a traffic burst.
+* Compat   - Aligned with WB Ad Manager Pro 3.2.1. Install both updates together.
 
 = 3.2.0 - December 2026 =
 

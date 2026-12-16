@@ -701,7 +701,8 @@
     {
       "key": "Admin (singleton)",
       "class": "WBAM\\Admin\\Admin",
-      "where": "includes/Admin/class-admin.php"
+      "where": "includes/Admin/class-admin.php",
+      "shared_helpers": "Admin::badge_count( $title ) reads a menu count bubble; Admin::badge( $count ) prints one. Pro_Admin uses both for its hub totals (3.2.1)."
     },
     {
       "key": "Settings (admin)",
