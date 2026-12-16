@@ -115,6 +115,11 @@
 	outline: 2px solid var(--wbam-form-focus) !important;
 	outline-offset: 2px !important;
 }
+/* Theme bridge, kept on purpose (listed in the CSS guard's component
+   baseline): this public form wears the active theme's button colours
+   (--wbam-form-button-* read Reign/BuddyX variables above) instead of the
+   component's accent. :where() keeps the wrapper at zero specificity, so a
+   theme's own button rules still win. */
 :where(.wbam-partnership-form-wrap) .wbam-btn {
 	padding: 12px 24px;
 	border: 2px solid transparent;
