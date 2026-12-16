@@ -498,7 +498,7 @@ class Analytics_Rollup {
 			return $out;
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- every part prepared above.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- every part prepared above.
 		$rows = $wpdb->get_results( implode( ' UNION ALL ', $parts ) . ' ORDER BY created_at DESC, id DESC' );
 		foreach ( (array) $rows as $row ) {
 			$out[ (int) $row->campaign_id ][] = self::event_row( $row );
@@ -905,14 +905,18 @@ class Analytics_Rollup {
 	 * @return void
 	 */
 	public static function run() {
-		// Expired rate-limit and claim rows, whoever wrote them.
-		\WBAM\Frontend\Frontend::prune_rate_limits();
+		// Expired rate-limit and claim rows, whoever wrote them: batch after
+		// batch until none is full, within 5 seconds, so a burst of traffic
+		// drains within a day even when the site goes quiet after it.
+		// A run that stops on the budget with batches still full comes back.
+		$until = microtime( true ) + 5;
+		do {
+			$full = 1000 <= \WBAM\Frontend\Frontend::prune_rate_limits( 1000 );
+		} while ( $full && microtime( true ) < $until );
 
-		if ( defined( 'WBAM_PRO_VERSION' ) ) {
-			return;
-		}
-
-		if ( ! self::rollup_batch() ) {
+		// Pro rolls up raw events itself.
+		$more = $full || ( ! defined( 'WBAM_PRO_VERSION' ) && self::rollup_batch() );
+		if ( ! $more ) {
 			return;
 		}
 

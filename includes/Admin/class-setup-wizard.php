@@ -143,7 +143,7 @@ class Setup_Wizard {
 				<a href="<?php echo esc_url( $wizard_url ); ?>" class="button button-primary">
 					<?php esc_html_e( 'Run setup', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
-				<a href="<?php echo esc_url( wp_nonce_url( admin_url( 'admin-post.php?action=wbam_skip_setup' ), 'wbam_skip_setup' ) ); ?>" class="button">
+				<a href="<?php echo esc_url( $this->skip_url() ); ?>" class="button">
 					<?php esc_html_e( 'Skip setup', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 			</p>
@@ -171,6 +171,17 @@ class Setup_Wizard {
 
 		update_option( 'wbam_setup_dismissed', true );
 		wp_send_json_success();
+	}
+
+	/**
+	 * The one "Skip setup" link: the notice, the welcome step and the wizard
+	 * footer all use it, so skipping is remembered wherever it is clicked.
+	 *
+	 * @since 3.2.1
+	 * @return string Nonce'd admin-post URL.
+	 */
+	private function skip_url() {
+		return wp_nonce_url( admin_url( 'admin-post.php?action=wbam_skip_setup' ), 'wbam_skip_setup' );
 	}
 
 	/**
@@ -397,11 +408,18 @@ class Setup_Wizard {
 	private function footer() {
 		?>
 			</div>
+			<?php
+			// Middle steps only: Welcome has its own Skip button, and Ready
+			// is the end of setup.
+			$step_keys = array_keys( $this->steps );
+			if ( reset( $step_keys ) !== $this->step && end( $step_keys ) !== $this->step ) :
+				?>
 			<div class="wbam-setup-footer">
-				<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=wbam-ad' ) ); ?>">
-					<?php esc_html_e( 'Exit setup', 'wb-ads-rotator-with-split-test' ); ?>
+				<a href="<?php echo esc_url( $this->skip_url() ); ?>">
+					<?php esc_html_e( 'Skip setup', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 			</div>
+			<?php endif; ?>
 			<?php
 			// Print the Lucide script (with its DOMContentLoaded hydration) so
 			// the <i data-lucide> icons above become real SVGs. The wizard skips
@@ -446,7 +464,7 @@ class Setup_Wizard {
 				<a href="<?php echo esc_url( $this->get_next_step_link() ); ?>" class="button button-primary button-large">
 					<?php esc_html_e( 'Start setup', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
-				<a href="<?php echo esc_url( admin_url( 'edit.php?post_type=wbam-ad' ) ); ?>" class="button button-large">
+				<a href="<?php echo esc_url( $this->skip_url() ); ?>" class="button button-large">
 					<?php esc_html_e( 'Skip setup', 'wb-ads-rotator-with-split-test' ); ?>
 				</a>
 			</p>

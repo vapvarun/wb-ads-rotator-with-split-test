@@ -43,6 +43,12 @@ final class Ad_Serving {
 	const EDGE_HOOK = 'wbam_ad_serving_edge';
 
 	/**
+	 * Every date edge an ad can have: its own run dates, and (Pro) its
+	 * campaign's, scheduled by Campaign_Pacing.
+	 */
+	const EDGES = array( 'start', 'end', 'campaign_start', 'campaign_end' );
+
+	/**
 	 * Ad ID + reason pairs already announced in this request.
 	 *
 	 * @var array<string,bool>
@@ -69,6 +75,28 @@ final class Ad_Serving {
 		add_action( 'wbam_ad_cap_reached', array( __CLASS__, 'on_cap_reached' ) );
 		add_action( 'wbam_save_ad_meta', array( __CLASS__, 'schedule_date_edges' ) );
 		add_action( self::EDGE_HOOK, array( __CLASS__, 'on_edge' ), 10, 2 );
+	}
+
+	/**
+	 * Whether an ad may start serving. Free never blocks; Pro blocks an ad
+	 * whose submission was rejected, sent back for changes, cancelled or is
+	 * still unpaid. Every door that switches an ad on asks this, and
+	 * Placement_Engine::render_ad() asks it again, so an ad switched on by
+	 * any path (old data, a plugin, a direct meta write) still never shows.
+	 *
+	 * @since 3.2.1
+	 * @param int $ad_id Ad ID.
+	 * @return bool
+	 */
+	public static function can_go_live( $ad_id ) {
+		/**
+		 * Filter whether an ad may be switched on and served.
+		 *
+		 * @since 3.2.1
+		 * @param bool $can   Whether the ad may go live. Default true.
+		 * @param int  $ad_id Ad ID.
+		 */
+		return (bool) apply_filters( 'wbam_ad_can_enable', true, (int) $ad_id );
 	}
 
 	/**
@@ -187,15 +215,25 @@ final class Ad_Serving {
 	}
 
 	/**
-	 * A published ad was deleted without going through the trash.
+	 * An ad was deleted for good. A published one leaves the page cache;
+	 * any one, whatever its status, loses its date-edge events, which would
+	 * otherwise sit in cron for an ad that no longer exists (card
+	 * 10610264520). Trashing keeps them: a restored ad still starts and
+	 * ends on its dates, and an edge on a trashed ad only purges once.
 	 *
 	 * @param int      $post_id Post ID.
 	 * @param \WP_Post $post    Post.
 	 * @return void
 	 */
 	public static function on_delete( $post_id, $post ) {
-		if ( $post instanceof \WP_Post && 'wbam-ad' === $post->post_type && 'publish' === $post->post_status ) {
+		if ( ! $post instanceof \WP_Post || 'wbam-ad' !== $post->post_type ) {
+			return;
+		}
+		if ( 'publish' === $post->post_status ) {
 			self::changed( $post_id, 'deleted' );
+		}
+		foreach ( self::EDGES as $edge ) {
+			wp_clear_scheduled_hook( self::EDGE_HOOK, array( (int) $post_id, $edge ) );
 		}
 	}
 

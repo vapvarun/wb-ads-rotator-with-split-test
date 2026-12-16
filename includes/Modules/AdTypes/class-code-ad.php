@@ -32,7 +32,7 @@ class Code_Ad implements Ad_Type_Interface {
 	 * @return string
 	 */
 	public function get_name() {
-		return __( 'HTML/JS code', 'wb-ads-rotator-with-split-test' );
+		return __( 'Ad code', 'wb-ads-rotator-with-split-test' );
 	}
 
 	/**
@@ -253,7 +253,7 @@ class Code_Ad implements Ad_Type_Interface {
 
 		<div class="wbam-notice wbam-notice-warning wbam-security-notice" role="note">
 			<p><strong><?php echo wbam_icon( 'shield', array( 'size' => 'sm' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?> <?php esc_html_e( 'Only paste code you trust', 'wb-ads-rotator-with-split-test' ); ?></strong></p>
-			<p><?php esc_html_e( 'Code ads run on every page they show on. Use code from your ad network, not from an email or a stranger. Scripts are kept only when an administrator or editor saves the ad; for anyone else they are removed.', 'wb-ads-rotator-with-split-test' ); ?></p>
+			<p><?php esc_html_e( 'Ad code runs on every page the ad shows on. Use code from your ad network, not from an email or a stranger. Scripts are kept only when an administrator or editor saves the ad; for anyone else they are removed.', 'wb-ads-rotator-with-split-test' ); ?></p>
 		</div>
 		<?php
 	}

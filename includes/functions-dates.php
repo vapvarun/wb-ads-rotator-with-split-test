@@ -335,18 +335,17 @@ if ( ! function_exists( 'wbam_convert_columns_to_utc' ) ) {
 		$state   = is_array( $state ) ? $state : array();
 		if ( ! isset( $state['done'], $state['cursor'] ) ) {
 			// Measure the server clock once, so a resumed run shifts by the same amount.
-			// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- reads the server clock offset.
 			$state = array(
 				'done'          => array(),
 				'cursor'        => array(),
-				'server_offset' => (int) $wpdb->get_var( 'SELECT TIMESTAMPDIFF( SECOND, UTC_TIMESTAMP(), NOW() )' ),
+				'server_offset' => (int) $wpdb->get_var( 'SELECT TIMESTAMPDIFF( SECOND, UTC_TIMESTAMP(), NOW() )' ), // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching -- reads the server clock offset.
 			);
 		}
 		if ( ! isset( $state['upto'] ) ) {
 			$state['upto'] = array();
 			$quiet         = $wpdb->suppress_errors( true );
 			foreach ( array_keys( $plan ) as $table ) {
-				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- table name is a code constant.
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- table name is a code constant.
 				$state['upto'][ $table ] = (int) $wpdb->get_var( "SELECT COALESCE( MAX(id), 0 ) FROM {$wpdb->prefix}{$table}" );
 			}
 			$wpdb->suppress_errors( $quiet );

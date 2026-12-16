@@ -92,6 +92,11 @@ class UX {
 			<?php endif; ?>
 		</div>
 		<?php
+		// The hub's tab row (Admin::collapse_into_hubs()); not on single-purpose
+		// action screens, which carry a back link instead.
+		if ( '' === $args['back_url'] ) {
+			echo Admin::get_instance()->hub_tabs(); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- UX::tabs() escapes every label and URL.
+		}
 		if ( $args['core_screen'] ) {
 			// A core screen already prints its own wp-header-end inside its
 			// .wrap, below this header. A second anchor would make common.js

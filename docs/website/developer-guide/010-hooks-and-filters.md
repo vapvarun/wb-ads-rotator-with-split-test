@@ -41,6 +41,7 @@ WB Ad Manager fires actions and filters throughout its lifecycle so you can exte
 | `wbam_placement_ad_count` | Ads a rotating placement shows per page load (`$count`, `$placement_id`; default 1, 0 = every eligible ad). Paid ads take the places first, house and sample ads fill the rest. Pro's "Max ads at once" column sets it |
 | `wbam_enforce_page_cap` | Whether the once-per-page cap applies to an ad |
 | `wbam_should_display_ad` | Master gate on whether an ad shows |
+| `wbam_ad_can_enable` | Whether an ad may be switched on and served (`$can`, `$ad_id`). Every door that switches an ad on asks it, and rendering asks it again. Pro returns false for an ad whose submission was rejected, sent back, cancelled or is unpaid |
 | `wbam_ad_display_rules` | The targeting rule set for an ad |
 | `wbam_detected_device` | The detected device type |
 | `wbam_module_defaults` / `wbam_is_module_enabled` | Optional-module list and on/off state |
@@ -244,6 +245,7 @@ inventory in `audit/manifest.json`.
 
 | Hook | Arguments | Filters |
 |---|---|---|
+| `wbam_ad_can_enable` | `bool $can`, `int $ad_id` | Filter whether an ad may be switched on and served. |
 | `wbam_ad_container_class` | `string $container_class` | Filter the extra CSS class added to every rendered ad's container wrapper. Plug and play (owner decision): no Settings UI field any more. A site's already-stored `container_class` is this filter's default, so nothing changes silently; a developer who wants a class without a field to click uses this filter instead. |
 | `wbam_ad_data_before_save` | `array $data`, `int $post_id`, `array $raw_data` | Filter ad data before saving. |
 | `wbam_ad_delivery_tier` | `int $tier`, `int $ad_id`, `string $placement_id` | Filter an ad's delivery tier. Higher tiers win the slot first. |
@@ -258,6 +260,7 @@ inventory in `audit/manifest.json`.
 | `wbam_ad_tag_taxonomy_args` | `array $args` | Filter the ad tag taxonomy arguments. Lets a site relabel the taxonomy, widen its capabilities, or turn on hierarchy without forking the plugin. |
 | `wbam_ad_types_without_placements` | `string[] $types` | Filter which ad type IDs are never served through a placement (e.g. a video ad played in-stream by the host plugin instead of painted into a header/sidebar slot). |
 | `wbam_ad_types_without_sizing` | `string[] $types` | Filter which ad type IDs skip the fixed width/height sizing metabox. |
+| `wbam_admin_menu_hubs` | `array<string,string> $hubs` | Filter the hubs the WB Ad Manager menu collapses into. A section left out stays a list of plain items. |
 | `wbam_admin_menu_section_map` | `array<string,string> $groups`, `string $parent_slug` | Filter the slug -> section-key map for a menu. $parent_slug says which menu. |
 | `wbam_admin_menu_sections` | `array<string,string> $group_order`, `string $parent_slug` | Filter the ordered section-key -> label list for a menu. Controls both section order and labels (an empty label renders no header row). |
 | `wbam_admin_status_variant` | `string $variant`, `string $status` | Filter the badge variant chosen for a status. |
@@ -277,6 +280,7 @@ inventory in `audit/manifest.json`.
 | `wbam_code_ad_content` | `string $code`, `int $ad_id`, `array $options` | Filter code ad content before rendering. Allows developers to apply custom sanitization or processing to code ads for additional security measures. |
 | `wbam_code_ad_sandbox_attrs` | `string $sandbox_attrs`, `int $ad_id` | Filter the sandbox attributes for code ad iframes. allow-same-origin is dropped whenever allow-scripts is present. |
 | `wbam_code_ad_use_sandbox` | `bool $use_sandbox`, `int $ad_id`, `string $code` | Filter whether to use iframe sandbox for this code ad. When enabled, the ad code will be rendered in a sandboxed iframe for additional security isolation. |
+| `wbam_core_screen_header_callbacks` | `callable[] $callbacks` | Filter the callbacks that print the shared header on plain WordPress screens from all_admin_notices (priority 0). Each one is hooked back if a notice-hiding plugin removed it. |
 | `wbam_count_ad_event` | `bool $counts`, `int $ad_id`, `string $type`, `string $placement` | Whether this visitor's view or click counts at all. An event that is not counted is written nowhere (analytics, billing, Share of Voice, A/B), so the records cannot disagree. |
 | `wbam_count_visitor_views` | `bool $counts`, `int $ad_id` | Filters whether visitor views of an ad are counted. Return true when a cap outside the ad's own daily limit reads get_ad_views() for this ad. |
 | `wbam_currency_code` | `string $currency` | Filter the site's currency code. |

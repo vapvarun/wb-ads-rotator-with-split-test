@@ -125,12 +125,20 @@ foreach ( $files as $label => $path ) {
 			$reads[ $label ][] = $name;
 		}
 	}
-	foreach ( wbam_css_selectors( $css ) as $key ) {
-		$owners[ $key ][] = $label;
+	// Token sheets only scope custom properties; they own no component.
+	if ( ! in_array( $label, $token_files, true ) ) {
+		foreach ( wbam_css_selectors( $css ) as $key ) {
+			$owners[ $key ][] = $label;
+		}
 	}
 	$plain = preg_replace( '#/\*.*?\*/#s', '', $css );
 	if ( ! in_array( $label, $token_files, true ) ) {
-		$hex[ $label ] = preg_match_all( '/#[0-9a-fA-F]{3,8}\b/', $plain );
+		// Every hex in a declaration value (a colon run that ends in ; or }),
+		// so an #id selector is not counted as a colour.
+		$hex[ $label ] = 0;
+		if ( preg_match_all( '/:([^;{}]*)(?=[;}])/', $plain, $vals ) ) {
+			$hex[ $label ] = preg_match_all( '/#[0-9a-fA-F]{3,8}\b/', implode( ';', $vals[1] ) );
+		}
 	}
 	$imp[ $label ] = substr_count( $plain, '!important' );
 }
@@ -139,6 +147,34 @@ foreach ( $files as $label => $path ) {
 // two files that load together is a live conflict; a copy across stacks is
 // still debt (same name, two meanings). Both are ratcheted; the split only
 // says which to fix first.
+// Rule 6: a component components.css owns (its selectors' subject classes)
+// is restyled only there. Any other file that targets one, by context
+// (.wbam-x .wbam-btn) or through :where(), is listed; new ones fail.
+$component_css   = (string) file_get_contents( $free_root . '/assets/css/components.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents -- CLI tool.
+$subject_classes = static function ( $sel ) {
+	// Drop spaces inside parentheses so :where(.a .b) stays one compound.
+	$sel   = preg_replace_callback( '/\([^()]*\)/', static fn( $m ) => str_replace( ' ', '', $m[0] ), trim( $sel ) );
+	$parts = preg_split( '/\s*[>+~]\s*|\s+/', $sel );
+	preg_match_all( '/\.(wbam-[a-z0-9_-]+)/', (string) end( $parts ), $m );
+	return $m[1];
+};
+$owned = array();
+foreach ( wbam_css_selectors( $component_css ) as $key ) {
+	$owned += array_fill_keys( $subject_classes( substr( $key, strpos( $key, '|' ) + 1 ) ), true );
+}
+$overrides = array();
+foreach ( $owners as $key => $labels ) {
+	if ( ! array_intersect_key( array_fill_keys( $subject_classes( substr( $key, strpos( $key, '|' ) + 1 ) ), true ), $owned ) ) {
+		continue;
+	}
+	foreach ( $labels as $label ) {
+		if ( 'free:assets/css/components.css' !== $label ) {
+			$overrides[] = $label . ' ' . $key;
+		}
+	}
+}
+sort( $overrides );
+
 $front_files = array( 'frontend', 'frontend-tokens', 'links-frontend', 'partnership-form', 'buddypress', 'classified', 'document', 'geolocation', 'portal', 'tokens' );
 $shared      = array( 'components', 'lucide', 'toast' );
 $stack_of    = static function ( $label ) use ( $front_files, $shared ) {
@@ -146,7 +182,7 @@ $stack_of    = static function ( $label ) use ( $front_files, $shared ) {
 	if ( in_array( $name, $shared, true ) ) {
 		return 'both';
 	}
-	return ( in_array( $name, $front_files, true ) || false !== strpos( $label, '/dashboard/' ) ) ? 'front' : 'admin';
+	return ( in_array( $name, $front_files, true ) || false !== strpos( $label, '/dashboard/' ) || false !== strpos( $label, '/classifieds/' ) ) ? 'front' : 'admin';
 };
 
 // Rule 5: no max-width on an admin page wrap. Innermost rules only (a
@@ -220,11 +256,12 @@ $current       = array(
 	'undefined'  => $undefined,
 	'hex'        => array_filter( $hex ),
 	'important'  => array_filter( $imp ),
+	'components' => $overrides,
 );
 
 if ( $update ) {
 	file_put_contents( $baseline_file, json_encode( $current, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES ) . "\n" ); // phpcs:ignore WordPress.WP.AlternativeFunctions -- CLI tool.
-	printf( "CSS baseline written: %d duplicate selectors, %d undefined vars, %d raw hex, %d !important.\n", count( $dupes ), count( $undefined ), array_sum( $hex ), array_sum( $imp ) );
+	printf( "CSS baseline written: %d duplicate selectors, %d undefined vars, %d raw hex, %d !important, %d component restyles.\n", count( $dupes ), count( $undefined ), array_sum( $hex ), array_sum( $imp ), count( $overrides ) );
 	exit( 0 );
 }
 
@@ -234,6 +271,9 @@ $errors   = array();
 
 foreach ( array_diff( $dupes, (array) ( $baseline['duplicates'] ?? array() ) ) as $new ) {
 	$errors[] = 'Duplicate selector (define it in one file): ' . $new;
+}
+foreach ( array_diff( $overrides, (array) ( $baseline['components'] ?? array() ) ) as $new ) {
+	$errors[] = 'Component restyled outside components.css (style it there, or add a modifier class): ' . $new;
 }
 foreach ( array_diff( $undefined, (array) ( $baseline['undefined'] ?? array() ) ) as $new ) {
 	$errors[] = 'Undefined custom property (define it in a token file or add a fallback): ' . $new;
@@ -260,4 +300,4 @@ if ( $errors ) {
 	exit( 1 );
 }
 
-printf( "CSS structure OK: %d duplicate selectors (%d in files that load together), %d undefined vars, %d raw hex, %d !important (baseline only shrinks).\n", count( $dupes ), $live, count( $undefined ), array_sum( $hex ), array_sum( $imp ) );
+printf( "CSS structure OK: %d duplicate selectors (%d in files that load together), %d undefined vars, %d raw hex, %d !important, %d component restyles (baseline only shrinks).\n", count( $dupes ), $live, count( $undefined ), array_sum( $hex ), array_sum( $imp ), count( $overrides ) );

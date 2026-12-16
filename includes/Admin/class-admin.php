@@ -38,6 +38,40 @@ class Admin {
 	private static $table_cache = array();
 
 	/**
+	 * The one WB Ad Manager admin menu.
+	 */
+	const MENU_PARENT = 'edit.php?post_type=wbam-ad';
+
+	/**
+	 * Section map per menu, as filtered, from regroup_submenu().
+	 *
+	 * @var array<string,array<string,string>>
+	 */
+	private $section_maps = array();
+
+	/**
+	 * Hub key => [ submenu slug => tab label ], built by collapse_into_hubs().
+	 * Null until the menu has printed.
+	 *
+	 * @var array<string,array<string,string>>|null
+	 */
+	private $hub_tabs = null;
+
+	/**
+	 * The hub and tab the current screen belongs to.
+	 *
+	 * @var string
+	 */
+	private $current_hub = '';
+
+	/**
+	 * Current tab slug, `&` form.
+	 *
+	 * @var string
+	 */
+	private $current_tab = '';
+
+	/**
 	 * Initialize.
 	 */
 	public function init() {
@@ -53,6 +87,8 @@ class Admin {
 		// registered every submenu item. The section-header CSS must load on
 		// every admin page, because the sidebar renders everywhere.
 		add_action( 'admin_menu', array( $this, 'reorder_submenu_into_sections' ), 99 );
+		// Late, after Pro's own submenu_file fixes, right before the menu prints.
+		add_filter( 'submenu_file', array( $this, 'collapse_into_hubs' ), 999 );
 		add_action( 'admin_enqueue_scripts', array( $this, 'add_menu_section_css' ) );
 		add_action( 'add_meta_boxes', array( $this, 'add_metaboxes' ) );
 		add_action( 'post_submitbox_misc_actions', array( $this, 'render_publish_box_status' ) );
@@ -123,6 +159,47 @@ class Admin {
 		// WordPress's Screen Options links, as on every other screen; the
 		// earlier in_admin_header printed it above them (card 10578521932).
 		add_action( 'all_admin_notices', array( $this, 'render_core_screen_header' ), 0 );
+		// Notice-hiding plugins clear all_admin_notices with
+		// remove_all_actions(), which took this header and the hub tab row
+		// with it (card 10610313551). Hook it back after they run.
+		add_action( 'admin_init', array( $this, 'guard_core_screen_header' ) );
+	}
+
+	/**
+	 * Register, as late as possible, the step that puts the core-screen
+	 * header back on all_admin_notices. Registered on admin_init, after
+	 * every plugin has added its own in_admin_header callbacks, so at the
+	 * same last priority this one runs after them.
+	 *
+	 * @since 3.2.1
+	 * @return void
+	 */
+	public function guard_core_screen_header() {
+		add_action( 'in_admin_header', array( $this, 'restore_core_screen_header' ), PHP_INT_MAX );
+	}
+
+	/**
+	 * Put each core-screen header back on all_admin_notices if something
+	 * removed it.
+	 *
+	 * @since 3.2.1
+	 * @return void
+	 */
+	public function restore_core_screen_header() {
+		/**
+		 * Filter the callbacks that print the shared header on plain
+		 * WordPress screens from all_admin_notices (priority 0). Each one is
+		 * hooked back if a notice-hiding plugin removed it.
+		 *
+		 * @since 3.2.1
+		 * @param callable[] $callbacks Header callbacks.
+		 */
+		$callbacks = (array) apply_filters( 'wbam_core_screen_header_callbacks', array( array( $this, 'render_core_screen_header' ) ) );
+		foreach ( $callbacks as $callback ) {
+			if ( is_callable( $callback ) && false === has_action( 'all_admin_notices', $callback ) ) {
+				add_action( 'all_admin_notices', $callback, 0 );
+			}
+		}
 	}
 
 	/**
@@ -310,6 +387,7 @@ class Admin {
 		$value   = 'wbam_enable' === $action ? '1' : '0';
 		$count   = 0;
 		$pending = 0;
+		$blocked = 0;
 		foreach ( (array) $post_ids as $post_id ) {
 			$post_id = absint( $post_id );
 			if ( ! $post_id || ! current_user_can( 'edit_post', $post_id ) ) {
@@ -322,6 +400,10 @@ class Admin {
 			// Enabling cannot make a pending ad live; approval does (card 10578257477).
 			if ( '1' === $value && 'pending' === $post->post_status ) {
 				++$pending;
+				continue;
+			}
+			if ( '1' === $value && ! \WBAM\Core\Ad_Serving::can_go_live( $post_id ) ) {
+				++$blocked;
 				continue;
 			}
 			update_post_meta( $post_id, '_wbam_enabled', $value );
@@ -339,6 +421,7 @@ class Admin {
 				'wbam_bulk_action'  => $action,
 				'wbam_bulk_count'   => $count,
 				'wbam_bulk_pending' => $pending,
+				'wbam_bulk_blocked' => $blocked,
 			),
 			$redirect
 		);
@@ -361,7 +444,7 @@ class Admin {
 				esc_html( sprintf( __( '"%s" is published.', 'wb-ads-rotator-with-split-test' ), get_the_title( $published ) ) )
 			);
 		}
-		if ( empty( $_GET['wbam_bulk_action'] ) || ( empty( $_GET['wbam_bulk_count'] ) && empty( $_GET['wbam_bulk_pending'] ) ) ) {
+		if ( empty( $_GET['wbam_bulk_action'] ) || ( empty( $_GET['wbam_bulk_count'] ) && empty( $_GET['wbam_bulk_pending'] ) && empty( $_GET['wbam_bulk_blocked'] ) ) ) {
 			return;
 		}
 		$screen = get_current_screen();
@@ -372,6 +455,7 @@ class Admin {
 		$action  = sanitize_key( wp_unslash( $_GET['wbam_bulk_action'] ) );
 		$count   = isset( $_GET['wbam_bulk_count'] ) ? absint( wp_unslash( $_GET['wbam_bulk_count'] ) ) : 0;
 		$pending = isset( $_GET['wbam_bulk_pending'] ) ? absint( wp_unslash( $_GET['wbam_bulk_pending'] ) ) : 0;
+		$blocked = isset( $_GET['wbam_bulk_blocked'] ) ? absint( wp_unslash( $_GET['wbam_bulk_blocked'] ) ) : 0;
 		// phpcs:enable WordPress.Security.NonceVerification.Recommended
 
 		if ( $pending > 0 ) {
@@ -382,6 +466,18 @@ class Admin {
 						/* translators: %d: number of ads waiting for review */
 						_n( '%d ad is waiting for review and was not changed. Approve it to make it live.', '%d ads are waiting for review and were not changed. Approve them to make them live.', $pending, 'wb-ads-rotator-with-split-test' ),
 						$pending
+					)
+				)
+			);
+		}
+		if ( $blocked > 0 ) {
+			printf(
+				'<div class="notice notice-warning is-dismissible"><p>%s</p></div>',
+				esc_html(
+					sprintf(
+						/* translators: %d: number of ads that cannot go live */
+						_n( '%d ad cannot go live and was not turned on. Its Status column says why.', '%d ads cannot go live and were not turned on. Their Status column says why.', $blocked, 'wb-ads-rotator-with-split-test' ),
+						$blocked
 					)
 				)
 			);
@@ -605,8 +701,12 @@ class Admin {
 
 		$enabled = (string) get_post_meta( $post->ID, '_wbam_enabled', true );
 		$is_on   = '1' === $enabled;
-		$next    = $is_on ? '0' : '1';
-		$url     = wp_nonce_url(
+		// No "Turn on" for an ad that cannot go live (Pro: not approved).
+		if ( ! $is_on && ! \WBAM\Core\Ad_Serving::can_go_live( $post->ID ) ) {
+			return $actions;
+		}
+		$next  = $is_on ? '0' : '1';
+		$url   = wp_nonce_url(
 			add_query_arg(
 				array(
 					'wbam_toggle_enabled' => $next,
@@ -616,10 +716,10 @@ class Admin {
 			),
 			'wbam_toggle_enabled_' . $post->ID
 		);
-		$label   = $is_on
+		$label = $is_on
 			? __( 'Turn off', 'wb-ads-rotator-with-split-test' )
 			: __( 'Turn on', 'wb-ads-rotator-with-split-test' );
-		$class   = $is_on ? 'wbam-row-action-disable' : 'wbam-row-action-enable';
+		$class = $is_on ? 'wbam-row-action-disable' : 'wbam-row-action-enable';
 
 		$actions['wbam_toggle'] = sprintf(
 			'<a href="%s" class="%s">%s</a>',
@@ -889,6 +989,20 @@ class Admin {
 		}
 
 		$next = '1' === sanitize_text_field( wp_unslash( $_GET['wbam_toggle_enabled'] ) ) ? '1' : '0';
+		if ( '1' === $next && ! \WBAM\Core\Ad_Serving::can_go_live( $post_id ) ) {
+			wp_safe_redirect(
+				add_query_arg(
+					array(
+						'post_type'         => 'wbam-ad',
+						'wbam_bulk_action'  => 'wbam_enable',
+						'wbam_bulk_count'   => 0,
+						'wbam_bulk_blocked' => 1,
+					),
+					admin_url( 'edit.php' )
+				)
+			);
+			exit;
+		}
 		update_post_meta( $post_id, '_wbam_enabled', $next );
 
 		// Invalidate the placement cache; otherwise the frontend keeps
@@ -1024,78 +1138,225 @@ class Admin {
 	}
 
 	/**
-	 * Group the WB Ad Manager submenu into labelled sections.
+	 * Group the WB Ad Manager submenu into hubs.
 	 *
-	 * A purely presentational reorder of items already registered under the
-	 * ad CPT menu — no URL changes, no capability changes, nothing added or
-	 * removed. Free owns the default section map and order; Pro (and any
-	 * extension) slots its own pages into a section, or defines new sections,
-	 * through the two filters `regroup_submenu()` applies. An item whose slug
-	 * is not mapped lands in the header-less `other` bucket and is never
-	 * dropped.
+	 * Each section of this map is one hub: the sidebar shows its first item
+	 * (renamed to the hub's label, see `collapse_into_hubs()`) and the rest
+	 * become tabs on the hub's screens (`hub_tabs()`). No URL, parent or
+	 * capability changes, nothing added or removed: every page stays
+	 * registered where it was, so old links, hook suffixes and access checks
+	 * are untouched. Free owns the default map; Pro (and any extension)
+	 * slots its pages into a hub through `wbam_admin_menu_section_map`. An
+	 * unmapped slug lands in the `other` bucket and stays a plain item.
 	 *
 	 * @since 2.9.2
+	 * @since 3.2.1 Sections are hubs (card 10580841780).
 	 */
 	public function reorder_submenu_into_sections() {
 		$this->regroup_submenu(
-			'edit.php?post_type=wbam-ad',
+			self::MENU_PARENT,
 			array(
-				// Ads.
+				// Ads. Add New Ad stays registered (the All Ads button and
+				// WordPress's own links use it) but is not a tab.
 				'edit.php?post_type=wbam-ad'     => 'ads',
 				'post-new.php?post_type=wbam-ad' => 'ads',
-				// Right under Add New, next to the ads it collects for. The
-				// add_submenu_page() position alone does not hold: this
-				// regroup puts every unmapped page at the end.
-				'wbam-email-captures'            => 'ads',
-				// Ad Tags organises ads, so it sits with them. Unmapped it falls
-				// into the trailing bucket and renders under Settings, which
-				// reads as a configuration screen rather than an inventory one.
 				'edit-tags.php?taxonomy=wbam_ad_tag&amp;post_type=wbam-ad' => 'ads',
 				'edit-tags.php?taxonomy=wbam_ad_tag&post_type=wbam-ad' => 'ads',
-				// Pro's folder browser organises ads too, so it sits with them.
 				'wbam-folders'                   => 'ads',
-				// Delivery.
-				'wbam-inventory'                 => 'delivery',
-				'wbam-ab-testing'                => 'delivery',
-				// Campaigns (advertiser intake + scheduling).
-				'wbam-campaigns'                 => 'campaigns',
+				'wbam-email-captures'            => 'ads',
+				'wbam-inventory'                 => 'ads',
+				'wbam-ab-testing'                => 'ads',
+				// Campaigns & Billing (Pro adds Advertisers and Transactions).
 				'wbam-submissions'               => 'campaigns',
-				// Reports.
-				'wbam-analytics'                 => 'reports',
-				'wbam-revenue'                   => 'reports',
-				'wbam-audit-log'                 => 'reports',
-				// Links (folded into this menu in 3.2.0).
+				'wbam-campaigns'                 => 'campaigns',
+				// Short Links.
 				'wbam-links'                     => 'links',
 				'wbam-link-categories'           => 'links',
 				'wbam-partnerships'              => 'links',
-				'wbam-link-analytics'            => 'links',
 				'wbam-link-keywords'             => 'links',
 				'wbam-link-health'               => 'links',
-				'wbam-link-import'               => 'links',
-				// Settings. wbam-pro-settings and wbam-tools no longer exist
-				// as separate submenu items as of 3.2.0 - both live inside
-				// the one wbam-settings screen (see WBAM\Admin\Settings) -
-				// so they are gone from this map rather than left as dead
-				// entries that never match a registered page.
+				// Analytics.
+				'wbam-analytics'                 => 'reports',
+				'wbam-link-analytics'            => 'reports',
+				'wbam-revenue'                   => 'reports',
+				'wbam-audit-log'                 => 'reports',
+				// Settings, plus the set-up-once screens (Pro adds Packages,
+				// Membership Plans and Custom Fields).
 				'wbam-settings'                  => 'settings',
-				'wbam-help'                      => 'settings',
+				'wbam-packages'                  => 'settings',
+				'wbam-membership-plans'          => 'settings',
+				'wbam-custom-fields'             => 'settings',
+				'wbam-link-import'               => 'settings',
+				'wbam-help'                      => 'help',
 			),
 			array(
-				// First group is header-less: its items sit directly under the
-				// menu title and are self-evidently the ads, so a header there
-				// only adds height. The rest are labelled.
-				// Groups are split by a thin divider, not a label row (owner,
-				// card 10578521932); a site can add labels back through
-				// wbam_admin_menu_sections.
+				// No header rows: each hub is one sidebar item. A site can
+				// add a label back through wbam_admin_menu_sections.
 				'ads'       => '',
-				'delivery'  => '',
 				'campaigns' => '',
 				'links'     => '',
 				'reports'   => '',
 				'settings'  => '',
+				'help'      => '',
 				'other'     => '',
 			)
 		);
+	}
+
+	/**
+	 * Hub key => sidebar label. An empty label keeps the hub's first item's
+	 * own title (Classifieds uses the site's own plural label; Settings and
+	 * Help are already named for their hub).
+	 *
+	 * @since 3.2.1
+	 * @return array<string,string>
+	 */
+	private function hub_labels() {
+		/**
+		 * Filter the hubs the WB Ad Manager menu collapses into. A section
+		 * left out stays a list of plain items.
+		 *
+		 * @since 3.2.1
+		 * @param array<string,string> $hubs Section key => sidebar label ('' keeps the first item's title).
+		 */
+		return (array) apply_filters(
+			'wbam_admin_menu_hubs',
+			array(
+				'ads'         => __( 'Ads', 'wb-ads-rotator-with-split-test' ),
+				'campaigns'   => __( 'Campaigns & Billing', 'wb-ads-rotator-with-split-test' ),
+				'classifieds' => '',
+				'links'       => __( 'Short Links', 'wb-ads-rotator-with-split-test' ),
+				'reports'     => __( 'Analytics', 'wb-ads-rotator-with-split-test' ),
+				'settings'    => '',
+				'help'        => '',
+			)
+		);
+	}
+
+	/**
+	 * Collapse each hub to one sidebar item, just before the menu prints.
+	 *
+	 * Runs on `submenu_file`, after WordPress has used `$submenu` for access
+	 * checks, page titles and the parent menu, and after it dropped items the
+	 * user cannot open, so a hub's first item is the first one this user
+	 * sees. The other items get a class that hides them; they stay in
+	 * `$submenu`. The hub item carries the sum of its items' waiting counts
+	 * and is marked current on any of its screens.
+	 *
+	 * @since 3.2.1
+	 * @param string|null $submenu_file Current submenu file.
+	 * @return string|null
+	 */
+	public function collapse_into_hubs( $submenu_file ) {
+		global $submenu, $plugin_page, $self;
+
+		if ( null !== $this->hub_tabs || empty( $submenu[ self::MENU_PARENT ] ) ) {
+			return $submenu_file;
+		}
+
+		$labels  = $this->hub_labels();
+		$map     = $this->section_maps[ self::MENU_PARENT ] ?? array();
+		$current = self::plain_slug( (string) ( $submenu_file ?? ( $plugin_page ?? $self ) ) );
+		$first   = array();
+		$totals  = array();
+
+		$this->hub_tabs = array();
+		foreach ( $submenu[ self::MENU_PARENT ] as $index => $item ) {
+			$slug = (string) ( $item[2] ?? '' );
+			$hub  = $map[ $slug ] ?? '';
+			if ( ! isset( $labels[ $hub ] ) ) {
+				continue;
+			}
+			$plain = self::plain_slug( $slug );
+			if ( $plain === $current ) {
+				$this->current_hub = $hub;
+				$this->current_tab = $plain;
+			}
+			$totals[ $hub ] = ( $totals[ $hub ] ?? 0 ) + self::badge_count( (string) ( $item[0] ?? '' ) );
+			$title          = trim( wp_strip_all_tags( (string) preg_replace( '/<span class="(?:awaiting-mod|update-plugins).*$/s', '', (string) ( $item[0] ?? '' ) ) ) );
+			if ( 'post-new.php?post_type=wbam-ad' !== $plain ) {
+				$this->hub_tabs[ $hub ][ $slug ] = $title;
+			}
+			if ( ! isset( $first[ $hub ] ) ) {
+				$first[ $hub ]                             = $index;
+				$submenu[ self::MENU_PARENT ][ $index ][0] = '' !== (string) $labels[ $hub ] ? esc_html( $labels[ $hub ] ) : esc_html( $title ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Renaming our own hub item.
+				continue;
+			}
+			// [3] page title must exist for WordPress to read [4], the li class.
+			$submenu[ self::MENU_PARENT ][ $index ][3] = $item[3] ?? $title; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Hiding a hub member in our own menu.
+			$submenu[ self::MENU_PARENT ][ $index ][4] = trim( ( $item[4] ?? '' ) . ' wbam-menu-hub-member' ); // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Hiding a hub member in our own menu.
+		}
+
+		foreach ( $first as $hub => $index ) {
+			if ( ! empty( $totals[ $hub ] ) ) {
+				// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Count badge on our own hub item, as core does.
+				$submenu[ self::MENU_PARENT ][ $index ][0] .= self::badge( $totals[ $hub ] );
+			}
+		}
+
+		if ( '' !== $this->current_hub && isset( $first[ $this->current_hub ] ) ) {
+			return $submenu[ self::MENU_PARENT ][ $first[ $this->current_hub ] ][2];
+		}
+		return $submenu_file;
+	}
+
+	/**
+	 * The number in a menu title's count badge (core's awaiting-mod or
+	 * update-plugins markup), or 0.
+	 *
+	 * @since 3.2.1
+	 * @param string $title Menu item title HTML.
+	 * @return int
+	 */
+	public static function badge_count( $title ) {
+		return preg_match( '/class="(?:awaiting-mod|update-plugins)[^"]*"[^>]*>(?:<span[^>]*>)?(\d+)/', (string) $title, $found ) ? (int) $found[1] : 0;
+	}
+
+	/**
+	 * A count badge for a menu title, in core's markup.
+	 *
+	 * @since 3.2.1
+	 * @param int $count Count.
+	 * @return string
+	 */
+	public static function badge( $count ) {
+		return sprintf( ' <span class="awaiting-mod count-%1$d"><span class="pending-count">%2$s</span></span>', (int) $count, number_format_i18n( (int) $count ) );
+	}
+
+	/**
+	 * The tab row for the current hub: one link per screen in it that this
+	 * user can open. Printed by `UX::page_header()`; empty on a screen that
+	 * is in no hub, or in a hub of one.
+	 *
+	 * @since 3.2.1
+	 * @return string
+	 */
+	public function hub_tabs() {
+		$tabs = $this->hub_tabs[ $this->current_hub ] ?? array();
+		if ( count( $tabs ) < 2 ) {
+			return '';
+		}
+		$links = array();
+		foreach ( $tabs as $slug => $label ) {
+			$links[ self::plain_slug( $slug ) ] = array(
+				'label' => $label,
+				'url'   => false !== strpos( $slug, '.php' ) ? admin_url( self::plain_slug( $slug ) ) : add_query_arg( 'page', $slug, admin_url( self::MENU_PARENT ) ),
+			);
+		}
+		$hub_label = (string) ( $this->hub_labels()[ $this->current_hub ] ?? '' );
+		ob_start();
+		UX::tabs( $links, $this->current_tab, 'underline', '' !== $hub_label ? $hub_label : reset( $tabs ) );
+		return (string) ob_get_clean();
+	}
+
+	/**
+	 * A submenu slug as WordPress compares it: `&amp;` and `&` alike.
+	 *
+	 * @param string $slug Slug.
+	 * @return string
+	 */
+	private static function plain_slug( $slug ) {
+		return html_entity_decode( $slug, ENT_QUOTES );
 	}
 
 	/**
@@ -1139,6 +1400,8 @@ class Admin {
 		 */
 		$group_order = (array) apply_filters( 'wbam_admin_menu_sections', $group_order, $parent_slug );
 
+		$this->section_maps[ $parent_slug ] = $groups;
+
 		// Always keep a header-less catch-all so an unmapped slug is never
 		// dropped even if a filter removed 'other'.
 		if ( ! array_key_exists( 'other', $group_order ) ) {
@@ -1175,26 +1438,18 @@ class Admin {
 			$buckets[ $bucket_key ] = $bucket_items;
 		}
 
-		// Rebuild in section order. A labelled section gets a header row; an
-		// unlabelled one after the first gets a divider above its first item
-		// (a class on that item, so an empty section, e.g. a module that is
-		// off, leaves no extra line and no row is added).
+		// Rebuild in section order. A labelled section gets a header row.
 		$rebuilt = array();
 		foreach ( $group_order as $group => $label ) {
 			if ( empty( $buckets[ $group ] ) ) {
 				continue;
 			}
-			$items = $buckets[ $group ];
 			if ( '' !== (string) $label ) {
 				// Anchor namespaced by parent so headers in different menus
 				// never collide.
 				$rebuilt[] = $this->build_section_header( sanitize_key( $parent_slug ) . '-' . $group, (string) $label );
-			} elseif ( $rebuilt ) {
-				// [3] page title must exist for WordPress to read [4], the li class.
-				$items[0][3] = $items[0][3] ?? $items[0][0];
-				$items[0][4] = trim( ( $items[0][4] ?? '' ) . ' wbam-menu-group-start' );
 			}
-			$rebuilt = array_merge( $rebuilt, $items );
+			$rebuilt = array_merge( $rebuilt, $buckets[ $group ] );
 		}
 
 		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- Intentional presentational reorder of our own menu's submenu; items are unchanged, only regrouped.
@@ -1265,11 +1520,9 @@ class Admin {
 			background: transparent !important;
 			color: rgba(240, 246, 252, 0.45) !important;
 		}
-		/* A thin divider above the first item of each group after the first. */
-		#adminmenu .wp-submenu li.wbam-menu-group-start {
-			margin-top: 5px;
-			padding-top: 5px;
-			border-top: 1px solid rgba(240, 246, 252, 0.15);
+		/* A hub's other screens are its tabs, not sidebar items. */
+		#adminmenu .wp-submenu li.wbam-menu-hub-member {
+			display: none;
 		}
 CSS;
 		wp_add_inline_style( 'admin-menu', $css );
@@ -1430,7 +1683,7 @@ CSS;
 			return;
 		}
 
-		if ( '1' === (string) get_post_meta( $post_id, '_wbam_enabled', true ) ) {
+		if ( '1' === (string) get_post_meta( $post_id, '_wbam_enabled', true ) || ! \WBAM\Core\Ad_Serving::can_go_live( $post_id ) ) {
 			return;
 		}
 
@@ -2498,6 +2751,9 @@ CSS;
 
 		// Save enabled status.
 		$enabled = isset( $_POST['wbam_enabled'] ) ? sanitize_text_field( wp_unslash( $_POST['wbam_enabled'] ) ) : '1';
+		if ( '0' !== $enabled && ! \WBAM\Core\Ad_Serving::can_go_live( $post_id ) ) {
+			$enabled = '0';
+		}
 		update_post_meta( $post_id, '_wbam_enabled', $enabled );
 
 		// Save priority.
@@ -2670,7 +2926,7 @@ CSS;
 		if ( 'rich-content' === $submitted_ad_type && isset( $_POST['wbam_data']['content'] ) ) {
 			$posted_content = (string) wp_unslash( $_POST['wbam_data']['content'] ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- only compared, never stored or printed.
 			if ( \WBAM\Modules\AdTypes\Rich_Content_Ad::remove_code_blocks( $posted_content ) !== $posted_content ) {
-				self::add_save_notice( $post_id, 'warning', __( 'Scripts and styles were removed from this ad\'s content, because Rich Content shows text and images only. To run ad code, use the Code ad type.', 'wb-ads-rotator-with-split-test' ) );
+				self::add_save_notice( $post_id, 'warning', __( 'Scripts and styles were removed from this ad\'s content, because Rich Content shows text and images only. To run ad code, use the Ad code type.', 'wb-ads-rotator-with-split-test' ) );
 			}
 		}
 

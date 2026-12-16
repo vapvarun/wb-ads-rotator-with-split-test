@@ -157,12 +157,10 @@
 	margin-right: 5px;
 }
 
-/* Pro upsell notice — its own two-stop gradient token block; not part of
-   the shared status palette, kept local so the "Go Pro" banner stays a
-   distinct, recognisable treatment. */
+/* Pro upsell notice: its own two-stop gradient (--wbam-upsell-from/-to in
+   admin-tokens.css), not the shared status palette, so the "Go Pro" banner
+   stays a distinct, recognisable treatment. */
 .wbam-pro-notice {
-	--wbam-upsell-from: #667eea;
-	--wbam-upsell-to:   #764ba2;
 	background: linear-gradient(135deg, var(--wbam-upsell-from) 0%, var(--wbam-upsell-to) 100%);
 	color: var(--wbam-text-inverse);
 	padding: 15px 20px;
@@ -190,26 +188,6 @@
 .wbam-pro-notice .button:hover {
 	background: var(--wbam-surface-alt);
 	color: var(--wbam-upsell-to);
-}
-
-/* Links grid layout for shortcode display */
-.wbam-links-grid {
-	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-	gap: 15px;
-}
-
-.wbam-links-grid .wbam-links-item {
-	padding: 15px;
-	background: var(--wbam-surface);
-	border: 1px solid var(--wbam-border-subtle);
-	border-radius: var(--wbam-r-lg);
-}
-
-.wbam-links-grid .wbam-link-description {
-	margin: 10px 0 0;
-	font-size: var(--wbam-font-size-sm);
-	color: var(--wbam-text-muted);
 }
 
 /* Inline links list */

@@ -4,9 +4,9 @@ Publish your first ad and see it on the front end. There is nothing to build fir
 
 ## Step 1 - Create an ad
 
-1. Go to **Ad Manager -> Add New**.
+1. Go to **Ad Manager -> Ads -> All Ads -> Add New Ad**.
 2. Enter a **Title**. It is for you only; visitors never see it.
-3. In the **Ad settings** box, choose an ad type: Image ad, Rich content, HTML/JS code, Google AdSense or Email capture.
+3. In the **Ad settings** box, choose an ad type: Image ad, Rich content, Ad code, Google AdSense or Email capture.
 4. Fill in the content for that type (see [Ad Types](../features/000-ad-types.md)).
 5. In the **Placements** box, tick where the ad should appear (header, footer, content and more).
 6. In the **Ad status** box, leave the ad **On** and set **Priority** from 1 to 10 (default 5). When ads compete for the same placement, a higher number wins a bigger share of views.
@@ -40,7 +40,7 @@ See [Ad Shortcodes](../shortcodes/000-ad-shortcodes.md) for all attributes.
 ## Step 3 - Check that it works
 
 1. Open a page where the ad should show. Visitors who are not logged in see exactly what your readers see.
-2. Open **Ad Manager -> All Ads**. The **Status** column shows **Live**, **Scheduled**, **Ended**, **Not showing**, **Off**, **Draft** or **Waiting for review**, with a one-line reason when the ad is not live.
+2. Open **Ad Manager -> Ads -> All Ads**. The **Status** column shows **Live**, **Scheduled**, **Ended**, **Not showing**, **Off**, **Draft** or **Waiting for review**, with a one-line reason when the ad is not live.
 3. After a few visits, the **Views** and **Clicks** columns fill in for each ad. Your own views as an administrator and search engine bots are not counted.
 
 ## Ad statuses

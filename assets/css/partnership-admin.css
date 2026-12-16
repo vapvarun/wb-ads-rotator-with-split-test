@@ -103,18 +103,18 @@
 	line-height: 1.6;
 }
 
-.wbam-form-field {
+.wbam-partnership-view .wbam-form-field {
 	margin-bottom: 20px;
 }
 
-.wbam-form-field label {
+.wbam-partnership-view .wbam-form-field label {
 	display: block;
 	margin-bottom: 5px;
 	font-weight: 600;
 }
 
-.wbam-form-field textarea,
-.wbam-form-field select {
+.wbam-partnership-view .wbam-form-field textarea,
+.wbam-partnership-view .wbam-form-field select {
 	width: 100%;
 	max-width: 400px;
 }

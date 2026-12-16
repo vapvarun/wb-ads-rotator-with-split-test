@@ -25,13 +25,6 @@
 	color: var(--wbam-text);
 }
 
-.wbam-description {
-	color: var(--wbam-text-muted);
-	font-size: var(--wbam-font-size-sm);
-	font-style: italic;
-	margin-top: 5px;
-}
-
 /* ==========================================================================
    Ad Type Tabs
    ========================================================================== */
@@ -261,26 +254,7 @@
 	max-width: 500px;
 }
 
-.wbam-image-preview {
-	background: var(--wbam-surface);
-	border: 1px dashed var(--wbam-border-strong);
-	border-radius: var(--wbam-r-md);
-	padding: 20px;
-	text-align: center;
-	min-height: 150px;
-	display: flex;
-	align-items: center;
-	justify-content: center;
-}
-
-.wbam-image-preview img {
-	max-width: 100%;
-	max-height: 200px;
-	height: auto;
-	border-radius: var(--wbam-r-md);
-}
-
-.wbam-image-preview .dashicons {
+.wbam-field-input .wbam-image-preview .dashicons {
 	font-size: 48px;
 	width: 48px;
 	height: 48px;

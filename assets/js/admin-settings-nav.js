@@ -56,7 +56,132 @@
 					window.location.hash = this.value;
 				}
 			} );
+
+			trackActiveCard( nav, select );
 		} );
+
+		// Saving goes through options.php and back: carry the card in view
+		// on the form's URL so the redirect lands on it again.
+		document.querySelectorAll( '.wbam-settings-form' ).forEach( function ( form ) {
+			form.addEventListener( 'submit', function () {
+				if ( /^#wbam-jump-/.test( window.location.hash ) ) {
+					// Not form.action: settings_fields() adds an input named
+					// "action", which shadows the property on options.php forms.
+					form.setAttribute( 'action', ( form.getAttribute( 'action' ) || '' ).split( '#' )[ 0 ] + window.location.hash );
+				}
+			} );
+		} );
+	}
+
+	/**
+	 * While scrolling, mark the card in view as the current jump link and
+	 * keep it in the URL (replaceState: no history entries, no jump).
+	 *
+	 * @param {Element} nav    The .wbam-page-jump nav.
+	 * @param {Element} select Its phone <select>.
+	 */
+	function trackActiveCard( nav, select ) {
+		var links = Array.prototype.slice.call( nav.querySelectorAll( '.wbam-page-jump__link' ) );
+		var cards = links.map( function ( link ) {
+			return document.getElementById( link.getAttribute( 'href' ).slice( 1 ) );
+		} ).filter( Boolean );
+
+		if ( ! cards.length ) {
+			return;
+		}
+
+		function setActive( id, writeHash ) {
+			links.forEach( function ( link ) {
+				var on = link.getAttribute( 'href' ) === '#' + id;
+				link.classList.toggle( 'is-active', on );
+				if ( on ) {
+					link.setAttribute( 'aria-current', 'true' );
+				} else {
+					link.removeAttribute( 'aria-current' );
+				}
+			} );
+			select.value = id;
+			if ( writeHash && window.location.hash !== '#' + id ) {
+				window.history.replaceState( null, '', '#' + id );
+			}
+		}
+
+		// The card in view is the last one whose top has come up to just
+		// below the row (a jump lands a card there, see scroll-margin-top in
+		// admin-family.css); at the bottom of the page, the last card. A card the member jumped to
+		// stays current until they scroll by hand: a short page may not be
+		// able to bring it up to the row.
+		var ticking = false;
+		var pinned = false;
+		function update() {
+			ticking = false;
+			if ( pinned ) {
+				return;
+			}
+			// Below the row while it is sticky; below the admin bar once it has scrolled away (phones).
+			var line = Math.max( nav.getBoundingClientRect().bottom, 46 ) + 64;
+			var current = cards[ 0 ];
+			cards.forEach( function ( card ) {
+				if ( card.getBoundingClientRect().top <= line ) {
+					current = card;
+				}
+			} );
+			if ( window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 2 ) {
+				current = cards[ cards.length - 1 ];
+			}
+			// Back at the page top: no card in the URL.
+			setActive( current.id, window.scrollY > 0 );
+			if ( 0 === window.scrollY && /^#wbam-jump-/.test( window.location.hash ) ) {
+				window.history.replaceState( null, '', window.location.pathname + window.location.search );
+			}
+		}
+		function isCard( id ) {
+			return !! id && cards.indexOf( document.getElementById( id ) ) > -1;
+		}
+		function pin( id ) {
+			pinned = true;
+			setActive( id, false );
+		}
+		function unpin( event ) {
+			if ( 'keydown' !== event.type || /^(ArrowUp|ArrowDown|PageUp|PageDown|Home|End| )$/.test( event.key ) ) {
+				pinned = false;
+			}
+		}
+		[ 'wheel', 'touchmove', 'mousedown', 'keydown' ].forEach( function ( type ) {
+			window.addEventListener( type, unpin, { passive: true } );
+		} );
+		// Back / forward or an edited address to another card.
+		window.addEventListener( 'hashchange', function () {
+			var id = window.location.hash.slice( 1 );
+			if ( isCard( id ) ) {
+				pin( id );
+			}
+		} );
+		links.forEach( function ( link ) {
+			link.addEventListener( 'click', function () {
+				pin( link.getAttribute( 'href' ).slice( 1 ) );
+			} );
+		} );
+		select.addEventListener( 'change', function () {
+			if ( this.value ) {
+				pin( this.value );
+			}
+		} );
+		window.addEventListener( 'scroll', function () {
+			if ( ! ticking ) {
+				ticking = true;
+				window.requestAnimationFrame( update );
+			}
+		}, { passive: true } );
+
+		// A card named in the URL (a link, or the return from Save) stays
+		// current while the browser scrolls to it.
+		var start = window.location.hash.slice( 1 );
+		if ( isCard( start ) ) {
+			pin( start );
+		} else {
+			setActive( cards[ 0 ].id, false );
+		}
 	}
 
 	/**

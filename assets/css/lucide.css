@@ -60,12 +60,24 @@
 .wbam-star-filled svg,
 .wbam-star-half,
 .wbam-star-half svg {
-	color: var(--wbam-warning, #dba617);
+	color: var(--wbam-warning);
 	fill: currentColor;
 }
 
 .wbam-star-empty,
 .wbam-star-empty svg {
-	color: var(--wbam-border-strong, #c3c4c7);
+	color: var(--wbam-border-strong);
 	fill: none;
+}
+
+/* Spinner: the one wbam-spin keyframe and utility for both plugins, front
+   end and admin. Stylesheets that animate with it depend on wbam-lucide. */
+@keyframes wbam-spin {
+	to {
+		transform: rotate(360deg);
+	}
+}
+
+.wbam-spin {
+	animation: wbam-spin 1s linear infinite;
 }

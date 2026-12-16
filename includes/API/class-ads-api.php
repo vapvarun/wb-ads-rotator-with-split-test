@@ -349,6 +349,14 @@ class Ads_API {
 			);
 		}
 
+		if ( ! empty( $request['enabled'] ) && '1' !== (string) get_post_meta( $id, '_wbam_enabled', true ) && ! \WBAM\Core\Ad_Serving::can_go_live( $id ) ) {
+			return new \WP_Error(
+				'wbam_ad_cannot_go_live',
+				__( 'This ad cannot go live yet. Its status says why.', 'wb-ads-rotator-with-split-test' ),
+				array( 'status' => 409 )
+			);
+		}
+
 		$update_data = array(
 			'ID' => $id,
 		);

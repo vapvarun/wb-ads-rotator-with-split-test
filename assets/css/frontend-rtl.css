@@ -495,7 +495,7 @@
 
 .wbam-activity-ad {
 	padding: 15px !important;
-	background: var(--wbam-bg-light, #f9f9f9);
+	background: var(--wbam-bg-light);
 	border-radius: var(--wbam-border-radius);
 }
 
@@ -559,7 +559,7 @@
 }
 
 .wbam-lazy-placeholder {
-	background: var(--wbam-bg-placeholder, #f5f5f5);
+	background: var(--wbam-bg-placeholder);
 	min-height: 100px;
 	display: flex;
 	align-items: center;
@@ -628,7 +628,7 @@
 .wbam-sticky-ad {
 	position: fixed;
 	z-index: 9999;
-	background: var(--wbam-bg-white, #fff);
+	background: var(--wbam-bg-white);
 	box-shadow: 0 4px 20px var(--wbam-shadow-color, rgba(0, 0, 0, 0.15));
 	border-radius: var(--wbam-border-radius);
 	padding: 10px;
@@ -744,7 +744,7 @@
 
 .wbam-popup-modal {
 	position: relative;
-	background: var(--wbam-bg-white, #fff);
+	background: var(--wbam-bg-white);
 	border-radius: 8px;
 	max-width: 600px;
 	max-height: 90vh;
@@ -811,7 +811,7 @@
 
 .wbam-bp-directory-ad {
 	padding: 20px;
-	background: var(--wbam-bg-light, #f9f9f9);
+	background: var(--wbam-bg-light);
 	border-radius: var(--wbam-border-radius);
 	margin: 15px 0;
 }
@@ -823,7 +823,7 @@
 .wbam-bp-between-item {
 	list-style: none !important;
 	padding: 15px !important;
-	background: var(--wbam-bg-light, #f9f9f9);
+	background: var(--wbam-bg-light);
 	margin: 10px 0 !important;
 	border-radius: var(--wbam-border-radius);
 }
@@ -889,7 +889,7 @@
 
 .wbam-comment-ad {
 	padding: 20px;
-	background: var(--wbam-bg-light, #f9f9f9);
+	background: var(--wbam-bg-light);
 	border-radius: var(--wbam-border-radius);
 	margin: var(--wbam-spacing) 0;
 }
@@ -916,7 +916,7 @@
 
 .wbam-bbpress-ad {
 	padding: 20px;
-	background: var(--wbam-bg-light, #f9f9f9);
+	background: var(--wbam-bg-light);
 	border-radius: var(--wbam-border-radius);
 	margin: var(--wbam-spacing) 0;
 }
@@ -1000,8 +1000,8 @@
 
 .wbam-ad-email-capture {
 	position: relative;
-	background: var(--wbam-email-bg, var(--wbam-bg-white, #ffffff));
-	color: var(--wbam-email-text, var(--wbam-text-body, #1d2327));
+	background: var(--wbam-email-bg, var(--wbam-bg-white));
+	color: var(--wbam-email-text, var(--wbam-text-body));
 	border-radius: 8px;
 	padding: 30px;
 	box-shadow: 0 4px 20px var(--wbam-shadow-medium, rgba(0, 0, 0, 0.1));
@@ -1094,8 +1094,8 @@
 	font-size: var(--wbam-font-size-md);
 	border: 2px solid var(--wbam-input-border, rgba(0, 0, 0, 0.42));
 	border-radius: 6px;
-	background: var(--wbam-bg-white, #fff);
-	color: var(--wbam-text-body, #1d2327);
+	background: var(--wbam-bg-white);
+	color: var(--wbam-text-body);
 	transition: border-color 0.2s ease;
 }
 
@@ -1165,7 +1165,7 @@
 	font-size: 48px;
 	width: 48px;
 	height: 48px;
-	color: var(--wbam-success-color, #00a32a);
+	color: var(--wbam-success-color);
 }
 
 .wbam-email-success-message {
@@ -1178,13 +1178,13 @@
 .wbam-email-error {
 	margin-top: 15px;
 	padding: 10px 15px;
-	background: var(--wbam-error-bg, #fcf0f1);
+	background: var(--wbam-error-bg);
 	border-radius: 4px;
 }
 
 .wbam-email-error-message {
 	margin: 0;
-	color: var(--wbam-error-color, #d63638);
+	color: var(--wbam-error-color);
 	font-size: var(--wbam-font-size-sm);
 }
 
@@ -1202,14 +1202,10 @@
 	width: 20px;
 	height: 20px;
 	margin: -10px -10px 0 0;
-	border: 2px solid var(--wbam-text-light, #fff);
+	border: 2px solid var(--wbam-text-light);
 	border-top-color: transparent;
 	border-radius: 50%;
 	animation: wbam-spin 0.8s linear infinite;
-}
-
-@keyframes wbam-spin {
-	to { transform: rotate(-360deg); }
 }
 
 /* Responsive */
@@ -1240,7 +1236,6 @@
 		background: var(--wbam-error-bg-dark, rgba(214, 54, 56, 0.1));
 	}
 }
-
 
 /* ==========================================================================
    Universal ad slot wrapper

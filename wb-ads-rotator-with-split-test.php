@@ -10,7 +10,7 @@
  * Plugin Name:       Wbcom Designs - WB Ad Manager
  * Plugin URI:        https://wbcomdesigns.com/downloads/wb-ad-manager-pro/
  * Description:       Comprehensive ad management for WordPress with ad rotation, split testing, multiple placements, Google AdSense, BuddyPress and bbPress integration.
- * Version:           3.2.0
+ * Version:           3.2.1
  * Author:            Wbcom Designs
  * Author URI:        https://wbcomdesigns.com
  * License:           GPL-2.0+
@@ -54,7 +54,7 @@ if ( version_compare( PHP_VERSION, '8.1', '<' ) || version_compare( get_bloginfo
 /**
  * Plugin constants.
  */
-define( 'WBAM_VERSION', '3.2.0' );
+define( 'WBAM_VERSION', '3.2.1' );
 define( 'WBAM_FILE', __FILE__ );
 define( 'WBAM_PATH', plugin_dir_path( __FILE__ ) );
 define( 'WBAM_URL', plugin_dir_url( __FILE__ ) );

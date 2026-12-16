@@ -1,6 +1,6 @@
 # Link Management
 
-The Links module turns long, messy outbound URLs into clean branded links on your own domain, tracks every click, and lets you manage SEO attributes in one place. Find it under **Ad Manager -> All Links**. If the menu is missing, turn on **Enable the link manager** under **Settings -> General**.
+The Links module turns long, messy outbound URLs into clean branded links on your own domain, tracks every click, and lets you manage SEO attributes in one place. Find it under **Ad Manager -> Short Links -> All Links**. If the menu is missing, turn on **Enable the link manager** under **Settings -> General**.
 
 ## Why short links
 
@@ -14,7 +14,7 @@ Instead of pasting a raw affiliate URL like `amazon.com/gp/product/B07XYZ?ref=af
 
 ## Create a link
 
-1. Go to **Ad Manager -> All Links -> Add new link**.
+1. Go to **Ad Manager -> Short Links -> All Links -> Add new link**.
 2. Enter a **Name** (a private label, also the default anchor text) and the **Destination URL**, including any affiliate or tracking parameters. Visitors never see them in your content.
 3. Pick a **Link type**: Affiliate, Guest post, External, Internal, Paid link, Link exchange or Sponsored post. It labels the link so you can filter and report by type, and sets the starting options: an **Internal** link starts as a normal followed link that opens in the same tab; every other type starts with **Add rel="nofollow"**, **Add rel="sponsored"** and **Open in new tab** ticked. You can change each box before saving.
 4. Optionally set a **Slug**, a **Category**, an **Expiration date** and a **Description**.
@@ -25,7 +25,7 @@ Instead of pasting a raw affiliate URL like `amazon.com/gp/product/B07XYZ?ref=af
 
 ## Link categories
 
-Group links under **Ad Manager -> Link Categories** (for example: sponsors, partners, resources, affiliates) with **Add new category**. Each category has a name, slug and description, and the list shows how many links it holds. Use a category to filter the links list and to show a group with `[wbam_links]`.
+Group links under **Ad Manager -> Short Links -> Link Categories** (for example: sponsors, partners, resources, affiliates) with **Add new category**. Each category has a name, slug and description, and the list shows how many links it holds. Use a category to filter the links list and to show a group with `[wbam_links]`.
 
 ## Manage many links
 
@@ -51,7 +51,7 @@ See [Link Shortcodes](../shortcodes/010-link-shortcodes.md) for every attribute.
 
 ## Link partnerships
 
-The module also accepts inbound partnership requests (paid link, link exchange, sponsored or guest post) through an on-site form. They land under **Ad Manager -> Partnerships**, where you accept, reject or mark each one as spam; you get an email for each new request, and the requester is emailed when you accept or reject. On each request you can write a **Reply to requester**: the requester sees it on their dashboard and in the accepted or not accepted email. **Internal notes** stay with you and are never shown or sent. See [Partnership Inquiry Form](../shortcodes/020-partnership-inquiry-form.md).
+The module also accepts inbound partnership requests (paid link, link exchange, sponsored or guest post) through an on-site form. They land under **Ad Manager -> Short Links -> Partnerships**, where you accept, reject or mark each one as spam; you get an email for each new request, and the requester is emailed when you accept or reject. On each request you can write a **Reply to requester**: the requester sees it on their dashboard and in the accepted or not accepted email. **Internal notes** stay with you and are never shown or sent. See [Partnership Inquiry Form](../shortcodes/020-partnership-inquiry-form.md).
 
 ## Next steps
 

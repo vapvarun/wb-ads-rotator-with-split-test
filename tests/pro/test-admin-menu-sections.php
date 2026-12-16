@@ -27,11 +27,13 @@ class Test_Admin_Menu_Sections extends Pro_Test_Case {
 			$parent
 		);
 
-		$this->assertSame( 'advertisers', $groups['wbam-transactions'] );
+		$this->assertSame( 'campaigns', $groups['wbam-transactions'] );
+		$this->assertSame( 'settings', $groups['wbam-packages'], 'Set-up-once screens sit in the Settings hub (card 10580841780).' );
+		$this->assertSame( 'settings', $groups['wbam-custom-fields'] );
 		$this->assertArrayNotHasKey( 'wbam-email-captures', $groups, 'Card 10344383905: Pro leaves Email Captures in Free\'s ads section.' );
 		$this->assertSame( 'classifieds', $groups['wbam-classified-reports'] );
 		$this->assertSame( 'classifieds', $groups['edit-tags.php?taxonomy=wbam-classified-cat&amp;post_type=wbam-classified'] );
-		$this->assertSame( array( 'ads', 'campaigns', 'advertisers', 'classifieds', 'links', 'reports' ), array_keys( $sections ) );
+		$this->assertSame( array( 'ads', 'campaigns', 'classifieds', 'links', 'reports' ), array_keys( $sections ) );
 
 		// Another menu is left alone.
 		$this->assertSame( array(), apply_filters( 'wbam_admin_menu_section_map', array(), 'some-other-menu' ) );
@@ -66,46 +68,96 @@ class Test_Admin_Menu_Sections extends Pro_Test_Case {
 		$this->assertCount( count( $items ), $slugs, 'Nothing dropped.' );
 	}
 
-	public function test_groups_are_split_by_a_divider_not_a_label_row(): void {
-		global $submenu;
+	/**
+	 * Run the menu the way WordPress does: regroup on admin_menu, drop what
+	 * the user cannot open, then collapse on submenu_file.
+	 *
+	 * @param array  $items   Submenu rows.
+	 * @param string $current The screen's submenu file / plugin page.
+	 * @return array{0:\WBAM\Admin\Admin,1:array,2:string}
+	 */
+	private function render_menu( array $items, string $current ): array {
+		global $submenu, $plugin_page;
+		// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
+		$submenu = array( 'edit.php?post_type=wbam-ad' => $items );
+		$admin   = new \WBAM\Admin\Admin();
+		$admin->reorder_submenu_into_sections();
+		$plugin_page = $current; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
+		$file        = (string) $admin->collapse_into_hubs( null );
+		$plugin_page = null; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
+		return array( $admin, $submenu['edit.php?post_type=wbam-ad'], $file );
+	}
+
+	private static function visible( array $rows ): array {
+		$out = array();
+		foreach ( $rows as $row ) {
+			if ( false === strpos( (string) ( $row[4] ?? '' ), 'wbam-menu-hub-member' ) ) {
+				$out[] = wp_strip_all_tags( $row[0] );
+			}
+		}
+		return $out;
+	}
+
+	public function test_each_hub_is_one_sidebar_item_with_its_screens_as_tabs(): void {
 		$items = array(
 			array( 'All Ads', 'edit_posts', 'edit.php?post_type=wbam-ad' ),
 			array( 'Add New Ad', 'edit_posts', 'post-new.php?post_type=wbam-ad' ),
 			array( 'Placement Inventory', 'manage_options', 'wbam-inventory' ),
-			array( 'A/B Testing', 'manage_options', 'wbam-ab-testing' ),
-			// No Campaigns or Classifieds pages: those modules are off.
+			array( 'Ad Submissions <span class="awaiting-mod">2</span>', 'manage_options', 'wbam-submissions' ),
+			array( 'Advertisers <span class="awaiting-mod count-1"><span class="pending-count">1</span></span>', 'manage_options', 'wbam-advertisers' ),
 			array( 'All Links', 'manage_options', 'wbam-links' ),
 			array( 'Settings', 'manage_options', 'wbam-settings' ),
+			array( 'Packages', 'manage_options', 'wbam-packages' ),
+			array( 'Help & Docs', 'manage_options', 'wbam-help' ),
 		);
-		$build = static function () use ( $items ) {
-			global $submenu;
-			// phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- test fixture.
-			$submenu = array( 'edit.php?post_type=wbam-ad' => $items );
-			( new \WBAM\Admin\Admin() )->reorder_submenu_into_sections();
-			return $submenu['edit.php?post_type=wbam-ad'];
-		};
 
-		$rows = $build();
-		$this->assertCount( count( $items ), $rows, 'No header rows are added (card 10578521932).' );
-		$starts = array();
-		foreach ( $rows as $row ) {
-			if ( false !== strpos( (string) ( $row[4] ?? '' ), 'wbam-menu-group-start' ) ) {
-				$starts[] = $row[2];
-			}
-		}
-		// A divider opens each later group; none at the top; the empty groups add nothing.
-		$this->assertSame( array( 'wbam-inventory', 'wbam-links', 'wbam-settings' ), $starts );
+		list( $admin, $rows, $file ) = $this->render_menu( $items, 'wbam-advertisers' );
 
-		// A site can still bring a label back.
-		$label = static function ( $sections ) {
-			$sections['links'] = 'Links';
-			return $sections;
+		$this->assertCount( count( $items ), $rows, 'Nothing is removed: hidden screens keep their access checks and old links.' );
+		$this->assertSame( array( 'Ads', 'Campaigns &amp; Billing 3', 'Short Links', 'Settings', 'Help &amp; Docs' ), self::visible( $rows ) );
+		$this->assertSame( 'wbam-submissions', $file, 'The hub item is current on any of its screens.' );
+
+		$tabs = $admin->hub_tabs();
+		$this->assertStringContainsString( 'Ad Submissions</a>', $tabs, 'Tab labels drop the count badge.' );
+		$this->assertMatchesRegularExpression( '/aria-current="page"\s*>Advertisers</', $tabs );
+		$this->assertStringContainsString( 'page=wbam-submissions', $tabs );
+
+		// Add New Ad is in the Ads hub but not a tab; the core list keeps its own URL.
+		list( $admin ) = $this->render_menu( $items, 'edit.php?post_type=wbam-ad' );
+		$tabs          = $admin->hub_tabs();
+		$this->assertStringNotContainsString( 'Add New Ad', $tabs );
+		$this->assertStringContainsString( 'wp-admin/edit.php?post_type=wbam-ad"', $tabs );
+
+		// A hub of one prints no tab row.
+		list( $admin ) = $this->render_menu( $items, 'wbam-links' );
+		$this->assertSame( '', $admin->hub_tabs() );
+	}
+
+	public function test_hub_opens_on_the_first_screen_this_user_can_open(): void {
+		// A reviewer: WordPress has already dropped the screens they cannot
+		// open, so Submissions is gone and Advertisers leads the hub.
+		$items = array(
+			array( 'Advertisers', 'wbam_review_ads', 'wbam-advertisers' ),
+			array( 'Transactions', 'wbam_review_ads', 'wbam-transactions' ),
+		);
+		list( , $rows, $file ) = $this->render_menu( $items, 'wbam-transactions' );
+		$this->assertSame( array( 'Campaigns &amp; Billing' ), self::visible( $rows ) );
+		$this->assertSame( 'wbam-advertisers', $rows[0][2] );
+		$this->assertSame( 'wbam-advertisers', $file );
+	}
+
+	public function test_a_site_can_turn_a_hub_back_into_plain_items(): void {
+		$items = array(
+			array( 'All Links', 'manage_options', 'wbam-links' ),
+			array( 'Link Health', 'manage_options', 'wbam-link-health' ),
+		);
+		$off   = static function ( $hubs ) {
+			unset( $hubs['links'] );
+			return $hubs;
 		};
-		add_filter( 'wbam_admin_menu_sections', $label );
-		$rows = $build();
-		remove_filter( 'wbam_admin_menu_sections', $label );
-		$headers = array_values( array_filter( $rows, static fn ( $row ) => 0 === strpos( (string) $row[2], '#wbam-section-' ) ) );
-		$this->assertCount( 1, $headers );
-		$this->assertStringContainsString( 'Links', $headers[0][0] );
+		add_filter( 'wbam_admin_menu_hubs', $off );
+		list( , $rows ) = $this->render_menu( $items, 'wbam-links' );
+		remove_filter( 'wbam_admin_menu_hubs', $off );
+		$this->assertSame( array( 'All Links', 'Link Health' ), self::visible( $rows ) );
 	}
 }

@@ -41,6 +41,12 @@
 	--wbam-text-muted:    var(--bx-color-fg-muted, var(--reign-site-alternate-text-color, var(--text-2, color-mix(in srgb, var(--wbam-contrast) 72%, var(--wbam-base)))));
 	--wbam-text-subtle:   color-mix(in srgb, var(--wbam-contrast) 58%, var(--wbam-base));
 	--wbam-text-inverse:  #ffffff;
+	/* Fixed colours, the same in light and dark: a media letterbox, white
+	   text on a solid status fill, the shade a fill is mixed toward, and
+	   dark text on the amber Featured badge. */
+	--wbam-black:         #000000;
+	--wbam-white:         #ffffff;
+	--wbam-on-amber:      #1d2327;
 	/* Block themes: --wbam-theme-button is the theme.json button colour,
 	   printed by Frontend::enqueue_assets() (TT5: contrast). To pick your own
 	   accent, set it in the theme or Customizer CSS:

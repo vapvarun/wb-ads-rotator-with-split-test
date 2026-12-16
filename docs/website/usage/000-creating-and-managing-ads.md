@@ -1,6 +1,6 @@
 # Creating and Managing Ads
 
-This is the full ad workflow. Ads live under **Ad Manager -> All Ads** and behave like a custom post type: each ad is one post with its own boxes on the edit screen.
+This is the full ad workflow. Ads live under **Ad Manager -> Ads -> All Ads** and behave like a custom post type: each ad is one post with its own boxes on the edit screen.
 
 ![The Ads list showing each ad's title, type, placements, views, clicks and status](../images/ads-list.webp)
 
@@ -25,7 +25,7 @@ You can drag, collapse or hide any box with WordPress's own screen controls.
 
 ## Create an ad
 
-1. Go to **Ad Manager -> Add New**.
+1. Go to **Ad Manager -> Ads -> All Ads -> Add New Ad**.
 2. Enter a **Title**. It is for you only.
 3. Choose an ad type and fill in its content - see [Ad Types](../features/000-ad-types.md).
 4. Tick placements.
@@ -49,7 +49,7 @@ The Ads list shows **Type**, **Placements**, **Views**, **Clicks** and **Status*
 
 ## Organize ads with Ad Tags
 
-Ads support a flat **Ad tags** taxonomy (**Ad Manager -> Ad Tags**). Tag ads by sponsor, season or campaign so you can find, pause or hand off a sponsor's whole set at once. Tags are admin-only and have no public page.
+Ads support a flat **Ad tags** taxonomy (**Ad Manager -> Ads -> Ad Tags**). Tag ads by sponsor, season or campaign so you can find, pause or hand off a sponsor's whole set at once. Tags are admin-only and have no public page.
 
 ## Track performance
 

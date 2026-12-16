@@ -3,7 +3,7 @@
   "plugin": {
     "slug": "wb-ads-rotator-with-split-test",
     "name": "Wbcom Designs - WB Ad Manager",
-    "version": "3.0.0",
+    "version": "3.2.1",
     "namespace": "WBAM",
     "main_file": "wb-ads-rotator-with-split-test.php",
     "text_domain": "wb-ads-rotator-with-split-test",
@@ -701,7 +701,8 @@
     {
       "key": "Admin (singleton)",
       "class": "WBAM\\Admin\\Admin",
-      "where": "includes/Admin/class-admin.php"
+      "where": "includes/Admin/class-admin.php",
+      "shared_helpers": "Admin::badge_count( $title ) reads a menu count bubble; Admin::badge( $count ) prints one. Pro_Admin uses both for its hub totals (3.2.1)."
     },
     {
       "key": "Settings (admin)",
@@ -808,6 +809,13 @@
     }
   ],
   "hooks_fired": [
+    {
+      "name": "wbam_ad_can_enable",
+      "type": "filter",
+      "args": 2,
+      "where": "includes/Core/class-ad-serving.php",
+      "purpose": "Whether an ad may be switched on and served; read by every enable path and by render_ad(). Pro returns false for rejected, sent-back, cancelled or unpaid submissions"
+    },
     {
       "name": "wbam_ad_cap_reached",
       "type": "action",
@@ -954,6 +962,13 @@
       "args": 1,
       "where": "includes/Admin/class-admin.php:1869",
       "purpose": "Filter which ad type IDs skip the fixed width/height sizing metabox."
+    },
+    {
+      "name": "wbam_admin_menu_hubs",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-admin.php:1179",
+      "purpose": "Filter the hubs the WB Ad Manager menu collapses into (section key => sidebar label, '' keeps the first item's title). A section left out stays a list of plain items."
     },
     {
       "name": "wbam_admin_menu_section_map",
@@ -1108,6 +1123,13 @@
       "args": 3,
       "where": "includes/Modules/AdTypes/class-code-ad.php",
       "purpose": "Whether to render code ad in sandboxed iframe"
+    },
+    {
+      "name": "wbam_core_screen_header_callbacks",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-admin.php:197",
+      "purpose": "Filter the callbacks that print the shared header on plain WordPress screens from all_admin_notices (priority 0). Each one is hooked back if a notice-hiding plugin removed it."
     },
     {
       "name": "wbam_count_ad_event",

@@ -69,10 +69,13 @@ class Frontend {
 	 * @since 3.2.0 Split from the previous always-on enqueue_assets().
 	 */
 	public function enqueue_assets() {
-		// frontend.css depends on the palette handle registered on init; a
-		// style registry rebuilt after init must not leave it dangling.
+		// frontend.css depends on handles registered on init; a style registry
+		// rebuilt after init must not leave them dangling, or core drops the sheet.
 		if ( ! wp_style_is( 'wbam-frontend-tokens', 'registered' ) ) {
 			\WBAM\Core\Plugin::get_instance()->register_shared_assets();
+		}
+		if ( ! wp_style_is( 'wbam-lucide', 'registered' ) ) {
+			wbam_register_lucide();
 		}
 
 		$frontend_css_url = wbam_asset_url( 'css/frontend.css' );
@@ -83,8 +86,9 @@ class Frontend {
 			// No dashicons dependency: asset optimisers often remove dashicons
 			// on the front end, and a missing dependency drops this whole
 			// stylesheet, unstyling every ad (card 10548699993). Ad markup
-			// uses wbam_icon() (Lucide) and needs no icon font.
-			array( 'wbam-frontend-tokens' ),
+			// uses wbam_icon() (Lucide) and needs no icon font. wbam-lucide
+			// also holds the wbam-spin keyframe the loading spinner uses.
+			array( 'wbam-frontend-tokens', 'wbam-lucide' ),
 			WBAM_VERSION
 		);
 		// Load the RTL stylesheet (frontend-rtl.css / frontend-rtl.min.css) on RTL locales.
@@ -1240,8 +1244,10 @@ class Frontend {
 
 		// Rows are never read after they expire; clear a bounded batch on
 		// about 1 in 100 writes so the table stays small without cron.
-		if ( 1 === wp_rand( 1, 100 ) ) {
-			self::prune_rate_limits();
+		// A full batch means more are waiting: make sure the daily job runs to
+		// drain them, also for hits that are limited and record no event.
+		if ( 1 === wp_rand( 1, 100 ) && 1000 <= self::prune_rate_limits( 1000 ) ) {
+			\WBAM\Core\Analytics_Rollup::schedule();
 		}
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery,WordPress.DB.DirectDatabaseQuery.NoCaching,WordPress.DB.PreparedSQL.InterpolatedNotPrepared,PluginCheck.Security.DirectDB.UnescapedDBParameter -- Table name validated by table_exists(); WBAM custom table name from $wpdb->prefix, not user input.

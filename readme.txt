@@ -2,9 +2,9 @@
 Contributors: vapvarun, wbcomdesigns
 Tags: ads, ad manager, ad rotation, split test, adsense
 Requires at least: 6.9
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 3.2.0
+Stable tag: 3.2.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -17,7 +17,7 @@ WB Ad Manager places ads on your WordPress site and decides who sees them. Creat
 **Key Features:**
 
 * **Ad Rotation & A/B Comparison** - Multiple ads rotate in same placement with weighted priority; side-by-side CTR comparison metabox with "winner" badge (full statistical A/B testing with traffic splitting is in Pro)
-* **5 Ad Types** - Image, Rich Content, HTML/JS Code, Google AdSense, and Email Capture
+* **5 Ad Types** - Image, Rich Content, Ad code, Google AdSense, and Email Capture
 * **16+ Placements** - Header, Footer, Content, Paragraph, Sticky, Popup, Comments, Archive, Shortcode, Widget, BuddyPress, bbPress, Jetonomy
 * **Google AdSense** - Native AdSense support with automatic script management and Auto Ads
 * **Email Capture** - Inline newsletter/subscribe form with customizable colours and optional name field; captured leads are viewable and exportable to CSV from the admin (with per-row delete for GDPR erasure), plus a `wbam_email_captured` hook for forwarding to Mailchimp / ConvertKit / webhooks
@@ -38,7 +38,7 @@ WB Ad Manager places ads on your WordPress site and decides who sees them. Creat
 
 1. **Image Ad** - Banner images with link, alt text, and target options
 2. **Rich Content** - HTML and text content with links, images and formatting
-3. **HTML/JS Code** - Paste ad network code (custom scripts)
+3. **Ad code** - Paste ad network code (custom scripts)
 4. **Google AdSense** - Native integration with auto script management
 5. **Email Capture** - Inline newsletter subscribe form as an ad type
 
@@ -74,7 +74,7 @@ WB Ad Manager places ads on your WordPress site and decides who sees them. Creat
 
 = Turn your site into a revenue engine with WB Ad Manager Pro =
 
-Free gets your ads on the page. [WB Ad Manager Pro](https://wbcomdesigns.com/downloads/wb-ad-manager-pro/) turns your site into an ad marketplace. Let advertisers sign up, pick a package, pay with their own wallet, and manage their own campaigns. You review, approve, and collect the revenue. Everything in the free plugin keeps working, with a full monetization layer added on top.
+Free gets your ads on the page. [WB Ad Manager Pro](https://wbcomdesigns.com/downloads/wb-ad-manager-pro/) turns your site into an ad marketplace. Let advertisers sign up, pick a package, pay from their prepaid balance, and manage their own campaigns. You review, approve, and collect the revenue. Everything in the free plugin keeps working, with a full monetization layer added on top.
 
 **Who Pro is for:**
 
@@ -85,16 +85,16 @@ Free gets your ads on the page. [WB Ad Manager Pro](https://wbcomdesigns.com/dow
 
 **Advertiser Portal:**
 
-Let advertisers sign up, submit ads, track performance, and manage billing themselves. You stay in control with a built-in review queue. Fourteen-tab self-service dashboard covering:
+Let advertisers sign up, submit ads, track performance, and manage billing themselves. You stay in control with a built-in review queue. The self-service dashboard covers:
 
-* Overview, My Ads, Campaigns, Classifieds, Inquiries
-* Favorites, Following, Messages, Link Partnerships
-* Wallet (credit balance and transaction history)
-* Membership plans, Analytics, Share of Voice, Profile
+* Overview, My ads (with their campaigns), Classifieds, Inbox
+* Favorites, Following, Link partnerships
+* Balance (credit balance and transaction history)
+* Membership, Analytics (with share of voice), Profile
 
-**Wallet, Credits, and Payments:**
+**Balance, Credits, and Payments:**
 
-* Prepaid credit wallet for every advertiser with a hold -> deduct -> refund lifecycle (failed ads refund automatically)
+* Prepaid credit balance for every advertiser with a hold -> deduct -> refund lifecycle (failed ads refund automatically)
 * WooCommerce, Stripe, PayPal, and manual top-up integrations
 * Full transaction ledger with audit trail and CSV export
 * CPM, CPC, and flat-rate billing models
@@ -120,7 +120,7 @@ Let advertisers sign up, submit ads, track performance, and manage billing thems
 * CTR and revenue reports with geo and device breakdowns, CSV export
 * A/B testing with statistical significance and traffic splitting
 * Slot inventory view (AdSense-style capacity overview across your whole site)
-* Share of Voice analysis per advertiser
+* Share of voice per advertiser, in Analytics
 
 **Advanced Link Management:**
 
@@ -159,7 +159,7 @@ The plugin works without any outside service. It contacts one only when you set 
 
 = How do I create an ad? =
 
-Go to WB Ad Manager > Add New. Enter a title, select the ad type, add your content, choose placements, and publish.
+Go to Ad Manager > Ads > All Ads > Add New Ad. Enter a title, select the ad type, add your content, choose placements, and publish.
 
 = How do I display an ad using shortcode? =
 
@@ -188,11 +188,11 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 == Screenshots ==
 
 1. All Ads list. Impressions, clicks, placement, and status for every ad at a glance.
-2. Ad editor. Five ad types (Image, Rich Content, HTML/JS Code, Google AdSense, Email Capture) with a weighted-priority slider, session-limit cap, and responsive/fixed sizing.
+2. Ad editor. Five ad types (Image, Rich Content, Ad code, Google AdSense, Email Capture) with a weighted-priority slider, session-limit cap, and responsive/fixed sizing.
 3. Settings page. General, display, performance, geo, AdSense, privacy, and advanced options in one place.
 4. Setup Wizard. Three-step first-run flow that seeds sample ads so you see the plugin in action in under a minute.
 5. Help & Docs, Features tab. Full inventory of what the free plugin ships (5 ad types, 16+ placements, community integrations, A/B comparison, link partnerships, email capture, and more).
-6. Help & Docs, "What's in PRO". Clear breakdown of Pro-only additions (advertiser portal, wallet, campaigns, classifieds marketplace, advanced analytics, link scanner).
+6. Help & Docs, "What's in PRO". Clear breakdown of Pro-only additions (advertiser portal, prepaid balance, campaigns, classifieds marketplace, advanced analytics, link scanner).
 7. Free vs PRO comparison. Row-by-row feature table so you know exactly what you're getting at each tier.
 
 == More from Wbcom Designs ==
@@ -203,6 +203,21 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 * [WB Gamification](https://wbcomdesigns.com/downloads/wordpress-gamification-plugin/) - points, badges and leaderboards for your members.
 
 == Changelog ==
+
+= 3.2.1 - December 2026 =
+
+Ads that cannot go live stay off on every path, and the Ad Manager menu is grouped into seven hubs.
+
+* Improve  - The Ad Manager menu is grouped into seven hubs, each with a tab row for its screens.
+* Improve  - The Settings "On this page" row stays in view and follows the card you are on, and saving a section keeps that card in view.
+* Improve  - The code ad type has one name, "Ad code", in the editor, notices, help and docs.
+* Improve  - Every colour in the plugin's stylesheets comes from the shared colour tokens, so dark mode and theme colour settings reach every screen.
+* Fix      - A rejected, sent-back, cancelled or unpaid ad is never switched on or served, and gives up its slot in rotation.
+* Fix      - Every "Skip setup" link in the setup wizard is remembered and opens the Ads list.
+* Fix      - All Ads, Ad Tags and the ad taxonomy screens keep their header and hub tabs when a plugin hides admin notices.
+* Fix      - Deleting an ad for good also clears its scheduled start and end events.
+* Fix      - Expired rate-limit records are cleared within a day after a traffic burst.
+* Compat   - Aligned with WB Ad Manager Pro 3.2.1. Install both updates together.
 
 = 3.2.0 - December 2026 =
 
