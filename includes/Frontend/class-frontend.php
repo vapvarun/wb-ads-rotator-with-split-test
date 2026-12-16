@@ -69,10 +69,13 @@ class Frontend {
 	 * @since 3.2.0 Split from the previous always-on enqueue_assets().
 	 */
 	public function enqueue_assets() {
-		// frontend.css depends on the palette handle registered on init; a
-		// style registry rebuilt after init must not leave it dangling.
+		// frontend.css depends on handles registered on init; a style registry
+		// rebuilt after init must not leave them dangling, or core drops the sheet.
 		if ( ! wp_style_is( 'wbam-frontend-tokens', 'registered' ) ) {
 			\WBAM\Core\Plugin::get_instance()->register_shared_assets();
+		}
+		if ( ! wp_style_is( 'wbam-lucide', 'registered' ) ) {
+			wbam_register_lucide();
 		}
 
 		$frontend_css_url = wbam_asset_url( 'css/frontend.css' );
