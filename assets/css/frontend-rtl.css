@@ -1208,10 +1208,6 @@
 	animation: wbam-spin 0.8s linear infinite;
 }
 
-@keyframes wbam-spin {
-	to { transform: rotate(-360deg); }
-}
-
 /* Responsive */
 @media screen and (max-width: 480px) {
 	.wbam-ad-email-capture {
@@ -1240,7 +1236,6 @@
 		background: var(--wbam-error-bg-dark, rgba(214, 54, 56, 0.1));
 	}
 }
-
 
 /* ==========================================================================
    Universal ad slot wrapper

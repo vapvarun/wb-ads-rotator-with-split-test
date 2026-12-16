@@ -83,8 +83,9 @@ class Frontend {
 			// No dashicons dependency: asset optimisers often remove dashicons
 			// on the front end, and a missing dependency drops this whole
 			// stylesheet, unstyling every ad (card 10548699993). Ad markup
-			// uses wbam_icon() (Lucide) and needs no icon font.
-			array( 'wbam-frontend-tokens' ),
+			// uses wbam_icon() (Lucide) and needs no icon font. wbam-lucide
+			// also holds the wbam-spin keyframe the loading spinner uses.
+			array( 'wbam-frontend-tokens', 'wbam-lucide' ),
 			WBAM_VERSION
 		);
 		// Load the RTL stylesheet (frontend-rtl.css / frontend-rtl.min.css) on RTL locales.

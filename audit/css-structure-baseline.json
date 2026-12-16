@@ -1,28 +1,5 @@
 {
-    "duplicates": [
-        "|.wbam-ad-preview  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
-        "|.wbam-classified-image  [pro:assets/css/classified.css, pro:assets/css/report-admin.css]",
-        "|.wbam-classified-image img  [pro:assets/css/classified.css, pro:assets/css/report-admin.css]",
-        "|.wbam-classified-preview  [pro:assets/css/classified.css, pro:assets/css/report-admin.css]",
-        "|.wbam-classified-price  [pro:assets/css/classified.css, pro:assets/css/report-admin.css]",
-        "|.wbam-classified-title  [pro:assets/css/backend.css, pro:assets/css/classified.css]",
-        "|.wbam-description  [free:assets/css/admin.css, pro:assets/css/classified.css]",
-        "|.wbam-form-field  [free:assets/css/partnership-admin.css, pro:assets/css/portal.css]",
-        "|.wbam-form-field label  [free:assets/css/partnership-admin.css, pro:assets/css/portal.css]",
-        "|.wbam-form-field select  [free:assets/css/partnership-admin.css, pro:assets/css/portal.css]",
-        "|.wbam-form-field textarea  [free:assets/css/partnership-admin.css, pro:assets/css/portal.css]",
-        "|.wbam-hidden  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
-        "|.wbam-image-preview  [free:assets/css/admin.css, pro:assets/css/portal.css]",
-        "|.wbam-links-grid  [free:assets/css/links-admin.css, free:assets/css/links-frontend.css]",
-        "|.wbam-links-grid .wbam-links-item  [free:assets/css/links-admin.css, free:assets/css/links-frontend.css]",
-        "|.wbam-quick-actions  [pro:assets/css/portal.css, pro:assets/css/report-admin.css]",
-        "|.wbam-spin  [pro:assets/css/classified.css, pro:assets/css/links-pro-admin.css]",
-        "|.wbam-stat-label  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
-        "|.wbam-step-number  [free:assets/css/help-docs.css, pro:assets/css/dashboard/overview.css]",
-        "|.wbam-tab  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
-        "|.wbam-tab.active  [pro:assets/css/backend.css, pro:assets/css/portal.css]",
-        "|.wbam-tab:hover  [pro:assets/css/backend.css, pro:assets/css/portal.css]"
-    ],
+    "duplicates": [],
     "undefined": [
         "free:assets/css/frontend.css reads --wbam-ad-ar",
         "free:assets/css/frontend.css reads --wbam-ad-h",
@@ -36,6 +13,6 @@
         "free:assets/css/partnership-form.css": 2,
         "free:assets/css/upgrade-pro.css": 1,
         "pro:assets/css/backend.css": 14,
-        "pro:assets/css/portal.css": 13
+        "pro:assets/css/portal.css": 12
     }
 }
