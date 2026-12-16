@@ -498,7 +498,7 @@ class Analytics_Rollup {
 			return $out;
 		}
 
-		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared -- every part prepared above.
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.NotPrepared, PluginCheck.Security.DirectDB.UnescapedDBParameter -- every part prepared above.
 		$rows = $wpdb->get_results( implode( ' UNION ALL ', $parts ) . ' ORDER BY created_at DESC, id DESC' );
 		foreach ( (array) $rows as $row ) {
 			$out[ (int) $row->campaign_id ][] = self::event_row( $row );

@@ -1306,7 +1306,7 @@ class Settings {
 	 * @return void
 	 */
 	public function render_location_page() {
-		// phpcs:ignore WordPress.Security.NonceVerification.Missing -- options.php verifies this page's own nonce; PRO's card (hooked below) checks its own $saving-gated fields itself.
+		// phpcs:ignore WordPress.Security.NonceVerification.Missing, WordPress.Security.ValidatedSanitizedInput.InputNotSanitized -- options.php verifies this page's own nonce; PRO's card (hooked below) checks its own $saving-gated fields itself.
 		$saving = isset( $_POST['option_page'] ) && 'wbam_settings_group' === wp_unslash( $_POST['option_page'] ) && isset( $_POST['_wpnonce'] ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wbam_settings_group-options' );
 		?>
 		<form action="options.php" method="post" class="wbam-settings-form">
