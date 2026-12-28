@@ -490,7 +490,7 @@
 					try {
 						response = JSON.parse( xhr.responseText );
 					} catch ( e ) {
-						WBAM.emailCapture.showError( errorEl, errorMsgEl, 'An error occurred. Please try again.' );
+						WBAM.emailCapture.showError( errorEl, errorMsgEl, window.wbamFrontend.error || 'An error occurred. Please try again.' );
 						return;
 					}
 
@@ -517,7 +517,7 @@
 							container.style.display = 'none';
 						}, 5000 );
 					} else {
-						var message = response.data && response.data.message ? response.data.message : 'An error occurred. Please try again.';
+						var message = response.data && response.data.message ? response.data.message : ( window.wbamFrontend.error || 'An error occurred. Please try again.' );
 						WBAM.emailCapture.showError( errorEl, errorMsgEl, message );
 					}
 				};

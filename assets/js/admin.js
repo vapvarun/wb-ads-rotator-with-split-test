@@ -17,7 +17,7 @@
 
 			// Check if wp.media is available.
 			if (typeof wp === 'undefined' || typeof wp.media === 'undefined') {
-				window.wbamToast.error('Media library not loaded. Please refresh the page.');
+				window.wbamToast.error(wbamAdmin.i18n.noMedia || 'Media library not loaded. Please refresh the page.');
 				return;
 			}
 
@@ -222,7 +222,7 @@
 					$btn.html(originalHtml);
 				}, 1500);
 			} catch (err) {
-				window.wbamToast.error('Copy failed. URL: ' + text);
+				window.wbamToast.error((wbamAdmin.i18n.copyFailed || 'Copy failed. URL: %s').replace('%s', text));
 			}
 			$temp.remove();
 		}
