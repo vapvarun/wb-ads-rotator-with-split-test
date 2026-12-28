@@ -216,6 +216,50 @@ class Test_Moderation_Lifecycle_Edges extends Pro_Test_Case {
 		$this->assertSame( 'approved', $manager->get( (int) $submission->id )->status );
 	}
 
+	private function edit_form( int $ad_id ): string {
+		$GLOBALS['wp_styles'] = null; // The editor needs core's own styles.
+		return \WBAM_Pro\Core\Template_Loader::get_template(
+			'portal/ad-form',
+			array(
+				'advertiser' => $this->advertiser,
+				'ad_id'      => $ad_id,
+				'is_edit'    => true,
+			)
+		);
+	}
+
+	public function test_the_edit_form_says_what_saving_does_and_opens_on_the_ads_shape(): void {
+		global $wpdb;
+		$manager    = Ad_Submission_Manager::get_instance();
+		$submission = $this->submit_flat_package_ad( 'Billboard edit ad' );
+		$ad_id      = (int) $submission->ad_id;
+		$this->assertTrue( $manager->approve( (int) $submission->id ) );
+		update_post_meta( $ad_id, '_wbam_is_responsive', '' );
+		update_post_meta( $ad_id, '_wbam_ad_format', 'billboard' );
+		update_post_meta( $ad_id, '_wbam_placements', array( 'content' ) );
+
+		$html = $this->edit_form( $ad_id );
+		$this->assertStringContainsString( 'does not show again until the site owner approves it', $html );
+		$this->assertStringNotContainsString( 'take effect on the live site immediately', $html );
+		$this->assertMatchesRegularExpression( '/name="wbam_ad_shape" value="billboard"\s+checked/', $html );
+
+		$wpdb->update( $wpdb->prefix . 'wbam_packages', array( 'requires_approval' => 0 ), array( 'id' => (int) $submission->package_id ) );
+		wp_cache_flush();
+		$this->assertStringContainsString( 'take effect on the live site immediately', $this->edit_form( $ad_id ) );
+	}
+
+	public function test_the_order_does_not_say_live_while_its_only_ad_is_in_review(): void {
+		$manager    = Ad_Submission_Manager::get_instance();
+		$submission = $this->submit_flat_package_ad( 'Order badge ad' );
+		$ad_id      = (int) $submission->ad_id;
+		$this->assertTrue( $manager->approve( (int) $submission->id ) );
+		$order      = fn() => $manager->ad_states( $this->advertiser, array( get_post( $ad_id ) ) )[ $ad_id ]['order'];
+		$this->assertSame( 'active', $order()['status'] );
+
+		$this->assertTrue( $manager->send_back_to_review( (int) $submission->id, array( 'title' => 'New', 'ad_type' => 'image' ) ) );
+		$this->assertSame( 'pending', $order()['status'] );
+	}
+
 	/**
 	 * Step "Editor Publish on a pending portal ad with a short wallet shows
 	 * 'Post submitted.' while the ad silently stays pending".
