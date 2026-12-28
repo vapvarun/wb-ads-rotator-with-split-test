@@ -240,12 +240,23 @@ class Link {
 	}
 
 	/**
+	 * Whether visitors get the short address, which redirects and counts the click.
+	 *
+	 * @since 3.2.2
+	 *
+	 * @return bool
+	 */
+	public function is_short() {
+		return $this->cloaking_enabled && '' !== (string) $this->slug;
+	}
+
+	/**
 	 * Get the link URL (cloaked or direct based on settings).
 	 *
 	 * @return string
 	 */
 	public function get_url() {
-		if ( $this->cloaking_enabled && $this->slug ) {
+		if ( $this->is_short() ) {
 			return home_url( '/' . $this->get_cloak_prefix() . '/' . $this->slug );
 		}
 		return $this->get_destination_url();
