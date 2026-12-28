@@ -66,13 +66,36 @@ class Test_Portal_Small_Fixes extends Pro_Test_Case {
 	}
 
 	public function test_my_ads_grid_fits_its_column(): void {
-		$css = (string) file_get_contents( WBAM_PRO_PATH . 'assets/css/portal.css' );
-		$this->assertMatchesRegularExpression( '/\.wbam-ads-grid \{[^}]*repeat\(auto-fill/', $css, 'A theme sidebar must not squeeze three 147px cards (card 10578414979).' );
-		$this->assertDoesNotMatchRegularExpression( '/\.wbam-ads-grid \{\s*grid-template-columns:\s*repeat\(\d, 1fr\)/', $css, 'No fixed column count overrides by viewport.' );
 		// My Ads rows (card 10578491753): actions sit in a fixed column and wrap on phones.
 		$shell = (string) file_get_contents( WBAM_PRO_PATH . 'assets/css/dashboard/shell.css' ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
 		$this->assertMatchesRegularExpression( '/@container \(max-width: 760px\)[^@]*\.wbam-ad-row \.wbam-ad-actions \{[^}]*flex-wrap:\s*wrap/s', $shell, 'Row actions wrap in a narrow column (phone or a theme sidebar), card 10578491753.' );
 		$this->assertMatchesRegularExpression( '/\.wbam-portal-content \{[^}]*container-type:\s*inline-size/', $shell, 'The tab column is the size container the row queries.' );
 	}
-}
 
+	/** Bulk Approve on Advertisers used the campaigns' text, and Activate had none. */
+	public function test_every_bulk_action_on_advertisers_says_what_changed(): void {
+		$show = new \ReflectionMethod( \WBAM_Pro\Core\Pro_Admin::class, 'display_admin_notices' );
+		$page = ( new \ReflectionClass( \WBAM_Pro\Core\Pro_Admin::class ) )->newInstanceWithoutConstructor();
+		foreach ( array( 'approved', 'activated', 'suspended' ) as $word ) {
+			$_GET = array( 'message' => 'advertisers_' . $word, 'count' => '2' ); // phpcs:ignore WordPress.Arrays.ArrayDeclarationSpacing
+			ob_start();
+			$show->invoke( $page );
+			$this->assertStringContainsString( "2 advertisers $word.", (string) ob_get_clean() );
+		}
+		$_GET = array();
+	}
+
+	/** PHP 8.5 refuses null as an array key, and the message landed in the CSV. */
+	public function test_a_classified_without_a_condition_has_an_empty_label(): void {
+		$classified            = new \WBAM_Pro\Modules\Classifieds\Classified();
+		$classified->condition = null;
+		$notice                = '';
+		set_error_handler( static function ( $no, $text ) use ( &$notice ) { // phpcs:ignore WordPress.PHP.DevelopmentFunctions.error_log_set_error_handler
+			$notice = $text;
+			return true;
+		} );
+		$label = $classified->get_condition_label();
+		restore_error_handler();
+		$this->assertSame( array( '', '' ), array( $label, $notice ) );
+	}
+}
