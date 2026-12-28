@@ -599,9 +599,14 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 	border-color: var(--wbam-accent);
 }
 
-.wbam-admin-btn--primary:hover {
-	background:   var(--wbam-accent-hover);
-	border-color: var(--wbam-accent-hover);
+/* The text colour is named again: on a link, WordPress's a:hover colour would hide the label. */
+.wbam-admin-btn--primary:hover,
+.wbam-admin-btn--primary:focus,
+.wbam-admin-btn--primary:active {
+	color:           var(--wbam-accent-fg);
+	background:      var(--wbam-accent-hover);
+	border-color:    var(--wbam-accent-hover);
+	text-decoration: none;
 }
 
 .wbam-admin-btn--danger {

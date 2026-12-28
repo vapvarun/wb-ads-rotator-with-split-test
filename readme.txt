@@ -214,6 +214,7 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 * Fix      - `[wbam_links category="..."]` takes the category's slug as well as its ID, and an unknown category lists nothing.
 * Fix      - "Max views per visitor per day" holds on pages saved by a cache plugin, and a saved page no longer carries one visitor's counts.
 * Fix      - A picture of an unusual size shows its real size beside each placement, with the way to use it there.
+* Fix      - The label on primary admin buttons stays readable on hover and focus.
 * Security - Every AI ability now needs the administrator capability, like the plugin's screens.
 * Compat   - Aligned with WB Ad Manager Pro 3.2.2. Install both updates together.
 
