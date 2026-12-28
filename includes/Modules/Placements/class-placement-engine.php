@@ -985,7 +985,7 @@ class Placement_Engine {
 			// say so on the ad itself (card 10578437010).
 			if ( get_post_meta( $ad_id, '_wbam_sample_ad', true ) && current_user_can( 'edit_posts' ) ) {
 				$show_label = true;
-				$label_text = __( 'Sample ad · only you can see this', 'wb-ads-rotator-with-split-test' );
+				$label_text = __( 'Sample ad · visitors do not see this', 'wb-ads-rotator-with-split-test' );
 			}
 			if ( $show_label && '' !== $label_text ) {
 				$label_html = sprintf(

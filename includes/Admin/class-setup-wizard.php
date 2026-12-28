@@ -924,7 +924,7 @@ class Setup_Wizard {
 					'url'         => home_url( '/' ),
 					'icon'        => 'external-link',
 					'title'       => __( 'View your site', 'wb-ads-rotator-with-split-test' ),
-					'description' => __( 'See where the sample ads show. Only you can see them.', 'wb-ads-rotator-with-split-test' ),
+					'description' => __( 'See where the sample ads show. Visitors do not see them.', 'wb-ads-rotator-with-split-test' ),
 				),
 				'view_ads'  => array(
 					'url'         => admin_url( 'edit.php?post_type=wbam-ad' ),
