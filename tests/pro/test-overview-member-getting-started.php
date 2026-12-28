@@ -89,4 +89,18 @@ class Test_Overview_Member_Getting_Started extends Pro_Test_Case {
 			'An approved display-ad advertiser gets the advertiser onboarding branch, not the member one.'
 		);
 	}
+
+	/** Ads only, waiting for approval: a line on what comes next, not an empty panel. */
+	public function test_advertiser_waiting_for_approval_sees_a_line_not_an_empty_panel(): void {
+		$this->snapshot_options( array( 'wbam_pro_settings', 'wbam_page_advertiser_dashboard', 'wbam_page_classifieds' ) );
+		\WBAM_Pro\Core\Site_Mode::apply( \WBAM_Pro\Core\Site_Mode::PAID );
+		$user       = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		$advertiser = Advertiser_Manager::get_instance()->get_or_create( $user );
+		Advertiser_Manager::get_instance()->update_status( (int) $advertiser->id, 'pending' );
+
+		$html = $this->render_overview( Advertiser_Manager::get_instance()->get( (int) $advertiser->id ) );
+
+		$this->assertStringContainsString( 'once your account is approved', wp_strip_all_tags( $html ) );
+		$this->assertStringNotContainsString( 'wbam-metric-row', $html );
+	}
 }
