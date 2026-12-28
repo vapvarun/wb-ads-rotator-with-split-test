@@ -453,6 +453,13 @@ body.edit-tags-php.taxonomy-wbam-classified-loc #wpbody-content > .wrap {
 	padding-inline: var(--wbam-space-3);
 }
 
+/* A sortable heading is padded on its link (below), so not twice: the double
+   padding cut "Clicks" and "Status" short on a 1280px screen. */
+.wp-list-table.wbam-admin-table th.sortable,
+.wp-list-table.wbam-admin-table th.sorted {
+	padding-inline: 0;
+}
+
 /* Rows hold a hidden row-actions line under the title; WordPress's own
    8px block padding keeps a one-line row compact (card 10578792825 B11). */
 .wp-list-table.wbam-admin-table td {
