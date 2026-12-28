@@ -285,6 +285,7 @@ inventory in `audit/manifest.json`.
 | `wbam_count_visitor_views` | `bool $counts`, `int $ad_id` | Filters whether visitor views of an ad are counted. Return true when a cap outside the ad's own daily limit reads get_ad_views() for this ad. |
 | `wbam_currency_code` | `string $currency` | Filter the site's currency code. |
 | `wbam_currency_symbol` | `string $symbol`, `string $currency` | Filter the currency symbol. |
+| `wbam_describe` | `array<string, mixed> $about` | Filter what describe answers. Pro adds its version, licence and what it does. |
 | `wbam_detected_device` | `string $device`, `string $user_agent` | Filter the detected device type. |
 | `wbam_email_capture_cookie_days` | `int $days`, `int $ad_id` | Filter how many days a dismissed email sign-up ad stays hidden. Plug and play (owner decision): no Settings UI field any more. This ad's already-stored `cookie_days` is this filter's default, so nothing changes silently. |
 | `wbam_email_capture_success_message` | `string $success_message`, `string $email`, `int $ad_id` | Filter the success message for email capture. |
@@ -353,19 +354,25 @@ inventory in `audit/manifest.json`.
 | `wbam_priority_hint` | `array{others:int,template?:string,fixed?:string} $hint`, `int $post_id` | Filter the editor's priority hint. Pro explains that a paid ad's share comes from its campaign's rotation, not Priority. |
 | `wbam_purge_page_cache` | `bool $purge` | Filter whether a serving change purges the site's page cache. Return false on a busy site that prefers its cache's own expiry. |
 | `wbam_rotation_pick` | `int\|null $pick`, `int[] $pool`, `string $placement_id`, `int $tier` | Choose the winner from a pool of same-tier ads. Return an ID from the pool, or null for the default priority-weighted draw. |
+| `wbam_run_setup` | `array{changes: string[], kept: string[]}\|\WP_Error $done`, `array<string, mixed> $input`, `bool $dry_run` | Do an add-on's part of setup. |
 | `wbam_sample_ad_link` | `string $url` | Where a sample ad links. Empty (the default) means no link; Pro returns its Advertise page when one is published. |
 | `wbam_sample_content_card_owned` | `bool $owned` | Whether an add-on renders the Sample content card instead. |
 | `wbam_send_partnership_accepted_notification` | `bool $send`, `Partnership $partnership` | Filter whether the requester's "accepted" notification email sends. |
 | `wbam_send_partnership_admin_notification` | `bool $send`, `Partnership $partnership` | Filter whether the admin new-inquiry notification email sends. |
 | `wbam_send_partnership_rejected_notification` | `bool $send`, `Partnership $partnership` | Filter whether the requester's "rejected" notification email sends. |
+| `wbam_settings_rows` | `array<string, array<string, mixed>> $rows` | Filter the settings the abilities can read and change. A row holds label, description, section (slug on the Settings screen), type (boolean, integer, number, string or array), value, default and group; and when needed choices (value => label), min, max, format and secret. |
 | `wbam_settings_section_aliases` | `array<string,string> $aliases` | Filter the old section slug -> current section slug map. Old section slugs (pre-3.2.0 layout, or PRO's retired horizontal tabs) that now render somewhere else - merged into another section's body (License) or simply renamed (Ad Display, Geolocation, Advertising). Map those here so both the nav highlight and the body agree on which section is "current". |
+| `wbam_settings_section_labels` | `array<string, string> $labels` | Filter the section names. Pro names its own here, because its admin screens, which add them to the menu, do not load for a REST request. |
 | `wbam_settings_sections` | `array<string,array{label:string,render:callable}> $sections` | Filter the sidebar sections on the one Settings screen. |
+| `wbam_setup_choices` | `array<string, array<string, mixed>> $choices` | Filter the choices run-setup takes. Pro adds the ones its wizard asks. |
+| `wbam_setup_steps` | `array<int, array<string, mixed>> $steps` | Filter the setup steps. Pro adds site mode, payments and accounts. |
 | `wbam_setup_wizard_next_steps` | `array $next_steps` | Filter the next steps shown on the ready screen. |
 | `wbam_setup_wizard_sample_ads` | `array $sample_ads`, `array $ads_to_create` | Filter the sample ads definitions. Allows developers to modify, add, or remove sample ad configurations. |
 | `wbam_setup_wizard_sample_options` | `array $options` | Filter available sample ad options in setup wizard. |
 | `wbam_setup_wizard_steps` | `array $steps` | Filter the setup wizard steps. Allows developers to add, remove, or modify wizard steps. |
 | `wbam_should_display_ad` | `bool $should_display`, `int $ad_id` | Filter the final should-display decision for an ad, after the built-in schedule, targeting and frequency checks have all passed. |
 | `wbam_show_ad_label` | `bool $show`, `int $ad_id`, `string $ad_type` | Whether this ad carries the disclosure label. The site's own signup form is not an advertisement, so Email Capture ads go without it unless this filter says otherwise. |
+| `wbam_site_overview` | `array<string, int> $counts` | Filter the totals in get-site-overview. Pro adds its own. |
 | `wbam_skip_content_injection` | `bool $skip`, `string $content` | Filter whether to skip in-content ad injection (before/after content and after-paragraph) on the current page. Application pages - an account dashboard, a posting form, a message thread - render their UI through the_content, and ads injected there land inside forms. |
 | `wbam_uninstall_data_items` | `string[] $items` | Filter the list of data 'Delete Data on Uninstall' removes. |
 | `wbam_visitor_ip` | `string $ip`, `string $remote_addr` | Filter the visitor IP, for a proxy this plugin does not trust on its own (a load balancer with a public address, a CDN other than Cloudflare). Return a valid IP; anything else falls back to the address worked out above. |

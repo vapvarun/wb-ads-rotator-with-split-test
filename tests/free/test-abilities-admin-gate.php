@@ -15,7 +15,7 @@ use WBAM\Core\Abilities;
  */
 class Test_Abilities_Admin_Gate extends \WP_UnitTestCase {
 
-	const NAMES = array( 'list-ads', 'get-ad', 'create-ad', 'update-ad', 'delete-ad', 'serve-ad', 'list-placements', 'list-ad-types', 'get-analytics-overview', 'get-ad-stats', 'list-links', 'create-link', 'update-link', 'delete-link', 'get-link-stats' );
+	const NAMES = array( 'list-ads', 'get-ad', 'create-ad', 'update-ad', 'delete-ad', 'serve-ad', 'list-placements', 'list-ad-types', 'get-analytics-overview', 'get-ad-stats', 'list-links', 'create-link', 'update-link', 'delete-link', 'get-link-stats', 'describe', 'get-settings', 'update-settings', 'get-setup-state', 'run-setup', 'get-site-overview' );
 
 	public function set_up(): void {
 		parent::set_up();
@@ -52,6 +52,8 @@ class Test_Abilities_Admin_Gate extends \WP_UnitTestCase {
 				$expected = Abilities::OVERWRITES;
 			} elseif ( 0 === strpos( $name, 'delete-' ) ) {
 				$expected = Abilities::REMOVES;
+			} elseif ( 'run-setup' === $name ) {
+				$expected = Abilities::SWITCHES;
 			}
 			$this->assertEqualsCanonicalizing( $expected, $this->ability( $name )->get_meta()['annotations'], $name );
 			$this->assertCount( 4, $this->ability( $name )->get_meta()['annotations'], $name );

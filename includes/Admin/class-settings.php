@@ -612,6 +612,168 @@ class Settings {
 	}
 
 	/**
+	 * The form's fields as data, for Settings_Registry: the same labels, help and choices the screen shows.
+	 *
+	 * @since 3.2.2
+	 * @return array<string, array<string, mixed>> Setting ID => row.
+	 */
+	public function field_rows() {
+		global $wp_settings_fields;
+		require_once ABSPATH . 'wp-admin/includes/template.php';
+		if ( empty( $wp_settings_fields['wbam-settings']['wbam_general'] ) ) {
+			// Not an admin page: admin_init has not registered the fields.
+			if ( ! defined( 'WBAM_PRO_VERSION' ) ) {
+				$this->register_feature_settings();
+			}
+			$this->register_general_settings();
+		}
+
+		$types    = array(
+			'render_checkbox_field'   => 'boolean',
+			'render_module_field'     => 'boolean',
+			'render_number_field'     => 'integer',
+			'render_post_types_field' => 'array',
+		);
+		$screens  = array(
+			'wbam_features' => 'general',
+			'wbam_geo'      => 'location',
+			'wbam_privacy'  => 'privacy',
+			'wbam_advanced' => 'privacy',
+			'wbam_links'    => 'links',
+		);
+		$settings = $this->get_settings();
+		$rows     = array();
+
+		foreach ( $wp_settings_fields['wbam-settings'] as $card => $fields ) {
+			foreach ( $fields as $id => $field ) {
+				// Pro's cards on this page bring their own rows.
+				if ( ! is_array( $field['callback'] ) || ! $field['callback'][0] instanceof self ) {
+					continue;
+				}
+				$args = $field['args'];
+				$type = $types[ $field['callback'][1] ] ?? 'string';
+				$row  = array(
+					'label'       => $field['title'],
+					'description' => (string) ( $args['description'] ?? '' ),
+					'section'     => $screens[ $card ] ?? 'ads-display',
+					'group'       => 'free',
+					'type'        => $type,
+					'value'       => $settings[ $id ] ?? $this->defaults[ $id ] ?? $args['default'] ?? '',
+					'default'     => $this->defaults[ $id ] ?? false,
+					'choices'     => $args['options'] ?? array(),
+					'secret'      => 'password' === ( $args['type'] ?? '' ),
+				);
+				if ( 'render_module_field' === $field['callback'][1] ) {
+					$row['value']   = \WBAM\Core\Settings_Helper::is_module_enabled( $args['id'] );
+					$row['default'] = (bool) \WBAM\Core\Settings_Helper::module_defaults()[ $args['id'] ];
+				} elseif ( 'geo_primary_provider' === $id ) {
+					$row['choices'] = wp_list_pluck( $this->geo_providers( (string) $row['value'] ), 'name' );
+				} elseif ( 'disable_on_post_types' === $id ) {
+					$row['choices'] = array_diff_key( wp_list_pluck( get_post_types( array( 'public' => true ), 'objects' ), 'label' ), array( 'wbam-ad' => 0 ) );
+				}
+				if ( 'integer' === $type ) {
+					$row['min'] = 0;
+				}
+				$rows[ $id ] = $row;
+			}
+		}
+
+		// The Placements card draws these itself (Placement_Settings).
+		$own   = array(
+			'section' => 'ads-display',
+			'group'   => 'free',
+		);
+		$slots = array();
+		foreach ( \WBAM\Modules\Placements\Placement_Engine::get_instance()->get_placements_grouped() as $placements ) {
+			foreach ( $placements as $id => $placement ) {
+				if ( $placement->show_in_selector() ) {
+					$slots[ $id ] = $placement->get_name();
+				}
+			}
+		}
+		$rows += array(
+			'enabled_placements'  => $own + array(
+				'label'       => __( 'Placements', 'wb-ads-rotator-with-split-test' ),
+				'description' => __( 'The placements this site uses. An empty list means every placement.', 'wb-ads-rotator-with-split-test' ),
+				'type'        => 'array',
+				'value'       => array_values( (array) $settings['enabled_placements'] ),
+				'default'     => array(),
+				'choices'     => $slots + array( \WBAM\Core\Settings_Helper::GATE_NONE => __( 'None', 'wb-ads-rotator-with-split-test' ) ),
+			),
+			'between_posts_every' => $own + array(
+				'label'       => __( 'Between posts: show an ad after every N posts', 'wb-ads-rotator-with-split-test' ),
+				'description' => '',
+				'type'        => 'integer',
+				'value'       => (int) $settings['between_posts_every'],
+				'default'     => $this->defaults['between_posts_every'],
+				'min'         => 1,
+				'max'         => 20,
+			),
+			'between_posts_max'   => $own + array(
+				'label'       => __( 'Between posts: most ads on one page', 'wb-ads-rotator-with-split-test' ),
+				'description' => '',
+				'type'        => 'integer',
+				'value'       => (int) $settings['between_posts_max'],
+				'default'     => $this->defaults['between_posts_max'],
+				'min'         => 1,
+				'max'         => \WBAM\Modules\Placements\Between_Posts_Placement::MAX_PER_PAGE,
+			),
+		);
+		foreach ( $rows as $id => $row ) {
+			settype( $rows[ $id ]['value'], $row['type'] );
+		}
+		return $rows;
+	}
+
+	/**
+	 * Save fields from field_rows(), through the form's own sanitizer.
+	 *
+	 * @since 3.2.2
+	 * @param array<string, mixed> $values  Setting ID => checked value.
+	 * @param bool                 $dry_run Only say what would be stored.
+	 * @return array<string, mixed>|\WP_Error Setting ID => stored value.
+	 */
+	public function save_field_rows( array $values, $dry_run ) {
+		$input = $values;
+		if ( isset( $input['module_links'] ) ) {
+			$input['modules'] = array( 'links' => $input['module_links'] );
+			unset( $input['module_links'] );
+		}
+		$heard  = count( get_settings_errors( 'wbam_messages' ) );
+		$clean  = $this->sanitize_settings( $input );
+		$stored = array();
+		foreach ( $values as $id => $value ) {
+			$stored[ $id ] = 'module_links' === $id ? $clean['modules']['links'] : $clean[ $id ];
+			// A switch the sanitizer would not turn on (Auto ads without a Publisher ID).
+			if ( true === $value && ! $stored[ $id ] ) {
+				$why = array_slice( wp_list_pluck( get_settings_errors( 'wbam_messages' ), 'message' ), $heard );
+				return new \WP_Error( 'wbam_setting_refused', implode( ' ', $why ), array( 'status' => 400 ) );
+			}
+		}
+		if ( ! $dry_run ) {
+			update_option( self::OPTION_NAME, $clean );
+		}
+		return $stored;
+	}
+
+	/**
+	 * The sections of the Settings screen, by slug.
+	 *
+	 * @since 3.2.2
+	 * @return array<string, string> Section slug => label.
+	 */
+	public function section_labels() {
+		/**
+		 * Filter the section names. Pro names its own here, because its admin
+		 * screens, which add them to the menu, do not load for a REST request.
+		 *
+		 * @since 3.2.2
+		 * @param array<string, string> $labels Section slug => label.
+		 */
+		return (array) apply_filters( 'wbam_settings_section_labels', wp_list_pluck( $this->get_sections(), 'label' ) );
+	}
+
+	/**
 	 * Get single setting.
 	 *
 	 * @param string $key     Setting key.
@@ -634,6 +796,9 @@ class Settings {
 	 */
 	public function sanitize_settings( $input ) {
 		$input = is_array( $input ) ? $input : array();
+
+		// add_settings_error() lives in an admin file a REST request does not load.
+		require_once ABSPATH . 'wp-admin/includes/template.php';
 
 		// Field contract. A checkbox the admin cleared posts nothing, which
 		// looks exactly like a key this write never meant to touch. The form
@@ -1628,9 +1793,32 @@ class Settings {
 	 * @param array $args Field arguments.
 	 */
 	public function render_geo_provider_field( $args ) {
-		$id    = $args['id'];
-		$value = $this->get( $id, '' );
+		$id        = $args['id'];
+		$value     = $this->get( $id, '' );
+		$providers = $this->geo_providers( $value );
 
+		$this->render_field_contract( $id );
+		?>
+		<fieldset class="wbam-geo-provider-picker">
+			<?php foreach ( $providers as $key => $provider ) : ?>
+				<label class="wbam-geo-provider-option">
+					<input type="radio" class="wbam-geo-provider-radio" name="<?php echo esc_attr( self::OPTION_NAME . '[' . $id . ']' ); ?>" value="<?php echo esc_attr( $key ); ?>" <?php checked( $value, $key ); ?> />
+					<strong><?php echo esc_html( $provider['name'] ); ?></strong>
+					<span class="description"><?php echo esc_html( $provider['note'] ); ?></span>
+				</label>
+			<?php endforeach; ?>
+		</fieldset>
+		<?php
+	}
+
+	/**
+	 * The location services on offer, plus the older one a site still uses.
+	 *
+	 * @since 3.2.2
+	 * @param string $value Provider in use.
+	 * @return array<string, array{name: string, note: string}>
+	 */
+	private function geo_providers( $value ) {
 		$providers = array(
 			'maxmind' => array(
 				'name' => __( 'MaxMind database (local file)', 'wb-ads-rotator-with-split-test' ),
@@ -1651,18 +1839,7 @@ class Settings {
 			);
 		}
 
-		$this->render_field_contract( $id );
-		?>
-		<fieldset class="wbam-geo-provider-picker">
-			<?php foreach ( $providers as $key => $provider ) : ?>
-				<label class="wbam-geo-provider-option">
-					<input type="radio" class="wbam-geo-provider-radio" name="<?php echo esc_attr( self::OPTION_NAME . '[' . $id . ']' ); ?>" value="<?php echo esc_attr( $key ); ?>" <?php checked( $value, $key ); ?> />
-					<strong><?php echo esc_html( $provider['name'] ); ?></strong>
-					<span class="description"><?php echo esc_html( $provider['note'] ); ?></span>
-				</label>
-			<?php endforeach; ?>
-		</fieldset>
-		<?php
+		return $providers;
 	}
 
 	/**

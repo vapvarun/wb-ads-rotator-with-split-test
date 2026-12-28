@@ -9,6 +9,7 @@ On WordPress 6.9 and later (where the Abilities API is available), WB Ad Manager
 | `wbam-ads` | Ad Management |
 | `wbam-analytics` | Ad Analytics |
 | `wbam-links` | Link Management |
+| `wbam-site` | Settings and setup |
 
 ## Abilities
 
@@ -20,6 +21,14 @@ The abilities cover the same operations as the REST API, each with an input and 
 | Serving | `wbam/serve-ad`, `wbam/list-placements`, `wbam/list-ad-types` |
 | Analytics | `wbam/get-analytics-overview`, `wbam/get-ad-stats` |
 | Links | `wbam/list-links`, `wbam/create-link`, `wbam/update-link`, `wbam/delete-link`, `wbam/get-link-stats` |
+| Settings and setup | `wbam/describe`, `wbam/get-settings`, `wbam/update-settings`, `wbam/get-setup-state`, `wbam/run-setup`, `wbam/get-site-overview` |
+
+### Settings and setup
+
+- `wbam/get-settings` lists every setting on the Settings screen with its value, its choices and a link to the screen. Keys are shown as set or not set, never in full. `search` and `section` narrow the list.
+- `wbam/update-settings` takes `settings` as `{ "id": value }`. If one value is wrong, nothing is saved. `dry_run: true` shows what would change. The answer lists each change with its old value, so it can be put back.
+- `wbam/run-setup` finishes the setup steps and never replaces a choice you already made. It takes `dry_run` too.
+- WB Ad Manager Pro adds its own settings, modules and setup steps to these same abilities.
 
 ## Who can run them, and how
 
@@ -30,7 +39,7 @@ Abilities are the site owner's surface. Every one needs the `manage_options` cap
 | Read | `readonly`, `idempotent` | `GET`, input in the query string as `input[key]=value` |
 | Create | none | `POST`, input in a JSON body as `{"input": {...}}` |
 | Update | `destructive` (it replaces the saved values) | `POST` |
-| Switch (Pro only) | `idempotent` | `POST` |
+| Switch, and `wbam/run-setup` | `idempotent` | `POST` |
 | Delete | `destructive`, `idempotent` | `DELETE`, input in the query string |
 
 - An ability that moves money, deletes something or sends an email needs `confirm: true`. Without it nothing happens and the call returns a 400 error. In this plugin that is `wbam/delete-ad` and `wbam/delete-link`.

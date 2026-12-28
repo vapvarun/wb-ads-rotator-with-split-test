@@ -116,7 +116,7 @@ class Abilities {
 			$schema['required']    = array_merge( $schema['required'] ?? array(), array( 'confirm' ) );
 		}
 
-		$schema['properties'] = $properties;
+		$schema['properties'] = $properties ? $properties : new \ArrayObject(); // {} in JSON, not [].
 		if ( empty( $schema['required'] ) ) {
 			$schema['default'] = array(); // A call with no input works.
 		}
@@ -195,6 +195,14 @@ class Abilities {
 				'description' => __( 'Manage tracked affiliate and partnership links', 'wb-ads-rotator-with-split-test' ),
 			)
 		);
+
+		wp_register_ability_category(
+			'wbam-site',
+			array(
+				'label'       => __( 'Ad Manager setup', 'wb-ads-rotator-with-split-test' ),
+				'description' => __( 'Read and change the settings, finish setup and see site totals', 'wb-ads-rotator-with-split-test' ),
+			)
+		);
 	}
 
 	/**
@@ -213,6 +221,7 @@ class Abilities {
 		$this->register_ad_abilities();
 		$this->register_analytics_abilities();
 		$this->register_link_abilities();
+		Site_Abilities::register();
 	}
 
 	// -------------------------------------------------------------------------
