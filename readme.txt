@@ -4,7 +4,7 @@ Tags: ads, ad manager, ad rotation, split test, adsense
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 3.2.1
+Stable tag: 3.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -203,6 +203,10 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 * [WB Gamification](https://wbcomdesigns.com/downloads/wordpress-gamification-plugin/) - points, badges and leaderboards for your members.
 
 == Changelog ==
+
+= 3.2.2 - January 2027 =
+
+* Compat   - Aligned with WB Ad Manager Pro 3.2.2. Install both updates together.
 
 = 3.2.1 - December 2026 =
 
