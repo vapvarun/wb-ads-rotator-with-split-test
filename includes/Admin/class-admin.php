@@ -3187,6 +3187,7 @@ CSS;
 			'adShape'         => __( 'a %1$s (%2$s)', 'wb-ads-rotator-with-split-test' ),
 			/* translators: %s: width x height */
 			'adSize'          => __( '%s in size', 'wb-ads-rotator-with-split-test' ),
+			'customWayOut'    => __( 'To use it here, choose Responsive or a listed size under Sizing.', 'wb-ads-rotator-with-split-test' ),
 		);
 	}
 

@@ -157,10 +157,11 @@ jQuery(function($) {
 				mine = labels[ shape ] || shape;
 			}
 		} );
-		var dims = wbamFormatData.formats[ state.format ] || { w: state.width, h: state.height };
-		var size = dims.w + 'x' + dims.h;
-		var ad   = mine ? i18n.adShape.replace( '%1$s', mine ).replace( '%2$s', size ) : i18n.adSize.replace( '%s', size );
-		return i18n.acceptsShapes.replace( '%1$s', takes.join( ', ' ) ).replace( '%2$s', ad );
+		var custom = 'custom' === state.format; // The list holds it as 0x0: the typed size is the real one.
+		var dims   = custom ? { w: state.width, h: state.height } : ( wbamFormatData.formats[ state.format ] || { w: 0, h: 0 } );
+		var size   = dims.w + 'x' + dims.h;
+		var ad     = mine ? i18n.adShape.replace( '%1$s', mine ).replace( '%2$s', size ) : i18n.adSize.replace( '%s', size );
+		return i18n.acceptsShapes.replace( '%1$s', takes.join( ', ' ) ).replace( '%2$s', ad ) + ( custom ? ' ' + i18n.customWayOut : '' );
 	}
 
 	function refreshPlacementAvailability() {
