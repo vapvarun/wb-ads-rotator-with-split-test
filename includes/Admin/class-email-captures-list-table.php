@@ -232,6 +232,10 @@ class Email_Captures_List_Table extends \WP_List_Table {
 	 * @return void
 	 */
 	public function no_items() {
+		if ( List_Empty_States::maybe_render_filtered( array( 's', 'capture_ad' ) ) ) {
+			return;
+		}
+
 		echo wp_kses_post(
 			UX::empty_state(
 				array(

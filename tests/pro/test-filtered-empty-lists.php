@@ -32,7 +32,7 @@ class Test_Filtered_Empty_Lists extends Pro_Test_Case {
 	}
 
 	public function tear_down(): void {
-		unset( $_GET['s'], $_GET['status'], $_GET['category'], $_GET['listing_type'] );
+		$_GET = array();
 		if ( null === $this->original_request_uri ) {
 			unset( $_SERVER['REQUEST_URI'] );
 		} else {
@@ -84,5 +84,46 @@ class Test_Filtered_Empty_Lists extends Pro_Test_Case {
 		$this->assertStringNotContainsString( 'No advertisers yet', $html );
 
 		set_current_screen( 'front' );
+	}
+
+	/**
+	 * Every filter counts, on every list: "none yet" only when nothing is filtered.
+	 *
+	 * @dataProvider filtered_lists
+	 */
+	public function test_a_filter_without_a_match_never_says_none_yet( string $table, string $arg, string $value, string $none_yet ): void {
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		set_current_screen( 'wbam-ad_page_wbam-lists' );
+		$class  = '\\WBAM_Pro\\Admin\\' . $table;
+		$render = static function () use ( $class ) {
+			ob_start();
+			( new $class() )->no_items();
+			return (string) ob_get_clean();
+		};
+
+		$this->assertStringContainsString( $none_yet, $render() );
+
+		$_GET[ $arg ]           = $value;
+		$_SERVER['REQUEST_URI'] = '/wp-admin/admin.php?page=wbam-lists&' . $arg . '=' . $value;
+		$html                   = $render();
+		set_current_screen( 'front' );
+
+		$this->assertStringNotContainsString( $none_yet, $html );
+		$this->assertStringContainsString( 'Clear filters', $html );
+		$this->assertStringNotContainsString( $arg . '=', $html, 'Clear filters drops the filter.' );
+	}
+
+	public function filtered_lists(): array {
+		return array(
+			'campaigns by package'   => array( 'Campaigns_List_Table', 'package_id', '99', 'No campaigns yet' ),
+			'campaigns by end date'  => array( 'Campaigns_List_Table', 'end_to', '2020-01-01', 'No campaigns yet' ),
+			'submissions by package' => array( 'Ad_Submissions_List_Table', 'package_id', '99', 'No ad submissions yet' ),
+			'classifieds by place'   => array( 'Classifieds_List_Table', 'location', '99', 'yet' ),
+			'transactions by type'   => array( 'Transactions_List_Table', 'entry_type', 'refund', 'No transactions yet' ),
+			'audit log by person'    => array( 'Audit_Log_List_Table', 'user_id', '99', 'No audit log entries yet' ),
+			'reviews by status'      => array( 'Reviews_List_Table', 'status', 'rejected', 'No reviews yet' ),
+			'inquiries of one'       => array( 'Inquiries_List_Table', 'advertiser_id', '99', 'No inquiries yet' ),
+			'reports by reason'      => array( 'Reports_List_Table', 'reason', 'spam', 'No flagged' ),
+		);
 	}
 }

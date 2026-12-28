@@ -505,7 +505,9 @@ class Links_List_Table extends \WP_List_Table {
 	 */
 	public function no_items() {
 		if ( class_exists( '\\WBAM\\Admin\\List_Empty_States' ) ) {
-			\WBAM\Admin\List_Empty_States::render_links_empty_state();
+			if ( ! \WBAM\Admin\List_Empty_States::maybe_render_filtered( array( 's', 'status', 'link_type', 'category_id' ) ) ) {
+				\WBAM\Admin\List_Empty_States::render_links_empty_state();
+			}
 			return;
 		}
 
