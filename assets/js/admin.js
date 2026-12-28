@@ -237,8 +237,8 @@
  * The markup always asked for Select2, which neither plugin ships, so the
  * pickers rendered as bare Ctrl-click lists. This keeps the original select
  * as the form field (same POST shape) and drives it from a filterable
- * checkbox list. A select with data-rest (wp/v2/pages, wp/v2/categories,
- * wp/v2/tags) also searches the REST API, so a site with thousands of pages
+ * checkbox list. A select with data-rest (wp/v2/pages, wp/v2/search,
+ * wp/v2/categories, wp/v2/tags) also searches the REST API, so a site with thousands of pages
  * or tags only renders a first page.
  */
 (function($) {
@@ -321,8 +321,8 @@
 					headers: { 'X-WP-Nonce': cfg.restNonce }
 				}).done(function(items) {
 					$.each(items || [], function(_, item) {
-						// Posts carry title.rendered, terms carry name.
-						var raw = item.title && item.title.rendered ? item.title.rendered : item.name;
+						// Posts carry title.rendered, search results a plain title, terms carry name.
+						var raw = item.title ? ('string' === typeof item.title ? item.title : item.title.rendered) : item.name;
 						var title = raw ? $('<div>').html(raw).text() : '#' + item.id;
 						addChoice($list, $select, String(item.id), title, false);
 					});

@@ -6,7 +6,7 @@ Each ad has boxes that control where, when and to whom it shows: **Display rules
 
 Decide which pages an ad may appear on. Under **Show this ad on:** pick one of two modes.
 
-- **All pages** - the default. The ad shows everywhere, except where you tick an exclusion under **Exclude from:** (special templates, categories or tags).
+- **All pages** - the default. The ad shows everywhere, except where you tick an exclusion under **Exclude from:** (special templates, single pages and posts, categories or tags).
 - **Specific pages** - the ad shows only where one of the choices under **Target by:** matches. Pick at least one, or the ad shows nowhere.
 
 | Choice | What it matches |

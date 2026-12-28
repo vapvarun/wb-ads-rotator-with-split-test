@@ -55,4 +55,13 @@ class Test_Display_Rules_Pickers_Scale extends WP_UnitTestCase {
 
 		$this->assertMatchesRegularExpression( '/value="' . $page . '"\s+selected/', $html );
 	}
+
+	public function test_a_page_or_post_can_be_excluded_and_stays_excluded(): void {
+		$post = self::factory()->post->create( array( 'post_title' => 'Contact story' ) );
+
+		$html = $this->render( array( 'exclude_posts' => array( $post ) ) );
+
+		preg_match( '/<select id="wbam_rules_exclude_posts" name="wbam_display_rules\[exclude_posts\]\[\]".*?<\/select>/s', $html, $field );
+		$this->assertMatchesRegularExpression( '/value="' . $post . '"\s+selected/', $field[0] ?? '', 'A saved choice is sent back on the next save.' );
+	}
 }
