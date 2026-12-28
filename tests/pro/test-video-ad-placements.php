@@ -120,4 +120,17 @@ class Test_Video_Ad_Placements extends Pro_Test_Case {
 		$this->assertWPError( $submission, 'A video ad must be refused where no player can show it.' );
 		$this->assertSame( 'invalid_ad_type', $submission->get_error_code() );
 	}
+
+	/** The wizard toggles the hidden attribute; an inline style kept the group hidden after Video was chosen. */
+	public function test_the_video_fields_are_hidden_only_by_the_attribute_the_wizard_toggles(): void {
+		$tag = static function ( array $ad ): string {
+			ob_start();
+			\WBAM_Pro\Modules\AdTypes\Video_Ad_Portal::render_fields( $ad );
+			preg_match( '/<div class="wbam-content-fields[^>]*>/', (string) ob_get_clean(), $m );
+			return $m[0];
+		};
+
+		$this->assertSame( '<div class="wbam-content-fields wbam-content-video" hidden>', $tag( array() ) );
+		$this->assertSame( '<div class="wbam-content-fields wbam-content-video">', $tag( array( 'ad_type' => 'video' ) ) );
+	}
 }
