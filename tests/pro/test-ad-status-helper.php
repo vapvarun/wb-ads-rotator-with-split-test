@@ -545,6 +545,54 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$this->assertSame( 'Approve "Probe ad"? It goes live, and the $29.99 held since it was sent now pays for it.', $manager->approve_confirm( $submission, false, $package, $this->advertiser, '' ) );
 	}
 
+	/** An approved ad that starts later is Scheduled on both lists: row, tab, tab filter and CSV. */
+	public function test_an_ad_that_starts_later_is_scheduled_on_both_lists(): void {
+		global $wpdb;
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}wbam_campaigns" );
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}wbam_ad_submissions" );
+		$ids = array();
+		foreach ( array( 3, 3, -1 ) as $days ) {
+			$ad       = $this->ad( 'publish' );
+			$campaign = $this->campaign( $ad, 'active', array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() + $days * DAY_IN_SECONDS ) ) );
+			$wpdb->insert( $wpdb->prefix . 'wbam_ad_submissions', array( 'advertiser_id' => (int) $this->advertiser->id, 'ad_id' => $ad, 'campaign_id' => $campaign, 'status' => 'approved', 'submitted_at' => gmdate( 'Y-m-d H:i:s' ) ) );
+			$ids[]    = (int) $wpdb->insert_id;
+		}
+
+		$manager = \WBAM_Pro\Modules\AdSubmissions\Ad_Submission_Manager::get_instance();
+		$this->assertSame( 'Scheduled', $manager->get( $ids[0] )->get_status_label() );
+		$this->assertSame( 'Live', $manager->get( $ids[2] )->get_status_label() );
+
+		foreach ( array(
+			array( \WBAM_Pro\Admin\Campaigns_List_Table::class, 'wbam-campaigns', 'active' ),
+			array( \WBAM_Pro\Admin\Ad_Submissions_List_Table::class, 'wbam-submissions', 'approved' ),
+		) as list( $class, $page, $live ) ) {
+			foreach ( array( 'scheduled' => array( 2, 'Scheduled' ), $live => array( 1, 'Live' ) ) as $tab => list( $count, $word ) ) {
+				$_GET['status'] = $tab;
+				set_current_screen( 'wbam-ad_page_' . $page );
+				$table = new $class();
+				$table->prepare_items();
+				$this->assertCount( $count, $table->items, "{$page} {$tab} tab" );
+				$this->assertStringContainsString( '>' . $word . '<', $table->column_status( $table->items[0] ) );
+				ob_start();
+				$table->views();
+				$views = wp_strip_all_tags( (string) ob_get_clean() );
+				$this->assertStringContainsString( "Scheduled (2)", $views );
+				$this->assertStringContainsString( "Live (1)", $views );
+			}
+		}
+
+		$_GET['status'] = 'scheduled';
+		$handle         = fopen( 'php://memory', 'r+' );
+		\WBAM_Pro\Admin\Campaigns_List_Table::stream_csv( $handle );
+		rewind( $handle );
+		$csv = stream_get_contents( $handle );
+		unset( $_GET['status'] );
+		set_current_screen( 'front' );
+		$this->assertSame( 2, substr_count( $csv, 'Scheduled' ) );
+		$this->assertStringNotContainsString( 'Live', $csv );
+	}
+
 	/**
 	 * QA round 11: approving a future ad says the date once (the notice and
 	 * the email carry it), and "its ad" / "its ads" follows how many ads the
