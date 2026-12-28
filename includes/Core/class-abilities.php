@@ -87,10 +87,11 @@ class Abilities {
 	 *
 	 * @since 3.2.2
 	 *
-	 * @param string               $name        Ability name.
+	 * @param lowercase-string&non-falsy-string $name Ability name.
 	 * @param array<string, bool>  $annotations One of the annotation constants.
 	 * @param array<string, mixed> $args        wp_register_ability() arguments.
 	 * @param bool                 $confirm     Whether it moves money, deletes or sends email, so the caller must pass confirm: true.
+	 * @return void
 	 */
 	public static function register( $name, array $annotations, array $args, $confirm = false ) {
 		$schema     = $args['input_schema'];

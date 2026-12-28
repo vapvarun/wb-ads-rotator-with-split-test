@@ -257,7 +257,7 @@ class Display_Options {
 						}
 						foreach ( $exclude_choices as $page_item ) :
 							?>
-							<option value="<?php echo esc_attr( $page_item->ID ); ?>" <?php selected( in_array( $page_item->ID, $exclude_posts, true ) ); ?>>
+							<option value="<?php echo esc_attr( (string) $page_item->ID ); ?>" <?php selected( in_array( $page_item->ID, $exclude_posts, true ) ); ?>>
 								<?php echo esc_html( $page_item->post_title ); ?>
 							</option>
 						<?php endforeach; ?>

@@ -560,6 +560,7 @@
       "where": "includes/Core/class-installer.php:499"
     }
   ],
+  "shared_helpers_3_2_2": "Link::is_short() says whether a link has a short address: the redirect counts those clicks, the browser counts the rest (3.2.2). Frequency_Manager keeps the per-visitor view count in the browser, so a saved page holds the ad and the browser removes it at the limit (3.2.2).",
   "abilities": {
     "count": 15,
     "class": "WBAM\\Core\\Abilities",
