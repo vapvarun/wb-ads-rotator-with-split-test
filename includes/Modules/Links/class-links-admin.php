@@ -198,6 +198,7 @@ class Links_Admin {
 		?>
 
 		<form method="get">
+			<input type="hidden" name="post_type" value="wbam-ad">
 			<input type="hidden" name="page" value="wbam-links">
 			<?php
 			$list_table->search_box( __( 'Search links', 'wb-ads-rotator-with-split-test' ), 'wbam-link' );

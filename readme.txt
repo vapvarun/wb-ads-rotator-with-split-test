@@ -208,6 +208,7 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 
 * Improve  - AI abilities ask for a confirmation before they delete something, and lists return up to 50 rows per call.
 * Fix      - The AI ability that lists the ad types works again.
+* Fix      - Searching and filtering Short Links and Partnership requests works from the menu instead of opening an empty page.
 * Security - Every AI ability now needs the administrator capability, like the plugin's screens.
 * Compat   - Aligned with WB Ad Manager Pro 3.2.2. Install both updates together.
 
