@@ -208,6 +208,7 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 
 * New      - Display rules: keep an ad off single pages and posts with the "Pages and posts" box under Exclude from. A rule saved by an older version stays when the ad is saved again.
 * Improve  - AI abilities ask for a confirmation before they delete something, and lists return up to 50 rows per call.
+* Improve  - Animations and smooth scrolling stop for visitors whose device asks for reduced motion.
 * Fix      - The AI ability that lists the ad types works again.
 * Fix      - Searching and filtering Short Links and Partnership requests works from the menu instead of opening an empty page.
 * Fix      - One click on a short link placed with its shortcode is counted once, not twice.

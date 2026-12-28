@@ -15,6 +15,7 @@
 		var $budgetFields = $('#wbam-budget-fields');
 		var originalBtnText = $submitBtn.text();
 		var submitted = false;
+		var speed = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 300;
 		// Server error "field" keys to their inputs.
 		var fieldInputs = {
 			name: '#wbam_partner_name',
@@ -27,9 +28,9 @@
 		$('#wbam_partnership_type').on('change', function() {
 			var type = $(this).val();
 			if (type === 'exchange') {
-				$budgetFields.slideUp();
+				$budgetFields.slideUp( speed );
 			} else {
-				$budgetFields.slideDown();
+				$budgetFields.slideDown( speed );
 			}
 		}).trigger('change');
 
@@ -92,7 +93,7 @@
 						$form[0].reset();
 						// Hide the fields and the Submit button: a second click on an
 						// emptied form would replace the thank-you with an error.
-						$form.find('.wbam-form-row').slideUp();
+						$form.find('.wbam-form-row').slideUp( speed );
 					} else if (response.data && response.data.field && fieldInputs[response.data.field]) {
 						showFieldError($(fieldInputs[response.data.field]), response.data.message);
 					} else {
@@ -181,12 +182,12 @@
 				.removeClass('wbam-success wbam-error')
 				.addClass('wbam-' + type)
 				.html(text)
-				.slideDown();
+				.slideDown( speed );
 
 			// Scroll to message
 			$('html, body').animate({
 				scrollTop: $message.offset().top - 100
-			}, 300);
+			}, speed);
 		}
 	});
 

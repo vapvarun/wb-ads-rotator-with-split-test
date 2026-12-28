@@ -267,3 +267,15 @@
 		width: 95%;
 	}
 }
+
+/* A visitor who asks the system for less motion gets none from the plugin. */
+@media (prefers-reduced-motion: reduce) {
+	[class*="wbam-"],
+	[class*="wbam-"]::before,
+	[class*="wbam-"]::after {
+		transition-duration:       0.01ms !important;
+		animation-duration:        0.01ms !important;
+		animation-iteration-count: 1 !important;
+		scroll-behavior:           auto !important;
+	}
+}
