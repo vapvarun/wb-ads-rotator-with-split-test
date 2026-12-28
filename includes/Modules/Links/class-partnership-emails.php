@@ -336,6 +336,9 @@ class Partnership_Emails {
 	 * @return bool
 	 */
 	private function send_email( $to, $subject, $message, $parts = array() ) {
+		// A subject is plain text; the stored site name holds entities.
+		$subject = wp_specialchars_decode( $subject, ENT_QUOTES );
+
 		/**
 		 * Short-circuit sending a partnership email, e.g. to route it through
 		 * another mailer or email layout.

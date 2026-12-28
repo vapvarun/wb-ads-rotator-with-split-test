@@ -87,7 +87,12 @@ if ( ! function_exists( 'wbam_csv_safe' ) ) {
 	 * @return mixed The value, or the prefixed string.
 	 */
 	function wbam_csv_safe( $value ) {
-		if ( ! is_string( $value ) || is_numeric( $value ) || strlen( $value ) < 2 ) {
+		if ( ! is_string( $value ) ) {
+			return $value;
+		}
+		// Stored names hold entities; a spreadsheet prints "&amp;" as it stands.
+		$value = wp_specialchars_decode( $value, ENT_QUOTES );
+		if ( is_numeric( $value ) || strlen( $value ) < 2 ) {
 			return $value;
 		}
 
