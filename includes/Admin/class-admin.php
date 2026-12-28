@@ -2336,7 +2336,7 @@ CSS;
 			<div class="wbam-session-limit-field">
 				<label for="wbam_session_limit"><?php esc_html_e( 'Max views per visitor per day', 'wb-ads-rotator-with-split-test' ); ?><?php echo Field_Tooltips::tip_for( 'session_limit' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped HTML. ?></label>
 				<input type="number" id="wbam_session_limit" name="wbam_session_limit" min="0" value="<?php echo esc_attr( $session_limit ); ?>" placeholder="<?php esc_attr_e( 'Unlimited', 'wb-ads-rotator-with-split-test' ); ?>" />
-				<p class="description"><?php esc_html_e( 'Counts reset at midnight (site time). Leave empty for no limit.', 'wb-ads-rotator-with-split-test' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Counted in the visitor\'s browser, so it also works with a page cache. Resets at midnight (site time). Leave empty for no limit.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 		</div>
 		<?php

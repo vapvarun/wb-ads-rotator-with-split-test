@@ -464,7 +464,9 @@ class Frequency_Manager {
 		// Per-visitor daily limit for this specific ad.
 		$session_limit = get_post_meta( $ad_id, '_wbam_session_limit', true );
 
-		if ( empty( $session_limit ) || $session_limit <= 0 ) {
+		// A copy saved for everyone must not lack the ad because of one visitor:
+		// there the browser applies the limit (set_view_cookie()).
+		if ( empty( $session_limit ) || $session_limit <= 0 || $this->is_shared_page() ) {
 			return true;
 		}
 
@@ -510,34 +512,51 @@ class Frequency_Manager {
 	}
 
 	/**
-	 * Count this page's views of capped ads in the view cookie.
+	 * Count this page's views of capped ads in the visitor's own view cookie.
 	 *
-	 * Runs on wp_footer, after output has started, so the cookie is set from
-	 * a script rather than a header.
+	 * The page may be a saved copy served to everyone, so it carries only the
+	 * ads on it and their limits: the browser adds to the visitor's count and
+	 * takes out an ad that visitor has already seen as often as allowed.
 	 */
 	public function set_view_cookie() {
-		$cookie_data = $this->get_cookie_data();
-		$counted     = false;
-
-		foreach ( $this->page_ads as $ad_id ) {
-			if ( ! $this->counts_views( $ad_id ) ) {
-				continue;
+		$ads = array();
+		foreach ( array_count_values( array_map( 'intval', $this->page_ads ) ) as $ad_id => $shown ) {
+			if ( $this->counts_views( $ad_id ) ) {
+				$ads[ $ad_id ] = array( $shown, (int) get_post_meta( $ad_id, '_wbam_session_limit', true ) );
 			}
-
-			$cookie_data[ $ad_id ] = ( isset( $cookie_data[ $ad_id ] ) ? $cookie_data[ $ad_id ] : 0 ) + 1;
-			$counted               = true;
 		}
 
-		if ( ! $counted ) {
+		if ( ! $ads ) {
 			return;
 		}
 
-		$cookie = self::COOKIE_NAME . '=' . rawurlencode( (string) wp_json_encode( $cookie_data ) )
-			. '; expires=' . gmdate( 'D, d M Y H:i:s', $this->cookie_expiry() ) . ' GMT; path=' . COOKIEPATH
-			. ( COOKIE_DOMAIN ? '; domain=' . COOKIE_DOMAIN : '' )
-			. ( is_ssl() ? '; secure' : '' );
+		$config = array(
+			'name'    => self::COOKIE_NAME,
+			'ads'     => $ads, // Ad ID => [times on this page, daily limit or 0].
+			'expires' => $this->cookie_expiry(),
+			'attrs'   => '; path=' . COOKIEPATH . ( COOKIE_DOMAIN ? '; domain=' . COOKIE_DOMAIN : '' ) . ( is_ssl() ? '; secure' : '' ),
+		);
 
-		wp_print_inline_script_tag( 'document.cookie=' . wp_json_encode( $cookie, JSON_HEX_TAG | JSON_HEX_AMP ) . ';' );
+		wp_print_inline_script_tag(
+			'(function(c){var m=document.cookie.match(new RegExp("(?:^|; )"+c.name+"=([^;]*)")),v={},p,e=c.expires*1000;'
+			. 'try{p=m&&JSON.parse(decodeURIComponent(m[1]));if(p&&!Array.isArray(p)){v=p;}}catch(x){}'
+			. 'Object.keys(c.ads).forEach(function(id){var n=parseInt(v[id],10)||0,a=c.ads[id];'
+			. 'if(a[1]&&n>=a[1]){document.querySelectorAll(\'[data-ad-id="\'+id+\'"]\').forEach(function(el){'
+			. 'var w=el.closest(".wbam-placement");el.remove();if(w&&!w.querySelector("[data-ad-id]")){w.remove();}});}else{v[id]=n+a[0];}});'
+			. 'while(e<=Date.now()){e+=864e5;}' // A copy saved yesterday: the next midnight.
+			. 'document.cookie=c.name+"="+encodeURIComponent(JSON.stringify(v))+"; expires="+new Date(e).toUTCString()+c.attrs;'
+			. '})(' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ) . ');'
+		);
+	}
+
+	/**
+	 * Whether this page may be saved and served to other visitors.
+	 *
+	 * @return bool
+	 */
+	protected function is_shared_page() {
+		// shortcut: a host or CDN cache does not set WP_CACHE; the browser still limits those pages, but a copy saved for a visitor over the limit has no ad.
+		return defined( 'WP_CACHE' ) && WP_CACHE && ! is_user_logged_in() && ! wp_doing_ajax();
 	}
 
 	/**

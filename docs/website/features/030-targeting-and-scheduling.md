@@ -56,7 +56,7 @@ The country comes from a logged-in member's BuddyPress profile when it has one, 
 
 ## Limit how often one visitor sees an ad
 
-The **Ad status** box has **Max views per visitor per day**: the most times a single visitor sees the ad in a day. It is counted in a browser cookie and resets at midnight site time; a visitor who blocks cookies is not capped. Leave it empty for no limit.
+The **Ad status** box has **Max views per visitor per day**: the most times a single visitor sees the ad in a day. It is counted in a browser cookie and resets at midnight site time; a visitor who blocks cookies is not capped. It works with a page cache too: the visitor's own browser counts the views and takes the ad out once the limit is reached. With a cache run by your host or CDN, a page saved for a visitor who already reached the limit can be missing the ad until that cache refreshes. Leave it empty for no limit.
 
 ## Next steps
 
