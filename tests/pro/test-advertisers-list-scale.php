@@ -112,4 +112,24 @@ class Test_Advertisers_List_Scale extends Pro_Test_Case {
 		$this->assertStringContainsString( 'id="wbam-user-search"', $html );
 		$this->assertMatchesRegularExpression( '/<option value="active"\s+selected/', $html );
 	}
+
+	/** The list reads the search from the address, so the box must be in a GET form; it finds plain members too. */
+	public function test_search_is_sent_by_get_and_filters_the_list(): void {
+		$this->advertiser( 'Findable Fiona' );
+		$this->advertiser( 'Other Olaf' );
+		$member = (int) self::factory()->user->create( array( 'display_name' => 'Findable Member' ) );
+		Advertiser_Manager::get_instance()->get_or_create_member( $member );
+
+		$_GET['s'] = 'Findable';
+		ob_start();
+		( new Pro_Admin() )->render_advertisers_page();
+		$html = (string) ob_get_clean();
+		unset( $_GET['s'] );
+
+		$this->assertStringContainsString( 'Findable Fiona', $html );
+		$this->assertStringContainsString( 'Findable Member', $html );
+		$this->assertStringNotContainsString( 'Other Olaf', $html );
+		$this->assertMatchesRegularExpression( '#<form method="get">(?:(?!</form>).)*name="s"#s', $html );
+		$this->assertDoesNotMatchRegularExpression( '#<form method="post">(?:(?!</form>).)*name="s"#s', $html );
+	}
 }

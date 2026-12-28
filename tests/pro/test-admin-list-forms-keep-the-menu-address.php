@@ -37,4 +37,23 @@ class Test_Admin_List_Forms_Keep_The_Menu_Address extends Pro_Test_Case {
 		$this->assertGreaterThan( 12, $checked );
 		$this->assertSame( array(), $bad );
 	}
+
+	/** Core looks for the page under "admin.php?post_type=wbam-ad" when a tab or redirect opened it, and finds none. */
+	public function test_the_same_form_works_on_the_plain_admin_address(): void {
+		global $pagenow, $plugin_page, $typenow;
+		$before = array( $pagenow, $plugin_page, $typenow );
+		$after  = static function ( $file ) {
+			$GLOBALS['pagenow']     = $file;
+			$GLOBALS['plugin_page'] = 'wbam-campaigns';
+			$GLOBALS['typenow']     = 'wbam-ad';
+			\WBAM\Admin\Admin::get_instance()->accept_list_forms_on_plain_address();
+			return $GLOBALS['typenow'];
+		};
+		$plain = $after( 'admin.php' );
+		$menu  = $after( 'edit.php' );
+		list( $pagenow, $plugin_page, $typenow ) = $before;
+
+		$this->assertSame( '', $plain );
+		$this->assertSame( 'wbam-ad', $menu, 'The menu address needs the post type.' );
+	}
 }

@@ -211,6 +211,7 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 * Improve  - Animations and smooth scrolling stop for visitors whose device asks for reduced motion.
 * Fix      - The AI ability that lists the ad types works again.
 * Fix      - Searching and filtering Short Links and Partnership requests works from the menu instead of opening an empty page.
+* Fix      - Searching a list works on every Ad Manager screen, however you opened the screen.
 * Fix      - One click on a short link placed with its shortcode is counted once, not twice.
 * Fix      - `[wbam_links category="..."]` takes the category's slug as well as its ID, and an unknown category lists nothing.
 * Fix      - "Max views per visitor per day" holds on pages saved by a cache plugin, and a saved page no longer carries one visitor's counts.

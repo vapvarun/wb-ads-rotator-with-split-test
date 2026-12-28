@@ -104,6 +104,7 @@ class Admin {
 		add_filter( 'views_edit-wbam-ad', array( $this, 'name_pending_view' ) );
 		add_filter( 'manage_edit-wbam-ad_sortable_columns', array( $this, 'sortable_columns' ) );
 		add_action( 'manage_wbam-ad_posts_custom_column', array( $this, 'render_column' ), 10, 2 );
+		add_action( 'admin_init', array( $this, 'accept_list_forms_on_plain_address' ), 0 );
 		add_action( 'admin_init', array( $this, 'handle_row_toggle' ) );
 		add_action( 'admin_init', array( $this, 'handle_row_publish' ) );
 
@@ -1231,6 +1232,23 @@ class Admin {
 				'help'        => '',
 			)
 		);
+	}
+
+	/**
+	 * Our screens open at edit.php?post_type=wbam-ad&page= (the menu) and at
+	 * admin.php?page= (tabs, redirects). Their list forms send the post type
+	 * for the first; on the second core then looks for the page under
+	 * "admin.php?post_type=wbam-ad" and stops at "Cannot load".
+	 *
+	 * @since 3.2.2
+	 * @return void
+	 */
+	public function accept_list_forms_on_plain_address() {
+		global $pagenow, $plugin_page, $typenow;
+
+		if ( 'admin.php' === $pagenow && 'wbam-ad' === $typenow && 0 === strpos( (string) $plugin_page, 'wbam-' ) ) {
+			$typenow = ''; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the address decides the parent, not the form field.
+		}
 	}
 
 	/**
