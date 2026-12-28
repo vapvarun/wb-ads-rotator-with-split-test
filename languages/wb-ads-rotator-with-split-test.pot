@@ -2,14 +2,14 @@
 # This file is distributed under the GPL-2.0+.
 msgid ""
 msgstr ""
-"Project-Id-Version: Wbcom Designs - WB Ad Manager 3.2.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wb-ads-rotator-with-split-test\n"
+"Project-Id-Version: Wbcom Designs - WB Ad Manager 3.2.2\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/free\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-07T03:09:50+00:00\n"
+"POT-Creation-Date: 2026-12-28T04:53:18+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wb-ads-rotator-with-split-test\n"
@@ -53,90 +53,99 @@ msgstr ""
 msgid "Not delivering: it is live, but its display rules keep it off this page."
 msgstr ""
 
-#: includes/Admin/class-admin.php:151
+#: includes/Admin/class-admin.php:228
+#: includes/Admin/class-admin.php:1225
 #: includes/Admin/class-help-docs.php:652
 msgid "Ads"
 msgstr ""
 
-#: includes/Admin/class-admin.php:152
+#: includes/Admin/class-admin.php:229
 msgid "Every ad on your site, and whether it is showing."
 msgstr ""
 
-#: includes/Admin/class-admin.php:154
-#: includes/Admin/class-admin.php:163
+#: includes/Admin/class-admin.php:231
+#: includes/Admin/class-admin.php:240
 #: includes/Admin/class-list-empty-states.php:72
-#: includes/Admin/class-setup-wizard.php:920
+#: includes/Admin/class-setup-wizard.php:938
 #: includes/Core/class-plugin.php:419
 #: includes/Core/class-plugin.php:420
 msgid "Add New Ad"
 msgstr ""
 
-#: includes/Admin/class-admin.php:164
+#: includes/Admin/class-admin.php:241
 msgid "Choose an ad type below and fill in its settings."
 msgstr ""
 
-#: includes/Admin/class-admin.php:167
-#: includes/Admin/class-admin.php:182
+#: includes/Admin/class-admin.php:244
+#: includes/Admin/class-admin.php:259
 #: includes/Admin/class-ux.php:65
-#: includes/Modules/Links/class-partnership-admin.php:374
+#: includes/Modules/Links/class-partnership-admin.php:375
 msgid "Back to list"
 msgstr ""
 
-#: includes/Admin/class-admin.php:178
+#: includes/Admin/class-admin.php:255
 #: includes/Core/class-plugin.php:422
 msgid "Edit Ad"
 msgstr ""
 
-#: includes/Admin/class-admin.php:179
+#: includes/Admin/class-admin.php:256
 msgid "Update this ad's content, sizing and placements."
 msgstr ""
 
-#: includes/Admin/class-admin.php:191
+#: includes/Admin/class-admin.php:268
 #: includes/Core/class-plugin.php:481
 msgid "Ad Tags"
 msgstr ""
 
-#: includes/Admin/class-admin.php:192
+#: includes/Admin/class-admin.php:269
 msgid "Group ads by tag for use in shortcodes and blocks."
 msgstr ""
 
-#: includes/Admin/class-admin.php:222
+#: includes/Admin/class-admin.php:299
 #: includes/Core/class-ad-status.php:102
 msgid "Waiting for review"
 msgstr ""
 
-#: includes/Admin/class-admin.php:238
+#: includes/Admin/class-admin.php:315
 #: includes/Admin/class-help-docs.php:239
 #: includes/Admin/class-settings.php:159
 #: includes/Admin/class-settings.php:1061
-#: includes/Admin/class-setup-wizard.php:926
+#: includes/Admin/class-setup-wizard.php:944
 msgid "Settings"
 msgstr ""
 
-#: includes/Admin/class-admin.php:288
+#: includes/Admin/class-admin.php:365
 msgid "Enable ads"
 msgstr ""
 
-#: includes/Admin/class-admin.php:289
+#: includes/Admin/class-admin.php:366
 msgid "Disable ads"
 msgstr ""
 
 #. translators: %s: ad title
-#: includes/Admin/class-admin.php:361
+#: includes/Admin/class-admin.php:444
 #, php-format
 msgid "\"%s\" is published."
 msgstr ""
 
 #. translators: %d: number of ads waiting for review
-#: includes/Admin/class-admin.php:383
+#: includes/Admin/class-admin.php:467
 #, php-format
 msgid "%d ad is waiting for review and was not changed. Approve it to make it live."
 msgid_plural "%d ads are waiting for review and were not changed. Approve them to make them live."
 msgstr[0] ""
 msgstr[1] ""
 
+#. translators: %d: number of ads that cannot go live
+#: includes/Admin/class-admin.php:479
+#, php-format
+msgid "%d ad cannot go live and was not turned on. Its Status column says why."
+msgid_plural "%d ads cannot go live and were not turned on. Their Status column says why."
+msgstr[0] ""
+msgstr[1] ""
+
 #. translators: %d: number of ads
-#: includes/Admin/class-admin.php:395
+#: includes/Admin/class-admin.php:491
 #, php-format
 msgid "%d ad enabled."
 msgid_plural "%d ads enabled."
@@ -144,113 +153,113 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %d: number of ads
-#: includes/Admin/class-admin.php:397
+#: includes/Admin/class-admin.php:493
 #, php-format
 msgid "%d ad disabled."
 msgid_plural "%d ads disabled."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin/class-admin.php:440
+#: includes/Admin/class-admin.php:536
 msgid "Ads and placements now declare a shape (Banner, Box or Tower) so oversize images stop breaking your layout. Your site keeps serving exactly as it does today until you turn this on."
 msgstr ""
 
 #. translators: 1: number of ads that don't fit their placement, 2: comma-separated list of up to 10 ad titles
-#: includes/Admin/class-admin.php:444
+#: includes/Admin/class-admin.php:540
 #, php-format
 msgid "%1$d ad does not fit its placement under the new rule: %2$s."
 msgid_plural "%1$d ads do not fit their placements under the new rule: %2$s."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin/class-admin.php:464
+#: includes/Admin/class-admin.php:560
 msgid "New: placement sizes by shape"
 msgstr ""
 
-#: includes/Admin/class-admin.php:467
+#: includes/Admin/class-admin.php:563
 msgid "Go to the Format Matching setting"
 msgstr ""
 
-#: includes/Admin/class-admin.php:468
+#: includes/Admin/class-admin.php:564
 #: assets/js/toast.js:117
 msgid "Dismiss"
 msgstr ""
 
-#: includes/Admin/class-admin.php:484
-#: includes/Admin/class-admin.php:550
+#: includes/Admin/class-admin.php:580
+#: includes/Admin/class-admin.php:646
 #: includes/Admin/class-placement-settings.php:569
 msgid "Not allowed."
 msgstr ""
 
-#: includes/Admin/class-admin.php:534
+#: includes/Admin/class-admin.php:630
 msgid "Purge your page cache so ad views count"
 msgstr ""
 
-#: includes/Admin/class-admin.php:535
+#: includes/Admin/class-admin.php:631
 msgid "Ad views are now counted when at least half of the ad is on screen for one second, once per page view. Pages your cache plugin or host saved before this update are not counted until they are refreshed, so purge the page cache once now."
 msgstr ""
 
-#: includes/Admin/class-admin.php:536
+#: includes/Admin/class-admin.php:632
 msgid "Done, I purged it"
 msgstr ""
 
-#: includes/Admin/class-admin.php:592
+#: includes/Admin/class-admin.php:688
 msgid "Publish"
 msgstr ""
 
-#: includes/Admin/class-admin.php:620
+#: includes/Admin/class-admin.php:720
 msgid "Turn off"
 msgstr ""
 
-#: includes/Admin/class-admin.php:621
+#: includes/Admin/class-admin.php:721
 msgid "Turn on"
 msgstr ""
 
-#: includes/Admin/class-admin.php:648
+#: includes/Admin/class-admin.php:748
 msgid "Filter by on or off"
 msgstr ""
 
-#: includes/Admin/class-admin.php:651
+#: includes/Admin/class-admin.php:751
 msgid "All statuses"
 msgstr ""
 
-#: includes/Admin/class-admin.php:652
-#: includes/Admin/class-admin.php:2067
+#: includes/Admin/class-admin.php:752
+#: includes/Admin/class-admin.php:2320
 #: includes/Admin/class-placement-settings.php:177
 msgid "On"
 msgstr ""
 
-#: includes/Admin/class-admin.php:653
-#: includes/Admin/class-admin.php:2071
+#: includes/Admin/class-admin.php:753
+#: includes/Admin/class-admin.php:2324
 #: includes/Core/class-ad-status.php:100
 msgid "Off"
 msgstr ""
 
-#: includes/Admin/class-admin.php:662
+#: includes/Admin/class-admin.php:762
 msgid "Filter by ad type"
 msgstr ""
 
-#: includes/Admin/class-admin.php:664
+#: includes/Admin/class-admin.php:764
 #: includes/Modules/Links/class-links-list-table.php:185
 msgid "All types"
 msgstr ""
 
-#: includes/Admin/class-admin.php:669
+#: includes/Admin/class-admin.php:769
 msgid "Filter by placement"
 msgstr ""
 
-#: includes/Admin/class-admin.php:671
+#: includes/Admin/class-admin.php:771
 msgid "All placements"
 msgstr ""
 
-#: includes/Admin/class-admin.php:731
+#: includes/Admin/class-admin.php:831
 msgid "All ad tags"
 msgstr ""
 
-#: includes/Admin/class-admin.php:863
+#: includes/Admin/class-admin.php:963
 #: includes/Admin/class-demo-data-cleaner.php:173
-#: includes/Admin/class-setup-wizard.php:286
-#: includes/Frontend/class-frontend.php:1024
+#: includes/Admin/class-setup-wizard.php:297
+#: includes/Frontend/class-frontend.php:1028
 #: includes/Modules/Links/class-links-module.php:175
 #: includes/Modules/Links/class-partnership-admin.php:183
 #: includes/Modules/Links/class-partnership-admin.php:232
@@ -258,475 +267,491 @@ msgstr ""
 msgid "Security check failed."
 msgstr ""
 
-#: includes/Admin/class-admin.php:928
+#: includes/Admin/class-admin.php:1042
 msgid "This ad cannot be published from here."
 msgstr ""
 
-#: includes/Admin/class-admin.php:1318
+#: includes/Admin/class-admin.php:1226
+msgid "Campaigns & Billing"
+msgstr ""
+
+#: includes/Admin/class-admin.php:1228
+msgid "Short Links"
+msgstr ""
+
+#: includes/Admin/class-admin.php:1229
+msgid "Analytics"
+msgstr ""
+
+#: includes/Admin/class-admin.php:1571
 msgid "Select image"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1319
+#: includes/Admin/class-admin.php:1572
 msgid "Use this image"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1320
+#: includes/Admin/class-admin.php:1573
 msgid "No matches."
 msgstr ""
 
-#: includes/Admin/class-admin.php:1321
+#: includes/Admin/class-admin.php:1574
 msgid "selected"
 msgstr ""
 
 #. translators: %d is replaced client-side with the live ad count for the placement being turned off.
-#: includes/Admin/class-admin.php:1366
+#: includes/Admin/class-admin.php:1619
 #, php-format
 msgid "Live ads in this placement: %d. They will stop showing. Continue?"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1370
+#: includes/Admin/class-admin.php:1623
 msgid "When the plugin is deleted, everything listed under this option is removed for good. Keep this on?"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1451
+#: includes/Admin/class-admin.php:1704
 msgid "Ad settings"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1464
+#: includes/Admin/class-admin.php:1717
 msgid "Preview"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1474
-#: includes/Admin/class-admin.php:3160
+#: includes/Admin/class-admin.php:1727
+#: includes/Admin/class-admin.php:3417
 #: includes/Admin/class-settings.php:343
 msgid "Placements"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1484
+#: includes/Admin/class-admin.php:1737
 msgid "Use this ad"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1505
+#: includes/Admin/class-admin.php:1758
 msgid "Ad status"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1514
+#: includes/Admin/class-admin.php:1767
 msgid "Sizing"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1529
+#: includes/Admin/class-admin.php:1782
 msgid "A/B test"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1575
+#: includes/Admin/class-admin.php:1828
 msgid "Paste this shortcode into any post, page or text widget:"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1577
-#: includes/Modules/Links/class-links-admin.php:294
+#: includes/Admin/class-admin.php:1830
+#: includes/Modules/Links/class-links-admin.php:295
 #: includes/Modules/Placements/class-shortcode-placement.php:25
 msgid "Shortcode"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1578
+#: includes/Admin/class-admin.php:1831
 msgid "Copy"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1581
+#: includes/Admin/class-admin.php:1834
 msgid "In the block editor, add the WB Ad block and pick this ad."
 msgstr ""
 
-#: includes/Admin/class-admin.php:1585
+#: includes/Admin/class-admin.php:1838
 msgid "Or add the WB Ad widget to a sidebar under Appearance, Widgets and pick this ad."
 msgstr ""
 
-#: includes/Admin/class-admin.php:1612
-#: includes/Admin/class-admin.php:1632
+#: includes/Admin/class-admin.php:1865
+#: includes/Admin/class-admin.php:1885
 msgid "Ad type"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1712
+#: includes/Admin/class-admin.php:1965
 msgid "Video ads are not shown through placements. Show this one with its shortcode or the WB Ad block (see Use this ad), or inside protected lesson videos when MediaShield is active."
 msgstr ""
 
 #. translators: %s: placement name, e.g. "Popup/Modal".
-#: includes/Admin/class-admin.php:1742
+#: includes/Admin/class-admin.php:1995
 #, php-format
 msgid "%s settings"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1755
+#: includes/Admin/class-admin.php:2008
 msgid "Paragraph settings"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1757
+#: includes/Admin/class-admin.php:2010
 msgid "Insert after paragraph"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1763
-#: includes/Admin/class-admin.php:1781
+#: includes/Admin/class-admin.php:2016
+#: includes/Admin/class-admin.php:2034
 msgid "Keep repeating at that interval"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1773
+#: includes/Admin/class-admin.php:2026
 msgid "Activity stream settings"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1775
+#: includes/Admin/class-admin.php:2028
 msgid "Insert after activity"
 msgstr ""
 
-#: includes/Admin/class-admin.php:1892
+#: includes/Admin/class-admin.php:2145
 msgid "Video ads are not shown through placements, so there is no placement share to show."
 msgstr ""
 
-#: includes/Admin/class-admin.php:1897
+#: includes/Admin/class-admin.php:2150
 msgid "Tick a placement to see how often this ad would show there."
 msgstr ""
 
-#: includes/Admin/class-admin.php:1902
+#: includes/Admin/class-admin.php:2155
 msgid "Sample ads step aside whenever another ad can fill the placement."
 msgstr ""
 
-#: includes/Admin/class-admin.php:1965
+#: includes/Admin/class-admin.php:2218
 msgid "Paid ads fill these placements first. This ad shows only when none of them can."
 msgstr ""
 
-#: includes/Admin/class-admin.php:1976
+#: includes/Admin/class-admin.php:2229
 msgid "No other ad competes for these placements, so this ad gets every view there."
 msgstr ""
 
 #. translators: %1$d: number of other ads in the same placements. %2$d: this ad's share of impressions, in percent.
-#: includes/Admin/class-admin.php:1994
+#: includes/Admin/class-admin.php:2247
 #, php-format
 msgid "This ad shares its placements with %1$d other ad and wins about %2$d%% of views at this priority."
 msgid_plural "This ad shares its placements with %1$d other ads and wins about %2$d%% of views at this priority."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin/class-admin.php:2033
+#: includes/Admin/class-admin.php:2286
 msgid "Where will this show?"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2036
+#: includes/Admin/class-admin.php:2289
 msgid "Only where its shortcode, block or widget is used. Tick a placement below to show it automatically."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2038
+#: includes/Admin/class-admin.php:2291
 msgid "Only where its shortcode or block is used, or inside protected lesson videos."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2076
+#: includes/Admin/class-admin.php:2329
 msgid "Priority"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2079
+#: includes/Admin/class-admin.php:2332
 msgid "Higher priority = bigger share when multiple ads compete for the same placement. Default is 5."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2084
+#: includes/Admin/class-admin.php:2337
 msgid "Max views per visitor per day"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2085
-#: includes/Admin/class-display-options.php:399
+#: includes/Admin/class-admin.php:2338
+#: includes/Admin/class-display-options.php:418
 msgid "Unlimited"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2086
-msgid "Counts reset at midnight (site time). Leave empty for no limit."
+#: includes/Admin/class-admin.php:2339
+msgid "Counted in the visitor's browser, so it also works with a page cache. Resets at midnight (site time). Leave empty for no limit."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2177
+#: includes/Admin/class-admin.php:2430
 msgid "This ad type sizes itself to fit where it shows, so it has no fixed size."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2182
+#: includes/Admin/class-admin.php:2435
 msgid "Controls where this ad can render."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2185
+#: includes/Admin/class-admin.php:2438
 msgid "Ad sizing mode"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2188
+#: includes/Admin/class-admin.php:2441
 msgid "Responsive"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2189
+#: includes/Admin/class-admin.php:2442
 msgid "Fills any placement. Best for AdSense auto and fluid HTML."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2193
+#: includes/Admin/class-admin.php:2446
 msgid "Fixed size"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2194
+#: includes/Admin/class-admin.php:2447
 msgid "Known width and height. Matches only compatible placements."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2202
+#: includes/Admin/class-admin.php:2455
 msgid "Format"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2205
+#: includes/Admin/class-admin.php:2458
 msgid "Auto-detect from image"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2205
+#: includes/Admin/class-admin.php:2458
 msgid "Choose a format"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2218
+#: includes/Admin/class-admin.php:2471
 msgid "Dimensions"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2219
+#: includes/Admin/class-admin.php:2472
 msgid "Width in pixels"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2221
+#: includes/Admin/class-admin.php:2474
 msgid "Height in pixels"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2222
+#: includes/Admin/class-admin.php:2475
 msgid "px"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2227
+#: includes/Admin/class-admin.php:2480
 msgid "This is the size this AdSense ad was set to before. Update the ad to keep it here."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2281
+#: includes/Admin/class-admin.php:2534
 msgid "Save the ad first to see a preview."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2287
+#: includes/Admin/class-admin.php:2540
 msgid "Approximate render. Final appearance depends on the theme and placement wrapper. Save the ad to refresh this preview."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2313
+#: includes/Admin/class-admin.php:2566
 msgid "This type of ad has no preview here. Open a page where it is placed to see it."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2314
+#: includes/Admin/class-admin.php:2567
 msgid "This type of ad has no preview here. Open a page where its shortcode or block is used to see it."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2331
+#: includes/Admin/class-admin.php:2584
 msgid "No image selected."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2365
+#: includes/Admin/class-admin.php:2618
 msgid "No content yet."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2385
+#: includes/Admin/class-admin.php:2638
 msgid "No code pasted yet."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2415
+#: includes/Admin/class-admin.php:2668
 #: includes/Admin/class-settings.php:427
 #: includes/Modules/AdTypes/class-ad-sense-ad.php:77
 msgid "Google AdSense"
 msgstr ""
 
 #. translators: %s: AdSense format (auto, horizontal, etc.)
-#: includes/Admin/class-admin.php:2427
+#: includes/Admin/class-admin.php:2680
 #, php-format
 msgid "Format: %s. Real AdSense renders only on approved public pages."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2442
+#: includes/Admin/class-admin.php:2695
 #: includes/Modules/AdTypes/class-email-capture-ad.php:97
 #: includes/Modules/AdTypes/class-email-capture-ad.php:360
 msgid "Subscribe to our newsletter"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2444
+#: includes/Admin/class-admin.php:2697
 #: includes/Modules/AdTypes/class-email-capture-ad.php:99
 #: includes/Modules/AdTypes/class-email-capture-ad.php:362
 #: includes/Modules/AdTypes/class-email-capture-ad.php:480
 msgid "Subscribe"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2461
+#: includes/Admin/class-admin.php:2714
 #: includes/Modules/AdTypes/class-email-capture-ad.php:205
 #: includes/Modules/Links/class-partnership-form.php:253
 msgid "Your name"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2461
+#: includes/Admin/class-admin.php:2714
 msgid "Name field preview"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2463
+#: includes/Admin/class-admin.php:2716
 msgid "you@example.com"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2463
+#: includes/Admin/class-admin.php:2716
 msgid "Email field preview"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2673
-msgid "Scripts and styles were removed from this ad's content, because Rich Content shows text and images only. To run ad code, use the Code ad type."
+#: includes/Admin/class-admin.php:2929
+msgid "Scripts and styles were removed from this ad's content, because Rich Content shows text and images only. To run ad code, use the Ad code type."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2683
+#: includes/Admin/class-admin.php:2939
 msgid "This ad has nothing to show yet, so it won't appear anywhere until you add it."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2686
+#: includes/Admin/class-admin.php:2942
 msgid "No placement is ticked, so this ad only appears where you add it yourself (shortcode, block or widget)."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2709
+#: includes/Admin/class-admin.php:2965
 msgid "(no title)"
 msgstr ""
 
 #. translators: %s: ad title
-#: includes/Admin/class-admin.php:2714
-#: includes/Admin/class-admin.php:2716
+#: includes/Admin/class-admin.php:2970
+#: includes/Admin/class-admin.php:2972
 #, php-format
 msgid "Ad \"%s\" updated."
 msgstr ""
 
 #. translators: %s: ad title
-#: includes/Admin/class-admin.php:2718
+#: includes/Admin/class-admin.php:2974
 #, php-format
 msgid "Ad \"%s\" published."
 msgstr ""
 
 #. translators: %s: ad title
-#: includes/Admin/class-admin.php:2720
+#: includes/Admin/class-admin.php:2976
 #, php-format
 msgid "Ad \"%s\" saved."
 msgstr ""
 
 #. translators: %s: ad title
-#: includes/Admin/class-admin.php:2722
+#: includes/Admin/class-admin.php:2978
 #, php-format
 msgid "Ad \"%s\" submitted."
 msgstr ""
 
 #. translators: 1: ad title, 2: date and time the ad is scheduled to publish
-#: includes/Admin/class-admin.php:2725
+#: includes/Admin/class-admin.php:2981
 #, php-format
 msgid "Ad \"%1$s\" scheduled for %2$s."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2726
+#: includes/Admin/class-admin.php:2982
 msgid "Ad scheduled."
 msgstr ""
 
 #. translators: %s: ad title
-#: includes/Admin/class-admin.php:2728
+#: includes/Admin/class-admin.php:2984
 #, php-format
 msgid "Ad \"%s\" draft updated."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2905
+#: includes/Admin/class-admin.php:3161
 msgid "Auto-detected from your image on save."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2907
+#: includes/Admin/class-admin.php:3163
 msgid "Choose a format to see where this ad fits."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2908
+#: includes/Admin/class-admin.php:3164
 msgid "Enter width x height to see matches."
 msgstr ""
 
 #. translators: 1: width in pixels, 2: height in pixels
-#: includes/Admin/class-admin.php:2912
+#: includes/Admin/class-admin.php:3168
 #, php-format
 msgid "Detected from the image: %1$d x %2$d px."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2913
+#: includes/Admin/class-admin.php:3169
 msgid "Couldn't read the image size - pick a size."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2914
+#: includes/Admin/class-admin.php:3170
 msgid "No placements match this size yet."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2915
+#: includes/Admin/class-admin.php:3171
 msgid "Every placement."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2918
+#: includes/Admin/class-admin.php:3174
 msgid "Will render in:"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2921
+#: includes/Admin/class-admin.php:3177
 msgid "Could render in:"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2924
+#: includes/Admin/class-admin.php:3180
 msgid "Placement fit:"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2925
+#: includes/Admin/class-admin.php:3181
 msgid "Tick a placement below to enable rendering."
 msgstr ""
 
-#: includes/Admin/class-admin.php:2926
+#: includes/Admin/class-admin.php:3182
 msgid "Wrong size for:"
 msgstr ""
 
-#: includes/Admin/class-admin.php:2927
+#: includes/Admin/class-admin.php:3183
 msgid "None of the selected placements accept this size:"
 msgstr ""
 
 #. translators: 1: shape names, e.g. "Banner", 2: this ad's shape and size, e.g. "a Box (300x250)"
-#: includes/Admin/class-admin.php:2929
+#: includes/Admin/class-admin.php:3185
 #, php-format
 msgid "Accepts %1$s shapes. This ad is %2$s."
 msgstr ""
 
 #. translators: 1: shape name, 2: width x height
-#: includes/Admin/class-admin.php:2931
+#: includes/Admin/class-admin.php:3187
 #, php-format
 msgid "a %1$s (%2$s)"
 msgstr ""
 
 #. translators: %s: width x height
-#: includes/Admin/class-admin.php:2933
+#: includes/Admin/class-admin.php:3189
 #, php-format
 msgid "%s in size"
 msgstr ""
 
-#: includes/Admin/class-admin.php:3157
+#: includes/Admin/class-admin.php:3190
+msgid "To use it here, choose Responsive or a listed size under Sizing."
+msgstr ""
+
+#: includes/Admin/class-admin.php:3414
 msgid "Ad tags"
 msgstr ""
 
-#: includes/Admin/class-admin.php:3159
+#: includes/Admin/class-admin.php:3416
 #: includes/Modules/Links/class-links-list-table.php:79
-#: includes/Modules/Links/class-partnership-admin.php:422
+#: includes/Modules/Links/class-partnership-admin.php:423
 #: includes/Modules/Links/class-partnerships-list-table.php:86
 msgid "Type"
 msgstr ""
 
-#: includes/Admin/class-admin.php:3161
+#: includes/Admin/class-admin.php:3418
 msgid "Views"
 msgstr ""
 
-#: includes/Admin/class-admin.php:3162
+#: includes/Admin/class-admin.php:3419
 #: includes/Modules/Links/class-links-list-table.php:80
 msgid "Clicks"
 msgstr ""
 
-#: includes/Admin/class-admin.php:3163
+#: includes/Admin/class-admin.php:3420
 #: includes/Core/class-privacy.php:155
-#: includes/Modules/Links/class-links-admin.php:491
+#: includes/Modules/Links/class-links-admin.php:492
 #: includes/Modules/Links/class-links-list-table.php:81
 #: includes/Modules/Links/class-partnerships-list-table.php:88
 msgid "Status"
 msgstr ""
 
 #. translators: %s: number of further placements
-#: includes/Admin/class-admin.php:3341
+#: includes/Admin/class-admin.php:3598
 #, php-format
 msgid "+%s more"
 msgid_plural "+%s more"
@@ -748,8 +773,8 @@ msgstr ""
 
 #: includes/Admin/class-demo-data-cleaner.php:164
 #: includes/Admin/class-setup-wizard.php:169
-#: includes/Admin/class-setup-wizard.php:184
-#: includes/Admin/class-setup-wizard.php:203
+#: includes/Admin/class-setup-wizard.php:195
+#: includes/Admin/class-setup-wizard.php:214
 #: includes/API/class-ads-api.php:213
 #: includes/API/class-analytics-api.php:142
 #: includes/API/class-links-api.php:255
@@ -766,7 +791,7 @@ msgid "Security check failed"
 msgstr ""
 
 #: includes/Admin/class-demo-data-cleaner.php:334
-#: includes/Admin/class-setup-wizard.php:969
+#: includes/Admin/class-setup-wizard.php:987
 msgid "Remove sample ads"
 msgstr ""
 
@@ -911,7 +936,7 @@ msgid "Show on all content of these types."
 msgstr ""
 
 #: includes/Admin/class-display-options.php:204
-#: includes/Admin/class-display-options.php:249
+#: includes/Admin/class-display-options.php:268
 msgid "Categories"
 msgstr ""
 
@@ -920,7 +945,7 @@ msgid "Select categories..."
 msgstr ""
 
 #: includes/Admin/class-display-options.php:219
-#: includes/Admin/class-display-options.php:260
+#: includes/Admin/class-display-options.php:279
 msgid "Tags"
 msgstr ""
 
@@ -932,230 +957,238 @@ msgstr ""
 msgid "Exclude from:"
 msgstr ""
 
+#: includes/Admin/class-display-options.php:249
+msgid "Pages and posts"
+msgstr ""
+
 #: includes/Admin/class-display-options.php:250
+msgid "Search pages and posts to exclude..."
+msgstr ""
+
+#: includes/Admin/class-display-options.php:269
 msgid "Select categories to exclude..."
 msgstr ""
 
-#: includes/Admin/class-display-options.php:261
+#: includes/Admin/class-display-options.php:280
 msgid "Select tags to exclude..."
 msgstr ""
 
-#: includes/Admin/class-display-options.php:356
+#: includes/Admin/class-display-options.php:375
 msgid "Mon"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:357
+#: includes/Admin/class-display-options.php:376
 msgid "Tue"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:358
+#: includes/Admin/class-display-options.php:377
 msgid "Wed"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:359
+#: includes/Admin/class-display-options.php:378
 msgid "Thu"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:360
+#: includes/Admin/class-display-options.php:379
 msgid "Fri"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:361
+#: includes/Admin/class-display-options.php:380
 msgid "Sat"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:362
+#: includes/Admin/class-display-options.php:381
 msgid "Sun"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:367
+#: includes/Admin/class-display-options.php:386
 msgid "Start date"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:369
+#: includes/Admin/class-display-options.php:388
 msgid "Leave empty to start immediately."
 msgstr ""
 
-#: includes/Admin/class-display-options.php:372
+#: includes/Admin/class-display-options.php:391
 msgid "End date"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:374
+#: includes/Admin/class-display-options.php:393
 msgid "Leave empty to run indefinitely."
 msgstr ""
 
-#: includes/Admin/class-display-options.php:377
+#: includes/Admin/class-display-options.php:396
 msgid "Days of week"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:386
+#: includes/Admin/class-display-options.php:405
 msgid "Leave all unchecked to show every day."
 msgstr ""
 
-#: includes/Admin/class-display-options.php:389
+#: includes/Admin/class-display-options.php:408
 msgid "Time of day"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:391
+#: includes/Admin/class-display-options.php:410
 msgid "Start time"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:392
+#: includes/Admin/class-display-options.php:411
 msgid "to"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:393
+#: includes/Admin/class-display-options.php:412
 msgid "End time"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:395
+#: includes/Admin/class-display-options.php:414
 msgid "Leave empty to show all day. Uses site timezone."
 msgstr ""
 
-#: includes/Admin/class-display-options.php:398
+#: includes/Admin/class-display-options.php:417
 msgid "Total views"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:401
+#: includes/Admin/class-display-options.php:420
 msgid "Stop showing this ad once it has been displayed this many times in total, across every visitor and placement. Leave empty for unlimited."
 msgstr ""
 
 #. translators: 1: impressions delivered, 2: total cap, 3: percentage used.
-#: includes/Admin/class-display-options.php:408
+#: includes/Admin/class-display-options.php:427
 #, php-format
 msgid "Delivered: %1$s of %2$s (%3$s%% used)."
 msgstr ""
 
-#: includes/Admin/class-display-options.php:415
+#: includes/Admin/class-display-options.php:434
 msgid "Cap reached - this ad is no longer being shown."
 msgstr ""
 
-#: includes/Admin/class-display-options.php:420
+#: includes/Admin/class-display-options.php:439
 msgid "Reset the delivered count on save"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:442
+#: includes/Admin/class-display-options.php:461
 msgid "Devices"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:443
+#: includes/Admin/class-display-options.php:462
 msgid "Show on selected devices. Leave all unchecked to show on all devices. With a page cache, turn on your cache plugin's separate mobile cache, or one saved copy goes to every device."
 msgstr ""
 
-#: includes/Admin/class-display-options.php:448
+#: includes/Admin/class-display-options.php:467
 msgid "Desktop"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:453
+#: includes/Admin/class-display-options.php:472
 msgid "Tablet"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:458
+#: includes/Admin/class-display-options.php:477
 msgid "Mobile"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:464
+#: includes/Admin/class-display-options.php:483
 msgid "User status"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:468
+#: includes/Admin/class-display-options.php:487
 msgid "All visitors"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:472
+#: includes/Admin/class-display-options.php:491
 msgid "Logged in only"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:476
+#: includes/Admin/class-display-options.php:495
 msgid "Logged out only"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:482
+#: includes/Admin/class-display-options.php:501
 msgid "User roles"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:483
+#: includes/Admin/class-display-options.php:502
 msgid "Limit to specific roles. Leave all unchecked to show to all roles."
 msgstr ""
 
 #. translators: 1: role display name, 2: role slug (shown only when two roles share the same display name).
-#: includes/Admin/class-display-options.php:514
+#: includes/Admin/class-display-options.php:533
 #, php-format
 msgid "%1$s (%2$s)"
 msgstr ""
 
 #. translators: 1: what the location provider still needs, 2: link to the settings
-#: includes/Admin/class-display-options.php:582
+#: includes/Admin/class-display-options.php:601
 #, php-format
 msgid "Location lookups are not working: %1$s Rules below have no effect until this is fixed. %2$s"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:584
+#: includes/Admin/class-display-options.php:603
 msgid "Fix it in Settings"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:593
+#: includes/Admin/class-display-options.php:612
 msgid "Enable geo targeting for this ad"
 msgstr ""
 
 #. translators: %s: link to the Geo Targeting settings.
-#: includes/Admin/class-display-options.php:608
+#: includes/Admin/class-display-options.php:627
 #, php-format
 msgid "Geolocation is off site-wide, so any rules below have no effect yet. %s"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:609
+#: includes/Admin/class-display-options.php:628
 msgid "Turn it on in Settings"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:616
+#: includes/Admin/class-display-options.php:635
 msgid "Targeting mode"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:620
+#: includes/Admin/class-display-options.php:639
 msgid "Show only in selected countries"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:624
+#: includes/Admin/class-display-options.php:643
 msgid "Show everywhere except selected countries"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:630
-#: includes/Admin/class-display-options.php:635
+#: includes/Admin/class-display-options.php:649
+#: includes/Admin/class-display-options.php:654
 msgid "Countries to show in"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:630
-#: includes/Admin/class-display-options.php:633
+#: includes/Admin/class-display-options.php:649
+#: includes/Admin/class-display-options.php:652
 msgid "Countries to exclude"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:639
-#: includes/Admin/class-display-options.php:644
+#: includes/Admin/class-display-options.php:658
+#: includes/Admin/class-display-options.php:663
 msgid "The ad will only be shown to visitors in these countries. Leave empty to show in all countries."
 msgstr ""
 
-#: includes/Admin/class-display-options.php:639
-#: includes/Admin/class-display-options.php:642
+#: includes/Admin/class-display-options.php:658
+#: includes/Admin/class-display-options.php:661
 msgid "The ad will be hidden from visitors in these countries."
 msgstr ""
 
-#: includes/Admin/class-display-options.php:648
+#: includes/Admin/class-display-options.php:667
 msgid "Search and select countries..."
 msgstr ""
 
-#: includes/Admin/class-display-options.php:660
+#: includes/Admin/class-display-options.php:679
 msgid "Show ad to visitors with unknown location"
 msgstr ""
 
-#: includes/Admin/class-display-options.php:662
+#: includes/Admin/class-display-options.php:681
 msgid "When location cannot be determined (e.g., VPN, local IP)."
 msgstr ""
 
 #: includes/Admin/class-email-captures-list-table.php:57
 #: includes/Core/class-privacy.php:107
 #: includes/Core/class-privacy.php:150
-#: includes/Modules/Links/class-partnership-admin.php:392
+#: includes/Modules/Links/class-partnership-admin.php:393
 #: includes/Modules/Links/class-partnership-emails.php:180
 msgid "Email"
 msgstr ""
@@ -1165,11 +1198,11 @@ msgstr ""
 #: includes/Admin/class-placement-settings.php:418
 #: includes/Core/class-privacy.php:108
 #: includes/Core/class-privacy.php:149
-#: includes/Modules/Links/class-links-admin.php:327
-#: includes/Modules/Links/class-links-admin.php:770
-#: includes/Modules/Links/class-links-admin.php:861
+#: includes/Modules/Links/class-links-admin.php:328
+#: includes/Modules/Links/class-links-admin.php:771
+#: includes/Modules/Links/class-links-admin.php:862
 #: includes/Modules/Links/class-links-list-table.php:76
-#: includes/Modules/Links/class-partnership-admin.php:388
+#: includes/Modules/Links/class-partnership-admin.php:389
 #: includes/Modules/Links/class-partnership-emails.php:179
 msgid "Name"
 msgstr ""
@@ -1213,7 +1246,7 @@ msgstr ""
 #. translators: %s: link category name
 #: includes/Admin/class-email-captures-list-table.php:119
 #: includes/Admin/class-email-captures-list-table.php:153
-#: includes/Modules/Links/class-links-admin.php:790
+#: includes/Modules/Links/class-links-admin.php:791
 #: includes/Modules/Links/class-links-list-table.php:107
 #: includes/Modules/Links/class-links-list-table.php:368
 #: includes/Modules/Links/class-partnerships-list-table.php:146
@@ -1378,7 +1411,7 @@ msgstr ""
 #. translators: 1: opening anchor tag to the setup wizard, 2: closing anchor tag
 #: includes/Admin/class-help-docs.php:207
 #, php-format
-msgid "Run the %1$sSetup Wizard%2$s. It takes under a minute and seeds three sample ads (header banner, sidebar code, in-content promo) so you can see how placements work. Remove the samples any time from Tools."
+msgid "Run the %1$sSetup Wizard%2$s. It takes under a minute and seeds three sample ads (header banner, sidebar code, in-content promo) so you can see how placements work. Remove the samples any time from Settings > Tools & license."
 msgstr ""
 
 #: includes/Admin/class-help-docs.php:216
@@ -1393,7 +1426,7 @@ msgid "Go to %1$sAdd New Ad%2$s and give it a title (visitors never see this)."
 msgstr ""
 
 #: includes/Admin/class-help-docs.php:228
-msgid "Pick an ad type (Image, Rich Content, HTML/JS Code, Google AdSense, or Email Capture) and fill in its content."
+msgid "Pick an ad type (Image, Rich Content, Ad code, Google AdSense, or Email Capture) and fill in its content."
 msgstr ""
 
 #: includes/Admin/class-help-docs.php:229
@@ -1463,13 +1496,13 @@ msgstr ""
 #. translators: 1: opening anchor tag, 2: closing anchor tag
 #: includes/Admin/class-help-docs.php:284
 #, php-format
-msgid "Import sample content from %1$sTools%2$s so you can explore every Pro screen with real numbers. Tools lists exactly what it adds for the features you have on. \"Remove all sample content\" on the same screen deletes it when you are done."
+msgid "Import sample content from %1$sSettings > Tools & license%2$s so you can explore every Pro screen with real numbers. That screen lists exactly what it adds for the features you have on. \"Remove all sample content\" on the same screen deletes it when you are done."
 msgstr ""
 
 #. translators: 1: opening anchor tag, 2: closing anchor tag, 3: the site's plural item label, e.g. "Classifieds"
 #: includes/Admin/class-help-docs.php:294
 #, php-format
-msgid "Turn modules on or off in %1$sSettings > General%2$s (%3$s, Campaigns, Payments, A/B Testing, etc.). Each module adds its own submenu under WB Ad Manager."
+msgid "Turn modules on or off in %1$sSettings > General%2$s (%3$s, Campaigns, Payments, A/B Testing, etc.). Each module adds its screens to the Ad Manager menu."
 msgstr ""
 
 #: includes/Admin/class-help-docs.php:306
@@ -1483,7 +1516,7 @@ msgid "Free users: %1$sWordPress.org support forum%2$s. Pro customers: %3$sopen 
 msgstr ""
 
 #: includes/Admin/class-help-docs.php:344
-#: includes/Core/class-abilities.php:57
+#: includes/Core/class-abilities.php:178
 msgid "Ad Management"
 msgstr ""
 
@@ -1496,11 +1529,11 @@ msgstr[0] ""
 msgstr[1] ""
 
 #: includes/Admin/class-help-docs.php:354
-msgid "Image, Rich Content (HTML editor), HTML/JS Code, Google AdSense, Email Capture (inline subscribe form), and Video (Pro)."
+msgid "Image, Rich Content (HTML editor), Ad code, Google AdSense, Email Capture (inline subscribe form), and Video (Pro)."
 msgstr ""
 
 #: includes/Admin/class-help-docs.php:356
-msgid "Image, Rich Content (HTML editor), HTML/JS Code, Google AdSense, and Email Capture (inline subscribe form)."
+msgid "Image, Rich Content (HTML editor), Ad code, Google AdSense, and Email Capture (inline subscribe form)."
 msgstr ""
 
 #: includes/Admin/class-help-docs.php:359
@@ -1620,7 +1653,7 @@ msgid "Start / end dates, specific days of the week, and time-of-day ranges (usi
 msgstr ""
 
 #: includes/Admin/class-help-docs.php:389
-#: includes/Core/class-abilities.php:73
+#: includes/Core/class-abilities.php:194
 msgid "Link Management"
 msgstr ""
 
@@ -2100,7 +2133,7 @@ msgid "How do I display an ad?"
 msgstr ""
 
 #: includes/Admin/class-help-docs.php:656
-msgid "Create an ad under WB Ad Manager > Add New Ad, select a placement (header, footer, sidebar, before/after content), and publish. The ad appears automatically in that position on your site."
+msgid "Create an ad under Ad Manager > Ads > All Ads > Add New Ad, select a placement (header, footer, sidebar, before/after content), and publish. The ad appears automatically in that position on your site."
 msgstr ""
 
 #: includes/Admin/class-help-docs.php:660
@@ -2134,7 +2167,7 @@ msgid "Can I accept partnership / paid link inquiries from my site?"
 msgstr ""
 
 #: includes/Admin/class-help-docs.php:682
-msgid "Yes. Drop [wbam_partnership_inquiry] on any page. Visitors fill out a structured form (partnership type, budget, target page, anchor text). Inquiries appear under WB Ad Manager → Partnerships with accept / reject workflow and automatic email notifications."
+msgid "Yes. Drop [wbam_partnership_inquiry] on any page. Visitors fill out a structured form (partnership type, budget, target page, anchor text). Inquiries appear under Ad Manager → Short Links → Partnerships with accept / reject workflow and automatic email notifications."
 msgstr ""
 
 #: includes/Admin/class-help-docs.php:688
@@ -2233,8 +2266,8 @@ msgid "This is what your visitors will see. Create your first ad to choose where
 msgstr ""
 
 #: includes/Admin/class-list-empty-states.php:87
-#: includes/Modules/Links/class-partnership-admin.php:338
-#: includes/Modules/Links/class-partnership-admin.php:352
+#: includes/Modules/Links/class-partnership-admin.php:339
+#: includes/Modules/Links/class-partnership-admin.php:353
 msgid "No results match"
 msgstr ""
 
@@ -2768,7 +2801,7 @@ msgid "Turn off what this site does not use. Its data is kept."
 msgstr ""
 
 #: includes/Admin/class-setup-wizard.php:139
-#: includes/Admin/class-setup-wizard.php:435
+#: includes/Admin/class-setup-wizard.php:453
 msgid "Welcome to WB Ad Manager!"
 msgstr ""
 
@@ -2781,174 +2814,171 @@ msgid "Run setup"
 msgstr ""
 
 #: includes/Admin/class-setup-wizard.php:147
-#: includes/Admin/class-setup-wizard.php:450
+#: includes/Admin/class-setup-wizard.php:419
+#: includes/Admin/class-setup-wizard.php:468
 msgid "Skip setup"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:254
+#: includes/Admin/class-setup-wizard.php:265
 msgid "Welcome"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:259
+#: includes/Admin/class-setup-wizard.php:270
 msgid "Sample ads"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:264
+#: includes/Admin/class-setup-wizard.php:275
 msgid "Ready"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:327
+#: includes/Admin/class-setup-wizard.php:338
 msgid "WB Ad Manager Setup"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:347
+#: includes/Admin/class-setup-wizard.php:358
 msgid "WB Ad Manager"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:402
-msgid "Exit setup"
-msgstr ""
-
-#: includes/Admin/class-setup-wizard.php:436
+#: includes/Admin/class-setup-wizard.php:454
 msgid "This short setup adds sample ads so you can see where ads show on your site."
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:438
+#: includes/Admin/class-setup-wizard.php:456
 msgid "Sample ads in the header, a sidebar and inside posts"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:439
+#: includes/Admin/class-setup-wizard.php:457
 msgid "Free: show your own ads and AdSense"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:440
+#: includes/Admin/class-setup-wizard.php:458
 msgid "Pro: sell ad spots to advertisers"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:443
+#: includes/Admin/class-setup-wizard.php:461
 msgid "This wizard is optional. You can skip it and create ads manually anytime."
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:447
+#: includes/Admin/class-setup-wizard.php:465
 msgid "Start setup"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:474
+#: includes/Admin/class-setup-wizard.php:492
 msgid "Image ad in the header area"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:480
+#: includes/Admin/class-setup-wizard.php:498
 msgid "Rich content ad for a sidebar. Your theme has no widget areas: add it to a page with the WB Ad block."
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:481
+#: includes/Admin/class-setup-wizard.php:499
 msgid "Rich content ad, added to your first sidebar as a widget"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:486
+#: includes/Admin/class-setup-wizard.php:504
 msgid "Rich content ad after the second paragraph of a post"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:500
-#: includes/Admin/class-setup-wizard.php:538
+#: includes/Admin/class-setup-wizard.php:518
+#: includes/Admin/class-setup-wizard.php:556
 msgid "Create sample ads"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:501
+#: includes/Admin/class-setup-wizard.php:519
 msgid "Pick the sample ads to add. Only you and other people who can edit ads see them while logged in; visitors and members never do."
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:541
+#: includes/Admin/class-setup-wizard.php:559
 msgid "Skip this step"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:656
+#: includes/Admin/class-setup-wizard.php:674
 msgid "Sample ad - replace me in WB Ad Manager"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:666
+#: includes/Admin/class-setup-wizard.php:684
 msgid "Advertise on this site"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:671
+#: includes/Admin/class-setup-wizard.php:689
 msgid "Sample header banner"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:684
+#: includes/Admin/class-setup-wizard.php:702
 msgid "Sample sidebar ad"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:689
+#: includes/Admin/class-setup-wizard.php:707
 msgid "This is where a sidebar ad shows."
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:693
+#: includes/Admin/class-setup-wizard.php:711
 msgid "Sample in-post ad"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:698
+#: includes/Admin/class-setup-wizard.php:716
 msgid "This is where an ad inside a post shows."
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:855
+#: includes/Admin/class-setup-wizard.php:873
 msgid "in the site header"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:857
+#: includes/Admin/class-setup-wizard.php:875
 msgid "where a WB Ad Placement block is set to Widget"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:858
+#: includes/Admin/class-setup-wizard.php:876
 msgid "in your first sidebar"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:859
+#: includes/Admin/class-setup-wizard.php:877
 msgid "after the second paragraph of each post"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:861
+#: includes/Admin/class-setup-wizard.php:879
 msgid "Where your sample ads show"
 msgstr ""
 
 #. translators: %s: Site Editor URL
-#: includes/Admin/class-setup-wizard.php:876
+#: includes/Admin/class-setup-wizard.php:894
 #, php-format
 msgid "not on a page yet. Next step: open <a href=\"%s\">Appearance &gt; Editor</a>, add the WB Ad block to a template (a sidebar or footer part works well) and choose this ad."
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:908
+#: includes/Admin/class-setup-wizard.php:926
 msgid "View your site"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:909
-msgid "See where the sample ads show. Only you can see them."
+#: includes/Admin/class-setup-wizard.php:927
+msgid "See where the sample ads show. Visitors do not see them."
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:914
+#: includes/Admin/class-setup-wizard.php:932
 msgid "View your ads"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:915
+#: includes/Admin/class-setup-wizard.php:933
 msgid "See and manage all your ads."
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:921
+#: includes/Admin/class-setup-wizard.php:939
 msgid "Add your own ad."
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:927
+#: includes/Admin/class-setup-wizard.php:945
 msgid "Choose where and how ads show."
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:941
+#: includes/Admin/class-setup-wizard.php:959
 msgid "You're all set"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:942
+#: includes/Admin/class-setup-wizard.php:960
 msgid "WB Ad Manager is ready to use. Here are some next steps:"
 msgstr ""
 
-#: includes/Admin/class-setup-wizard.php:974
+#: includes/Admin/class-setup-wizard.php:992
 msgid "Go to all ads"
 msgstr ""
 
@@ -3264,98 +3294,103 @@ msgstr ""
 msgid "Get Pro"
 msgstr ""
 
-#: includes/Admin/class-ux.php:333
+#: includes/Admin/class-ux.php:338
 msgid "Nothing here yet"
 msgstr ""
 
 #. translators: %d: number of additional selected items not listed above
-#: includes/Admin/class-ux.php:416
+#: includes/Admin/class-ux.php:421
 #, php-format
 msgid "and %d more"
 msgid_plural "and %d more"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Admin/class-ux.php:470
+#: includes/Admin/class-ux.php:475
 msgid "Section navigation"
 msgstr ""
 
-#: includes/Admin/class-ux.php:523
 #: includes/Admin/class-ux.php:528
-#: includes/Admin/class-ux.php:530
+#: includes/Admin/class-ux.php:533
+#: includes/Admin/class-ux.php:535
 msgid "Settings sections"
 msgstr ""
 
-#: includes/Admin/class-ux.php:545
+#: includes/Admin/class-ux.php:550
 msgid "Go"
 msgstr ""
 
-#: includes/Admin/class-ux.php:611
-#: includes/Admin/class-ux.php:618
-#: includes/Admin/class-ux.php:620
+#: includes/Admin/class-ux.php:616
+#: includes/Admin/class-ux.php:623
+#: includes/Admin/class-ux.php:625
 msgid "On this page"
 msgstr ""
 
-#: includes/Admin/class-ux.php:621
+#: includes/Admin/class-ux.php:626
 msgid "Jump to a card..."
 msgstr ""
 
-#: includes/Admin/class-ux.php:649
-#: includes/Modules/Links/class-partnership-admin.php:513
+#: includes/Admin/class-ux.php:654
+#: includes/Modules/Links/class-partnership-admin.php:514
 msgid "Save"
 msgstr ""
 
-#: includes/Admin/class-ux.php:653
-#: includes/Modules/Links/class-links-admin.php:566
-#: includes/Modules/Links/class-links-admin.php:907
+#: includes/Admin/class-ux.php:658
+#: includes/Modules/Links/class-links-admin.php:567
+#: includes/Modules/Links/class-links-admin.php:908
 #: assets/js/toast.js:144
 msgid "Cancel"
 msgstr ""
 
 #: includes/API/class-ads-api.php:287
 #: includes/API/class-ads-api.php:347
-#: includes/API/class-ads-api.php:426
-#: includes/API/class-ads-api.php:539
-#: includes/API/class-ads-api.php:569
+#: includes/API/class-ads-api.php:434
+#: includes/API/class-ads-api.php:547
+#: includes/API/class-ads-api.php:577
 #: includes/API/class-analytics-api.php:180
-#: includes/Core/class-abilities.php:914
-#: includes/Core/class-abilities.php:1041
-#: includes/Core/class-abilities.php:1098
-#: includes/Core/class-abilities.php:1271
-#: includes/Frontend/class-frontend.php:858
+#: includes/Core/class-abilities.php:929
+#: includes/Core/class-abilities.php:1056
+#: includes/Core/class-abilities.php:1117
+#: includes/Core/class-abilities.php:1288
+#: includes/Frontend/class-frontend.php:862
 msgid "Ad not found."
 msgstr ""
 
 #: includes/API/class-ads-api.php:307
-#: includes/Core/class-abilities.php:948
+#: includes/Core/class-abilities.php:963
 msgid "Ad title is required."
 msgstr ""
 
 #: includes/API/class-ads-api.php:326
-#: includes/Core/class-abilities.php:972
+#: includes/Core/class-abilities.php:987
 msgid "Could not create ad."
 msgstr ""
 
-#: includes/API/class-ads-api.php:370
+#: includes/API/class-ads-api.php:355
+#: includes/Core/class-abilities.php:1060
+msgid "This ad cannot go live yet. Its status says why."
+msgstr ""
+
+#: includes/API/class-ads-api.php:378
 msgid "Could not update ad."
 msgstr ""
 
-#: includes/API/class-ads-api.php:436
-#: includes/Core/class-abilities.php:1104
+#: includes/API/class-ads-api.php:444
+#: includes/Core/class-abilities.php:1123
 msgid "Could not delete ad."
 msgstr ""
 
-#: includes/API/class-ads-api.php:464
+#: includes/API/class-ads-api.php:472
 msgid "Placement parameter is required."
 msgstr ""
 
 #. translators: %s: original ad title
-#: includes/API/class-ads-api.php:580
+#: includes/API/class-ads-api.php:588
 #, php-format
 msgid "%s (Copy)"
 msgstr ""
 
-#: includes/API/class-ads-api.php:593
+#: includes/API/class-ads-api.php:601
 msgid "Could not duplicate ad."
 msgstr ""
 
@@ -3364,15 +3399,15 @@ msgstr ""
 #: includes/API/class-links-api.php:470
 #: includes/API/class-links-api.php:508
 #: includes/API/class-links-api.php:572
-#: includes/Core/class-abilities.php:1401
-#: includes/Core/class-abilities.php:1453
-#: includes/Core/class-abilities.php:1485
-#: includes/Modules/Links/class-links-admin.php:223
+#: includes/Core/class-abilities.php:1417
+#: includes/Core/class-abilities.php:1469
+#: includes/Core/class-abilities.php:1501
+#: includes/Modules/Links/class-links-admin.php:224
 msgid "Link not found."
 msgstr ""
 
 #: includes/API/class-links-api.php:377
-#: includes/Core/class-abilities.php:1364
+#: includes/Core/class-abilities.php:1380
 msgid "Could not create link."
 msgstr ""
 
@@ -3381,13 +3416,13 @@ msgid "Could not update link."
 msgstr ""
 
 #: includes/API/class-links-api.php:480
-#: includes/Core/class-abilities.php:1459
+#: includes/Core/class-abilities.php:1475
 msgid "Could not delete link."
 msgstr ""
 
 #: includes/API/class-links-api.php:581
-#: includes/Frontend/class-frontend.php:853
-#: includes/Frontend/class-frontend.php:1016
+#: includes/Frontend/class-frontend.php:857
+#: includes/Frontend/class-frontend.php:1020
 #: includes/Modules/Links/class-links-module.php:170
 #: includes/Modules/Links/class-partnership-form.php:617
 msgid "Too many requests. Please try again later."
@@ -3402,7 +3437,7 @@ msgid "Could not create category."
 msgstr ""
 
 #: includes/API/class-links-api.php:728
-#: includes/Modules/Links/class-partnership-admin.php:365
+#: includes/Modules/Links/class-partnership-admin.php:366
 msgid "Partnership not found."
 msgstr ""
 
@@ -3423,339 +3458,343 @@ msgstr ""
 msgid "No valid display setting keys provided."
 msgstr ""
 
-#: includes/Core/class-abilities.php:58
+#: includes/Core/class-abilities.php:114
+msgid "Must be true. This action moves money, deletes something or sends an email, so ask the person first."
+msgstr ""
+
+#: includes/Core/class-abilities.php:179
 msgid "Create, manage, and serve ads across your WordPress site"
 msgstr ""
 
-#: includes/Core/class-abilities.php:65
+#: includes/Core/class-abilities.php:186
 msgid "Ad Analytics"
 msgstr ""
 
-#: includes/Core/class-abilities.php:66
+#: includes/Core/class-abilities.php:187
 msgid "Track and analyze ad performance metrics"
 msgstr ""
 
-#: includes/Core/class-abilities.php:74
+#: includes/Core/class-abilities.php:195
 msgid "Manage tracked affiliate and partnership links"
 msgstr ""
 
-#: includes/Core/class-abilities.php:110
+#: includes/Core/class-abilities.php:232
 msgid "List Ads"
 msgstr ""
 
-#: includes/Core/class-abilities.php:111
+#: includes/Core/class-abilities.php:233
 msgid "List all ads with optional filters by type, placement, and status. Returns ad IDs, titles, types, and enabled status."
 msgstr ""
 
-#: includes/Core/class-abilities.php:119
+#: includes/Core/class-abilities.php:241
 msgid "Filter ads by post status."
 msgstr ""
 
-#: includes/Core/class-abilities.php:123
+#: includes/Core/class-abilities.php:245
 msgid "Filter ads by ad type."
 msgstr ""
 
-#: includes/Core/class-abilities.php:127
+#: includes/Core/class-abilities.php:249
 msgid "Filter ads assigned to a specific placement."
 msgstr ""
 
-#: includes/Core/class-abilities.php:132
+#: includes/Core/class-abilities.php:254
 msgid "Number of ads per page."
 msgstr ""
 
-#: includes/Core/class-abilities.php:137
-#: includes/Core/class-abilities.php:608
+#: includes/Core/class-abilities.php:259
+#: includes/Core/class-abilities.php:659
 msgid "Page number for pagination."
 msgstr ""
 
-#: includes/Core/class-abilities.php:169
+#: includes/Core/class-abilities.php:282
 msgid "Get Ad Details"
 msgstr ""
 
-#: includes/Core/class-abilities.php:170
+#: includes/Core/class-abilities.php:283
 msgid "Get complete details for a single ad including content, targeting rules, placements, and performance stats."
 msgstr ""
 
-#: includes/Core/class-abilities.php:178
-#: includes/Core/class-abilities.php:537
+#: includes/Core/class-abilities.php:291
+#: includes/Core/class-abilities.php:597
 msgid "Ad post ID."
 msgstr ""
 
-#: includes/Core/class-abilities.php:213
+#: includes/Core/class-abilities.php:317
 msgid "Create Ad"
 msgstr ""
 
-#: includes/Core/class-abilities.php:214
+#: includes/Core/class-abilities.php:318
 msgid "Create a new ad with specified type (image, code, rich-content, email_capture, adsense), content, and placement assignments."
 msgstr ""
 
-#: includes/Core/class-abilities.php:222
+#: includes/Core/class-abilities.php:326
 msgid "Ad title."
 msgstr ""
 
-#: includes/Core/class-abilities.php:227
+#: includes/Core/class-abilities.php:331
 msgid "Ad format type."
 msgstr ""
 
-#: includes/Core/class-abilities.php:231
+#: includes/Core/class-abilities.php:335
 msgid "Type-specific ad content fields."
 msgstr ""
 
-#: includes/Core/class-abilities.php:236
+#: includes/Core/class-abilities.php:340
 msgid "Placement IDs to assign this ad to."
 msgstr ""
 
-#: includes/Core/class-abilities.php:241
-#: includes/Core/class-abilities.php:296
+#: includes/Core/class-abilities.php:345
+#: includes/Core/class-abilities.php:394
 msgid "Whether the ad is active."
 msgstr ""
 
-#: includes/Core/class-abilities.php:270
+#: includes/Core/class-abilities.php:368
 #: includes/Core/class-plugin.php:423
 msgid "Update Ad"
 msgstr ""
 
-#: includes/Core/class-abilities.php:271
+#: includes/Core/class-abilities.php:369
 msgid "Update an existing ad's title, content, placements, targeting rules, or enabled status."
 msgstr ""
 
-#: includes/Core/class-abilities.php:279
+#: includes/Core/class-abilities.php:377
 msgid "Ad post ID to update."
 msgstr ""
 
-#: includes/Core/class-abilities.php:283
+#: includes/Core/class-abilities.php:381
 msgid "New ad title."
 msgstr ""
 
-#: includes/Core/class-abilities.php:287
+#: includes/Core/class-abilities.php:385
 msgid "Updated ad content fields."
 msgstr ""
 
-#: includes/Core/class-abilities.php:292
+#: includes/Core/class-abilities.php:390
 msgid "Updated placement assignments."
 msgstr ""
 
-#: includes/Core/class-abilities.php:324
+#: includes/Core/class-abilities.php:416
 msgid "Delete Ad"
 msgstr ""
 
-#: includes/Core/class-abilities.php:325
+#: includes/Core/class-abilities.php:417
 msgid "Permanently delete an ad and its associated analytics data."
 msgstr ""
 
-#: includes/Core/class-abilities.php:333
+#: includes/Core/class-abilities.php:425
 msgid "Ad post ID to delete."
 msgstr ""
 
-#: includes/Core/class-abilities.php:358
+#: includes/Core/class-abilities.php:445
 msgid "Serve Ad for Placement"
 msgstr ""
 
-#: includes/Core/class-abilities.php:359
+#: includes/Core/class-abilities.php:446
 msgid "Get the best ad for a given placement, applying all targeting rules (device, geo, frequency, content analysis). Returns rendered HTML ready for display."
 msgstr ""
 
-#: includes/Core/class-abilities.php:367
+#: includes/Core/class-abilities.php:454
 msgid "Placement ID to serve an ad for."
 msgstr ""
 
-#: includes/Core/class-abilities.php:371
+#: includes/Core/class-abilities.php:458
 msgid "Current post ID for content targeting."
 msgstr ""
 
-#: includes/Core/class-abilities.php:375
+#: includes/Core/class-abilities.php:462
 msgid "Current page URL for targeting context."
 msgstr ""
 
-#: includes/Core/class-abilities.php:400
+#: includes/Core/class-abilities.php:483
 msgid "List Ad Placements"
 msgstr ""
 
-#: includes/Core/class-abilities.php:401
+#: includes/Core/class-abilities.php:484
 msgid "List all available ad placement types (header, footer, content, sidebar, popup, etc.) with their configuration."
 msgstr ""
 
-#: includes/Core/class-abilities.php:406
-#: includes/Core/class-abilities.php:441
+#: includes/Core/class-abilities.php:489
+#: includes/Core/class-abilities.php:517
 msgid "No input required."
 msgstr ""
 
-#: includes/Core/class-abilities.php:435
+#: includes/Core/class-abilities.php:511
 msgid "List Ad Types"
 msgstr ""
 
-#: includes/Core/class-abilities.php:436
+#: includes/Core/class-abilities.php:512
 msgid "List all available ad format types (image, code, rich content, email capture, adsense) with their supported fields."
 msgstr ""
 
-#: includes/Core/class-abilities.php:480
+#: includes/Core/class-abilities.php:549
 msgid "Analytics Overview"
 msgstr ""
 
-#: includes/Core/class-abilities.php:481
+#: includes/Core/class-abilities.php:550
 msgid "Get summary analytics including total impressions, clicks, CTR, and top performing ads for a date range."
 msgstr ""
 
-#: includes/Core/class-abilities.php:488
-#: includes/Core/class-abilities.php:541
-#: includes/Core/class-abilities.php:799
+#: includes/Core/class-abilities.php:557
+#: includes/Core/class-abilities.php:601
+#: includes/Core/class-abilities.php:824
 msgid "Start date in Y-m-d format."
 msgstr ""
 
-#: includes/Core/class-abilities.php:492
-#: includes/Core/class-abilities.php:545
-#: includes/Core/class-abilities.php:803
+#: includes/Core/class-abilities.php:561
+#: includes/Core/class-abilities.php:605
+#: includes/Core/class-abilities.php:828
 msgid "End date in Y-m-d format."
 msgstr ""
 
-#: includes/Core/class-abilities.php:497
+#: includes/Core/class-abilities.php:566
 msgid "Number of top ads to return."
 msgstr ""
 
-#: includes/Core/class-abilities.php:528
+#: includes/Core/class-abilities.php:588
 msgid "Get Ad Performance Stats"
 msgstr ""
 
-#: includes/Core/class-abilities.php:529
+#: includes/Core/class-abilities.php:589
 msgid "Get detailed performance statistics for a specific ad including impressions, clicks, CTR, and placement breakdown."
 msgstr ""
 
-#: includes/Core/class-abilities.php:586
+#: includes/Core/class-abilities.php:637
 msgid "List Links"
 msgstr ""
 
-#: includes/Core/class-abilities.php:587
+#: includes/Core/class-abilities.php:638
 msgid "List all managed/tracked links with click statistics."
 msgstr ""
 
-#: includes/Core/class-abilities.php:594
+#: includes/Core/class-abilities.php:645
 msgid "Filter by link category ID."
 msgstr ""
 
-#: includes/Core/class-abilities.php:598
+#: includes/Core/class-abilities.php:649
 msgid "Filter by link status (active, inactive, expired)."
 msgstr ""
 
-#: includes/Core/class-abilities.php:603
+#: includes/Core/class-abilities.php:654
 msgid "Number of links per page."
 msgstr ""
 
-#: includes/Core/class-abilities.php:637
+#: includes/Core/class-abilities.php:679
 msgid "Create Link"
 msgstr ""
 
-#: includes/Core/class-abilities.php:638
+#: includes/Core/class-abilities.php:680
 msgid "Create a new tracked short link with optional category assignment."
 msgstr ""
 
-#: includes/Core/class-abilities.php:646
+#: includes/Core/class-abilities.php:688
 msgid "Link display name."
 msgstr ""
 
-#: includes/Core/class-abilities.php:651
+#: includes/Core/class-abilities.php:693
 msgid "Destination URL."
 msgstr ""
 
-#: includes/Core/class-abilities.php:655
+#: includes/Core/class-abilities.php:697
 msgid "Category ID to assign the link to."
 msgstr ""
 
-#: includes/Core/class-abilities.php:660
-#: includes/Core/class-abilities.php:717
+#: includes/Core/class-abilities.php:702
+#: includes/Core/class-abilities.php:753
 msgid "Add rel=\"nofollow\" to the link."
 msgstr ""
 
-#: includes/Core/class-abilities.php:665
-#: includes/Core/class-abilities.php:721
+#: includes/Core/class-abilities.php:707
+#: includes/Core/class-abilities.php:757
 msgid "Open link in a new tab."
 msgstr ""
 
-#: includes/Core/class-abilities.php:692
+#: includes/Core/class-abilities.php:728
 msgid "Update Link"
 msgstr ""
 
-#: includes/Core/class-abilities.php:693
+#: includes/Core/class-abilities.php:729
 msgid "Update a managed link's URL, name, category, or tracking settings."
 msgstr ""
 
-#: includes/Core/class-abilities.php:701
+#: includes/Core/class-abilities.php:737
 msgid "Link ID to update."
 msgstr ""
 
-#: includes/Core/class-abilities.php:705
+#: includes/Core/class-abilities.php:741
 msgid "New link display name."
 msgstr ""
 
-#: includes/Core/class-abilities.php:709
+#: includes/Core/class-abilities.php:745
 msgid "New destination URL."
 msgstr ""
 
-#: includes/Core/class-abilities.php:713
+#: includes/Core/class-abilities.php:749
 msgid "New category ID."
 msgstr ""
 
-#: includes/Core/class-abilities.php:726
+#: includes/Core/class-abilities.php:762
 msgid "Link status."
 msgstr ""
 
-#: includes/Core/class-abilities.php:752
+#: includes/Core/class-abilities.php:782
 msgid "Delete Link"
 msgstr ""
 
-#: includes/Core/class-abilities.php:753
+#: includes/Core/class-abilities.php:783
 msgid "Delete a managed link and its click tracking history."
 msgstr ""
 
-#: includes/Core/class-abilities.php:761
+#: includes/Core/class-abilities.php:791
 msgid "Link ID to delete."
 msgstr ""
 
-#: includes/Core/class-abilities.php:786
+#: includes/Core/class-abilities.php:811
 msgid "Get Link Click Stats"
 msgstr ""
 
-#: includes/Core/class-abilities.php:787
+#: includes/Core/class-abilities.php:812
 msgid "Get click statistics for a specific link including total clicks, unique clicks, and referrer breakdown."
 msgstr ""
 
-#: includes/Core/class-abilities.php:795
+#: includes/Core/class-abilities.php:820
 msgid "Link ID."
 msgstr ""
 
-#: includes/Core/class-abilities.php:907
-#: includes/Core/class-abilities.php:1034
-#: includes/Core/class-abilities.php:1091
-#: includes/Core/class-abilities.php:1264
+#: includes/Core/class-abilities.php:922
+#: includes/Core/class-abilities.php:1049
+#: includes/Core/class-abilities.php:1110
+#: includes/Core/class-abilities.php:1281
 msgid "Ad ID is required."
 msgstr ""
 
-#: includes/Core/class-abilities.php:951
+#: includes/Core/class-abilities.php:966
 msgid "Ad type is required."
 msgstr ""
 
-#: includes/Core/class-abilities.php:954
+#: includes/Core/class-abilities.php:969
 msgid "Ad content is required."
 msgstr ""
 
-#: includes/Core/class-abilities.php:1011
+#: includes/Core/class-abilities.php:1026
 msgid "Placements removed because the ad's size does not fit them."
 msgstr ""
 
-#: includes/Core/class-abilities.php:1122
+#: includes/Core/class-abilities.php:1141
 msgid "Placement is required."
 msgstr ""
 
-#: includes/Core/class-abilities.php:1338
+#: includes/Core/class-abilities.php:1354
 msgid "Link name is required."
 msgstr ""
 
-#: includes/Core/class-abilities.php:1341
+#: includes/Core/class-abilities.php:1357
 msgid "Destination URL is required."
 msgstr ""
 
-#: includes/Core/class-abilities.php:1393
-#: includes/Core/class-abilities.php:1445
-#: includes/Core/class-abilities.php:1477
+#: includes/Core/class-abilities.php:1409
+#: includes/Core/class-abilities.php:1461
+#: includes/Core/class-abilities.php:1493
 msgid "Link ID is required."
 msgstr ""
 
@@ -4066,7 +4105,7 @@ msgid "Partnership requests"
 msgstr ""
 
 #: includes/Core/class-privacy.php:151
-#: includes/Modules/Links/class-partnership-admin.php:396
+#: includes/Modules/Links/class-partnership-admin.php:397
 #: includes/Modules/Links/class-partnership-emails.php:181
 #: includes/Modules/Links/class-partnerships-list-table.php:85
 msgid "Website"
@@ -4080,7 +4119,7 @@ msgid "Request type"
 msgstr ""
 
 #: includes/Core/class-privacy.php:153
-#: includes/Modules/Links/class-partnership-admin.php:442
+#: includes/Modules/Links/class-partnership-admin.php:443
 #: includes/Modules/Links/class-partnership-emails.php:183
 #: includes/Modules/Links/class-partnership-emails.php:198
 #: includes/Modules/Links/class-partnership-form.php:337
@@ -4088,7 +4127,7 @@ msgid "Anchor text"
 msgstr ""
 
 #: includes/Core/class-privacy.php:154
-#: includes/Modules/Links/class-partnership-admin.php:466
+#: includes/Modules/Links/class-partnership-admin.php:467
 #: includes/Modules/Links/class-partnership-emails.php:186
 #: includes/Modules/Links/class-partnership-form.php:385
 msgid "Message"
@@ -4102,25 +4141,25 @@ msgstr ""
 msgid "IP address"
 msgstr ""
 
-#: includes/Frontend/class-frontend.php:872
+#: includes/Frontend/class-frontend.php:876
 msgid "Send the ad's view key (its data-wbam-k attribute) as k."
 msgstr ""
 
-#: includes/Frontend/class-frontend.php:918
+#: includes/Frontend/class-frontend.php:922
 msgid "The view key of the rendered ad (its data-wbam-k attribute)."
 msgstr ""
 
-#: includes/Frontend/class-frontend.php:924
+#: includes/Frontend/class-frontend.php:928
 msgid "Page-view token: an event counts once per ad per token."
 msgstr ""
 
-#: includes/Frontend/class-frontend.php:1050
+#: includes/Frontend/class-frontend.php:1054
 #: includes/Modules/Links/class-partnership-form.php:144
 #: includes/Modules/Links/class-partnership-form.php:545
 msgid "Please enter a valid email address."
 msgstr ""
 
-#: includes/Frontend/class-frontend.php:1100
+#: includes/Frontend/class-frontend.php:1104
 #: includes/Modules/AdTypes/class-email-capture-ad.php:100
 #: includes/Modules/AdTypes/class-email-capture-ad.php:363
 msgid "Thank you for subscribing!"
@@ -4281,15 +4320,12 @@ msgid "Enable full-width responsive"
 msgstr ""
 
 #: includes/Modules/AdTypes/class-code-ad.php:35
-msgid "HTML/JS code"
+#: includes/Modules/AdTypes/class-code-ad.php:237
+msgid "Ad code"
 msgstr ""
 
 #: includes/Modules/AdTypes/class-code-ad.php:44
 msgid "Paste HTML or a script from an ad network. For Google AdSense, use the AdSense type."
-msgstr ""
-
-#: includes/Modules/AdTypes/class-code-ad.php:237
-msgid "Ad code"
 msgstr ""
 
 #: includes/Modules/AdTypes/class-code-ad.php:239
@@ -4309,7 +4345,7 @@ msgid "Only paste code you trust"
 msgstr ""
 
 #: includes/Modules/AdTypes/class-code-ad.php:256
-msgid "Code ads run on every page they show on. Use code from your ad network, not from an email or a stranger. Scripts are kept only when an administrator or editor saves the ad; for anyone else they are removed."
+msgid "Ad code runs on every page the ad shows on. Use code from your ad network, not from an email or a stranger. Scripts are kept only when an administrator or editor saves the ad; for anyone else they are removed."
 msgstr ""
 
 #: includes/Modules/AdTypes/class-email-capture-ad.php:57
@@ -4335,9 +4371,9 @@ msgid "Headline"
 msgstr ""
 
 #: includes/Modules/AdTypes/class-email-capture-ad.php:379
-#: includes/Modules/Links/class-links-admin.php:529
-#: includes/Modules/Links/class-links-admin.php:772
-#: includes/Modules/Links/class-links-admin.php:882
+#: includes/Modules/Links/class-links-admin.php:530
+#: includes/Modules/Links/class-links-admin.php:773
+#: includes/Modules/Links/class-links-admin.php:883
 msgid "Description"
 msgstr ""
 
@@ -4460,7 +4496,7 @@ msgid "Rich content"
 msgstr ""
 
 #: includes/Modules/AdTypes/class-rich-content-ad.php:44
-msgid "Write the ad in simple HTML: text, links and images. Scripts are removed; for ad network code use HTML/JS Code."
+msgid "Write the ad in simple HTML: text, links and images. Scripts are removed; for ad network code use the Ad code type."
 msgstr ""
 
 #. translators: %s: advertiser's website host name.
@@ -5555,92 +5591,92 @@ msgstr ""
 msgid "There is no active link \"%s\", so the text shows without a link."
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:414
+#: includes/Modules/Links/class-link.php:425
 msgid "Affiliate"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:415
+#: includes/Modules/Links/class-link.php:426
 msgid "Guest post"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:416
+#: includes/Modules/Links/class-link.php:427
 msgid "External"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:417
+#: includes/Modules/Links/class-link.php:428
 msgid "Internal"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:418
+#: includes/Modules/Links/class-link.php:429
 #: includes/Modules/Links/class-partnership.php:277
 msgid "Paid link"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:419
+#: includes/Modules/Links/class-link.php:430
 #: includes/Modules/Links/class-partnership.php:278
 msgid "Link exchange"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:420
+#: includes/Modules/Links/class-link.php:431
 msgid "Sponsored post"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:431
-#: includes/Modules/Links/class-links-admin.php:502
+#: includes/Modules/Links/class-link.php:442
+#: includes/Modules/Links/class-links-admin.php:503
 #: includes/Modules/Links/class-links-list-table.php:143
 msgid "Active"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:432
-#: includes/Modules/Links/class-links-admin.php:504
+#: includes/Modules/Links/class-link.php:443
+#: includes/Modules/Links/class-links-admin.php:505
 #: includes/Modules/Links/class-links-list-table.php:151
 msgid "Inactive"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:433
+#: includes/Modules/Links/class-link.php:444
 #: includes/Modules/Links/class-links-list-table.php:159
 #: includes/Modules/Links/class-links-list-table.php:469
 msgid "Expired"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:444
-#: includes/Modules/Links/class-links-admin.php:484
+#: includes/Modules/Links/class-link.php:455
+#: includes/Modules/Links/class-links-admin.php:485
 msgid "301 Permanent"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:445
+#: includes/Modules/Links/class-link.php:456
 msgid "302 Temporary"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:446
+#: includes/Modules/Links/class-link.php:457
 msgid "307 Temporary (Recommended)"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:457
+#: includes/Modules/Links/class-link.php:468
 msgid "One time"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:458
+#: includes/Modules/Links/class-link.php:469
 msgid "Recurring"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:459
+#: includes/Modules/Links/class-link.php:470
 msgid "Per click"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:460
+#: includes/Modules/Links/class-link.php:471
 msgid "Commission"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:471
+#: includes/Modules/Links/class-link.php:482
 msgid "Unpaid"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:472
+#: includes/Modules/Links/class-link.php:483
 msgid "Pending"
 msgstr ""
 
-#: includes/Modules/Links/class-link.php:473
+#: includes/Modules/Links/class-link.php:484
 msgid "Paid"
 msgstr ""
 
@@ -5651,7 +5687,7 @@ msgstr ""
 
 #: includes/Modules/Links/class-links-admin.php:82
 #: includes/Modules/Links/class-links-admin.php:83
-#: includes/Modules/Links/class-links-admin.php:744
+#: includes/Modules/Links/class-links-admin.php:745
 msgid "Link Categories"
 msgstr ""
 
@@ -5673,313 +5709,313 @@ msgstr ""
 msgid "Add new link"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:203
+#: includes/Modules/Links/class-links-admin.php:204
 msgid "Search links"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:228
+#: includes/Modules/Links/class-links-admin.php:229
 msgid "Edit Link"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:228
+#: includes/Modules/Links/class-links-admin.php:229
 msgid "Add New Link"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:245
+#: includes/Modules/Links/class-links-admin.php:246
 msgid "Back to links"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:254
+#: includes/Modules/Links/class-links-admin.php:255
 msgid "What a short link does"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:256
+#: includes/Modules/Links/class-links-admin.php:257
 msgid "Turn a long or ugly destination URL into a clean, branded one on your domain. Visitors click the short URL on your site and are redirected to the destination. You see every click in the stats column."
 msgstr ""
 
 #. translators: 1: raw affiliate URL example, 2: short URL example
-#: includes/Modules/Links/class-links-admin.php:262
+#: includes/Modules/Links/class-links-admin.php:263
 #, php-format
 msgid "Typical use: turn %1$s into %2$s."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:283
+#: includes/Modules/Links/class-links-admin.php:284
 msgid "Your link is ready to use"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:285
+#: includes/Modules/Links/class-links-admin.php:286
 #: includes/Modules/Links/class-links-list-table.php:78
 msgid "Short URL"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:286
+#: includes/Modules/Links/class-links-admin.php:287
 msgid "Paste it anywhere a link is accepted (posts, menus, widgets). It redirects to your destination URL."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:290
+#: includes/Modules/Links/class-links-admin.php:291
 #: includes/Modules/Links/class-links-list-table.php:356
 #: includes/Modules/Links/class-links-list-table.php:419
 msgid "Copy URL"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:291
+#: includes/Modules/Links/class-links-admin.php:292
 msgid "Test link"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:297
+#: includes/Modules/Links/class-links-admin.php:298
 msgid "Use it in post content when you want your own anchor text."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:298
+#: includes/Modules/Links/class-links-admin.php:299
 msgid "The short URL is off for this link, so use the shortcode to place it in your content."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:304
+#: includes/Modules/Links/class-links-admin.php:305
 #: includes/Modules/Links/class-links-list-table.php:362
 msgid "Copy shortcode"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:332
+#: includes/Modules/Links/class-links-admin.php:333
 msgid "Private label shown only in this admin list (e.g. \"Amazon Book of the Month\"). Visitors never see it."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:338
+#: includes/Modules/Links/class-links-admin.php:339
 msgid "Destination URL"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:343
+#: includes/Modules/Links/class-links-admin.php:344
 msgid "The real URL visitors end up on after clicking. Include any affiliate / tracking parameters here. They are invisible to your audience."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:349
-#: includes/Modules/Links/class-links-admin.php:771
-#: includes/Modules/Links/class-links-admin.php:871
+#: includes/Modules/Links/class-links-admin.php:350
+#: includes/Modules/Links/class-links-admin.php:772
+#: includes/Modules/Links/class-links-admin.php:872
 msgid "Slug"
 msgstr ""
 
 #. translators: %s: example URL
-#: includes/Modules/Links/class-links-admin.php:359
+#: includes/Modules/Links/class-links-admin.php:360
 #, php-format
 msgid "Leave empty to auto-generate. Short URL: %s"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:369
+#: includes/Modules/Links/class-links-admin.php:370
 msgid "Link type"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:387
+#: includes/Modules/Links/class-links-admin.php:388
 msgid "Labels the link so you can filter and report by type. On a new link it also sets the starting link options below: Internal starts followed and in the same tab."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:393
+#: includes/Modules/Links/class-links-admin.php:394
 msgid "Category"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:397
+#: includes/Modules/Links/class-links-admin.php:398
 msgid "No category"
 msgstr ""
 
 #. translators: %s: link to the categories page
-#: includes/Modules/Links/class-links-admin.php:412
+#: includes/Modules/Links/class-links-admin.php:413
 #, php-format
 msgid "Optional. Group related links (e.g. \"Amazon Books\", \"Software Deals\") so you can filter the list and show them with %s."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:417
+#: includes/Modules/Links/class-links-admin.php:418
 msgid "Manage categories →"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:423
+#: includes/Modules/Links/class-links-admin.php:424
 msgid "Link options"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:429
+#: includes/Modules/Links/class-links-admin.php:430
 msgid "Use a short URL"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:432
+#: includes/Modules/Links/class-links-admin.php:433
 msgid "When on, the link uses your short URL, which redirects the visitor to the destination (the destination then shows in the address bar). When off, the link points straight to the destination."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:438
+#: includes/Modules/Links/class-links-admin.php:439
 msgid "Add rel=\"nofollow\""
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:441
+#: includes/Modules/Links/class-links-admin.php:442
 msgid "Tells search engines not to pass link authority to the destination. Recommended for affiliate and untrusted links."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:447
+#: includes/Modules/Links/class-links-admin.php:448
 msgid "Add rel=\"sponsored\""
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:450
+#: includes/Modules/Links/class-links-admin.php:451
 msgid "Google now prefers rel=\"sponsored\" (not just nofollow) for paid or affiliate links. Enable this for any link where you receive compensation."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:456
+#: includes/Modules/Links/class-links-admin.php:457
 msgid "Open in new tab"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:459
+#: includes/Modules/Links/class-links-admin.php:460
 msgid "Adds target=\"_blank\" so visitors stay on your site. Only applies when you use the [wbam_link] shortcode. A pasted short URL opens in the same tab unless you add target yourself."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:467
+#: includes/Modules/Links/class-links-admin.php:468
 msgid "Redirect type"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:478
+#: includes/Modules/Links/class-links-admin.php:479
 msgid "Which HTTP redirect the browser sees when someone clicks the short URL."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:480
+#: includes/Modules/Links/class-links-admin.php:481
 msgid "307 Temporary"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:480
+#: includes/Modules/Links/class-links-admin.php:481
 msgid "Safest default. Browsers and bots always re-check the link, so you stay in control of where it points."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:482
+#: includes/Modules/Links/class-links-admin.php:483
 msgid "302 Found"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:482
+#: includes/Modules/Links/class-links-admin.php:483
 msgid "Also temporary; older equivalent of 307. Use if a specific destination rejects 307."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:484
+#: includes/Modules/Links/class-links-admin.php:485
 msgid "Search engines treat the destination as the canonical URL and browsers may cache the redirect aggressively. Only pick this for permanent moves, never for affiliate links."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:502
+#: includes/Modules/Links/class-links-admin.php:503
 msgid "The short URL redirects to the destination and clicks are counted."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:504
+#: includes/Modules/Links/class-links-admin.php:505
 msgid "The short URL returns 404 (or redirects to a fallback if you set one in Settings). Use to temporarily disable a link without deleting its click history."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:518
+#: includes/Modules/Links/class-links-admin.php:519
 msgid "Expiration date"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:523
+#: includes/Modules/Links/class-links-admin.php:524
 msgid "Leave empty for no expiration."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:533
+#: includes/Modules/Links/class-links-admin.php:534
 msgid "Optional notes about this link."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:564
+#: includes/Modules/Links/class-links-admin.php:565
 msgid "Update link"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:564
+#: includes/Modules/Links/class-links-admin.php:565
 msgid "Create link"
 msgstr ""
 
 #. translators: 1: number of clicks, 2: created date, 3: last updated date
-#: includes/Modules/Links/class-links-admin.php:575
+#: includes/Modules/Links/class-links-admin.php:576
 #, php-format
 msgid "Clicks: %1$s. Created %2$s. Last updated %3$s."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:745
+#: includes/Modules/Links/class-links-admin.php:746
 msgid "Group your links into categories."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:746
-#: includes/Modules/Links/class-links-admin.php:761
+#: includes/Modules/Links/class-links-admin.php:747
+#: includes/Modules/Links/class-links-admin.php:762
 msgid "Add new category"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:759
+#: includes/Modules/Links/class-links-admin.php:760
 msgid "No link categories yet"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:760
+#: includes/Modules/Links/class-links-admin.php:761
 msgid "Categories group your links so you can filter and report on them."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:773
+#: includes/Modules/Links/class-links-admin.php:774
 msgid "Count"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:774
+#: includes/Modules/Links/class-links-admin.php:775
 msgid "Actions"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:786
+#: includes/Modules/Links/class-links-admin.php:787
 #: includes/Modules/Links/class-links-list-table.php:350
 msgid "Edit"
 msgstr ""
 
 #. translators: %s: link category name
-#: includes/Modules/Links/class-links-admin.php:789
+#: includes/Modules/Links/class-links-admin.php:790
 #, php-format
 msgid "Delete the category \"%s\"? This cannot be undone."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:814
+#: includes/Modules/Links/class-links-admin.php:815
 msgid "Category not found."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:819
+#: includes/Modules/Links/class-links-admin.php:820
 msgid "Edit Category"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:819
+#: includes/Modules/Links/class-links-admin.php:820
 msgid "Add New Category"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:836
+#: includes/Modules/Links/class-links-admin.php:837
 msgid "Back to categories"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:876
+#: includes/Modules/Links/class-links-admin.php:877
 msgid "Leave empty to auto-generate from name."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:905
+#: includes/Modules/Links/class-links-admin.php:906
 msgid "Update category"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:905
+#: includes/Modules/Links/class-links-admin.php:906
 msgid "Create category"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:1034
+#: includes/Modules/Links/class-links-admin.php:1035
 msgid "Link created successfully."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:1035
+#: includes/Modules/Links/class-links-admin.php:1036
 msgid "Link updated successfully."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:1036
+#: includes/Modules/Links/class-links-admin.php:1037
 msgid "Link deleted successfully."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:1037
-#: includes/Modules/Links/class-links-admin.php:1041
+#: includes/Modules/Links/class-links-admin.php:1038
+#: includes/Modules/Links/class-links-admin.php:1042
 #: includes/Modules/Links/class-partnership-form.php:142
 #: includes/Modules/Links/class-partnership-form.php:609
 #: includes/Modules/Links/class-partnership-form.php:634
 msgid "An error occurred. Please try again."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:1038
+#: includes/Modules/Links/class-links-admin.php:1039
 msgid "Category created successfully."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:1039
+#: includes/Modules/Links/class-links-admin.php:1040
 msgid "Category updated successfully."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:1040
+#: includes/Modules/Links/class-links-admin.php:1041
 msgid "Category deleted successfully."
 msgstr ""
 
@@ -6050,176 +6086,176 @@ msgstr ""
 msgid "Requests submitted through your partnership form."
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:306
+#: includes/Modules/Links/class-partnership-admin.php:307
 msgid "Search requests"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:330
+#: includes/Modules/Links/class-partnership-admin.php:331
 msgid "No partnership requests yet"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:331
+#: includes/Modules/Links/class-partnership-admin.php:332
 msgid "Requests submitted through your partnership form will show up here."
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:339
+#: includes/Modules/Links/class-partnership-admin.php:340
 msgid "Try a different search term."
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:344
+#: includes/Modules/Links/class-partnership-admin.php:345
 msgid "No pending partnerships"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:345
+#: includes/Modules/Links/class-partnership-admin.php:346
 msgid "No accepted partnerships"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:346
+#: includes/Modules/Links/class-partnership-admin.php:347
 msgid "No rejected partnerships"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:347
+#: includes/Modules/Links/class-partnership-admin.php:348
 msgid "No spam partnerships"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:372
+#: includes/Modules/Links/class-partnership-admin.php:373
 msgid "Partnership request"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:382
+#: includes/Modules/Links/class-partnership-admin.php:383
 msgid "Contact information"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:407
+#: includes/Modules/Links/class-partnership-admin.php:408
 msgid "IP Address"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:417
+#: includes/Modules/Links/class-partnership-admin.php:418
 msgid "Partnership details"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:430
+#: includes/Modules/Links/class-partnership-admin.php:431
 msgid "Target page"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:446
+#: includes/Modules/Links/class-partnership-admin.php:447
 msgid "Budget range"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:450
+#: includes/Modules/Links/class-partnership-admin.php:451
 msgid "Submitted"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:455
+#: includes/Modules/Links/class-partnership-admin.php:456
 msgid "Responded"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:478
+#: includes/Modules/Links/class-partnership-admin.php:479
 msgid "Reply and notes"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:487
+#: includes/Modules/Links/class-partnership-admin.php:488
 msgid "Reply to requester"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:489
+#: includes/Modules/Links/class-partnership-admin.php:490
 msgid "The requester sees this on their dashboard and in the email that tells them your decision."
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:493
+#: includes/Modules/Links/class-partnership-admin.php:494
 msgid "Internal notes"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:495
+#: includes/Modules/Links/class-partnership-admin.php:496
 msgid "Only you see these. They are never shown or sent to the requester."
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:499
+#: includes/Modules/Links/class-partnership-admin.php:500
 msgid "Update status"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:501
+#: includes/Modules/Links/class-partnership-admin.php:502
 msgid "No change"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:519
+#: includes/Modules/Links/class-partnership-admin.php:520
 #: includes/Modules/Links/class-partnerships-list-table.php:140
 #: includes/Modules/Links/class-partnerships-list-table.php:259
 msgid "Accept"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:523
+#: includes/Modules/Links/class-partnership-admin.php:524
 #: includes/Modules/Links/class-partnerships-list-table.php:141
 #: includes/Modules/Links/class-partnerships-list-table.php:260
 msgid "Reject"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:527
+#: includes/Modules/Links/class-partnership-admin.php:528
 msgid "Re: Your partnership request"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:529
+#: includes/Modules/Links/class-partnership-admin.php:530
 msgid "Email requester"
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:532
+#: includes/Modules/Links/class-partnership-admin.php:533
 msgid "Accepting or rejecting emails the requester, with your reply."
 msgstr ""
 
 #. translators: %s: requester name
-#: includes/Modules/Links/class-partnership-admin.php:557
+#: includes/Modules/Links/class-partnership-admin.php:558
 #, php-format
 msgid "Accepted %s's request. They were emailed."
 msgstr ""
 
 #. translators: %s: requester name
-#: includes/Modules/Links/class-partnership-admin.php:557
+#: includes/Modules/Links/class-partnership-admin.php:558
 msgid "Partnership request accepted."
 msgstr ""
 
 #. translators: %s: requester name
-#: includes/Modules/Links/class-partnership-admin.php:559
+#: includes/Modules/Links/class-partnership-admin.php:560
 #, php-format
 msgid "Rejected %s's request. They were emailed that it was not accepted."
 msgstr ""
 
 #. translators: %s: requester name
-#: includes/Modules/Links/class-partnership-admin.php:559
+#: includes/Modules/Links/class-partnership-admin.php:560
 msgid "Partnership request rejected."
 msgstr ""
 
 #. translators: %s: requester name
-#: includes/Modules/Links/class-partnership-admin.php:561
+#: includes/Modules/Links/class-partnership-admin.php:562
 #, php-format
 msgid "Marked %s's request as spam. No email was sent."
 msgstr ""
 
 #. translators: %s: requester name
-#: includes/Modules/Links/class-partnership-admin.php:561
+#: includes/Modules/Links/class-partnership-admin.php:562
 msgid "Partnership request marked as spam."
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:562
+#: includes/Modules/Links/class-partnership-admin.php:563
 msgid "Partnership request deleted."
 msgstr ""
 
 #. translators: %s: requester name
-#: includes/Modules/Links/class-partnership-admin.php:564
+#: includes/Modules/Links/class-partnership-admin.php:565
 #, php-format
 msgid "Saved %s's request. No email was sent, because the status did not change."
 msgstr ""
 
 #. translators: %s: requester name
-#: includes/Modules/Links/class-partnership-admin.php:564
+#: includes/Modules/Links/class-partnership-admin.php:565
 msgid "Partnership request saved."
 msgstr ""
 
-#: includes/Modules/Links/class-partnership-admin.php:565
+#: includes/Modules/Links/class-partnership-admin.php:566
 msgid "The request could not be saved. Please try again."
 msgstr ""
 
 #. translators: %s: number of requests
-#: includes/Modules/Links/class-partnership-admin.php:570
+#: includes/Modules/Links/class-partnership-admin.php:571
 #, php-format
 msgid "%s request accepted."
 msgid_plural "%s requests accepted."
@@ -6227,7 +6263,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of requests
-#: includes/Modules/Links/class-partnership-admin.php:572
+#: includes/Modules/Links/class-partnership-admin.php:573
 #, php-format
 msgid "%s request rejected."
 msgid_plural "%s requests rejected."
@@ -6235,7 +6271,7 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of requests
-#: includes/Modules/Links/class-partnership-admin.php:574
+#: includes/Modules/Links/class-partnership-admin.php:575
 #, php-format
 msgid "%s request marked as spam."
 msgid_plural "%s requests marked as spam."
@@ -6243,14 +6279,14 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: number of requests
-#: includes/Modules/Links/class-partnership-admin.php:576
+#: includes/Modules/Links/class-partnership-admin.php:577
 #, php-format
 msgid "%s request deleted."
 msgid_plural "%s requests deleted."
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/Modules/Links/class-partnership-admin.php:577
+#: includes/Modules/Links/class-partnership-admin.php:578
 msgid "Pick a bulk action and at least one request."
 msgstr ""
 
@@ -6614,7 +6650,7 @@ msgid "Advertisement"
 msgstr ""
 
 #: includes/Modules/Placements/class-placement-engine.php:988
-msgid "Sample ad · only you can see this"
+msgid "Sample ad · visitors do not see this"
 msgstr ""
 
 #: includes/Modules/Placements/class-placement-engine.php:1159
@@ -6746,7 +6782,7 @@ msgid "Create one"
 msgstr ""
 
 #. translators: 1: required PHP version, 2: required WordPress version
-#: wb-ads-rotator-with-split-test.php:38
+#: wb-ads-rotator-with-split-test.php:44
 #, php-format
 msgid "WB Ad Manager needs PHP %1$s and WordPress %2$s or newer, so it is not running. Ask your host to update PHP, or update WordPress."
 msgstr ""
