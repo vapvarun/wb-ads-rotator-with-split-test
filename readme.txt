@@ -206,6 +206,9 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 
 = 3.2.2 - January 2027 =
 
+* Improve  - AI abilities ask for a confirmation before they delete something, and lists return up to 50 rows per call.
+* Fix      - The AI ability that lists the ad types works again.
+* Security - Every AI ability now needs the administrator capability, like the plugin's screens.
 * Compat   - Aligned with WB Ad Manager Pro 3.2.2. Install both updates together.
 
 = 3.2.1 - December 2026 =

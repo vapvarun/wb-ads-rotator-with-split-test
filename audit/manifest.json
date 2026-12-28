@@ -560,6 +560,12 @@
       "where": "includes/Core/class-installer.php:499"
     }
   ],
+  "abilities": {
+    "count": 15,
+    "class": "WBAM\\Core\\Abilities",
+    "register_through": "WBAM\\Core\\Abilities::register( $name, annotation constant, $args, $confirm ) - manage_options on every ability, four annotations, per_page/limit 1-50, confirm for money, delete and email",
+    "added_in": "3.2.2"
+  },
   "capabilities": [
     {
       "cap": "manage_options",

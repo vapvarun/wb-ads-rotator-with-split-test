@@ -27,11 +27,131 @@ if ( ! defined( 'ABSPATH' ) ) {
 class Abilities {
 
 	/**
+	 * Annotation sets, true to what the ability does. Core picks the REST
+	 * method from them: READS is GET, REMOVES is DELETE, the rest are POST.
+	 */
+	const READS = array(
+		'readonly'    => true,
+		'destructive' => false,
+		'idempotent'  => true,
+		'open_world'  => false,
+	);
+
+	/** Adds something new; running it twice adds two. */
+	const ADDS = array(
+		'readonly'    => false,
+		'destructive' => false,
+		'idempotent'  => false,
+		'open_world'  => false,
+	);
+
+	/** Replaces saved values with no undo, and runs the save hooks each time. */
+	const OVERWRITES = array(
+		'readonly'    => false,
+		'destructive' => true,
+		'idempotent'  => false,
+		'open_world'  => false,
+	);
+
+	/** Moves something to a state it can be moved back from. */
+	const SWITCHES = array(
+		'readonly'    => false,
+		'destructive' => false,
+		'idempotent'  => true,
+		'open_world'  => false,
+	);
+
+	/** Deletes for good. */
+	const REMOVES = array(
+		'readonly'    => false,
+		'destructive' => true,
+		'idempotent'  => true,
+		'open_world'  => false,
+	);
+
+	/** Most rows one call may ask for. */
+	const MAX_PER_PAGE = 50;
+
+	/**
 	 * Constructor — hooks registration onto the correct actions.
 	 */
 	public function __construct() {
 		add_action( 'wp_abilities_api_categories_init', array( $this, 'register_categories' ) );
 		add_action( 'wp_abilities_api_init', array( $this, 'register_abilities' ) );
+	}
+
+	/**
+	 * Register one ability. The only door for this plugin and for Pro, so
+	 * every ability is for administrators only, carries all four annotations
+	 * and has capped list sizes.
+	 *
+	 * @since 3.2.2
+	 *
+	 * @param string               $name        Ability name.
+	 * @param array<string, bool>  $annotations One of the annotation constants.
+	 * @param array<string, mixed> $args        wp_register_ability() arguments.
+	 * @param bool                 $confirm     Whether it moves money, deletes or sends email, so the caller must pass confirm: true.
+	 */
+	public static function register( $name, array $annotations, array $args, $confirm = false ) {
+		$schema     = $args['input_schema'];
+		$properties = $schema['properties'];
+
+		foreach ( array( 'per_page', 'limit' ) as $key ) {
+			if ( isset( $properties[ $key ] ) ) {
+				$properties[ $key ]['minimum'] = 1;
+				$properties[ $key ]['maximum'] = self::MAX_PER_PAGE;
+			}
+		}
+		if ( isset( $properties['page'] ) ) {
+			$properties['page']['minimum'] = 1;
+		}
+
+		if ( $confirm ) {
+			$properties['confirm'] = array(
+				'type'        => 'boolean',
+				'enum'        => array( true ),
+				'description' => __( 'Must be true. This action moves money, deletes something or sends an email, so ask the person first.', 'wb-ads-rotator-with-split-test' ),
+			);
+			$schema['required']    = array_merge( $schema['required'] ?? array(), array( 'confirm' ) );
+		}
+
+		$schema['properties'] = $properties;
+		if ( empty( $schema['required'] ) ) {
+			$schema['default'] = array(); // A call with no input works.
+		}
+
+		$args['input_schema']        = $schema;
+		$args['permission_callback'] = array( __CLASS__, 'can_manage' );
+		$args['meta']                = array(
+			'show_in_rest' => true,
+			'annotations'  => $annotations,
+		);
+
+		wp_register_ability( $name, $args );
+	}
+
+	/**
+	 * Who may see and run the abilities: the same people as the plugin's
+	 * admin screens. Members use the dashboard and the REST routes.
+	 *
+	 * @since 3.2.2
+	 * @return bool
+	 */
+	public static function can_manage() {
+		return current_user_can( 'manage_options' );
+	}
+
+	/**
+	 * Row limit and offset of a list call, within MAX_PER_PAGE.
+	 *
+	 * @since 3.2.2
+	 *
+	 * @param array<string, mixed> $input Ability input.
+	 * @return array{0: int, 1: int} Limit and offset.
+	 */
+	public static function page_args( $input ) {
+		$limit = min( self::MAX_PER_PAGE, max( 1, absint( $input['per_page'] ?? 20 ) ) );
+		return array( $limit, ( max( 1, absint( $input['page'] ?? 1 ) ) - 1 ) * $limit );
 	}
 
 	// -------------------------------------------------------------------------
@@ -104,13 +224,14 @@ class Abilities {
 	private function register_ad_abilities() {
 
 		// wbam/list-ads
-		wp_register_ability(
+		self::register(
 			'wbam/list-ads',
+			self::READS,
 			array(
-				'label'               => __( 'List Ads', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'List all ads with optional filters by type, placement, and status. Returns ad IDs, titles, types, and enabled status.', 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-ads',
-				'input_schema'        => array(
+				'label'            => __( 'List Ads', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( 'List all ads with optional filters by type, placement, and status. Returns ad IDs, titles, types, and enabled status.', 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-ads',
+				'input_schema'     => array(
 					'type'       => 'object',
 					'properties' => array(
 						'status'    => array(
@@ -138,7 +259,7 @@ class Abilities {
 						),
 					),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'       => 'object',
 					'properties' => array(
 						'items' => array(
@@ -148,28 +269,19 @@ class Abilities {
 						'total' => array( 'type' => 'integer' ),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_list_ads' ),
-				'permission_callback' => static function () {
-					return current_user_can( 'manage_options' );
-				},
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array(
-						'readonly'   => true,
-						'idempotent' => true,
-					),
-				),
+				'execute_callback' => array( $this, 'execute_list_ads' ),
 			)
 		);
 
 		// wbam/get-ad
-		wp_register_ability(
+		self::register(
 			'wbam/get-ad',
+			self::READS,
 			array(
-				'label'               => __( 'Get Ad Details', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'Get complete details for a single ad including content, targeting rules, placements, and performance stats.', 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-ads',
-				'input_schema'        => array(
+				'label'            => __( 'Get Ad Details', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( 'Get complete details for a single ad including content, targeting rules, placements, and performance stats.', 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-ads',
+				'input_schema'     => array(
 					'type'       => 'object',
 					'required'   => array( 'id' ),
 					'properties' => array(
@@ -179,7 +291,7 @@ class Abilities {
 						),
 					),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'       => 'object',
 					'properties' => array(
 						'id'         => array( 'type' => 'integer' ),
@@ -192,28 +304,19 @@ class Abilities {
 						'stats'      => array( 'type' => 'object' ),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_get_ad' ),
-				'permission_callback' => static function () {
-					return current_user_can( 'manage_options' );
-				},
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array(
-						'readonly'   => true,
-						'idempotent' => true,
-					),
-				),
+				'execute_callback' => array( $this, 'execute_get_ad' ),
 			)
 		);
 
 		// wbam/create-ad
-		wp_register_ability(
+		self::register(
 			'wbam/create-ad',
+			self::ADDS,
 			array(
-				'label'               => __( 'Create Ad', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'Create a new ad with specified type (image, code, rich-content, email_capture, adsense), content, and placement assignments.', 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-ads',
-				'input_schema'        => array(
+				'label'            => __( 'Create Ad', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( 'Create a new ad with specified type (image, code, rich-content, email_capture, adsense), content, and placement assignments.', 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-ads',
+				'input_schema'     => array(
 					'type'       => 'object',
 					'required'   => array( 'title', 'type', 'content' ),
 					'properties' => array(
@@ -242,7 +345,7 @@ class Abilities {
 						),
 					),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'       => 'object',
 					'properties' => array(
 						'id'                 => array( 'type' => 'integer' ),
@@ -252,25 +355,19 @@ class Abilities {
 						'notice'             => array( 'type' => 'string' ),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_create_ad' ),
-				'permission_callback' => static function () {
-					return current_user_can( 'manage_options' );
-				},
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array( 'destructive' => true ),
-				),
+				'execute_callback' => array( $this, 'execute_create_ad' ),
 			)
 		);
 
 		// wbam/update-ad
-		wp_register_ability(
+		self::register(
 			'wbam/update-ad',
+			self::OVERWRITES,
 			array(
-				'label'               => __( 'Update Ad', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( "Update an existing ad's title, content, placements, targeting rules, or enabled status.", 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-ads',
-				'input_schema'        => array(
+				'label'            => __( 'Update Ad', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( "Update an existing ad's title, content, placements, targeting rules, or enabled status.", 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-ads',
+				'input_schema'     => array(
 					'type'       => 'object',
 					'required'   => array( 'id' ),
 					'properties' => array(
@@ -297,7 +394,7 @@ class Abilities {
 						),
 					),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'       => 'object',
 					'properties' => array(
 						'id'                 => array( 'type' => 'integer' ),
@@ -306,25 +403,19 @@ class Abilities {
 						'notice'             => array( 'type' => 'string' ),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_update_ad' ),
-				'permission_callback' => static function () {
-					return current_user_can( 'manage_options' );
-				},
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array( 'destructive' => true ),
-				),
+				'execute_callback' => array( $this, 'execute_update_ad' ),
 			)
 		);
 
 		// wbam/delete-ad
-		wp_register_ability(
+		self::register(
 			'wbam/delete-ad',
+			self::REMOVES,
 			array(
-				'label'               => __( 'Delete Ad', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'Permanently delete an ad and its associated analytics data.', 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-ads',
-				'input_schema'        => array(
+				'label'            => __( 'Delete Ad', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( 'Permanently delete an ad and its associated analytics data.', 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-ads',
+				'input_schema'     => array(
 					'type'       => 'object',
 					'required'   => array( 'id' ),
 					'properties' => array(
@@ -334,31 +425,26 @@ class Abilities {
 						),
 					),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'       => 'object',
 					'properties' => array(
 						'deleted' => array( 'type' => 'boolean' ),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_delete_ad' ),
-				'permission_callback' => static function () {
-					return current_user_can( 'manage_options' );
-				},
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array( 'destructive' => true ),
-				),
-			)
+				'execute_callback' => array( $this, 'execute_delete_ad' ),
+			),
+			true
 		);
 
 		// wbam/serve-ad
-		wp_register_ability(
+		self::register(
 			'wbam/serve-ad',
+			self::READS,
 			array(
-				'label'               => __( 'Serve Ad for Placement', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'Get the best ad for a given placement, applying all targeting rules (device, geo, frequency, content analysis). Returns rendered HTML ready for display.', 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-ads',
-				'input_schema'        => array(
+				'label'            => __( 'Serve Ad for Placement', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( 'Get the best ad for a given placement, applying all targeting rules (device, geo, frequency, content analysis). Returns rendered HTML ready for display.', 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-ads',
+				'input_schema'     => array(
 					'type'       => 'object',
 					'required'   => array( 'placement' ),
 					'properties' => array(
@@ -376,7 +462,7 @@ class Abilities {
 						),
 					),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'       => 'object',
 					'properties' => array(
 						'html'      => array( 'type' => 'string' ),
@@ -384,28 +470,24 @@ class Abilities {
 						'placement' => array( 'type' => 'string' ),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_serve_ad' ),
-				'permission_callback' => '__return_true',
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array( 'readonly' => true ),
-				),
+				'execute_callback' => array( $this, 'execute_serve_ad' ),
 			)
 		);
 
 		// wbam/list-placements
-		wp_register_ability(
+		self::register(
 			'wbam/list-placements',
+			self::READS,
 			array(
-				'label'               => __( 'List Ad Placements', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'List all available ad placement types (header, footer, content, sidebar, popup, etc.) with their configuration.', 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-ads',
-				'input_schema'        => array(
+				'label'            => __( 'List Ad Placements', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( 'List all available ad placement types (header, footer, content, sidebar, popup, etc.) with their configuration.', 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-ads',
+				'input_schema'     => array(
 					'type'        => 'object',
 					'properties'  => array(),
 					'description' => __( 'No input required.', 'wb-ads-rotator-with-split-test' ),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'  => 'array',
 					'items' => array(
 						'type'       => 'object',
@@ -416,31 +498,24 @@ class Abilities {
 						),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_list_placements' ),
-				'permission_callback' => '__return_true',
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array(
-						'readonly'   => true,
-						'idempotent' => true,
-					),
-				),
+				'execute_callback' => array( $this, 'execute_list_placements' ),
 			)
 		);
 
 		// wbam/list-ad-types
-		wp_register_ability(
+		self::register(
 			'wbam/list-ad-types',
+			self::READS,
 			array(
-				'label'               => __( 'List Ad Types', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'List all available ad format types (image, code, rich content, email capture, adsense) with their supported fields.', 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-ads',
-				'input_schema'        => array(
+				'label'            => __( 'List Ad Types', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( 'List all available ad format types (image, code, rich content, email capture, adsense) with their supported fields.', 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-ads',
+				'input_schema'     => array(
 					'type'        => 'object',
 					'properties'  => array(),
 					'description' => __( 'No input required.', 'wb-ads-rotator-with-split-test' ),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'  => 'array',
 					'items' => array(
 						'type'       => 'object',
@@ -451,15 +526,7 @@ class Abilities {
 						),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_list_ad_types' ),
-				'permission_callback' => '__return_true',
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array(
-						'readonly'   => true,
-						'idempotent' => true,
-					),
-				),
+				'execute_callback' => array( $this, 'execute_list_ad_types' ),
 			)
 		);
 	}
@@ -474,13 +541,14 @@ class Abilities {
 	private function register_analytics_abilities() {
 
 		// wbam/get-analytics-overview
-		wp_register_ability(
+		self::register(
 			'wbam/get-analytics-overview',
+			self::READS,
 			array(
-				'label'               => __( 'Analytics Overview', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'Get summary analytics including total impressions, clicks, CTR, and top performing ads for a date range.', 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-analytics',
-				'input_schema'        => array(
+				'label'            => __( 'Analytics Overview', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( 'Get summary analytics including total impressions, clicks, CTR, and top performing ads for a date range.', 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-analytics',
+				'input_schema'     => array(
 					'type'       => 'object',
 					'properties' => array(
 						'start_date' => array(
@@ -498,7 +566,7 @@ class Abilities {
 						),
 					),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'       => 'object',
 					'properties' => array(
 						'total_impressions' => array( 'type' => 'integer' ),
@@ -507,28 +575,19 @@ class Abilities {
 						'top_ads'           => array( 'type' => 'array' ),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_get_analytics_overview' ),
-				'permission_callback' => static function () {
-					return current_user_can( 'manage_options' );
-				},
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array(
-						'readonly'   => true,
-						'idempotent' => true,
-					),
-				),
+				'execute_callback' => array( $this, 'execute_get_analytics_overview' ),
 			)
 		);
 
 		// wbam/get-ad-stats
-		wp_register_ability(
+		self::register(
 			'wbam/get-ad-stats',
+			self::READS,
 			array(
-				'label'               => __( 'Get Ad Performance Stats', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'Get detailed performance statistics for a specific ad including impressions, clicks, CTR, and placement breakdown.', 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-analytics',
-				'input_schema'        => array(
+				'label'            => __( 'Get Ad Performance Stats', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( 'Get detailed performance statistics for a specific ad including impressions, clicks, CTR, and placement breakdown.', 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-analytics',
+				'input_schema'     => array(
 					'type'       => 'object',
 					'required'   => array( 'id' ),
 					'properties' => array(
@@ -546,7 +605,7 @@ class Abilities {
 						),
 					),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'       => 'object',
 					'properties' => array(
 						'impressions'  => array( 'type' => 'integer' ),
@@ -555,17 +614,7 @@ class Abilities {
 						'by_placement' => array( 'type' => 'array' ),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_get_ad_stats' ),
-				'permission_callback' => static function () {
-					return current_user_can( 'manage_options' );
-				},
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array(
-						'readonly'   => true,
-						'idempotent' => true,
-					),
-				),
+				'execute_callback' => array( $this, 'execute_get_ad_stats' ),
 			)
 		);
 	}
@@ -580,13 +629,14 @@ class Abilities {
 	private function register_link_abilities() {
 
 		// wbam/list-links
-		wp_register_ability(
+		self::register(
 			'wbam/list-links',
+			self::READS,
 			array(
-				'label'               => __( 'List Links', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'List all managed/tracked links with click statistics.', 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-links',
-				'input_schema'        => array(
+				'label'            => __( 'List Links', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( 'List all managed/tracked links with click statistics.', 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-links',
+				'input_schema'     => array(
 					'type'       => 'object',
 					'properties' => array(
 						'category_id' => array(
@@ -609,35 +659,26 @@ class Abilities {
 						),
 					),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'       => 'object',
 					'properties' => array(
 						'items' => array( 'type' => 'array' ),
 						'total' => array( 'type' => 'integer' ),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_list_links' ),
-				'permission_callback' => static function () {
-					return current_user_can( 'manage_options' );
-				},
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array(
-						'readonly'   => true,
-						'idempotent' => true,
-					),
-				),
+				'execute_callback' => array( $this, 'execute_list_links' ),
 			)
 		);
 
 		// wbam/create-link
-		wp_register_ability(
+		self::register(
 			'wbam/create-link',
+			self::ADDS,
 			array(
-				'label'               => __( 'Create Link', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'Create a new tracked short link with optional category assignment.', 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-links',
-				'input_schema'        => array(
+				'label'            => __( 'Create Link', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( 'Create a new tracked short link with optional category assignment.', 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-links',
+				'input_schema'     => array(
 					'type'       => 'object',
 					'required'   => array( 'name', 'url' ),
 					'properties' => array(
@@ -666,7 +707,7 @@ class Abilities {
 						),
 					),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'       => 'object',
 					'properties' => array(
 						'id'          => array( 'type' => 'integer' ),
@@ -674,25 +715,19 @@ class Abilities {
 						'cloaked_url' => array( 'type' => 'string' ),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_create_link' ),
-				'permission_callback' => static function () {
-					return current_user_can( 'manage_options' );
-				},
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array( 'destructive' => true ),
-				),
+				'execute_callback' => array( $this, 'execute_create_link' ),
 			)
 		);
 
 		// wbam/update-link
-		wp_register_ability(
+		self::register(
 			'wbam/update-link',
+			self::OVERWRITES,
 			array(
-				'label'               => __( 'Update Link', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( "Update a managed link's URL, name, category, or tracking settings.", 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-links',
-				'input_schema'        => array(
+				'label'            => __( 'Update Link', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( "Update a managed link's URL, name, category, or tracking settings.", 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-links',
+				'input_schema'     => array(
 					'type'       => 'object',
 					'required'   => array( 'id' ),
 					'properties' => array(
@@ -727,32 +762,26 @@ class Abilities {
 						),
 					),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'       => 'object',
 					'properties' => array(
 						'id'      => array( 'type' => 'integer' ),
 						'updated' => array( 'type' => 'boolean' ),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_update_link' ),
-				'permission_callback' => static function () {
-					return current_user_can( 'manage_options' );
-				},
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array( 'destructive' => true ),
-				),
+				'execute_callback' => array( $this, 'execute_update_link' ),
 			)
 		);
 
 		// wbam/delete-link
-		wp_register_ability(
+		self::register(
 			'wbam/delete-link',
+			self::REMOVES,
 			array(
-				'label'               => __( 'Delete Link', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'Delete a managed link and its click tracking history.', 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-links',
-				'input_schema'        => array(
+				'label'            => __( 'Delete Link', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( 'Delete a managed link and its click tracking history.', 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-links',
+				'input_schema'     => array(
 					'type'       => 'object',
 					'required'   => array( 'id' ),
 					'properties' => array(
@@ -762,31 +791,26 @@ class Abilities {
 						),
 					),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'       => 'object',
 					'properties' => array(
 						'deleted' => array( 'type' => 'boolean' ),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_delete_link' ),
-				'permission_callback' => static function () {
-					return current_user_can( 'manage_options' );
-				},
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array( 'destructive' => true ),
-				),
-			)
+				'execute_callback' => array( $this, 'execute_delete_link' ),
+			),
+			true
 		);
 
 		// wbam/get-link-stats
-		wp_register_ability(
+		self::register(
 			'wbam/get-link-stats',
+			self::READS,
 			array(
-				'label'               => __( 'Get Link Click Stats', 'wb-ads-rotator-with-split-test' ),
-				'description'         => __( 'Get click statistics for a specific link including total clicks, unique clicks, and referrer breakdown.', 'wb-ads-rotator-with-split-test' ),
-				'category'            => 'wbam-links',
-				'input_schema'        => array(
+				'label'            => __( 'Get Link Click Stats', 'wb-ads-rotator-with-split-test' ),
+				'description'      => __( 'Get click statistics for a specific link including total clicks, unique clicks, and referrer breakdown.', 'wb-ads-rotator-with-split-test' ),
+				'category'         => 'wbam-links',
+				'input_schema'     => array(
 					'type'       => 'object',
 					'required'   => array( 'id' ),
 					'properties' => array(
@@ -804,7 +828,7 @@ class Abilities {
 						),
 					),
 				),
-				'output_schema'       => array(
+				'output_schema'    => array(
 					'type'       => 'object',
 					'properties' => array(
 						'total_clicks'  => array( 'type' => 'integer' ),
@@ -812,17 +836,7 @@ class Abilities {
 						'by_date'       => array( 'type' => 'array' ),
 					),
 				),
-				'execute_callback'    => array( $this, 'execute_get_link_stats' ),
-				'permission_callback' => static function () {
-					return current_user_can( 'manage_options' );
-				},
-				'meta'                => array(
-					'show_in_rest' => true,
-					'annotations'  => array(
-						'readonly'   => true,
-						'idempotent' => true,
-					),
-				),
+				'execute_callback' => array( $this, 'execute_get_link_stats' ),
 			)
 		);
 	}
@@ -1178,9 +1192,7 @@ class Abilities {
 	// phpcs:ignore Generic.CodeAnalysis.UnusedFunctionParameter.Found -- Signature required by Abilities contract.
 	public function execute_list_placements( $input ) {
 		$engine = \WBAM\Modules\Placements\Placement_Engine::get_instance();
-		// This ability is registered with permission_callback __return_true,
-		// so it is public. Listing closed slots here would leak the site's
-		// full inventory to anonymous callers.
+		// Only the slots open for ads, as the ad editor lists them.
 		$placements = $engine->get_selectable_placements();
 
 		$items = array();
@@ -1215,7 +1227,7 @@ class Abilities {
 		foreach ( $ad_types as $ad_type ) {
 			$items[] = array(
 				'id'     => $ad_type->get_id(),
-				'label'  => $ad_type->get_label(),
+				'label'  => $ad_type->get_name(),
 				'fields' => method_exists( $ad_type, 'get_fields' ) ? $ad_type->get_fields() : array(),
 			);
 		}
@@ -1242,7 +1254,7 @@ class Abilities {
 		$overview = Analytics_Rollup::overview(
 			sanitize_text_field( $input['start_date'] ?? '' ),
 			sanitize_text_field( $input['end_date'] ?? '' ),
-			isset( $input['limit'] ) ? absint( $input['limit'] ) : 10
+			min( self::MAX_PER_PAGE, max( 1, absint( $input['limit'] ?? 10 ) ) )
 		);
 
 		return array(
@@ -1291,17 +1303,16 @@ class Abilities {
 	 * @return array|\WP_Error
 	 */
 	public function execute_list_links( $input ) {
-		$input    = is_array( $input ) ? $input : array();
-		$per_page = isset( $input['per_page'] ) ? absint( $input['per_page'] ) : 20;
-		$page     = isset( $input['page'] ) ? absint( $input['page'] ) : 1;
+		$input                  = is_array( $input ) ? $input : array();
+		list( $limit, $offset ) = self::page_args( $input );
 
 		$manager = \WBAM\Modules\Links\Link_Manager::get_instance();
 
 		$args = array(
 			'status'      => isset( $input['status'] ) ? sanitize_text_field( $input['status'] ) : '',
 			'category_id' => isset( $input['category_id'] ) ? absint( $input['category_id'] ) : 0,
-			'limit'       => $per_page,
-			'offset'      => ( $page - 1 ) * $per_page,
+			'limit'       => $limit,
+			'offset'      => $offset,
 		);
 
 		$links = $manager->get_links( $args );
