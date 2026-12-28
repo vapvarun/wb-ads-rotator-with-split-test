@@ -13,6 +13,7 @@ namespace WBAM\Tests\Pro;
 use WBAM\Core\Admin_Links;
 use WBAM_Pro\Core\Sales_Blockers;
 use WBAM_Pro\Core\Settings_Helper;
+use WBAM_Pro\Core\Site_Mode;
 
 class Test_Setup_Wizard_Done_Step_Polish extends Pro_Test_Case {
 
@@ -43,6 +44,44 @@ class Test_Setup_Wizard_Done_Step_Polish extends Pro_Test_Case {
 		$this->assertMatchesRegularExpression( '#<button[^>]*name="wbam_wizard_enable_registration"[^>]*class="wbam-setup-wizard-btn wbam-setup-wizard-btn--secondary"#', $html, 'A real button: it changes a site-wide setting.' );
 		$this->assertStringContainsString( 'Advertisers can create an account', $html );
 		$this->assertFalse( wbam_setup_wizard_is_ready( wbam_setup_wizard_ready_items() ) );
+	}
+
+	/** The Done step speaks of the mode just chosen. */
+	public function test_done_step_uses_the_words_of_each_mode(): void {
+		$this->snapshot_options( array( 'wbam_pro_settings', 'wbam_page_advertiser_dashboard', 'wbam_page_classifieds' ) );
+		$page = (int) self::factory()->post->create( array( 'post_type' => 'page', 'post_title' => 'Advertiser Dashboard' ) );
+		update_option( 'wbam_page_advertiser_dashboard', $page );
+		update_option( 'users_can_register', 1 );
+		update_option( 'wbam_credits_payment_method', 'manual' );
+		$done = function ( $mode ) {
+			Site_Mode::apply( $mode );
+			return html_entity_decode( wp_strip_all_tags( $this->render_done() ), ENT_QUOTES );
+		};
+
+		$publisher = $done( Site_Mode::PUBLISHER );
+		$this->assertStringContainsString( 'You place the ads on your site yourself', $publisher );
+		$this->assertStringContainsString( 'Go to all ads', $publisher );
+		foreach ( array( 'Advertiser', 'sell ads', 'create an account', 'sign up' ) as $word ) {
+			$this->assertStringNotContainsString( $word, $publisher );
+		}
+
+		$classifieds = $done( Site_Mode::CLASSIFIEDS );
+		foreach ( array( 'Sellers can create an account', 'Sellers can sign up and post classifieds', 'My classifieds', 'Go to all classifieds' ) as $words ) {
+			$this->assertStringContainsString( $words, $classifieds );
+		}
+		foreach ( array( 'Advertiser', 'ad widget', 'submit ads', 'Go to all ads' ) as $word ) {
+			$this->assertStringNotContainsString( $word, $classifieds );
+		}
+		$this->assertSame( 'My classifieds', get_the_title( $page ), 'A menu reads as the page does.' );
+
+		$sponsored = $done( Site_Mode::SPONSORED );
+		$this->assertStringContainsString( 'send ads for you to approve', $sponsored );
+		$this->assertStringNotContainsString( 'sign up and pay', $sponsored );
+
+		$full = $done( Site_Mode::FULL );
+		$this->assertStringContainsString( 'Advertisers can sign up and pay', $full );
+		$this->assertStringContainsString( 'Advertiser Dashboard', $full );
+		$this->assertSame( 'Advertiser Dashboard', get_the_title( $page ) );
 	}
 
 	public function test_ready_site_says_set_up(): void {
