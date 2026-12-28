@@ -137,7 +137,7 @@ class Site_Abilities {
 			'wbam/update-settings',
 			Abilities::OVERWRITES,
 			__( 'Update settings', 'wb-ads-rotator-with-split-test' ),
-			__( 'Change settings by ID. When one value is wrong, nothing is changed. The answer has the old values, so a change can be put back.', 'wb-ads-rotator-with-split-test' ),
+			__( 'Change settings by ID. When one value is wrong, nothing is changed. The answer has the old values, so a change can be put back, except a saved key: it is only shown as stars.', 'wb-ads-rotator-with-split-test' ),
 			array(
 				'settings' => array(
 					'type'          => 'object',

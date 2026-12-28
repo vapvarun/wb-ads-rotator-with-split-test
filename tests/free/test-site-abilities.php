@@ -85,6 +85,12 @@ class Test_Site_Abilities extends \WP_UnitTestCase {
 		$done = $this->run_ability( 'update-settings', array( 'settings' => array( 'geo_ipinfo_key' => 'top-secret-key' ) ) );
 		$this->assertSame( 'top-secret-key', get_option( 'wbam_settings' )['geo_ipinfo_key'] );
 		$this->assertStringNotContainsString( 'top-secret-key', wp_json_encode( array( $done, $this->settings() ) ) );
+
+		// The stars sent back, as "the old value", are not a new key.
+		$back = $this->run_ability( 'update-settings', array( 'settings' => array( 'geo_ipinfo_key' => '********' ) ) );
+		$this->assertSame( array(), $back['changed'] );
+		$this->assertCount( 1, $back['notes'] );
+		$this->assertSame( 'top-secret-key', get_option( 'wbam_settings' )['geo_ipinfo_key'] );
 	}
 
 	public function test_setup_and_overview(): void {

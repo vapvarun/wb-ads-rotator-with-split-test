@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T17:27:03+00:00\n"
+"POT-Creation-Date: 2026-12-28T17:39:00+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wb-ads-rotator-with-split-test\n"
@@ -2850,7 +2850,7 @@ msgid "Add three sample ads to see where ads show on your site. Free: show your 
 msgstr ""
 
 #: includes/Admin/class-setup-wizard.php:144
-#: includes/Core/class-site-abilities.php:202
+#: includes/Core/class-site-abilities.php:203
 msgid "Run setup"
 msgstr ""
 
@@ -2877,7 +2877,7 @@ msgid "WB Ad Manager Setup"
 msgstr ""
 
 #: includes/Admin/class-setup-wizard.php:358
-#: includes/Core/class-site-abilities.php:253
+#: includes/Core/class-site-abilities.php:254
 msgid "WB Ad Manager"
 msgstr ""
 
@@ -4193,12 +4193,18 @@ msgid "IP address"
 msgstr ""
 
 #. translators: %s: setting ID
-#: includes/Core/class-settings-registry.php:120
+#: includes/Core/class-settings-registry.php:121
 #, php-format
-msgid "There is no setting \"%s\"."
+msgid "There is no setting \"%s\" on this site now. The settings of a module are here only while it is on."
 msgstr ""
 
-#: includes/Core/class-settings-registry.php:143
+#. translators: 1: setting name, 2: the stars shown instead of a saved key
+#: includes/Core/class-settings-registry.php:127
+#, php-format
+msgid "%1$s: the saved key was not touched. %2$s only stands for it and cannot bring back an older one."
+msgstr ""
+
+#: includes/Core/class-settings-registry.php:150
 msgid "Nothing was changed."
 msgstr ""
 
@@ -4206,91 +4212,91 @@ msgstr ""
 msgid "Only say what would change."
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:76
+#: includes/Core/class-site-abilities.php:77
 msgid "Describe Ad Manager"
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:77
+#: includes/Core/class-site-abilities.php:78
 msgid "What the plugin is for, its version, whether Pro is active and licensed, and the sections of its settings."
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:102
+#: includes/Core/class-site-abilities.php:103
 msgid "Get settings"
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:103
+#: includes/Core/class-site-abilities.php:104
 msgid "The settings with their value, default and choices. Search in plain words, or ask for one section. Payment gateway accounts, page choices and listing packages are changed on their screens."
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:105
+#: includes/Core/class-site-abilities.php:106
 msgid "Words to look for, for example \"ad label\"."
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:106
+#: includes/Core/class-site-abilities.php:107
 msgid "Section ID, from describe."
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:138
+#: includes/Core/class-site-abilities.php:139
 msgid "Update settings"
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:139
-msgid "Change settings by ID. When one value is wrong, nothing is changed. The answer has the old values, so a change can be put back."
+#: includes/Core/class-site-abilities.php:140
+msgid "Change settings by ID. When one value is wrong, nothing is changed. The answer has the old values, so a change can be put back, except a saved key: it is only shown as stars."
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:143
+#: includes/Core/class-site-abilities.php:144
 msgid "Setting ID => new value, with the IDs from get-settings."
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:172
+#: includes/Core/class-site-abilities.php:173
 msgid "Get setup state"
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:173
+#: includes/Core/class-site-abilities.php:174
 msgid "Whether the site is ready to show ads, step by step, with what is missing and where to fix it."
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:203
+#: includes/Core/class-site-abilities.php:204
 msgid "Finish the setup wizard with these choices. What the owner already set is kept. It creates no ads: use create-ad for the first one."
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:217
+#: includes/Core/class-site-abilities.php:218
 msgid "Get site overview"
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:218
+#: includes/Core/class-site-abilities.php:219
 msgid "How many ads, short links, partnership requests and email sign-ups there are; with Pro also advertisers, campaigns and listings."
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:254
+#: includes/Core/class-site-abilities.php:255
 msgid "Shows your ads on the site, counts views and clicks, and manages short links."
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:276
+#: includes/Core/class-site-abilities.php:277
 msgid "First ad"
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:279
+#: includes/Core/class-site-abilities.php:280
 msgid "There is no ad yet."
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:280
+#: includes/Core/class-site-abilities.php:281
 msgid "Ad Manager > Add New Ad"
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:285
+#: includes/Core/class-site-abilities.php:286
 msgid "Readable links"
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:288
+#: includes/Core/class-site-abilities.php:289
 msgid "The site uses plain links. Ads work; short links need another structure."
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:289
+#: includes/Core/class-site-abilities.php:290
 msgid "Settings > Permalinks"
 msgstr ""
 
-#: includes/Core/class-site-abilities.php:344
+#: includes/Core/class-site-abilities.php:345
 msgid "Close the setup wizard"
 msgstr ""
 

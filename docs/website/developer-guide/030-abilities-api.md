@@ -26,7 +26,7 @@ The abilities cover the same operations as the REST API, each with an input and 
 ### Settings and setup
 
 - `wbam/get-settings` lists every setting on the Settings screen with its value, its choices and a link to the screen. Keys are shown as set or not set, never in full. `search` and `section` narrow the list.
-- `wbam/update-settings` takes `settings` as `{ "id": value }`. If one value is wrong, nothing is saved. `dry_run: true` shows what would change. The answer lists each change with its old value, so it can be put back.
+- `wbam/update-settings` takes `settings` as `{ "id": value }`. If one value is wrong, nothing is saved. `dry_run: true` shows what would change. The answer lists each change with its old value, so it can be put back. A saved key is only shown as `********`; sending that back leaves the key as it is. Settings of a module are there only while the module is on, so switch it on first, then change them.
 - `wbam/run-setup` finishes the setup steps and never replaces a choice you already made. It takes `dry_run` too.
 - WB Ad Manager Pro adds its own settings, modules and setup steps to these same abilities.
 

@@ -113,11 +113,18 @@ class Settings_Registry {
 		$rows   = self::rows();
 		$groups = array();
 		$wrong  = array();
+		$kept   = array();
 
 		foreach ( $values as $id => $value ) {
 			if ( ! isset( $rows[ $id ] ) ) {
 				/* translators: %s: setting ID */
-				$wrong[] = sprintf( __( 'There is no setting "%s".', 'wb-ads-rotator-with-split-test' ), $id );
+				$wrong[] = sprintf( __( 'There is no setting "%s" on this site now. The settings of a module are here only while it is on.', 'wb-ads-rotator-with-split-test' ), $id );
+				continue;
+			}
+			// The mask sent back is not a new key: storing it would lose the real one.
+			if ( ! empty( $rows[ $id ]['secret'] ) && self::MASK === $value ) {
+				/* translators: 1: setting name, 2: the stars shown instead of a saved key */
+				$kept[] = sprintf( __( '%1$s: the saved key was not touched. %2$s only stands for it and cannot bring back an older one.', 'wb-ads-rotator-with-split-test' ), $rows[ $id ]['label'], self::MASK );
 				continue;
 			}
 			$value = self::clean( $rows[ $id ], $value );
@@ -132,7 +139,7 @@ class Settings_Registry {
 		$heard  = count( self::messages() );
 		$stored = array();
 		foreach ( $groups as $group => $new ) {
-			$result = self::save( $group, $new, true );
+			$result = self::save( $group, $new, true, $rows );
 			if ( is_wp_error( $result ) ) {
 				$wrong[] = $result->get_error_message();
 			} else {
@@ -142,11 +149,11 @@ class Settings_Registry {
 		if ( $wrong ) {
 			return new \WP_Error( 'wbam_settings_invalid', implode( ' ', array_map( static fn( $text ) => rtrim( $text, '.' ) . '.', $wrong ) ) . ' ' . __( 'Nothing was changed.', 'wb-ads-rotator-with-split-test' ), array( 'status' => 400 ) );
 		}
-		$notes = array_values( array_unique( array_slice( self::messages(), $heard ) ) );
+		$notes = array_values( array_unique( array_merge( $kept, array_slice( self::messages(), $heard ) ) ) );
 
 		if ( ! $dry_run ) {
 			foreach ( $groups as $group => $new ) {
-				$result = self::save( $group, $new, false );
+				$result = self::save( $group, $new, false, $rows );
 				if ( is_wp_error( $result ) ) {
 					return $result;
 				}
@@ -236,9 +243,10 @@ class Settings_Registry {
 	 * @param string               $group   Group.
 	 * @param array<string, mixed> $values  Setting ID => checked value.
 	 * @param bool                 $dry_run Only say what would be stored.
+	 * @param array<string, mixed> $rows    The rows the values were checked against.
 	 * @return array<string, mixed>|\WP_Error Setting ID => stored value.
 	 */
-	private static function save( $group, array $values, $dry_run ) {
+	private static function save( $group, array $values, $dry_run, array $rows ) {
 		if ( 'free' === $group ) {
 			return Settings::get_instance()->save_field_rows( $values, $dry_run );
 		}
@@ -249,7 +257,8 @@ class Settings_Registry {
 		 * @param array<string, mixed>|\WP_Error $stored  Setting ID => value that is (or would be) stored. Return an error to refuse the whole change.
 		 * @param array<string, mixed>           $values  Setting ID => checked value.
 		 * @param bool                           $dry_run Whether to only say what would be stored.
+		 * @param array<string, mixed>           $rows    Setting ID => row, as it was before this change: the same call may switch off the module a setting belongs to.
 		 */
-		return apply_filters( "wbam_save_settings_{$group}", $values, $values, $dry_run );
+		return apply_filters( "wbam_save_settings_{$group}", $values, $values, $dry_run, $rows );
 	}
 }

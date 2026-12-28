@@ -104,6 +104,50 @@ class Test_Site_Abilities_Pro extends Pro_Test_Case {
 		$this->assertFalse( Settings_Helper::is_module_enabled( 'campaigns' ) );
 	}
 
+	public function test_switching_a_module_off_and_changing_its_settings_in_one_call_saves_both(): void {
+		Site_Mode::apply( Site_Mode::FULL );
+		$done = $this->update(
+			array(
+				'module_classifieds'             => false,
+				'classifieds_max_images'         => 7,
+				'max_classifieds_per_advertiser' => 3,
+				'email_featured_downgrade_notification'        => false,
+				'module_links'                   => false,
+				'link_cloak_prefix'              => 'out',
+			)
+		);
+		$this->assertIsArray( $done, is_wp_error( $done ) ? $done->get_error_message() : '' );
+		$classifieds = get_option( 'wbam_pro_classifieds_settings' );
+		$this->assertSame( 7, $classifieds['max_images'] );
+		$this->assertArrayNotHasKey( '', $classifieds );
+		$this->assertSame( 3, get_option( 'wbam_pro_settings' )['max_classifieds_per_advertiser'] );
+		$this->assertSame( 'out', get_option( 'wbam_settings' )['link_cloak_prefix'] );
+		$this->assertFalse( Settings_Helper::is_module_enabled( 'classifieds' ) );
+		$this->assertFalse( Settings_Helper::is_module_enabled( 'links' ) );
+	}
+
+	public function test_old_values_bring_a_custom_site_back(): void {
+		Site_Mode::apply( Site_Mode::FULL );
+		$this->update( array( 'module_reviews' => false ) );
+		$before = $this->values();
+		$stored = get_option( 'wbam_pro_settings' );
+		$this->assertSame( Site_Mode::CUSTOM, $before['site_mode'] );
+
+		$done = $this->update( array( 'site_mode' => Site_Mode::PUBLISHER ) );
+		$this->assertFalse( wbam_can( 'show_billing_ui' ) );
+		$back = $this->update( array_column( $done['changed'], 'old', 'id' ) );
+		$this->assertIsArray( $back, is_wp_error( $back ) ? $back->get_error_message() : '' );
+		$this->assertSame( $before, $this->values() );
+		$this->assertEquals( $stored, get_option( 'wbam_pro_settings' ), 'What advertisers may see comes back too.' );
+
+		// Custom on its own switches no module.
+		$this->update( array( 'site_mode' => Site_Mode::PAID ) );
+		$modules = Settings_Helper::get( 'enabled_modules' );
+		$this->update( array( 'site_mode' => Site_Mode::CUSTOM ) );
+		$this->assertSame( Site_Mode::CUSTOM, Site_Mode::current() );
+		$this->assertEquals( $modules, Settings_Helper::get( 'enabled_modules' ) );
+	}
+
 	public function test_one_wrong_value_keeps_every_group_as_it_was(): void {
 		$before = $this->values();
 		$error  = $this->update(
