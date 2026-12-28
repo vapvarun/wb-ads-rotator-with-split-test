@@ -236,7 +236,7 @@ class Test_Settings_Contract_3_2 extends Pro_Test_Case {
 		// $saving=true: the one General-section form's nonce (card 10343706274).
 		// The refusal is queued for General's one notice (wave 6).
 		$this->render( 'render_pages_settings', true );
-		$html = implode( ' ', wp_list_pluck( get_settings_errors( 'wbam_general' ), 'message' ) );
+		$html = implode( ' ', wp_list_pluck( get_settings_errors( 'wbam_messages' ), 'message' ) );
 
 		$this->assertStringContainsString( 'is used for more than one role', $html );
 		$this->assertStringContainsString( 'Shared Page', $html );
