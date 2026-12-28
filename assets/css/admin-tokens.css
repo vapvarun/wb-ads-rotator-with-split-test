@@ -174,14 +174,15 @@ body {
 	--wbam-info-text: #72aee6;
 }
 
-/* A visitor who asks the system for less motion gets none from the plugin. */
+/* A visitor who asks the system for less motion gets none from the
+   plugin. The repeated :root outranks every component rule. */
 @media (prefers-reduced-motion: reduce) {
-	[class*="wbam-"],
-	[class*="wbam-"]::before,
-	[class*="wbam-"]::after {
-		transition-duration:       0.01ms !important;
-		animation-duration:        0.01ms !important;
-		animation-iteration-count: 1 !important;
-		scroll-behavior:           auto !important;
+	:root:root:root:root [class*="wbam-"],
+	:root:root:root:root [class*="wbam-"]::before,
+	:root:root:root:root [class*="wbam-"]::after {
+		transition-duration:       0.01ms;
+		animation-duration:        0.01ms;
+		animation-iteration-count: 1;
+		scroll-behavior:           auto;
 	}
 }
