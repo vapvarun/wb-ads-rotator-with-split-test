@@ -93,5 +93,17 @@ class Test_Packages_Without_Limit extends Pro_Test_Case {
 		$html = $form();
 		$this->assertStringContainsString( 'Ad packages are being updated', $html );
 		$this->assertStringNotContainsString( 'No packages are available yet', $html );
+		$this->assertStringContainsString( 'No packages are for sale right now', $html );
+		$this->assertStringNotContainsString( '<form', $html, 'No form nobody can finish.' );
+
+		// Where ads need no package (here a managed account) the form stays.
+		$advertiser->billing_mode = 'managed';
+		$html                     = $form();
+		$this->assertStringContainsString( '<form', $html );
+		$this->assertStringNotContainsString( 'No packages are for sale right now', $html );
+		$advertiser->billing_mode = 'self';
+
+		$this->package( 'cpm', 1000 );
+		$this->assertStringContainsString( '<form', $form(), 'One package to buy is enough.' );
 	}
 }
