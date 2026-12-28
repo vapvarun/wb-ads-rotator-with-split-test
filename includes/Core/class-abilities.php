@@ -485,7 +485,7 @@ class Abilities {
 				'category'         => 'wbam-ads',
 				'input_schema'     => array(
 					'type'        => 'object',
-					'properties'  => array(),
+					'properties'  => new \ArrayObject(), // {} in JSON: AI tools refuse an empty list here.
 					'description' => __( 'No input required.', 'wb-ads-rotator-with-split-test' ),
 				),
 				'output_schema'    => array(
@@ -513,7 +513,7 @@ class Abilities {
 				'category'         => 'wbam-ads',
 				'input_schema'     => array(
 					'type'        => 'object',
-					'properties'  => array(),
+					'properties'  => new \ArrayObject(), // {} in JSON: AI tools refuse an empty list here.
 					'description' => __( 'No input required.', 'wb-ads-rotator-with-split-test' ),
 				),
 				'output_schema'    => array(
