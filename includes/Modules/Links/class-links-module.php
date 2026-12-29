@@ -187,6 +187,11 @@ class Links_Module {
 			wp_send_json_error( array( 'message' => __( 'Invalid link ID.', 'wb-ads-rotator-with-split-test' ) ), 404 );
 		}
 
+		// A short address is counted once, by its own redirect (Link_Cloaker).
+		if ( $link->is_short() ) {
+			wp_send_json_success();
+		}
+
 		// Track the click.
 		$this->manager->increment_clicks( $link_id, $link );
 

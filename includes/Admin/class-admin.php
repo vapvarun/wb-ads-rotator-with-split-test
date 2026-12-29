@@ -104,6 +104,7 @@ class Admin {
 		add_filter( 'views_edit-wbam-ad', array( $this, 'name_pending_view' ) );
 		add_filter( 'manage_edit-wbam-ad_sortable_columns', array( $this, 'sortable_columns' ) );
 		add_action( 'manage_wbam-ad_posts_custom_column', array( $this, 'render_column' ), 10, 2 );
+		add_action( 'admin_init', array( $this, 'accept_list_forms_on_plain_address' ), 0 );
 		add_action( 'admin_init', array( $this, 'handle_row_toggle' ) );
 		add_action( 'admin_init', array( $this, 'handle_row_publish' ) );
 
@@ -1234,6 +1235,23 @@ class Admin {
 	}
 
 	/**
+	 * Our screens open at edit.php?post_type=wbam-ad&page= (the menu) and at
+	 * admin.php?page= (tabs, redirects). Their list forms send the post type
+	 * for the first; on the second core then looks for the page under
+	 * "admin.php?post_type=wbam-ad" and stops at "Cannot load".
+	 *
+	 * @since 3.2.2
+	 * @return void
+	 */
+	public function accept_list_forms_on_plain_address() {
+		global $pagenow, $plugin_page, $typenow;
+
+		if ( 'admin.php' === $pagenow && 'wbam-ad' === $typenow && 0 === strpos( (string) $plugin_page, 'wbam-' ) ) {
+			$typenow = ''; // phpcs:ignore WordPress.WP.GlobalVariablesOverride.Prohibited -- the address decides the parent, not the form field.
+		}
+	}
+
+	/**
 	 * Collapse each hub to one sidebar item, just before the menu prints.
 	 *
 	 * Runs on `submenu_file`, after WordPress has used `$submenu` for access
@@ -1571,6 +1589,9 @@ CSS;
 					'selectImage' => __( 'Select image', 'wb-ads-rotator-with-split-test' ),
 					'useImage'    => __( 'Use this image', 'wb-ads-rotator-with-split-test' ),
 					'noMatches'   => __( 'No matches.', 'wb-ads-rotator-with-split-test' ),
+					'noMedia'     => __( 'Media library not loaded. Please refresh the page.', 'wb-ads-rotator-with-split-test' ),
+					/* translators: %s: the address to copy */
+					'copyFailed'  => __( 'Copy failed. URL: %s', 'wb-ads-rotator-with-split-test' ),
 					'selected'    => __( 'selected', 'wb-ads-rotator-with-split-test' ),
 				),
 			)
@@ -2336,7 +2357,7 @@ CSS;
 			<div class="wbam-session-limit-field">
 				<label for="wbam_session_limit"><?php esc_html_e( 'Max views per visitor per day', 'wb-ads-rotator-with-split-test' ); ?><?php echo Field_Tooltips::tip_for( 'session_limit' ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Helper returns pre-escaped HTML. ?></label>
 				<input type="number" id="wbam_session_limit" name="wbam_session_limit" min="0" value="<?php echo esc_attr( $session_limit ); ?>" placeholder="<?php esc_attr_e( 'Unlimited', 'wb-ads-rotator-with-split-test' ); ?>" />
-				<p class="description"><?php esc_html_e( 'Counts reset at midnight (site time). Leave empty for no limit.', 'wb-ads-rotator-with-split-test' ); ?></p>
+				<p class="description"><?php esc_html_e( 'Counted in the visitor\'s browser, so it also works with a page cache. Resets at midnight (site time). Leave empty for no limit.', 'wb-ads-rotator-with-split-test' ); ?></p>
 			</div>
 		</div>
 		<?php
@@ -3187,6 +3208,7 @@ CSS;
 			'adShape'         => __( 'a %1$s (%2$s)', 'wb-ads-rotator-with-split-test' ),
 			/* translators: %s: width x height */
 			'adSize'          => __( '%s in size', 'wb-ads-rotator-with-split-test' ),
+			'customWayOut'    => __( 'To use it here, choose Responsive or a listed size under Sizing.', 'wb-ads-rotator-with-split-test' ),
 		);
 	}
 

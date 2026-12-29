@@ -343,6 +343,36 @@ class Test_Classified_Money_Paths_Review extends Pro_Test_Case {
 		$this->assertSame( 500 + $minor, $this->balance(), 'A second top-up applies nothing more.' );
 	}
 
+	/** A doubled renew request: the second one waits, then charges and renews nothing. */
+	public function test_two_renewals_at_once_charge_once(): void {
+		$manager = Classified_Manager::get_instance();
+		$listing = $this->live( 'Double click lamp' );
+		$this->fund_quietly( 5000 );
+		$id     = (int) $listing->id;
+		$seller = (int) $this->advertiser->id;
+
+		// The first request renews while the second waits for the listing's lock.
+		$after = null;
+		$first = function ( $query ) use ( &$first, &$after, $manager, $id, $seller ) {
+			if ( false !== strpos( $query, 'GET_LOCK' ) && false !== strpos( $query, 'wbam_classified_renew_' . $id ) ) {
+				remove_filter( 'query', $first );
+				$this->assertSame( 60, $manager->renew_by_seller( $id, $seller, 1 ) );
+				$after = array( $this->balance(), $manager->get( $id )->expires_at );
+			}
+			return $query;
+		};
+		add_filter( 'query', $first );
+		$second = $manager->renew_by_seller( $id, $seller, 1 );
+		$this->assertNotNull( $after );
+		$this->assertSame( $after, array( $this->balance(), $manager->get( $id )->expires_at ) );
+		$this->assertWPError( $second );
+		$this->assertSame( 'already_renewed', $second->get_error_code() );
+
+		// Renewing again on purpose, later, still works.
+		$this->assertSame( 60, $manager->renew_by_seller( $id, $seller, 1 ) );
+		$this->assertLessThan( $after[0], $this->balance() );
+	}
+
 	/** Manual-payment site: a short Renew waits the same way and renews once when the funds arrive. */
 	public function test_manual_site_renew_waits_and_applies_once(): void {
 		$manager = Classified_Manager::get_instance();

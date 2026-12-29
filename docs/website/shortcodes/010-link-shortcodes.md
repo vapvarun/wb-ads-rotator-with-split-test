@@ -28,12 +28,12 @@ If the link is missing or inactive, the shortcode shows just your anchor text wi
 Renders multiple active links as a list, inline row, or grid.
 
 ```
-[wbam_links category="5" format="grid" limit="6"]
+[wbam_links category="partners" format="grid" limit="6"]
 ```
 
 | Attribute | Default | Description |
 |-----------|---------|-------------|
-| `category` | `0` | Link category ID to filter by |
+| `category` | `0` | Link category slug or ID to filter by, for example `partners`. A category that does not exist shows nothing |
 | `type` | (empty) | Filter by link type: `affiliate`, `guest_post`, `external`, `internal`, `paid_link`, `exchange` or `sponsored_post` |
 | `limit` | `10` | Maximum links to show |
 | `orderby` | `name` | `id`, `name`, `click_count`, `created_at`, `updated_at` or `status` (anything else sorts by newest) |

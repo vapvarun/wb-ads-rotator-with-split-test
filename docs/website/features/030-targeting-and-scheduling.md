@@ -6,7 +6,7 @@ Each ad has boxes that control where, when and to whom it shows: **Display rules
 
 Decide which pages an ad may appear on. Under **Show this ad on:** pick one of two modes.
 
-- **All pages** - the default. The ad shows everywhere, except where you tick an exclusion under **Exclude from:** (special templates, categories or tags).
+- **All pages** - the default. The ad shows everywhere, except where you tick an exclusion under **Exclude from:** (special templates, single pages and posts, categories or tags).
 - **Specific pages** - the ad shows only where one of the choices under **Target by:** matches. Pick at least one, or the ad shows nowhere.
 
 | Choice | What it matches |
@@ -56,7 +56,7 @@ The country comes from a logged-in member's BuddyPress profile when it has one, 
 
 ## Limit how often one visitor sees an ad
 
-The **Ad status** box has **Max views per visitor per day**: the most times a single visitor sees the ad in a day. It is counted in a browser cookie and resets at midnight site time; a visitor who blocks cookies is not capped. Leave it empty for no limit.
+The **Ad status** box has **Max views per visitor per day**: the most times a single visitor sees the ad in a day. It is counted in a browser cookie and resets at midnight site time; a visitor who blocks cookies is not capped. It works with a page cache too: the visitor's own browser counts the views and takes the ad out once the limit is reached. With a cache run by your host or CDN, a page saved for a visitor who already reached the limit can be missing the ad until that cache refreshes. Leave it empty for no limit.
 
 ## Next steps
 

@@ -158,6 +158,34 @@ class List_Empty_States {
 	}
 
 	/**
+	 * When a search or filter is on, say that nothing matched it, with a
+	 * link back to the whole list, instead of "none yet".
+	 *
+	 * @since 3.2.2
+	 * @param string[] $filters Query args the list searches and filters by.
+	 * @return bool Whether it was printed.
+	 */
+	public static function maybe_render_filtered( array $filters ) {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only display check, no state change.
+		$used = array_diff( array_map( 'strval', array_filter( array_intersect_key( wp_unslash( $_GET ), array_flip( $filters ) ), 'is_scalar' ) ), array( '', 'all' ) );
+		if ( ! $used ) {
+			return false;
+		}
+
+		( new self() )->render_empty_state(
+			array(
+				'icon'      => 'search',
+				'title'     => __( 'No results for this filter', 'wb-ads-rotator-with-split-test' ),
+				'body'      => __( 'Try a different search or filter, or clear them to see everything.', 'wb-ads-rotator-with-split-test' ),
+				'cta_label' => __( 'Clear filters', 'wb-ads-rotator-with-split-test' ),
+				'cta_url'   => remove_query_arg( array_merge( $filters, array( 'paged' ) ) ),
+				'inline'    => true,
+			)
+		);
+		return true;
+	}
+
+	/**
 	 * Render the Links list-table empty state. Called by
 	 * `Links_List_Table::no_items()` so WP's default
 	 * `display_rows_or_placeholder()` row wrapping still applies.

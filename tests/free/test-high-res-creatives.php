@@ -70,4 +70,12 @@ class Test_High_Res_Creatives extends \WP_UnitTestCase {
 		$this->assertMatchesRegularExpression( '/var SCALES = \[ ' . implode( ', ', Ad_Formats::HIGH_RES_SCALES ) . ' \];/', $js, 'format-match.js and Ad_Formats::HIGH_RES_SCALES agree.' );
 		$this->assertTrue( wp_script_is( 'wbam-format-match', 'registered' ), 'Registered for the editor and the portal.' );
 	}
+
+	/** The formats list holds Custom as 0x0, so the notice must read the typed size and say the way out. */
+	public function test_the_unfit_notice_reads_the_typed_custom_size(): void {
+		$root = dirname( __DIR__, 2 );
+		$this->assertStringContainsString( "custom ? { w: state.width, h: state.height }", (string) file_get_contents( $root . '/assets/js/admin-ad-edit.js' ) );
+		$this->assertStringContainsString( 'customWayOut', (string) file_get_contents( $root . '/assets/js/admin-ad-edit.min.js' ) );
+		$this->assertStringContainsString( "'customWayOut'", (string) file_get_contents( $root . '/includes/Admin/class-admin.php' ) );
+	}
 }

@@ -22,6 +22,8 @@ use WBAM\Modules\Placements\Placement_Engine;
 use WBAM_Pro\Core\Pro_Plugin;
 use WBAM_Pro\Core\Settings_Helper;
 
+require_once dirname( __DIR__ ) . '/free/test-counting-event.php'; // Counting_Ajax_Done.
+
 class Test_Billing_Independent_Of_Analytics extends Pro_Test_Case {
 
 	private int $ad_id;

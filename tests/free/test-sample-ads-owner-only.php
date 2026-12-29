@@ -48,6 +48,6 @@ class Test_Sample_Ads_Owner_Only extends WP_UnitTestCase {
 		$sample = $this->ad( true );
 		wp_set_current_user( self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$html = Placement_Engine::get_instance()->render_ad( $sample, array( 'placement' => 'header', 'explicit' => true ) );
-		$this->assertStringContainsString( 'Sample ad · only you can see this', $html );
+		$this->assertStringContainsString( 'Sample ad · visitors do not see this', $html );
 	}
 }

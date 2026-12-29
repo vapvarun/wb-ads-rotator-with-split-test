@@ -127,6 +127,27 @@ class Test_Classified_Pay_Online extends Pro_Test_Case {
 		$this->assertSame( 1, $submitted );
 	}
 
+	public function test_paying_exactly_what_was_asked_sends_no_low_balance_email_but_spending_does(): void {
+		$warned = 0;
+		add_action(
+			'wbam_advertiser_low_balance',
+			function () use ( &$warned ) {
+				++$warned;
+			}
+		);
+		$listing = $this->send( 'Exact lamp' );
+		$this->assertSame( 'awaiting_payment', $listing->status );
+		$this->fund( (int) round( ( 5 + Settings_Helper::classified_upgrade_price( 'urgent' ) ) * 100 ) );
+		$this->assertSame( 'pending', Classified_Manager::get_instance()->get( (int) $listing->id )->status );
+		$this->assertSame( 0, $this->balance() );
+		$this->assertSame( 0, $warned, 'The member paid what was asked: no warning.' );
+
+		$this->fund( 200 );
+		$this->assertSame( 0, $warned );
+		$this->assertNotWPError( Credits_Bridge::charge( (int) $this->advertiser->id, 1.0, 0, 'Spend', false, Revenue_Ledger::SOURCE_CAMPAIGN_SPEND ) );
+		$this->assertSame( 1, $warned, 'A Balance that runs low from spending still warns.' );
+	}
+
 	public function test_a_covered_listing_is_charged_at_send_as_before(): void {
 		$this->fund( 10000 );
 		$listing = $this->send( 'Paid lamp' );

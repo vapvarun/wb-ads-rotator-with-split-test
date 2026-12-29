@@ -9,7 +9,6 @@
 
 namespace WBAM\Tests\Pro;
 
-use WBAM_Pro\Core\Pro_Abilities;
 use WBAM_Pro\Core\Pro_Admin;
 use WBAM_Pro\Core\Settings_Helper;
 use WBAM_Pro\Modules\Advertisers\Advertiser_Manager;
@@ -274,7 +273,7 @@ class Test_Moderation_State_Changes extends Pro_Test_Case {
 	// Card 10340186779: ability edits re-moderate.
 	// ---------------------------------------------------------------------
 
-	public function test_update_classified_ability_sends_a_live_listing_back_to_review(): void {
+	public function test_a_seller_edit_sends_a_live_listing_back_to_review(): void {
 		$settings                     = get_option( 'wbam_pro_classifieds_settings', array() );
 		$settings['require_approval'] = true;
 		update_option( 'wbam_pro_classifieds_settings', $settings );
@@ -291,12 +290,7 @@ class Test_Moderation_State_Changes extends Pro_Test_Case {
 		$this->assertTrue( Classified_Manager::get_instance()->approve( (int) $classified->id ) );
 
 		wp_set_current_user( $this->user );
-		$result = ( new Pro_Abilities() )->execute_update_classified(
-			array(
-				'id'    => (int) $classified->id,
-				'title' => 'Swapped title',
-			)
-		);
+		$result = Classified_Manager::get_instance()->update_by_seller( (int) $classified->id, array( 'title' => 'Swapped title' ) );
 		$this->assertNotWPError( $result );
 
 		// Owner decision (card 10579111511): it stays live and the edit waits for review.

@@ -245,7 +245,7 @@ class Link_Shortcodes {
 	/**
 	 * Render a list of links.
 	 *
-	 * Shortcode: [wbam_links category="1" type="affiliate" limit="10"]
+	 * Shortcode: [wbam_links category="affiliates" type="affiliate" limit="10"]
 	 *
 	 * @param array $atts Shortcode attributes.
 	 * @return string
@@ -277,9 +277,20 @@ class Link_Shortcodes {
 
 		$link_manager = Link_Manager::get_instance();
 
+		// A category is named by its ID or its slug; one that does not exist lists nothing.
+		$category    = trim( (string) $atts['category'] );
+		$category_id = 0;
+		if ( '' !== $category && '0' !== $category ) {
+			$categories  = $link_manager->get_categories();
+			$category_id = (int) ( array_column( $categories, 'id', 'id' )[ $category ] ?? array_column( $categories, 'id', 'slug' )[ sanitize_title( $category ) ] ?? 0 );
+			if ( ! $category_id ) {
+				return '';
+			}
+		}
+
 		$args = array(
 			'status'      => 'active',
-			'category_id' => (int) $atts['category'],
+			'category_id' => $category_id,
 			'link_type'   => sanitize_text_field( $atts['type'] ),
 			'limit'       => (int) $atts['limit'],
 			'orderby'     => sanitize_text_field( $atts['orderby'] ),

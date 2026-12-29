@@ -98,4 +98,18 @@ class Test_Portal_Script_Registration extends Pro_Test_Case {
 		$this->assertSame( array( 'wbam-pro-portal' ), wp_scripts()->registered['wbam-pro-portal-wizards']->deps );
 		$this->assertStringEndsWith( 'assets/js/portal-wizards.min.js', wp_scripts()->registered['wbam-pro-portal-wizards']->src );
 	}
+
+	/** [wbam_my_ads] and [wbam_advertiser_wallet] on their own page work as in the dashboard (card 10642616899). */
+	public function test_the_ads_and_balance_shortcodes_load_the_portal_on_their_own_page(): void {
+		$user = (int) self::factory()->user->create( array( 'role' => 'subscriber' ) );
+		\WBAM_Pro\Modules\Advertisers\Advertiser_Manager::get_instance()->get_or_create( $user );
+		wp_set_current_user( $user );
+		foreach ( array( 'render_my_ads', 'render_wallet' ) as $render ) {
+			$GLOBALS['wp_scripts'] = null;
+			$html = ( new Advertiser_Shortcodes() )->$render( array() );
+			$this->assertStringStartsWith( '<div class="wbam-portal">', $html, $render );
+			$this->assertTrue( wp_script_is( 'wbam-pro-portal', 'enqueued' ), $render );
+			$this->assertStringContainsString( 'var wbamPortal', (string) wp_scripts()->get_data( 'wbam-pro-portal', 'data' ), $render );
+		}
+	}
 }

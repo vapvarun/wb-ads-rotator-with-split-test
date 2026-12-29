@@ -163,4 +163,61 @@ class Test_Submissions_Inquiries_Lists extends Pro_Test_Case {
 		$this->assertStringContainsString( 'Big 10', $html );
 		$this->assertSame( $small, $big, 'Listings and sellers must load per page, not per row.' );
 	}
+
+	/** A member thread stores its two people sorted by ID, so the older account is not always the writer. */
+	public function test_inquiry_writer_status_and_search_do_not_depend_on_account_age(): void {
+		$messages = \WBAM_Pro\Modules\Messaging\Message_Manager::get_instance();
+		foreach ( array( 'seller older', 'buyer older' ) as $case ) {
+			global $wpdb;
+			$first  = (int) self::factory()->user->create( array( 'display_name' => 'First Person' ) );
+			$second = (int) self::factory()->user->create( array( 'display_name' => 'Second Person' ) );
+			$seller = 'seller older' === $case ? $first : $second;
+			$buyer  = 'seller older' === $case ? $second : $first;
+			$row    = Advertiser_Manager::get_instance()->get_or_create( $seller );
+			$wpdb->insert(
+				$wpdb->prefix . 'wbam_classifieds',
+				array(
+					'post_id'       => self::factory()->post->create( array( 'post_type' => 'wbam-classified', 'post_title' => 'Table' ) ),
+					'advertiser_id' => $row->id,
+				)
+			);
+			$args = array( 'classified_id' => (int) $wpdb->insert_id );
+			$wpdb->insert(
+				$wpdb->prefix . 'wbam_message_threads',
+				$args + array(
+					'participant_a'   => $first,
+					'participant_b'   => $second,
+					'last_message_at' => current_time( 'mysql', true ),
+				)
+			);
+			$thread = (int) $wpdb->insert_id;
+			$say    = static fn( $from ) => $wpdb->insert(
+				$wpdb->prefix . 'wbam_messages',
+				array(
+					'thread_id'  => $thread,
+					'sender_id'  => $from,
+					'content'    => 'Still for sale?',
+					'is_read'    => 0,
+					'created_at' => current_time( 'mysql', true ),
+				)
+			);
+
+			$say( $buyer );
+			$rows = $messages->get_listing_inquiry_threads_admin( $args );
+			$this->assertSame( 'unread', $rows[0]->status, $case );
+			$this->assertSame( $buyer, (int) $rows[0]->buyer_id, $case );
+			$this->assertSame( 1, $messages->count_listing_inquiry_threads_by_status( (int) $row->id )['unread'], $case );
+			$this->assertSame( 1, $messages->count_listing_inquiry_threads_admin( $args + array( 'status' => 'unread' ) ), $case );
+			$name = get_userdata( $buyer )->display_name;
+			$this->assertSame( 1, $messages->count_listing_inquiry_threads_admin( $args + array( 'search' => $name ) ), $case );
+			$html = ( new \WBAM_Pro\Admin\Inquiries_List_Table() )->column_from( $rows[0] );
+			$this->assertStringContainsString( $name, $html, $case );
+
+			$messages->mark_thread_read( $thread, $seller );
+			$this->assertSame( 'read', $messages->get_listing_inquiry_threads_admin( $args )[0]->status, $case );
+			$say( $seller );
+			$this->assertSame( 'replied', $messages->get_listing_inquiry_threads_admin( $args )[0]->status, $case );
+			$this->assertSame( 1, $messages->count_listing_inquiry_threads_by_status( (int) $row->id )['replied'], $case );
+		}
+	}
 }

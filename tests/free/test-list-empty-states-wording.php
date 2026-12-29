@@ -61,4 +61,26 @@ class Test_List_Empty_States_Wording extends WP_UnitTestCase {
 		unset( $_GET['s'] );
 		set_current_screen( 'front' );
 	}
+
+	public function test_captures_and_links_say_a_filter_matched_nothing(): void {
+		$uri                    = $_SERVER['REQUEST_URI'] ?? '';
+		$_SERVER['REQUEST_URI'] = '/wp-admin/admin.php?page=wbam-lists';
+		foreach ( array(
+			'capture_ad' => array( \WBAM\Admin\Email_Captures_List_Table::class, 'No email captures yet' ),
+			'link_type'  => array( \WBAM\Modules\Links\Links_List_Table::class, 'No links yet' ),
+		) as $arg => list( $class, $none_yet ) ) {
+			$render = static function () use ( $class ) {
+				ob_start();
+				( new \ReflectionClass( $class ) )->newInstanceWithoutConstructor()->no_items();
+				return (string) ob_get_clean();
+			};
+			$this->assertStringContainsString( $none_yet, $render() );
+			$_GET[ $arg ] = '99';
+			$html         = $render();
+			unset( $_GET[ $arg ] );
+			$this->assertStringNotContainsString( $none_yet, $html );
+			$this->assertStringContainsString( 'Clear filters', $html );
+		}
+		$_SERVER['REQUEST_URI'] = $uri;
+	}
 }

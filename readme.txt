@@ -4,7 +4,7 @@ Tags: ads, ad manager, ad rotation, split test, adsense
 Requires at least: 6.9
 Tested up to: 7.2
 Requires PHP: 8.1
-Stable tag: 3.2.1
+Stable tag: 3.2.2
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -203,6 +203,30 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 * [WB Gamification](https://wbcomdesigns.com/downloads/wordpress-gamification-plugin/) - points, badges and leaderboards for your members.
 
 == Changelog ==
+
+= 3.2.2 - December 2026 =
+
+* New      - Display rules: keep an ad off single pages and posts with the "Pages and posts" box under Exclude from. A rule saved by an older version stays when the ad is saved again.
+* New      - AI abilities read and change the settings, finish the setup and give a count of what the site holds, for administrators only.
+* Improve  - AI abilities ask for a confirmation before they delete something, and lists return up to 50 rows per call.
+* Improve  - Animations and smooth scrolling stop for visitors whose device asks for reduced motion.
+* Fix      - The AI ability that lists the ad types works again.
+* Fix      - Saving the location settings through the REST API works instead of ending in an error.
+* Fix      - Searching and filtering Short Links and Partnership requests works from the menu instead of opening an empty page.
+* Fix      - Searching a list works on every Ad Manager screen, however you opened the screen.
+* Fix      - Short Links and Email Captures say when a search or filter matches nothing, with a Clear filters button, instead of saying there is nothing yet.
+* Fix      - The last fixed English messages in the scripts can be translated.
+* Fix      - One click on a short link placed with its shortcode is counted once, not twice.
+* Fix      - Searching or filtering Short links keeps the tab you are on.
+* Fix      - `[wbam_links category="..."]` takes the category's slug as well as its ID, and an unknown category lists nothing.
+* Fix      - "Max views per visitor per day" holds on pages saved by a cache plugin, and a saved page no longer carries one visitor's counts.
+* Fix      - A picture of an unusual size shows its real size beside each placement, with the way to use it there.
+* Fix      - The label on primary admin buttons stays readable on hover and focus.
+* Fix      - Sample ads are labelled "visitors do not see this", because everyone who can edit posts sees them.
+* Fix      - CSV files and link partnership email subjects show names as typed, with no "&amp;".
+* Fix      - Column headings in the Short Links list and other admin lists are whole on a 1280px screen.
+* Security - Every AI ability now needs the administrator capability, like the plugin's screens.
+* Compat   - Aligned with WB Ad Manager Pro 3.2.2. Install both updates together.
 
 = 3.2.1 - December 2026 =
 

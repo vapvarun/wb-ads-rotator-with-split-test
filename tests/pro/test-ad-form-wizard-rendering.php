@@ -95,4 +95,38 @@ class Test_Ad_Form_Wizard_Rendering extends Pro_Test_Case {
 		$this->assertStringContainsString( 'name="agree_terms"', $html );
 		$this->assertStringContainsString( 'https://example.com/terms', $html );
 	}
+
+	/** The save ignores the package on edit, so the form offers none; Run it again does. */
+	public function test_edit_names_the_package_and_renew_offers_the_cards(): void {
+		$package = \WBAM_Pro\Modules\Packages\Package_Manager::get_instance()->create(
+			array(
+				'name'          => 'Professional',
+				'price'         => 149,
+				'pricing_model' => 'flat',
+				'duration_days' => 30,
+				'status'        => 'active',
+			)
+		);
+		$this->assertNotWPError( $package );
+		$ad     = self::factory()->post->create(
+			array(
+				'post_type'   => 'wbam-ad',
+				'post_status' => 'publish',
+				'meta_input'  => array(
+					'_wbam_advertiser_id' => $this->advertiser->id,
+					'_wbam_package_id'    => $package->id,
+					'_wbam_status'        => 'active',
+				),
+			)
+		);
+		$render = fn( $args ) => (string) Template_Loader::load_template( 'portal/ad-form', array( 'advertiser' => $this->advertiser, 'ad_id' => $ad ) + $args, true );
+
+		$edit = $render( array( 'is_edit' => true ) );
+		$this->assertStringContainsString( 'Your package: Professional.', $edit );
+		$this->assertStringNotContainsString( 'type="radio" name="package_id"', $edit );
+
+		$renew = $render( array( 'is_edit' => false, 'renew' => true ) );
+		$this->assertStringNotContainsString( 'Your package: ', $renew );
+		$this->assertMatchesRegularExpression( '/type="radio" name="package_id" value="' . $package->id . '"\s+checked/', $renew );
+	}
 }

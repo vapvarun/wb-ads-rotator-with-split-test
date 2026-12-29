@@ -44,7 +44,7 @@ Under **Settings -> Links -> Short links**:
 ## Display links
 
 - Single link: `[wbam_link id="123"]Anchor text[/wbam_link]`
-- A list of links: `[wbam_links category="5"]`
+- A list of links: `[wbam_links category="partners"]`, with the category's slug or ID
 - Just the URL: `[wbam_link_url id="123"]`
 
 See [Link Shortcodes](../shortcodes/010-link-shortcodes.md) for every attribute.

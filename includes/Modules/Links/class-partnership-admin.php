@@ -296,6 +296,7 @@ class Partnership_Admin {
 			$list_table->views();
 			?>
 			<form method="get">
+				<input type="hidden" name="post_type" value="wbam-ad">
 				<input type="hidden" name="page" value="wbam-partnerships">
 				<?php
 				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view state carried through search/paging.

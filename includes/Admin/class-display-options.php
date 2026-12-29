@@ -246,6 +246,25 @@ class Display_Options {
 				</div>
 
 				<div class="wbam-rule-row">
+					<label for="wbam_rules_exclude_posts"><?php esc_html_e( 'Pages and posts', 'wb-ads-rotator-with-split-test' ); ?></label>
+					<select id="wbam_rules_exclude_posts" name="wbam_display_rules[exclude_posts][]" multiple class="wbam-select2" data-rest="wp/v2/search" data-placeholder="<?php esc_attr_e( 'Search pages and posts to exclude...', 'wb-ads-rotator-with-split-test' ); ?>">
+						<?php
+						// The saved ones, any type and status, then the first pages; the picker searches the rest.
+						_prime_post_caches( $exclude_posts, false, false );
+						$exclude_choices = array();
+						foreach ( array_merge( array_filter( array_map( 'get_post', $exclude_posts ) ), is_array( $first_pages ) ? $first_pages : array() ) as $page_item ) {
+							$exclude_choices[ $page_item->ID ] = $page_item;
+						}
+						foreach ( $exclude_choices as $page_item ) :
+							?>
+							<option value="<?php echo esc_attr( (string) $page_item->ID ); ?>" <?php selected( in_array( $page_item->ID, $exclude_posts, true ) ); ?>>
+								<?php echo esc_html( $page_item->post_title ); ?>
+							</option>
+						<?php endforeach; ?>
+					</select>
+				</div>
+
+				<div class="wbam-rule-row">
 					<label for="wbam_rules_exclude_categories"><?php esc_html_e( 'Categories', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<select id="wbam_rules_exclude_categories" name="wbam_display_rules[exclude_categories][]" multiple class="wbam-select2" data-rest="wp/v2/categories" data-placeholder="<?php esc_attr_e( 'Select categories to exclude...', 'wb-ads-rotator-with-split-test' ); ?>">
 						<?php foreach ( $all_categories as $cat ) : ?>

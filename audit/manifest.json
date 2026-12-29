@@ -3,7 +3,7 @@
   "plugin": {
     "slug": "wb-ads-rotator-with-split-test",
     "name": "Wbcom Designs - WB Ad Manager",
-    "version": "3.2.1",
+    "version": "3.2.2",
     "namespace": "WBAM",
     "main_file": "wb-ads-rotator-with-split-test.php",
     "text_domain": "wb-ads-rotator-with-split-test",
@@ -560,6 +560,13 @@
       "where": "includes/Core/class-installer.php:499"
     }
   ],
+  "shared_helpers_3_2_2": "Link::is_short() says whether a link has a short address: the redirect counts those clicks, the browser counts the rest (3.2.2). Frequency_Manager keeps the per-visitor view count in the browser, so a saved page holds the ad and the browser removes it at the limit (3.2.2).",
+  "abilities": {
+    "count": 21,
+    "class": "WBAM\\Core\\Abilities",
+    "register_through": "WBAM\\Core\\Abilities::register( $name, annotation constant, $args, $confirm ) - manage_options on every ability, four annotations, per_page/limit 1-50, confirm for money, delete and email",
+    "added_in": "3.2.2"
+  },
   "capabilities": [
     {
       "cap": "manage_options",
@@ -1165,6 +1172,13 @@
       "args": 1,
       "where": "includes/Admin/class-demo-data-cleaner.php",
       "purpose": "Fired after demo data wipe"
+    },
+    {
+      "name": "wbam_describe",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-site-abilities.php:250",
+      "purpose": "Filter what describe answers. Pro adds its version, licence and what it does."
     },
     {
       "name": "wbam_detected_device",
@@ -2042,6 +2056,13 @@
       "purpose": "Choose the winner from a same-tier pool; null keeps the priority-weighted draw"
     },
     {
+      "name": "wbam_run_setup",
+      "type": "filter",
+      "args": 3,
+      "where": "includes/Core/class-site-abilities.php:329",
+      "purpose": "Do an add-on's part of setup."
+    },
+    {
       "name": "wbam_sample_ad_link",
       "type": "filter",
       "args": 1,
@@ -2112,11 +2133,32 @@
       "purpose": "Fires inside the Privacy & Data section's one `<form>`, after FREE's own cards and before the single Save button (card 10343706274: one form, one Save per section). PRO's analytics/GDPR card posts through this same `options.php` submission because `wbam_pro_settings` is also registered under this page's `wbam_settings_group`."
     },
     {
+      "name": "wbam_settings_rows",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-settings-registry.php:42",
+      "purpose": "Filter the settings the abilities can read and change. A row holds label, description, section (slug on the Settings screen), type (boolean, integer, number, string or array), value, default and group; and when needed choices (value => label), min, max, format and secret."
+    },
+    {
+      "name": "wbam_save_settings_{group}",
+      "type": "filter",
+      "args": 4,
+      "where": "includes/Core/class-settings-registry.php:262",
+      "purpose": "Save one group of settings for the abilities: return the values saved, or a WP_Error. Args: $saved, $values, $dry_run, $rows."
+    },
+    {
       "name": "wbam_settings_section_aliases",
       "type": "filter",
       "args": 1,
       "where": "includes/Admin/class-settings.php:989",
       "purpose": "Filter the old section slug -> current section slug map. Old section slugs (pre-3.2.0 layout, or PRO's retired horizontal tabs) that now render somewhere else — merged into another section's body (License) or simply renamed (Ad Display, Geolocation, Advertising). Map those here so both the nav highlight and the body agree on which section is \"current\"."
+    },
+    {
+      "name": "wbam_settings_section_labels",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Admin/class-settings.php:773",
+      "purpose": "Filter the section names. Pro names its own here, because its admin screens, which add them to the menu, do not load for a REST request."
     },
     {
       "name": "wbam_settings_sections",
@@ -2131,6 +2173,20 @@
       "args": 0,
       "where": "includes/Admin/class-settings.php:1424",
       "purpose": "Fires inside the Tools section."
+    },
+    {
+      "name": "wbam_setup_choices",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-site-abilities.php:198",
+      "purpose": "Filter the choices run-setup takes. Pro adds the ones its wizard asks."
+    },
+    {
+      "name": "wbam_setup_steps",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-site-abilities.php:300",
+      "purpose": "Filter the setup steps. Pro adds site mode, payments and accounts."
     },
     {
       "name": "wbam_setup_wizard_complete",
@@ -2250,6 +2306,13 @@
       "args": 3,
       "where": "includes/Modules/Placements/class-placement-engine.php",
       "purpose": "Whether an ad carries the disclosure label; off for Email Capture by default"
+    },
+    {
+      "name": "wbam_site_overview",
+      "type": "filter",
+      "args": 1,
+      "where": "includes/Core/class-site-abilities.php:385",
+      "purpose": "Filter the totals in get-site-overview. Pro adds its own."
     },
     {
       "name": "wbam_skip_content_injection",

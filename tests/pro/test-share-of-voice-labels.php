@@ -42,7 +42,7 @@ class Test_Share_Of_Voice_Labels extends Pro_Test_Case {
 		$request->set_param( 'date_range', 'week' );
 		$log = rest_do_request( $request )->get_data();
 
-		$this->assertSame( 'Deleted ad', $log['log'][0]['ad_name'] );
+		$this->assertSame( 'Ad #987654 (ad deleted)', $log['log'][0]['ad_name'] );
 		$this->assertSame( wbam_pro_get_placement_label( 'after_paragraph' ), $log['log'][0]['placement_label'] );
 		$this->assertNotSame( 'after_paragraph', $log['log'][0]['placement_label'] );
 		$this->assertSame( date_i18n( get_option( 'date_format' ), strtotime( $today ) ), $log['log'][0]['date_label'] );
