@@ -2140,6 +2140,13 @@
       "purpose": "Filter the settings the abilities can read and change. A row holds label, description, section (slug on the Settings screen), type (boolean, integer, number, string or array), value, default and group; and when needed choices (value => label), min, max, format and secret."
     },
     {
+      "name": "wbam_save_settings_{group}",
+      "type": "filter",
+      "args": 4,
+      "where": "includes/Core/class-settings-registry.php:262",
+      "purpose": "Save one group of settings for the abilities: return the values saved, or a WP_Error. Args: $saved, $values, $dry_run, $rows."
+    },
+    {
       "name": "wbam_settings_section_aliases",
       "type": "filter",
       "args": 1,

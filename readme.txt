@@ -217,6 +217,7 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 * Fix      - Short Links and Email Captures say when a search or filter matches nothing, with a Clear filters button, instead of saying there is nothing yet.
 * Fix      - The last fixed English messages in the scripts can be translated.
 * Fix      - One click on a short link placed with its shortcode is counted once, not twice.
+* Fix      - Searching or filtering Short links keeps the tab you are on.
 * Fix      - `[wbam_links category="..."]` takes the category's slug as well as its ID, and an unknown category lists nothing.
 * Fix      - "Max views per visitor per day" holds on pages saved by a cache plugin, and a saved page no longer carries one visitor's counts.
 * Fix      - A picture of an unusual size shows its real size beside each placement, with the way to use it there.

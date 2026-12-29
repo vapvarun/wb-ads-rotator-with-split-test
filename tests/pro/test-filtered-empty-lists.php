@@ -124,6 +124,8 @@ class Test_Filtered_Empty_Lists extends Pro_Test_Case {
 			'reviews by status'      => array( 'Reviews_List_Table', 'status', 'rejected', 'No reviews yet' ),
 			'inquiries of one'       => array( 'Inquiries_List_Table', 'advertiser_id', '99', 'No inquiries yet' ),
 			'reports by reason'      => array( 'Reports_List_Table', 'reason', 'spam', 'No flagged' ),
+			'A/B tests by status'    => array( 'AB_Tests_List_Table', 'status', 'paused', 'No A/B tests yet' ),
+			'keywords by status'     => array( 'Keywords_List_Table', 'status', 'paused', 'No keywords yet' ),
 		);
 	}
 }

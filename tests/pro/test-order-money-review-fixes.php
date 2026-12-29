@@ -188,4 +188,124 @@ class Test_Order_Money_Review_Fixes extends Pro_Test_Case {
 		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() + DAY_IN_SECONDS ) ), array( 'id' => $campaign->id ) );
 		$this->assertSame( 15.0, Campaign_Manager::ending_refund( $manager->get( $campaign->id ) ) );
 	}
+
+	/** A one-time order of 15.00 that is live, with its start this many days away. */
+	private function one_time_order( int $days ): int {
+		global $wpdb;
+		$manager  = Campaign_Manager::get_instance();
+		$campaign = $manager->create(
+			array(
+				'advertiser_id' => $this->advertiser_id,
+				'name'          => 'Package order',
+				'pricing_model' => 'flat',
+				'package_id'    => 999,
+				'budget'        => 15,
+				'status'        => 'pending',
+			)
+		);
+		$this->assertSame( 15.0, $manager->hold_order( $campaign ) );
+		$wpdb->update(
+			$wpdb->prefix . 'wbam_campaigns',
+			array(
+				'status'     => 'active',
+				'start_date' => gmdate( 'Y-m-d H:i:s', time() + $days * DAY_IN_SECONDS ),
+			),
+			array( 'id' => $campaign->id )
+		);
+		return (int) $campaign->id;
+	}
+
+	/** Paused before it starts, then ended any way: the full amount comes back, once. */
+	public function test_an_order_paused_before_its_start_gives_its_money_back(): void {
+		$manager = Campaign_Manager::get_instance();
+		foreach ( array( 'cancel', 'delete', 'complete' ) as $end ) {
+			$before = $this->balance();
+			$id     = $this->one_time_order( 3 );
+			$this->assertTrue( $manager->pause( $id ) );
+			$this->assertSame( $before - 15, $this->balance(), 'Pausing moves nothing.' );
+			$manager->$end( $id );
+			$this->assertSame( $before, $this->balance(), $end );
+			$manager->$end( $id );
+			$this->assertSame( $before, $this->balance(), $end . ' twice' );
+		}
+	}
+
+	/** It ran, so it is paid: pausing first does not bring the money back. */
+	public function test_an_order_paused_after_its_start_gives_nothing_back(): void {
+		$manager = Campaign_Manager::get_instance();
+		$id      = $this->one_time_order( -1 );
+		$this->assertTrue( $manager->pause( $id ) );
+		$this->assertSame( 'paid', Campaign_Manager::order_money_states( array( $id ) )[ $id ] );
+		$this->assertTrue( $manager->cancel( $id ) );
+		$this->assertSame( 85.0, $this->balance() );
+	}
+
+	/** Pause and resume before the start: every reader still says held, and nothing moves. */
+	public function test_an_order_paused_before_its_start_still_reads_as_held(): void {
+		$manager = Campaign_Manager::get_instance();
+		$id      = $this->one_time_order( 3 );
+		$read    = function () use ( $manager, $id ): array {
+			$campaign = $manager->get( $id );
+			return array(
+				$manager->money( array( $campaign ) )[ $id ]['reserved'],
+				Campaign_Manager::flat_money_label( $campaign, 15 ),
+				Campaign_Manager::order_money_states( array( $id ) )[ $id ],
+				Credits_Bridge::get_held_until_start( $this->advertiser_id ),
+				count( \WBAM_Pro\Core\Revenue_Ledger::held_charge_ids( array( $this->advertiser_id ) )['sure'] ),
+				$this->balance(),
+			);
+		};
+		$held = array( 15.0, 'Held', 'start', 15.0, 1, 85.0 );
+		$this->assertSame( $held, $read() );
+		$this->assertTrue( $manager->pause( $id ) );
+		$this->assertSame( $held, $read(), 'paused' );
+		$this->assertTrue( $manager->activate( $id ) );
+		$this->assertSame( $held, $read(), 'resumed' );
+	}
+
+	/** The same for a package bought before orders held the money: it sits on the ad. */
+	public function test_an_ad_package_paused_before_its_start_still_reads_as_held(): void {
+		global $wpdb;
+		$ad = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad' ) );
+		$id = $this->one_time_order( 3 );
+		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'ad_id' => $ad, 'status' => 'paused' ), array( 'id' => $id ) );
+		Credits_Bridge::charge( $this->advertiser_id, 20, $ad, 'Package', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+		$this->assertSame( array( $ad ), Campaign_Manager::ads_held_until_start( array( $ad ) ) );
+		$this->assertSame( 35.0, Credits_Bridge::get_held_until_start( $this->advertiser_id ) );
+		$this->assertCount( 2, \WBAM_Pro\Core\Revenue_Ledger::held_charge_ids( array( $this->advertiser_id ) )['sure'] );
+	}
+
+	/** While another request is taking an order's money, a second one waits and takes nothing. */
+	public function test_two_requests_starting_an_order_at_once_hold_its_money_once(): void {
+		$manager  = Campaign_Manager::get_instance();
+		$campaign = $manager->create(
+			array(
+				'advertiser_id' => $this->advertiser_id,
+				'name'          => 'Package order',
+				'pricing_model' => 'flat',
+				'package_id'    => 999,
+				'budget'        => 15,
+				'status'        => 'pending',
+			)
+		);
+		// The other request is a second database connection that holds the order.
+		$other = new \wpdb( DB_USER, DB_PASSWORD, DB_NAME, DB_HOST );
+		$lock  = 'wbam_order_hold_' . (int) $campaign->id;
+		$this->assertSame( '1', $other->get_var( $other->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) );
+		$no_wait = static fn( $query ) => str_replace( "'{$lock}', 10", "'{$lock}', 0", $query );
+		add_filter( 'query', $no_wait );
+		$second = $manager->hold_order( $campaign );
+		$this->assertWPError( $second );
+		$this->assertSame( 'wbam_order_busy', $second->get_error_code() );
+		$this->assertSame( 100.0, $this->balance() );
+
+		$other->get_var( $other->prepare( 'SELECT RELEASE_LOCK(%s)', $lock ) );
+		$this->assertSame( 15.0, $manager->hold_order( $campaign ) );
+		$this->assertSame( 0.0, $manager->hold_order( $campaign ), 'Nothing is left to take.' );
+		$this->assertSame( 85.0, $this->balance() );
+		// And the lock is free again for the next request.
+		$this->assertSame( '1', $other->get_var( $other->prepare( 'SELECT GET_LOCK(%s, 0)', $lock ) ) );
+		remove_filter( 'query', $no_wait );
+		$other->close();
+	}
 }

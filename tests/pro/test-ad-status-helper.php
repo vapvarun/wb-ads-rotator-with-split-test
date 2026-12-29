@@ -593,6 +593,50 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$this->assertStringNotContainsString( 'Live', $csv );
 	}
 
+	/** Ad Submissions says what Campaigns says for every order state: row, submission and tab count. */
+	public function test_an_approved_ad_reads_as_its_order_does(): void {
+		global $wpdb;
+		wp_set_current_user( self::factory()->user->create( array( 'role' => 'administrator' ) ) );
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}wbam_campaigns" );
+		$wpdb->query( "DELETE FROM {$wpdb->prefix}wbam_ad_submissions" );
+		$words = array();
+		foreach ( array(
+			array( 'active', -1, 'Live' ),
+			array( 'active', 3, 'Scheduled' ),
+			array( 'paused', 3, 'Paused' ),
+			array( 'paused', -1, 'Paused' ),
+			array( 'cancelled', 3, 'Cancelled' ),
+			array( 'cancelled', -1, 'Cancelled' ),
+			array( 'completed', -1, 'Ended' ),
+			array( 'expired', -1, 'Ended' ),
+			array( '', 0, 'Live' ), // No order.
+		) as list( $status, $days, $word ) ) {
+			$ad       = $this->ad( 'publish' );
+			$campaign = $status ? $this->campaign( $ad, $status, array( 'start_date' => gmdate( 'Y-m-d H:i:s', time() + $days * DAY_IN_SECONDS ) ) ) : 0;
+			$wpdb->insert( $wpdb->prefix . 'wbam_ad_submissions', array( 'advertiser_id' => (int) $this->advertiser->id, 'ad_id' => $ad, 'campaign_id' => $campaign, 'status' => 'approved', 'submitted_at' => gmdate( 'Y-m-d H:i:s' ) ) );
+			$words[ (int) $wpdb->insert_id ] = $word;
+		}
+		$tabs = array( 'approved' => array( 'Live' ), 'scheduled' => array( 'Scheduled' ), 'paused' => array( 'Paused' ), 'ended' => array( 'Ended', 'Cancelled' ) );
+		foreach ( $tabs as $tab => $expected ) {
+			$_GET['status'] = $tab;
+			set_current_screen( 'wbam-ad_page_wbam-submissions' );
+			$table = new \WBAM_Pro\Admin\Ad_Submissions_List_Table();
+			$table->prepare_items();
+			$this->assertCount( count( array_intersect( $words, $expected ) ), $table->items, $tab );
+			foreach ( $table->items as $item ) {
+				$this->assertSame( $words[ (int) $item->id ], $item->get_status_label() );
+				$this->assertStringContainsString( '>' . $words[ (int) $item->id ] . '<', $table->column_status( $item ) );
+				$this->assertContains( $words[ (int) $item->id ], $expected );
+			}
+			ob_start();
+			$table->views();
+			$views = wp_strip_all_tags( (string) ob_get_clean() );
+			$this->assertMatchesRegularExpression( '/All \(9\).*Live \(2\).*Scheduled \(1\).*Paused \(2\).*Ended \(4\)/s', $views );
+		}
+		unset( $_GET['status'] );
+		set_current_screen( 'front' );
+	}
+
 	/**
 	 * QA round 11: approving a future ad says the date once (the notice and
 	 * the email carry it), and "its ad" / "its ads" follows how many ads the

@@ -3,13 +3,13 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: Wbcom Designs - WB Ad Manager 3.2.2\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/wb-ads-rotator-with-split-test\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/free\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-29T04:17:15+00:00\n"
+"POT-Creation-Date: 2026-12-29T05:40:05+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wb-ads-rotator-with-split-test\n"
@@ -356,7 +356,7 @@ msgid "Paste this shortcode into any post, page or text widget:"
 msgstr ""
 
 #: includes/Admin/class-admin.php:1851
-#: includes/Modules/Links/class-links-admin.php:295
+#: includes/Modules/Links/class-links-admin.php:300
 #: includes/Modules/Placements/class-shortcode-placement.php:25
 msgid "Shortcode"
 msgstr ""
@@ -756,7 +756,7 @@ msgstr ""
 
 #: includes/Admin/class-admin.php:3441
 #: includes/Core/class-privacy.php:155
-#: includes/Modules/Links/class-links-admin.php:492
+#: includes/Modules/Links/class-links-admin.php:497
 #: includes/Modules/Links/class-links-list-table.php:81
 #: includes/Modules/Links/class-partnerships-list-table.php:88
 msgid "Status"
@@ -1210,9 +1210,9 @@ msgstr ""
 #: includes/Admin/class-placement-settings.php:418
 #: includes/Core/class-privacy.php:108
 #: includes/Core/class-privacy.php:149
-#: includes/Modules/Links/class-links-admin.php:328
-#: includes/Modules/Links/class-links-admin.php:771
-#: includes/Modules/Links/class-links-admin.php:862
+#: includes/Modules/Links/class-links-admin.php:333
+#: includes/Modules/Links/class-links-admin.php:776
+#: includes/Modules/Links/class-links-admin.php:867
 #: includes/Modules/Links/class-links-list-table.php:76
 #: includes/Modules/Links/class-partnership-admin.php:389
 #: includes/Modules/Links/class-partnership-emails.php:179
@@ -1258,7 +1258,7 @@ msgstr ""
 #. translators: %s: link category name
 #: includes/Admin/class-email-captures-list-table.php:119
 #: includes/Admin/class-email-captures-list-table.php:153
-#: includes/Modules/Links/class-links-admin.php:791
+#: includes/Modules/Links/class-links-admin.php:796
 #: includes/Modules/Links/class-links-list-table.php:107
 #: includes/Modules/Links/class-links-list-table.php:368
 #: includes/Modules/Links/class-partnerships-list-table.php:146
@@ -3378,8 +3378,8 @@ msgid "Save"
 msgstr ""
 
 #: includes/Admin/class-ux.php:658
-#: includes/Modules/Links/class-links-admin.php:567
-#: includes/Modules/Links/class-links-admin.php:908
+#: includes/Modules/Links/class-links-admin.php:572
+#: includes/Modules/Links/class-links-admin.php:913
 #: assets/js/toast.js:144
 msgid "Cancel"
 msgstr ""
@@ -3444,7 +3444,7 @@ msgstr ""
 #: includes/Core/class-abilities.php:1426
 #: includes/Core/class-abilities.php:1478
 #: includes/Core/class-abilities.php:1510
-#: includes/Modules/Links/class-links-admin.php:224
+#: includes/Modules/Links/class-links-admin.php:229
 msgid "Link not found."
 msgstr ""
 
@@ -4301,8 +4301,8 @@ msgid "Close the setup wizard"
 msgstr ""
 
 #: includes/Frontend/class-frontend.php:123
-#: includes/Modules/Links/class-links-admin.php:1038
-#: includes/Modules/Links/class-links-admin.php:1042
+#: includes/Modules/Links/class-links-admin.php:1043
+#: includes/Modules/Links/class-links-admin.php:1047
 #: includes/Modules/Links/class-partnership-form.php:142
 #: includes/Modules/Links/class-partnership-form.php:609
 #: includes/Modules/Links/class-partnership-form.php:634
@@ -4539,9 +4539,9 @@ msgid "Headline"
 msgstr ""
 
 #: includes/Modules/AdTypes/class-email-capture-ad.php:379
-#: includes/Modules/Links/class-links-admin.php:530
-#: includes/Modules/Links/class-links-admin.php:773
-#: includes/Modules/Links/class-links-admin.php:883
+#: includes/Modules/Links/class-links-admin.php:535
+#: includes/Modules/Links/class-links-admin.php:778
+#: includes/Modules/Links/class-links-admin.php:888
 msgid "Description"
 msgstr ""
 
@@ -5790,13 +5790,13 @@ msgid "Sponsored post"
 msgstr ""
 
 #: includes/Modules/Links/class-link.php:442
-#: includes/Modules/Links/class-links-admin.php:503
+#: includes/Modules/Links/class-links-admin.php:508
 #: includes/Modules/Links/class-links-list-table.php:143
 msgid "Active"
 msgstr ""
 
 #: includes/Modules/Links/class-link.php:443
-#: includes/Modules/Links/class-links-admin.php:505
+#: includes/Modules/Links/class-links-admin.php:510
 #: includes/Modules/Links/class-links-list-table.php:151
 msgid "Inactive"
 msgstr ""
@@ -5808,7 +5808,7 @@ msgid "Expired"
 msgstr ""
 
 #: includes/Modules/Links/class-link.php:455
-#: includes/Modules/Links/class-links-admin.php:485
+#: includes/Modules/Links/class-links-admin.php:490
 msgid "301 Permanent"
 msgstr ""
 
@@ -5855,7 +5855,7 @@ msgstr ""
 
 #: includes/Modules/Links/class-links-admin.php:82
 #: includes/Modules/Links/class-links-admin.php:83
-#: includes/Modules/Links/class-links-admin.php:745
+#: includes/Modules/Links/class-links-admin.php:750
 msgid "Link Categories"
 msgstr ""
 
@@ -5877,305 +5877,305 @@ msgstr ""
 msgid "Add new link"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:204
+#: includes/Modules/Links/class-links-admin.php:209
 msgid "Search links"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:229
+#: includes/Modules/Links/class-links-admin.php:234
 msgid "Edit Link"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:229
+#: includes/Modules/Links/class-links-admin.php:234
 msgid "Add New Link"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:246
+#: includes/Modules/Links/class-links-admin.php:251
 msgid "Back to links"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:255
+#: includes/Modules/Links/class-links-admin.php:260
 msgid "What a short link does"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:257
+#: includes/Modules/Links/class-links-admin.php:262
 msgid "Turn a long or ugly destination URL into a clean, branded one on your domain. Visitors click the short URL on your site and are redirected to the destination. You see every click in the stats column."
 msgstr ""
 
 #. translators: 1: raw affiliate URL example, 2: short URL example
-#: includes/Modules/Links/class-links-admin.php:263
+#: includes/Modules/Links/class-links-admin.php:268
 #, php-format
 msgid "Typical use: turn %1$s into %2$s."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:284
+#: includes/Modules/Links/class-links-admin.php:289
 msgid "Your link is ready to use"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:286
+#: includes/Modules/Links/class-links-admin.php:291
 #: includes/Modules/Links/class-links-list-table.php:78
 msgid "Short URL"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:287
+#: includes/Modules/Links/class-links-admin.php:292
 msgid "Paste it anywhere a link is accepted (posts, menus, widgets). It redirects to your destination URL."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:291
+#: includes/Modules/Links/class-links-admin.php:296
 #: includes/Modules/Links/class-links-list-table.php:356
 #: includes/Modules/Links/class-links-list-table.php:419
 msgid "Copy URL"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:292
+#: includes/Modules/Links/class-links-admin.php:297
 msgid "Test link"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:298
+#: includes/Modules/Links/class-links-admin.php:303
 msgid "Use it in post content when you want your own anchor text."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:299
+#: includes/Modules/Links/class-links-admin.php:304
 msgid "The short URL is off for this link, so use the shortcode to place it in your content."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:305
+#: includes/Modules/Links/class-links-admin.php:310
 #: includes/Modules/Links/class-links-list-table.php:362
 msgid "Copy shortcode"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:333
+#: includes/Modules/Links/class-links-admin.php:338
 msgid "Private label shown only in this admin list (e.g. \"Amazon Book of the Month\"). Visitors never see it."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:339
+#: includes/Modules/Links/class-links-admin.php:344
 msgid "Destination URL"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:344
+#: includes/Modules/Links/class-links-admin.php:349
 msgid "The real URL visitors end up on after clicking. Include any affiliate / tracking parameters here. They are invisible to your audience."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:350
-#: includes/Modules/Links/class-links-admin.php:772
-#: includes/Modules/Links/class-links-admin.php:872
+#: includes/Modules/Links/class-links-admin.php:355
+#: includes/Modules/Links/class-links-admin.php:777
+#: includes/Modules/Links/class-links-admin.php:877
 msgid "Slug"
 msgstr ""
 
 #. translators: %s: example URL
-#: includes/Modules/Links/class-links-admin.php:360
+#: includes/Modules/Links/class-links-admin.php:365
 #, php-format
 msgid "Leave empty to auto-generate. Short URL: %s"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:370
+#: includes/Modules/Links/class-links-admin.php:375
 msgid "Link type"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:388
+#: includes/Modules/Links/class-links-admin.php:393
 msgid "Labels the link so you can filter and report by type. On a new link it also sets the starting link options below: Internal starts followed and in the same tab."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:394
+#: includes/Modules/Links/class-links-admin.php:399
 msgid "Category"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:398
+#: includes/Modules/Links/class-links-admin.php:403
 msgid "No category"
 msgstr ""
 
 #. translators: %s: link to the categories page
-#: includes/Modules/Links/class-links-admin.php:413
+#: includes/Modules/Links/class-links-admin.php:418
 #, php-format
 msgid "Optional. Group related links (e.g. \"Amazon Books\", \"Software Deals\") so you can filter the list and show them with %s."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:418
+#: includes/Modules/Links/class-links-admin.php:423
 msgid "Manage categories →"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:424
+#: includes/Modules/Links/class-links-admin.php:429
 msgid "Link options"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:430
+#: includes/Modules/Links/class-links-admin.php:435
 msgid "Use a short URL"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:433
+#: includes/Modules/Links/class-links-admin.php:438
 msgid "When on, the link uses your short URL, which redirects the visitor to the destination (the destination then shows in the address bar). When off, the link points straight to the destination."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:439
+#: includes/Modules/Links/class-links-admin.php:444
 msgid "Add rel=\"nofollow\""
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:442
+#: includes/Modules/Links/class-links-admin.php:447
 msgid "Tells search engines not to pass link authority to the destination. Recommended for affiliate and untrusted links."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:448
+#: includes/Modules/Links/class-links-admin.php:453
 msgid "Add rel=\"sponsored\""
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:451
+#: includes/Modules/Links/class-links-admin.php:456
 msgid "Google now prefers rel=\"sponsored\" (not just nofollow) for paid or affiliate links. Enable this for any link where you receive compensation."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:457
+#: includes/Modules/Links/class-links-admin.php:462
 msgid "Open in new tab"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:460
+#: includes/Modules/Links/class-links-admin.php:465
 msgid "Adds target=\"_blank\" so visitors stay on your site. Only applies when you use the [wbam_link] shortcode. A pasted short URL opens in the same tab unless you add target yourself."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:468
+#: includes/Modules/Links/class-links-admin.php:473
 msgid "Redirect type"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:479
+#: includes/Modules/Links/class-links-admin.php:484
 msgid "Which HTTP redirect the browser sees when someone clicks the short URL."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:481
+#: includes/Modules/Links/class-links-admin.php:486
 msgid "307 Temporary"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:481
+#: includes/Modules/Links/class-links-admin.php:486
 msgid "Safest default. Browsers and bots always re-check the link, so you stay in control of where it points."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:483
+#: includes/Modules/Links/class-links-admin.php:488
 msgid "302 Found"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:483
+#: includes/Modules/Links/class-links-admin.php:488
 msgid "Also temporary; older equivalent of 307. Use if a specific destination rejects 307."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:485
+#: includes/Modules/Links/class-links-admin.php:490
 msgid "Search engines treat the destination as the canonical URL and browsers may cache the redirect aggressively. Only pick this for permanent moves, never for affiliate links."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:503
+#: includes/Modules/Links/class-links-admin.php:508
 msgid "The short URL redirects to the destination and clicks are counted."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:505
+#: includes/Modules/Links/class-links-admin.php:510
 msgid "The short URL returns 404 (or redirects to a fallback if you set one in Settings). Use to temporarily disable a link without deleting its click history."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:519
+#: includes/Modules/Links/class-links-admin.php:524
 msgid "Expiration date"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:524
+#: includes/Modules/Links/class-links-admin.php:529
 msgid "Leave empty for no expiration."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:534
+#: includes/Modules/Links/class-links-admin.php:539
 msgid "Optional notes about this link."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:565
+#: includes/Modules/Links/class-links-admin.php:570
 msgid "Update link"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:565
+#: includes/Modules/Links/class-links-admin.php:570
 msgid "Create link"
 msgstr ""
 
 #. translators: 1: number of clicks, 2: created date, 3: last updated date
-#: includes/Modules/Links/class-links-admin.php:576
+#: includes/Modules/Links/class-links-admin.php:581
 #, php-format
 msgid "Clicks: %1$s. Created %2$s. Last updated %3$s."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:746
+#: includes/Modules/Links/class-links-admin.php:751
 msgid "Group your links into categories."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:747
-#: includes/Modules/Links/class-links-admin.php:762
+#: includes/Modules/Links/class-links-admin.php:752
+#: includes/Modules/Links/class-links-admin.php:767
 msgid "Add new category"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:760
+#: includes/Modules/Links/class-links-admin.php:765
 msgid "No link categories yet"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:761
+#: includes/Modules/Links/class-links-admin.php:766
 msgid "Categories group your links so you can filter and report on them."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:774
+#: includes/Modules/Links/class-links-admin.php:779
 msgid "Count"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:775
+#: includes/Modules/Links/class-links-admin.php:780
 msgid "Actions"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:787
+#: includes/Modules/Links/class-links-admin.php:792
 #: includes/Modules/Links/class-links-list-table.php:350
 msgid "Edit"
 msgstr ""
 
 #. translators: %s: link category name
-#: includes/Modules/Links/class-links-admin.php:790
+#: includes/Modules/Links/class-links-admin.php:795
 #, php-format
 msgid "Delete the category \"%s\"? This cannot be undone."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:815
+#: includes/Modules/Links/class-links-admin.php:820
 msgid "Category not found."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:820
+#: includes/Modules/Links/class-links-admin.php:825
 msgid "Edit Category"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:820
+#: includes/Modules/Links/class-links-admin.php:825
 msgid "Add New Category"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:837
+#: includes/Modules/Links/class-links-admin.php:842
 msgid "Back to categories"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:877
+#: includes/Modules/Links/class-links-admin.php:882
 msgid "Leave empty to auto-generate from name."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:906
+#: includes/Modules/Links/class-links-admin.php:911
 msgid "Update category"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:906
+#: includes/Modules/Links/class-links-admin.php:911
 msgid "Create category"
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:1035
+#: includes/Modules/Links/class-links-admin.php:1040
 msgid "Link created successfully."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:1036
+#: includes/Modules/Links/class-links-admin.php:1041
 msgid "Link updated successfully."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:1037
+#: includes/Modules/Links/class-links-admin.php:1042
 msgid "Link deleted successfully."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:1039
+#: includes/Modules/Links/class-links-admin.php:1044
 msgid "Category created successfully."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:1040
+#: includes/Modules/Links/class-links-admin.php:1045
 msgid "Category updated successfully."
 msgstr ""
 
-#: includes/Modules/Links/class-links-admin.php:1041
+#: includes/Modules/Links/class-links-admin.php:1046
 msgid "Category deleted successfully."
 msgstr ""
 

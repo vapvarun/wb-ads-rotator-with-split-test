@@ -201,6 +201,11 @@ class Links_Admin {
 			<input type="hidden" name="post_type" value="wbam-ad">
 			<input type="hidden" name="page" value="wbam-links">
 			<?php
+			// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- read-only view state carried through search and filters.
+			$status = isset( $_GET['status'] ) ? sanitize_key( wp_unslash( $_GET['status'] ) ) : '';
+			if ( '' !== $status ) {
+				printf( '<input type="hidden" name="status" value="%s">', esc_attr( $status ) );
+			}
 			$list_table->search_box( __( 'Search links', 'wb-ads-rotator-with-split-test' ), 'wbam-link' );
 			$list_table->display();
 			?>

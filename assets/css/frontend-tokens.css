@@ -382,6 +382,7 @@ html.dark,
    plugin. The repeated :root outranks every component rule. */
 @media (prefers-reduced-motion: reduce) {
 	:root:root:root:root [class*="wbam-"],
+	:root:root:root:root [class*="wbam-"] *,
 	:root:root:root:root [class*="wbam-"]::before,
 	:root:root:root:root [class*="wbam-"]::after {
 		transition-duration:       0.01ms;
