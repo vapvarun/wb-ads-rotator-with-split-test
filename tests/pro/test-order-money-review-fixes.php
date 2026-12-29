@@ -308,4 +308,73 @@ class Test_Order_Money_Review_Fixes extends Pro_Test_Case {
 		remove_filter( 'query', $no_wait );
 		$other->close();
 	}
+
+	/** An order in the shape 3.1.1 left: charged on its ad, approved, start this many days away. */
+	private function old_order( int $days, string $status = 'active' ): array {
+		global $wpdb;
+		$ad = (int) self::factory()->post->create( array( 'post_type' => 'wbam-ad', 'post_status' => 'publish' ) );
+		update_post_meta( $ad, '_wbam_advertiser_id', $this->advertiser_id );
+		$wpdb->insert(
+			$wpdb->prefix . 'wbam_campaigns',
+			array(
+				'advertiser_id' => $this->advertiser_id,
+				'ad_id'         => $ad,
+				'package_id'    => 999,
+				'name'          => 'Old order',
+				'status'        => $status,
+				'pricing_model' => 'flat',
+				'budget'        => 20,
+				'start_date'    => gmdate( 'Y-m-d H:i:s', time() + $days * DAY_IN_SECONDS ),
+				'end_date'      => gmdate( 'Y-m-d H:i:s', time() + 30 * DAY_IN_SECONDS ),
+			)
+		);
+		$id = (int) $wpdb->insert_id;
+		update_post_meta( $ad, '_wbam_campaign_id', $id );
+		$wpdb->insert( $wpdb->prefix . 'wbam_ad_submissions', array( 'advertiser_id' => $this->advertiser_id, 'ad_id' => $ad, 'campaign_id' => $id, 'package_id' => 999, 'status' => 'approved', 'submitted_at' => gmdate( 'Y-m-d H:i:s' ) ) );
+		Credits_Bridge::charge( $this->advertiser_id, 20, $ad, 'Package purchase', false, \WBAM_Pro\Core\Revenue_Ledger::SOURCE_AD_PACKAGE );
+		return array( $id, $ad );
+	}
+
+	/** Bought before 3.2.0, not started: cancel, pause and cancel, or delete the ad gives it all back, once. */
+	public function test_an_order_from_before_3_2_gives_back_what_its_ad_holds(): void {
+		$manager = Campaign_Manager::get_instance();
+		foreach ( array( 'cancel', 'pause and cancel', 'delete the ad' ) as $way ) {
+			list( $id, $ad ) = $this->old_order( 7 );
+			$this->assertSame( 80.0, $this->balance(), $way );
+			if ( 'delete the ad' === $way ) {
+				wp_delete_post( $ad, true );
+			} else {
+				if ( 'cancel' !== $way ) {
+					$this->assertTrue( $manager->pause( $id ) );
+				}
+				$this->assertTrue( $manager->cancel( $id ) );
+			}
+			$this->assertSame( 'cancelled', $manager->get( $id )->status, $way );
+			$this->assertSame( 100.0, $this->balance(), $way );
+			$manager->cancel( $id );
+			wp_delete_post( $ad, true );
+			$this->assertSame( 100.0, $this->balance(), $way . ', then again' );
+			$this->assertSame( array(), Revenue_Query::billing_mismatches(), $way );
+		}
+	}
+
+	/** It ran, so it is paid: nothing comes back, whichever way it ends. */
+	public function test_an_order_from_before_3_2_that_ran_gives_nothing_back(): void {
+		list( $id )    = $this->old_order( -1 );
+		list( , $ad ) = $this->old_order( -1 );
+		$this->assertTrue( Campaign_Manager::get_instance()->cancel( $id ) );
+		wp_delete_post( $ad, true );
+		$this->assertSame( 60.0, $this->balance() );
+	}
+
+	/** A new order on an ad whose old order ran gives back its own money only. */
+	public function test_a_new_order_does_not_give_back_what_an_old_one_spent_on_the_ad(): void {
+		global $wpdb;
+		list( $old, $ad ) = $this->old_order( -1, 'completed' );
+		$new = $this->one_time_order( 3 );
+		$this->assertSame( 65.0, $this->balance() );
+		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'ad_id' => $ad ), array( 'id' => $new ) );
+		$this->assertTrue( Campaign_Manager::get_instance()->cancel( $new ) );
+		$this->assertSame( 80.0, $this->balance() );
+	}
 }
