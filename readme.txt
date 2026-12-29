@@ -204,7 +204,7 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 
 == Changelog ==
 
-= 3.2.2 - January 2027 =
+= 3.2.2 - December 2026 =
 
 * New      - Display rules: keep an ad off single pages and posts with the "Pages and posts" box under Exclude from. A rule saved by an older version stays when the ad is saved again.
 * New      - AI abilities read and change the settings, finish the setup and give a count of what the site holds, for administrators only.

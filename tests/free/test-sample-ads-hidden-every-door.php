@@ -52,6 +52,6 @@ class Test_Sample_Ads_Hidden_Every_Door extends \WP_UnitTestCase {
 		wp_set_current_user( (int) self::factory()->user->create( array( 'role' => 'editor' ) ) );
 		$html = Placement_Engine::get_instance()->render_ad( $this->sample, array( 'explicit' => true ) );
 		$this->assertStringContainsString( 'replace me', $html );
-		$this->assertStringContainsString( 'only you can see this', $html );
+		$this->assertStringContainsString( 'visitors do not see this', $html );
 	}
 }

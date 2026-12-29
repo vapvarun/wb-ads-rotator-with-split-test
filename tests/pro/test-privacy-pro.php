@@ -214,4 +214,19 @@ class Test_Privacy_Pro extends Pro_Test_Case {
 		$this->assertSame( wp_privacy_anonymize_data( 'longtext' ), $wpdb->get_var( $wpdb->prepare( "SELECT content FROM {$p}wbam_messages WHERE id = %d", $this->made['wbam_messages'][0] ) ) );
 		$this->assertSame( 'Seller reply', $wpdb->get_var( $wpdb->prepare( "SELECT content FROM {$p}wbam_messages WHERE id = %d", $this->made['wbam_messages'][1] ) ), 'The seller\'s own reply stays.' );
 	}
+
+	public function test_deleting_the_account_clears_the_buyer_from_the_payment_log(): void {
+		global $wpdb;
+		$row   = array( 'slug' => 'wbam-pro', 'gateway' => 'stripe', 'kind' => 'topup', 'event_id' => 'evt_priv', 'credits' => 5000, 'amount_cents' => 5000 );
+		$table = str_replace( $wpdb->prefix, '', \Wbcom\Credits\Gateways\Transaction_Log::table_name( 'wbam' ) );
+		$mine  = $this->insert( $table, $row + array( 'session_id' => 'priv_1', 'user_id' => $this->user, 'billing' => '{"billing_email":"' . self::EMAIL . '"}' ) );
+		$other = $this->insert( $table, $row + array( 'session_id' => 'priv_2', 'user_id' => $this->user + 5000, 'billing' => '{"billing_email":"other@example.org"}' ) );
+
+		wp_delete_user( $this->user );
+
+		$rows = $wpdb->get_results( "SELECT id, billing, amount_cents FROM {$wpdb->prefix}{$table}", OBJECT_K ); // phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$this->assertEmpty( $rows[ $mine ]->billing );
+		$this->assertSame( 5000, (int) $rows[ $mine ]->amount_cents, 'The money stays.' );
+		$this->assertStringContainsString( 'other@example.org', (string) $rows[ $other ]->billing );
+	}
 }
