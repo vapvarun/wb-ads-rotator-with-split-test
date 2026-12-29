@@ -82,19 +82,5 @@
     "debug.log: no line from our plugins. One line from BuddyPress' own group installer and one from BuddyX Pro's own version migration.",
     "Billing check flags one advertiser on this test site: a QA fixture row with a wrong kind, not a plugin fault."
   ],
-  "next_version_cards": [
-    10642639665,
-    10642639728,
-    10642639864,
-    10642639950,
-    10642607390,
-    10642598005,
-    10642498847,
-    10642498921
-  ],
-  "owner_decisions_open": [
-    "10642489711: classified ads of a deleted seller stay live",
-    "Erase personal data keeps billing details"
-  ],
   "manual_required": []
 }
