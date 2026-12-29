@@ -85,11 +85,11 @@ class Test_First_Run_Wording extends WP_UnitTestCase {
 		}
 	}
 
-	public function test_inventory_pointer_sits_beside_the_page_title_not_over_the_page(): void {
+	public function test_inventory_pointer_sits_on_its_tab_not_over_the_page(): void {
 		$method = new ReflectionMethod( \WBAM_Pro\Admin\First_Install_Pointers::class, 'get_pointer_definitions' );
 		$pointer = $method->invoke( ( new ReflectionClass( \WBAM_Pro\Admin\First_Install_Pointers::class ) )->newInstanceWithoutConstructor() )['slot_inventory_menu'];
 
-		$this->assertSame( '.wbam-page-header__left', $pointer['target'] );
+		$this->assertSame( '.wbam-tabs a[href*="page=wbam-inventory"]:not([aria-current])', $pointer['target'] );
 		$this->assertSame( '', $pointer['content'], 'Title only, so it fits the header band.' );
 		$this->assertGreaterThan( 0, $pointer['minWidth'], 'Stays closed on narrow screens.' );
 	}

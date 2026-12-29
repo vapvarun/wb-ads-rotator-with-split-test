@@ -101,7 +101,7 @@ class Site_Abilities {
 			'wbam/get-settings',
 			Abilities::READS,
 			__( 'Get settings', 'wb-ads-rotator-with-split-test' ),
-			__( 'The settings with their value, default and choices. Search in plain words, or ask for one section. Payment gateway accounts, page choices and listing packages are changed on their screens.', 'wb-ads-rotator-with-split-test' ),
+			__( 'The settings with their value, default and choices. Search in plain words, or ask for one section. Payment gateway accounts, page choices and packages are changed on their screens.', 'wb-ads-rotator-with-split-test' ),
 			array(
 				'search'  => $text + array( 'description' => __( 'Words to look for, for example "ad label".', 'wb-ads-rotator-with-split-test' ) ),
 				'section' => $text + array( 'description' => __( 'Section ID, from describe.', 'wb-ads-rotator-with-split-test' ) ),
@@ -216,7 +216,7 @@ class Site_Abilities {
 			'wbam/get-site-overview',
 			Abilities::READS,
 			__( 'Get site overview', 'wb-ads-rotator-with-split-test' ),
-			__( 'How many ads, short links, partnership requests and email sign-ups there are; with Pro also advertisers, campaigns and listings.', 'wb-ads-rotator-with-split-test' ),
+			__( 'How many ads, short links, partnership requests and email sign-ups there are; with Pro also advertisers, campaigns and items for sale.', 'wb-ads-rotator-with-split-test' ),
 			array(),
 			array(
 				'counts' => array(

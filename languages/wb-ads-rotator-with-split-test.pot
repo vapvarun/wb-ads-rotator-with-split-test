@@ -9,7 +9,7 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-12-28T17:39:00+00:00\n"
+"POT-Creation-Date: 2026-12-29T04:17:15+00:00\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "X-Generator: WP-CLI 2.12.0\n"
 "X-Domain: wb-ads-rotator-with-split-test\n"
@@ -4225,7 +4225,7 @@ msgid "Get settings"
 msgstr ""
 
 #: includes/Core/class-site-abilities.php:104
-msgid "The settings with their value, default and choices. Search in plain words, or ask for one section. Payment gateway accounts, page choices and listing packages are changed on their screens."
+msgid "The settings with their value, default and choices. Search in plain words, or ask for one section. Payment gateway accounts, page choices and packages are changed on their screens."
 msgstr ""
 
 #: includes/Core/class-site-abilities.php:106
@@ -4265,7 +4265,7 @@ msgid "Get site overview"
 msgstr ""
 
 #: includes/Core/class-site-abilities.php:219
-msgid "How many ads, short links, partnership requests and email sign-ups there are; with Pro also advertisers, campaigns and listings."
+msgid "How many ads, short links, partnership requests and email sign-ups there are; with Pro also advertisers, campaigns and items for sale."
 msgstr ""
 
 #: includes/Core/class-site-abilities.php:255

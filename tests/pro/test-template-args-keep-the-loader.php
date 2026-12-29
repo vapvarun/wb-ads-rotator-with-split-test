@@ -17,6 +17,7 @@ class Test_Template_Args_Keep_The_Loader extends Pro_Test_Case {
 
 	public function test_an_arg_cannot_change_the_file_or_the_return(): void {
 		global $wp_stylesheet_path;
+		wp_set_template_globals(); // A test that switched the theme before this one leaves them unset.
 		$theme = $wp_stylesheet_path;
 		$dir   = get_temp_dir() . 'wbam-theme-' . wp_generate_password( 6, false );
 		mkdir( $dir . '/wb-ad-manager-pro', 0755, true );
