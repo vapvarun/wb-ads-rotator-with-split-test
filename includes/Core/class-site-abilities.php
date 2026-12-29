@@ -48,7 +48,7 @@ class Site_Abilities {
 			);
 		};
 		/** @param lowercase-string&non-falsy-string $name Full ability name. */
-		$add     = static function ( $name, $annotations, $label, $description, array $input, array $output, $run, array $required = array() ) {
+		$add = static function ( $name, $annotations, $label, $description, array $input, array $output, $run, array $required = array() ) {
 			Abilities::register(
 				$name,
 				$annotations,

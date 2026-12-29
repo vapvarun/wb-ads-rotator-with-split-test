@@ -1589,9 +1589,9 @@ CSS;
 					'selectImage' => __( 'Select image', 'wb-ads-rotator-with-split-test' ),
 					'useImage'    => __( 'Use this image', 'wb-ads-rotator-with-split-test' ),
 					'noMatches'   => __( 'No matches.', 'wb-ads-rotator-with-split-test' ),
-					'noMedia' => __( 'Media library not loaded. Please refresh the page.', 'wb-ads-rotator-with-split-test' ),
+					'noMedia'     => __( 'Media library not loaded. Please refresh the page.', 'wb-ads-rotator-with-split-test' ),
 					/* translators: %s: the address to copy */
-					'copyFailed' => __( 'Copy failed. URL: %s', 'wb-ads-rotator-with-split-test' ),
+					'copyFailed'  => __( 'Copy failed. URL: %s', 'wb-ads-rotator-with-split-test' ),
 					'selected'    => __( 'selected', 'wb-ads-rotator-with-split-test' ),
 				),
 			)

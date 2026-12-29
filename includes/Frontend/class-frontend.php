@@ -120,7 +120,7 @@ class Frontend {
 			// slot key on each ad (see slot_key()).
 			array(
 				'ajaxUrl' => admin_url( 'admin-ajax.php' ),
-				'error' => __( 'An error occurred. Please try again.', 'wb-ads-rotator-with-split-test' ),
+				'error'   => __( 'An error occurred. Please try again.', 'wb-ads-rotator-with-split-test' ),
 			)
 		);
 
