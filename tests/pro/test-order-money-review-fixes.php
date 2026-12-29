@@ -377,4 +377,48 @@ class Test_Order_Money_Review_Fixes extends Pro_Test_Case {
 		$this->assertTrue( Campaign_Manager::get_instance()->cancel( $new ) );
 		$this->assertSame( 80.0, $this->balance() );
 	}
+
+	/** Minutes after an update from 3.1.1 the old charges are not recorded yet: money still comes back, a paid order is still kept. */
+	public function test_an_order_is_safe_before_the_update_job_reaches_it(): void {
+		global $wpdb;
+		$manager = Campaign_Manager::get_instance();
+		$ledger  = \WBAM_Pro\Core\Revenue_Ledger::class;
+		$unread  = function () use ( $wpdb, $ledger ): void {
+			$wpdb->query( "DELETE FROM {$wpdb->prefix}wbam_revenue" );
+			update_option( $ledger::BACKFILL_OPTION, array( 'v' => 1, 'cursor' => 0, 'max_id' => (int) $wpdb->get_var( "SELECT MAX(id) FROM {$wpdb->prefix}wbam_credit_ledger" ) ) );
+		};
+
+		list( $id ) = $this->old_order( 7 );
+		$unread();
+		$this->assertTrue( Campaign_Manager::keeps_on_delete_map( array( $manager->get( $id ) ) )[ $id ], 'The dialog says the record stays.' );
+		$unread();
+		$this->assertTrue( $manager->delete( $id ) );
+		$this->assertSame( 'cancelled', $manager->get( $id )->status );
+		$this->assertSame( 100.0, $this->balance() );
+
+		list( , $ad ) = $this->old_order( 7 );
+		$unread();
+		wp_delete_post( $ad, true );
+		$this->assertSame( 100.0, $this->balance() );
+
+		list( $ran ) = $this->old_order( -1 );
+		$unread();
+		$this->assertTrue( $manager->delete( $ran ) );
+		$this->assertSame( 'cancelled', $manager->get( $ran )->status, 'Paid and running: kept.' );
+		$this->assertSame( 80.0, $this->balance() );
+
+		// A per-view order whose old hold is not recorded yet gives back its unused budget.
+		$cpm = $this->old_order( -1 )[0];
+		$wpdb->update( $wpdb->prefix . 'wbam_campaigns', array( 'pricing_model' => 'cpm', 'ad_id' => null, 'spent' => 5 ), array( 'id' => $cpm ) );
+		$wpdb->query( $wpdb->prepare( "UPDATE {$wpdb->prefix}wbam_credit_ledger SET item_id = %d ORDER BY id DESC LIMIT 1", $cpm ) );
+		$unread();
+		$this->assertTrue( $manager->delete( $cpm ) );
+		$this->assertSame( 75.0, $this->balance() );
+
+		// The job then runs over the same rows and adds nothing twice.
+		$ledger::run_backfill_batch();
+		$this->assertFalse( get_option( $ledger::BACKFILL_OPTION ) );
+		$this->assertSame( array(), Revenue_Query::billing_mismatches() );
+		$this->assertSame( 0, (int) $wpdb->get_var( "SELECT COUNT(*) - COUNT( DISTINCT ledger_id ) FROM {$wpdb->prefix}wbam_revenue" ) );
+	}
 }
