@@ -225,6 +225,9 @@ Two: a MaxMind GeoLite2 database file kept on your own server (nothing is sent a
 * Fix      - Sample ads are labelled "visitors do not see this", because everyone who can edit posts sees them.
 * Fix      - CSV files and link partnership email subjects show names as typed, with no "&amp;".
 * Fix      - Column headings in the Short Links list and other admin lists are whole on a 1280px screen.
+* Fix      - A daily view limit counts every copy of an ad on the page, so an ad limited to one view a day shows once even when it is placed twice.
+* Fix      - The "Pages and posts" exclusion box lists posts and other content from the start, and scrolling loads more.
+* Fix      - The Short Links list has its All, Active, Inactive and Expired tabs.
 * Security - Every AI ability now needs the administrator capability, like the plugin's screens.
 * Compat   - Aligned with WB Ad Manager Pro 3.2.2. Install both updates together.
 

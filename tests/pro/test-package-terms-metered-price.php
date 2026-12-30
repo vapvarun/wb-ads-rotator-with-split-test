@@ -47,17 +47,17 @@ class Test_Package_Terms_Metered_Price extends Pro_Test_Case {
 		);
 	}
 
-	/** A CPC package with no clicks_limit set yet has nothing to multiply the rate by - falls back to its flat price. */
-	public function test_cpc_package_with_no_limit_falls_back_to_the_flat_price(): void {
-		$package = (object) array(
-			'pricing_model'     => 'cpc',
+	/** A metered package with no limit cannot be sold and has no total: it states its rate, never a price kept from a flat setup. */
+	public function test_metered_package_with_no_limit_states_its_rate_not_a_kept_flat_price(): void {
+		$package = array(
 			'price'             => 25,
 			'price_per_unit'    => 0.5,
 			'clicks_limit'      => 0,
 			'impressions_limit' => 0,
 		);
 
-		$this->assertSame( wbam_format_price( 25 ), wbam_format_package_terms( $package ) );
+		$this->assertSame( wbam_format_price( 0.5 ) . ' per click, no limit set', wbam_format_package_terms( (object) ( $package + array( 'pricing_model' => 'cpc' ) ) ) );
+		$this->assertSame( wbam_format_price( 0.5 ) . ' per 1,000 views, no limit set', wbam_format_package_terms( (object) ( $package + array( 'pricing_model' => 'cpm' ) ) ) );
 	}
 
 	public function test_flat_package_shows_its_price(): void {

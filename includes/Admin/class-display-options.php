@@ -249,10 +249,26 @@ class Display_Options {
 					<label for="wbam_rules_exclude_posts"><?php esc_html_e( 'Pages and posts', 'wb-ads-rotator-with-split-test' ); ?></label>
 					<select id="wbam_rules_exclude_posts" name="wbam_display_rules[exclude_posts][]" multiple class="wbam-select2" data-rest="wp/v2/search" data-placeholder="<?php esc_attr_e( 'Search pages and posts to exclude...', 'wb-ads-rotator-with-split-test' ); ?>">
 						<?php
-						// The saved ones, any type and status, then the first pages; the picker searches the rest.
+						// The saved ones, any type and status, then the first pages and the
+						// newest of every other type; the picker searches or scrolls to the rest.
 						_prime_post_caches( $exclude_posts, false, false );
 						$exclude_choices = array();
-						foreach ( array_merge( array_filter( array_map( 'get_post', $exclude_posts ) ), is_array( $first_pages ) ? $first_pages : array() ) as $page_item ) {
+						$first_others    = get_posts(
+							array(
+								'post_type'      => array_diff(
+									get_post_types(
+										array(
+											'public'       => true,
+											'show_in_rest' => true,
+										)
+									),
+									array( 'page', 'attachment', 'wbam-ad' )
+								),
+								'post_status'    => 'publish',
+								'posts_per_page' => 50,
+							)
+						);
+						foreach ( array_merge( array_filter( array_map( 'get_post', $exclude_posts ) ), is_array( $first_pages ) ? $first_pages : array(), $first_others ) as $page_item ) {
 							$exclude_choices[ $page_item->ID ] = $page_item;
 						}
 						foreach ( $exclude_choices as $page_item ) :

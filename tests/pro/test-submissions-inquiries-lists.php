@@ -220,4 +220,38 @@ class Test_Submissions_Inquiries_Lists extends Pro_Test_Case {
 			$this->assertSame( 1, $messages->count_listing_inquiry_threads_by_status( (int) $row->id )['replied'], $case );
 		}
 	}
+
+	public function test_cancelled_orders_have_their_own_tab(): void {
+		global $wpdb;
+		foreach ( array( 'expired', 'cancelled', 'cancelled' ) as $i => $status ) {
+			$this->submission( "Order {$i}" );
+			$row = (int) $wpdb->insert_id;
+			$wpdb->insert(
+				$wpdb->prefix . 'wbam_campaigns',
+				array(
+					'advertiser_id' => 1,
+					'name'          => "Order {$i}",
+					'status'        => $status,
+				)
+			);
+			$wpdb->update(
+				$wpdb->prefix . 'wbam_ad_submissions',
+				array(
+					'status'      => 'approved',
+					'campaign_id' => (int) $wpdb->insert_id,
+				),
+				array( 'id' => $row )
+			);
+		}
+
+		foreach ( array( 'ended' => 1, 'cancelled' => 2 ) as $tab => $rows ) {
+			$_GET['status'] = $tab;
+			list( $table )  = $this->render_submissions();
+			$this->assertCount( $rows, $table->items, $tab );
+			ob_start();
+			$table->views();
+			$this->assertMatchesRegularExpression( '/status=' . $tab . '"[^>]*>[^<]+<span class="count">\(' . $rows . '\)/', (string) ob_get_clean() );
+		}
+		unset( $_GET['status'] );
+	}
 }
