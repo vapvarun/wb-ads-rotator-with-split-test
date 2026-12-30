@@ -244,7 +244,11 @@ class Test_Submissions_Inquiries_Lists extends Pro_Test_Case {
 			);
 		}
 
-		foreach ( array( 'ended' => 1, 'cancelled' => 2 ) as $tab => $rows ) {
+		// Its ad was deleted: the submission itself is cancelled, and belongs to the same tab.
+		$this->submission( 'Withdrawn' );
+		$wpdb->update( $wpdb->prefix . 'wbam_ad_submissions', array( 'status' => 'cancelled' ), array( 'id' => (int) $wpdb->insert_id ) );
+
+		foreach ( array( 'ended' => 1, 'cancelled' => 3 ) as $tab => $rows ) {
 			$_GET['status'] = $tab;
 			list( $table )  = $this->render_submissions();
 			$this->assertCount( $rows, $table->items, $tab );

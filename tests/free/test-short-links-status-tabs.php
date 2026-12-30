@@ -33,4 +33,23 @@ class Test_Short_Links_Status_Tabs extends WP_UnitTestCase {
 		}
 		$this->assertMatchesRegularExpression( '/status=inactive" class="current"/', $html );
 	}
+
+	public function test_a_link_past_its_date_is_under_expired_only(): void {
+		$links = \WBAM\Modules\Links\Link_Manager::get_instance();
+		foreach ( array( 'Open' => null, 'Later' => '+1 day', 'Past' => '-1 day' ) as $name => $when ) {
+			$links->create(
+				array(
+					'name'            => $name,
+					'destination_url' => 'https://example.com/' . $name,
+					'expires_at'      => $when ? gmdate( 'Y-m-d H:i:s', strtotime( $when ) ) : null,
+				)
+			);
+		}
+		foreach ( array( 'active' => array( 'Later', 'Open' ), 'expired' => array( 'Past' ) ) as $status => $names ) {
+			$found = wp_list_pluck( $links->get_links( array( 'status' => $status ) ), 'name' );
+			sort( $found );
+			$this->assertSame( $names, $found, $status );
+			$this->assertSame( count( $names ), $links->count_links( array( 'status' => $status ) ), $status );
+		}
+	}
 }

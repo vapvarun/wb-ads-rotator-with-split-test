@@ -25,6 +25,12 @@ class Link_Manager {
 	use Singleton;
 
 	/**
+	 * A link's status as the Status column shows it: an active link past its
+	 * expiration date (UTC) is expired. Nothing stores that when the date passes.
+	 */
+	const STATUS_SQL = "CASE WHEN status = 'active' AND expires_at < UTC_TIMESTAMP() THEN 'expired' ELSE status END";
+
+	/**
 	 * Table name.
 	 *
 	 * @var string
@@ -235,7 +241,7 @@ class Link_Manager {
 		$values = array();
 
 		if ( ! empty( $args['status'] ) ) {
-			$where[]  = 'status = %s';
+			$where[]  = self::STATUS_SQL . ' = %s';
 			$values[] = $args['status'];
 		}
 
@@ -301,7 +307,7 @@ class Link_Manager {
 		$values = array();
 
 		if ( ! empty( $args['status'] ) ) {
-			$where[]  = 'status = %s';
+			$where[]  = self::STATUS_SQL . ' = %s';
 			$values[] = $args['status'];
 		}
 
