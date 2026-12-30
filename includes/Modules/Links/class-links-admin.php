@@ -195,6 +195,7 @@ class Links_Admin {
 			)
 		);
 		$this->show_notices();
+		$list_table->views();
 		?>
 
 		<form method="get">

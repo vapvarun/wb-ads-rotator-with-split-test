@@ -64,4 +64,13 @@ class Test_Display_Rules_Pickers_Scale extends WP_UnitTestCase {
 		preg_match( '/<select id="wbam_rules_exclude_posts" name="wbam_display_rules\[exclude_posts\]\[\]".*?<\/select>/s', $html, $field );
 		$this->assertMatchesRegularExpression( '/value="' . $post . '"\s+selected/', $field[0] ?? '', 'A saved choice is sent back on the next save.' );
 	}
+
+	public function test_posts_can_be_excluded_without_searching_first(): void {
+		$post = self::factory()->post->create( array( 'post_title' => 'Harbour story' ) );
+		self::factory()->post->create_many( 60 );
+		$html = $this->render( array( 'exclude_posts' => array( $post ) ) );
+
+		$this->assertGreaterThan( 40, $this->options_in( $html, 'wbam_rules_exclude_posts' ), 'Posts are in the first list.' );
+		$this->assertLessThanOrEqual( 101, $this->options_in( $html, 'wbam_rules_exclude_posts' ), 'And it stays bounded.' );
+	}
 }

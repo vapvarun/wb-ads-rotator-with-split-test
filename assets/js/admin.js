@@ -315,20 +315,42 @@
 			}
 			clearTimeout(timer);
 			timer = setTimeout(function() {
-				$.ajax({
-					url: cfg.restUrl + route,
-					data: { search: q, per_page: 20, _fields: 'id,title,name' },
-					headers: { 'X-WP-Nonce': cfg.restNonce }
-				}).done(function(items) {
-					$.each(items || [], function(_, item) {
-						// Posts carry title.rendered, search results a plain title, terms carry name.
-						var raw = item.title ? ('string' === typeof item.title ? item.title : item.title.rendered) : item.name;
-						var title = raw ? $('<div>').html(raw).text() : '#' + item.id;
-						addChoice($list, $select, String(item.id), title, false);
-					});
-					applyFilter();
-				});
+				load({ search: q, per_page: 20 });
 			}, 250);
+		});
+
+		function load(data) {
+			return $.ajax({
+				url: cfg.restUrl + $select.data('rest'),
+				data: $.extend({ _fields: 'id,title,name' }, data),
+				headers: { 'X-WP-Nonce': cfg.restNonce }
+			}).done(function(items) {
+				$.each(items || [], function(_, item) {
+					// Posts carry title.rendered, search results a plain title, terms carry name.
+					var raw = item.title ? ('string' === typeof item.title ? item.title : item.title.rendered) : item.name;
+					var title = raw ? $('<div>').html(raw).text() : '#' + item.id;
+					addChoice($list, $select, String(item.id), title, false);
+				});
+				applyFilter();
+			});
+		}
+
+		// Scrolling to the end brings the next 50, so everything can be browsed without typing.
+		var page = 0;
+		var busy = false;
+		$list.on('scroll', function() {
+			if (busy || page < 0 || !$select.data('rest') || !cfg.restUrl || $.trim($search.val()) || this.scrollTop + this.clientHeight < this.scrollHeight - 40) {
+				return;
+			}
+			busy = true;
+			load({ per_page: 50, page: page + 1 }).done(function(items) {
+				page = (items || []).length < 50 ? -1 : page + 1;
+			}).fail(function(xhr) {
+				// Past the last page the API answers 400; anything else may be tried again.
+				page = 400 === xhr.status ? -1 : page;
+			}).always(function() {
+				busy = false;
+			});
 		});
 	}
 

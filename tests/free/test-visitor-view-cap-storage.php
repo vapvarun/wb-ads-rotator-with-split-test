@@ -82,4 +82,14 @@ class Test_Visitor_View_Cap_Storage extends WP_UnitTestCase {
 		$this->assertTrue( $shared->can_show_ad( $capped ), 'A copy saved for everyone keeps the ad; the browser applies the limit.' );
 		$this->assertFalse( ( new Frequency_Manager() )->can_show_ad( $capped ) );
 	}
+
+	public function test_a_second_copy_on_the_same_page_counts_toward_the_daily_limit(): void {
+		$capped = Factory::make_ad();
+		update_post_meta( $capped, '_wbam_session_limit', 1 );
+
+		$manager = new Frequency_Manager();
+		$this->assertTrue( $manager->can_show_ad( $capped ) );
+		$manager->on_ad_output( '<div>ad</div>', $capped );
+		$this->assertFalse( $manager->can_show_ad( $capped ), 'One view a day means one copy on the page.' );
+	}
 }

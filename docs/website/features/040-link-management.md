@@ -29,7 +29,7 @@ Group links under **Ad Manager -> Short Links -> Link Categories** (for example:
 
 ## Manage many links
 
-The **All Links** list shows Name, Destination, Short URL, Type, Clicks, Status and Created. Search, filter by type or category, and sort by name, clicks, status or date. Tick links to **Activate**, **Deactivate** or **Delete** many at once.
+The **All Links** list shows Name, Destination, Short URL, Type, Clicks, Status and Created. The tabs above it show **All**, **Active**, **Inactive** or **Expired** links. An active link past its expiration date is listed under Expired. Search, filter by type or category, and sort by name, clicks, status or date. Tick links to **Activate**, **Deactivate** or **Delete** many at once.
 
 ## Link prefix and inactive links
 

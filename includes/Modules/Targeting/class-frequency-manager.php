@@ -470,7 +470,8 @@ class Frequency_Manager {
 			return true;
 		}
 
-		$views = $this->get_ad_views( $ad_id );
+		// The copies already on this page count too: the cookie only knows them later.
+		$views = $this->get_ad_views( $ad_id ) + count( array_keys( array_map( 'intval', $this->page_ads ), (int) $ad_id, true ) );
 		return $views < $session_limit;
 	}
 
@@ -516,7 +517,7 @@ class Frequency_Manager {
 	 *
 	 * The page may be a saved copy served to everyone, so it carries only the
 	 * ads on it and their limits: the browser adds to the visitor's count and
-	 * takes out an ad that visitor has already seen as often as allowed.
+	 * takes out the copies of an ad that go past what this visitor may still see.
 	 */
 	public function set_view_cookie() {
 		$ads = array();
@@ -540,9 +541,10 @@ class Frequency_Manager {
 		wp_print_inline_script_tag(
 			'(function(c){var m=document.cookie.match(new RegExp("(?:^|; )"+c.name+"=([^;]*)")),v={},p,e=c.expires*1000;'
 			. 'try{p=m&&JSON.parse(decodeURIComponent(m[1]));if(p&&!Array.isArray(p)){v=p;}}catch(x){}'
-			. 'Object.keys(c.ads).forEach(function(id){var n=parseInt(v[id],10)||0,a=c.ads[id];'
-			. 'if(a[1]&&n>=a[1]){document.querySelectorAll(\'[data-ad-id="\'+id+\'"]\').forEach(function(el){'
-			. 'var w=el.closest(".wbam-placement");el.remove();if(w&&!w.querySelector("[data-ad-id]")){w.remove();}});}else{v[id]=n+a[0];}});'
+			. 'Object.keys(c.ads).forEach(function(id){var n=parseInt(v[id],10)||0,a=c.ads[id],left=a[1]?Math.max(0,a[1]-n):a[0];'
+			// The link inside an ad carries the id too: only the outer element is a copy.
+			. 'var q=\'[data-ad-id="\'+id+\'"]\',i=0;a[1]&&document.querySelectorAll(q).forEach(function(el){if(!el.isConnected||el.parentNode.closest(q)||i++<left){return;}'
+			. 'var w=el.closest(".wbam-placement");el.remove();if(w&&!w.querySelector("[data-ad-id]")){w.remove();}});v[id]=n+Math.min(a[0],left);});'
 			. 'while(e<=Date.now()){e+=864e5;}' // A copy saved yesterday: the next midnight.
 			. 'document.cookie=c.name+"="+encodeURIComponent(JSON.stringify(v))+"; expires="+new Date(e).toUTCString()+c.attrs;'
 			. '})(' . wp_json_encode( $config, JSON_HEX_TAG | JSON_HEX_AMP ) . ');'
