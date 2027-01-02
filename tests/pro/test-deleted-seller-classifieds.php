@@ -30,6 +30,8 @@ class Test_Deleted_Seller_Classifieds extends Pro_Test_Case {
 				'advertiser_id' => $seller->id,
 				'status'        => 'sold' === $status ? 'active' : $status,
 				'contact_email' => 'gone@example.test',
+				'contact_phone' => '555-0100',
+				'contact_method' => 'both',
 			)
 		);
 		if ( 'pending' !== $status ) {
@@ -69,6 +71,8 @@ class Test_Deleted_Seller_Classifieds extends Pro_Test_Case {
 		global $wpdb;
 		$seller = $this->seller();
 		$item   = $this->listing( $seller, 'active' );
+		$public = static fn() => (array) rest_do_request( new \WP_REST_Request( 'GET', '/wbam-pro/v1/classifieds/' . $item->id ) )->get_data();
+		$this->assertStringContainsString( 'gone@example.test', wp_json_encode( $public() ), 'A seller who is there can be reached.' );
 		$wpdb->delete( $wpdb->prefix . 'wbam_advertisers', array( 'id' => $seller->id ) ); // phpcs:ignore WordPress.DB.DirectDatabaseQuery
 		wp_cache_flush();
 
@@ -77,5 +81,9 @@ class Test_Deleted_Seller_Classifieds extends Pro_Test_Case {
 		$sent = Classified_Manager::get_instance()->submit_inquiry( $item, array( 'name' => 'Buyer', 'email' => 'buyer@example.test', 'message' => 'Is it available?' ) );
 		$this->assertWPError( $sent );
 		$this->assertSame( 'wbam_seller_gone', $sent->get_error_code() );
+		$answer = wp_json_encode( $public() );
+		$this->assertStringContainsString( 'Blue bike', $answer );
+		$this->assertStringNotContainsString( 'gone@example.test', $answer );
+		$this->assertStringNotContainsString( '555-0100', $answer );
 	}
 }
