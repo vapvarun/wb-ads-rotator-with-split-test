@@ -128,6 +128,27 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$this->assertSame( 2, $manager->ad_group_counts( $this->advertiser->id )['paused'] );
 	}
 
+	/** Paused by the advertiser, switched on and off again by the owner: the owner's "off" counts. */
+	public function test_switching_an_ad_on_clears_the_advertisers_pause(): void {
+		$ad = $this->ad( 'publish', array( '_wbam_enabled' => '0', '_wbam_status' => 'paused' ) );
+		$this->assertFalse( Ad_Submission_Manager::is_switched_off( $ad ) );
+		update_post_meta( $ad, '_wbam_enabled', '1' );
+		update_post_meta( $ad, '_wbam_enabled', '0' );
+		$this->assertTrue( Ad_Submission_Manager::is_switched_off( $ad ) );
+
+		$sent_back = $this->ad( 'pending', array( '_wbam_enabled' => '0', '_wbam_status' => 'changes_requested' ) );
+		update_post_meta( $sent_back, '_wbam_enabled', '1' );
+		$this->assertSame( 'changes_requested', get_post_meta( $sent_back, '_wbam_status', true ) );
+	}
+
+	/** A cancelled ad without a campaign has ended; it is never in the live list other members see. */
+	public function test_a_cancelled_ad_is_not_live(): void {
+		$this->ad( 'draft', array( '_wbam_status' => 'cancelled' ) );
+		$manager = Ad_Submission_Manager::get_instance();
+		$this->assertSame( array(), $manager->ad_page( $this->advertiser->id, 'live' ) );
+		$this->assertSame( 1, $manager->ad_group_counts( $this->advertiser->id )['ended'] );
+	}
+
 	/** A page on YouTube or Vimeo is not a video file; a real file, also on Vimeo's file host, is. */
 	public function test_a_video_page_is_not_a_video_file(): void {
 		foreach ( array( 'https://www.youtube.com/watch?v=abc', 'https://youtu.be/abc', 'https://m.youtube.com/shorts/abc', 'https://vimeo.com/123' ) as $url ) {
