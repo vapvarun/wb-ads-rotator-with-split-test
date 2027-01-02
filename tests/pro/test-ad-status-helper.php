@@ -97,15 +97,45 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 			array( '', 'draft', false, '', 'draft' ),
 			array( '', 'draft', false, 'expired', 'expired' ),
 			array( '', 'draft', true, '', 'expired' ),
+			// Switched off by the site owner: not live, whatever its campaign says; an end or a review still wins.
+			array( '', 'publish', false, '', 'paused', true ),
+			array( 'active', 'publish', false, 'active', 'paused', true ),
+			array( '', 'publish', false, 'expired', 'expired', true ),
+			array( '', 'pending', false, '', 'pending', true ),
 		);
 		foreach ( $cases as $case ) {
-			$this->assertSame( $case[4], Ad_Submission_Manager::ad_status_key( $case[0], $case[1], $case[2], $case[3] ), implode( '|', $case ) );
+			$this->assertSame( $case[4], Ad_Submission_Manager::ad_status_key( $case[0], $case[1], $case[2], $case[3], $case[5] ?? false ), implode( '|', $case ) );
 		}
 
 		$this->assertSame( 'paused', Ad_Submission_Manager::ad_group( 'paused' ), 'Paused has its own view (matrix B15).' );
 		$this->assertSame( 'waiting', Ad_Submission_Manager::ad_group( 'awaiting_payment' ) );
 		$this->assertSame( 'not_approved', Ad_Submission_Manager::ad_group( 'rejected' ), 'Not approved has its own view (matrix B14).' );
 		$this->assertSame( 'drafts', Ad_Submission_Manager::ad_group( 'draft' ) );
+	}
+
+	/** The owner's switch: the row, the counts and the live list agree, and the advertiser cannot resume it. */
+	public function test_an_ad_the_owner_switched_off_is_not_live(): void {
+		$on   = $this->ad( 'publish', array( '_wbam_enabled' => '1' ) );
+		$off  = $this->ad( 'publish', array( '_wbam_enabled' => '0' ) );
+		$mine = $this->ad( 'publish', array( '_wbam_enabled' => '0', '_wbam_status' => 'paused' ) );
+
+		$states  = $this->states( array( $on, $off, $mine ) );
+		$manager = Ad_Submission_Manager::get_instance();
+		$this->assertSame( array( 'active', 'paused', 'paused' ), array( $states[ $on ]['key'], $states[ $off ]['key'], $states[ $mine ]['key'] ) );
+		$this->assertSame( array( false, true, false ), array( $states[ $on ]['switched_off'], $states[ $off ]['switched_off'], $states[ $mine ]['switched_off'] ) );
+		$this->assertStringNotContainsString( 'Live', $states[ $off ]['next_step'] );
+		$this->assertSame( array( $on ), wp_list_pluck( $manager->ad_page( $this->advertiser->id, 'live' ), 'ID' ) );
+		$this->assertSame( 2, $manager->ad_group_counts( $this->advertiser->id )['paused'] );
+	}
+
+	/** A page on YouTube or Vimeo is not a video file; a real file, also on Vimeo's file host, is. */
+	public function test_a_video_page_is_not_a_video_file(): void {
+		foreach ( array( 'https://www.youtube.com/watch?v=abc', 'https://youtu.be/abc', 'https://m.youtube.com/shorts/abc', 'https://vimeo.com/123' ) as $url ) {
+			$this->assertNotSame( '', \WBAM\Core\Ad_Status::missing_setting( array( 'type' => 'video', 'video_url' => $url ) ), $url );
+		}
+		foreach ( array( '', 'https://example.com/ad.mp4', 'https://player.vimeo.com/progressive_redirect/playback/1/rendition/720p/file.mp4', 'https://notyoutube.com/a.mp4' ) as $url ) {
+			$this->assertSame( '', \WBAM\Core\Ad_Status::missing_setting( array( 'type' => 'video', 'video_url' => $url ) ), $url );
+		}
 	}
 
 	/**
@@ -616,7 +646,7 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 			$wpdb->insert( $wpdb->prefix . 'wbam_ad_submissions', array( 'advertiser_id' => (int) $this->advertiser->id, 'ad_id' => $ad, 'campaign_id' => $campaign, 'status' => 'approved', 'submitted_at' => gmdate( 'Y-m-d H:i:s' ) ) );
 			$words[ (int) $wpdb->insert_id ] = $word;
 		}
-		$tabs = array( 'approved' => array( 'Live' ), 'scheduled' => array( 'Scheduled' ), 'paused' => array( 'Paused' ), 'ended' => array( 'Ended', 'Cancelled' ) );
+		$tabs = array( 'approved' => array( 'Live' ), 'scheduled' => array( 'Scheduled' ), 'paused' => array( 'Paused' ), 'ended' => array( 'Ended' ), 'cancelled' => array( 'Cancelled' ) );
 		foreach ( $tabs as $tab => $expected ) {
 			$_GET['status'] = $tab;
 			set_current_screen( 'wbam-ad_page_wbam-submissions' );
@@ -631,7 +661,7 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 			ob_start();
 			$table->views();
 			$views = wp_strip_all_tags( (string) ob_get_clean() );
-			$this->assertMatchesRegularExpression( '/All \(9\).*Live \(2\).*Scheduled \(1\).*Paused \(2\).*Ended \(4\)/s', $views );
+			$this->assertMatchesRegularExpression( '/All \(9\).*Live \(2\).*Scheduled \(1\).*Paused \(2\).*Ended \(2\).*Cancelled \(2\)/s', $views );
 		}
 		unset( $_GET['status'] );
 		set_current_screen( 'front' );
