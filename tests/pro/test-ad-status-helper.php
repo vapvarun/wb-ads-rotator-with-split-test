@@ -149,6 +149,15 @@ class Test_Ad_Status_Helper extends Pro_Test_Case {
 		$this->assertSame( 1, $manager->ad_group_counts( $this->advertiser->id )['ended'] );
 	}
 
+	/** Resumed once, then moved to Draft by the owner: a draft in the row and in the counts. */
+	public function test_a_resumed_ad_moved_to_draft_is_a_draft(): void {
+		$ad      = $this->ad( 'draft', array( '_wbam_status' => 'active', '_wbam_enabled' => '1' ) );
+		$manager = Ad_Submission_Manager::get_instance();
+		$this->assertSame( 'draft', $this->states( array( $ad ) )[ $ad ]['key'] );
+		$this->assertSame( array( $ad ), wp_list_pluck( $manager->ad_page( $this->advertiser->id, 'drafts' ), 'ID' ) );
+		$this->assertSame( array(), $manager->ad_page( $this->advertiser->id, 'live' ) );
+	}
+
 	/** A page on YouTube or Vimeo is not a video file; a real file, also on Vimeo's file host, is. */
 	public function test_a_video_page_is_not_a_video_file(): void {
 		foreach ( array( 'https://www.youtube.com/watch?v=abc', 'https://youtu.be/abc', 'https://m.youtube.com/shorts/abc', 'https://vimeo.com/123' ) as $url ) {
