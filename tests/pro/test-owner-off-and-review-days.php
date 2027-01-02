@@ -76,6 +76,11 @@ class Test_Owner_Off_And_Review_Days extends Pro_Test_Case {
 		update_post_meta( $ad_id, '_wbam_enabled', '0' );
 		$this->pause_and_resume( $campaign_id );
 		$this->assertFalse( $this->is_on( $ad_id ), 'Off by the owner: stays off.' );
+
+		Campaign_Manager::get_instance()->pause( $campaign_id );
+		$state = Ad_Submission_Manager::get_instance()->ad_states( $this->advertiser, array( get_post( $ad_id ) ) )[ $ad_id ];
+		$this->assertStringContainsString( 'only the site owner', $state['next'] ?? wp_json_encode( $state ), 'Not "resume it".' );
+		Campaign_Manager::get_instance()->update_status( $campaign_id, 'active' );
 		$this->pause_and_resume( $campaign_id );
 		$this->assertFalse( $this->is_on( $ad_id ), 'And off the second time.' );
 
